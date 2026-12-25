@@ -314,6 +314,7 @@ const FILES = [
   'src/world/props/things.js',
   'src/world/regions.js',
   'src/world/roofs.js',
+  'src/world/sight.js',
   'src/world/smooth.js',
   'src/world/sway.js',
   'src/world/terrain.js',

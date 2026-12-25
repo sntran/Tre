@@ -143,7 +143,7 @@ test('the cart and the flood: a put over the count says that it is too many', as
   assert.deepEqual(keys.slice(-2), ['event.cart.put.enough', 'event.cart.put.over']);
 });
 
-test('the full ferry riddle: a press with nothing on the first bank does not cross, the traveler says to tap the thing of the next move, and it glows until the child takes it', async () => {
+test('the full ferry riddle: a press with nothing on the first bank takes the thing of the next move, and never crosses empty', async () => {
   const h = await playTo('puzzle-ferry', () => [], { grade: 2 });
   const s = h.session;
   const ferry = () => s.puzzles.state().ferry;
@@ -171,16 +171,13 @@ test('the full ferry riddle: a press with nothing on the first bank does not cro
   const from = h.events.length;
   Object.assign(getEntity(s.state, 'hero').position, { x: boat().landA.x, z: boat().landA.z });
   h.run(1);
-  h.press();
-  h.run(3);
-  assert.equal(boat().side, 'a', 'the boat waits');
-  const after = h.events.slice(from);
-  assert.ok(after.some((e) => e.type === 'open' && e.textKey === 'puzzle.ferry.tap'), h.said.join(', '));
-  assert.deepEqual(h.events.filter((e) => e.type === 'cue').at(-1).ids, ['pz:dog'], 'the dog glows and stays');
-  tap('pz:dog');
+  // The press is the next right move (#193): the dog, which the line of the landing names.
+  assert.equal(s.action()?.act, 'take');
+  assert.equal(s.action()?.target, 'pz:dog');
   h.press();
   h.run(1);
-  assert.equal(ferry().where.dog, 'boat');
+  assert.equal(boat().side, 'a', 'the boat waits');
+  assert.equal(ferry().where.dog, 'boat', h.said.join(', '));
   assert.deepEqual(h.events.filter((e) => e.type === 'cue').at(-1).ids, []);
 });
 

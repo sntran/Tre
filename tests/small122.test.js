@@ -261,6 +261,8 @@ test('at the ferry, a wave after a wrong crossing with the chicken already over 
     const e = getEntity(session.state, id);
     Object.assign(hero().position, { x: e.position.x, z: e.position.z - 1.4, facing: 0 });
     delete hero().route;
+    // The child chooses the thing with a tap (#193: nearness does not choose).
+    if (id.startsWith('pz:') && getEntity(session.state, id).item) session.command({ type: 'tap', target: { thing: id } });
     run(1.5);
   };
   const atLanding = () => {
@@ -286,6 +288,9 @@ test('at the ferry, a wave after a wrong crossing with the chicken already over 
   press('cross');
   over('b');
   atLanding();
+  // The wrong move is a choice of the child: a tap on the boat (#193).
+  const at = getEntity(session.state, 'ferry:pz').position;
+  session.command({ type: 'tap', target: { ground: { x: at.x / 2, y: at.z / 2, h: 0, thing: false, object: null } } });
   press('cross');
   run(40, () => !ferry().scene && !ferry().back && boat().state === 'wait');
   assert.ok(said.some((l) => l.key === 'puzzle.ferry.chase'), said.map((l) => l.key).join(', '));

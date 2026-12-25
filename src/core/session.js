@@ -78,7 +78,7 @@ import { createHamlet } from './hamlet-session.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
-import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, raidTally, raidClear, postAt } from './world/raids.js';
+import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
 import { loadWorld, saveWorld, heroPlace, setHeroPlace } from './world/save.js';
@@ -3266,10 +3266,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
 
   // Seconds that an enemy stops at each post: in the first two raids of a tool, and after a loss.
   // A soldier waits at a post at most 4 s (#186: "I am waiting and waiting.").
-  const RAID_STOP = Object.freeze({ first: 4, lost: 4 });
+  const RAID_STOP = Object.freeze({ first: 4, lost: 4, young: 2 }); // young: at every raid up to AIM_HOLD_GRADE (#194)
   const AIM_HOLD_GRADE = 3; // the highest grade where the aimed enemy stands at every raid
-  const COUNT_ONES_GRADE = 1;
-  const SHORT_RULE_GRADE = 2; // the highest grade where the rule of a tool comes in short lines (#191) // the highest grade where a person counts aloud by ones (#191)
+  const COUNT_ONES_GRADE = 1; // the highest grade where a person counts aloud by ones (#191)
+  const SHORT_RULE_GRADE = 2; // the highest grade where the rule of a tool comes in short lines (#191)
   const TRAP_WAIT_GRADE = 2; // the highest grade where a raid with a trap ask waits for the trap (#185)
   const AIM_HOLD_RAIDS = 4; // from grade 4, the raids of the slingshot where it stands too
   const raidEnt = () => getEntity(state, 'raid');
@@ -3297,7 +3297,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const lost = Number(profile.flags[`raid.${id}.lost`] ?? 0);
     const used = Math.min(...tools.map((t) => Number(profile.flags[`raid.used.${t}`] ?? 0)));
     const easy = {
-      stop: lost ? RAID_STOP.lost : used < 2 ? RAID_STOP.first : 0,
+      stop: lost ? RAID_STOP.lost : used < 2 ? RAID_STOP.first : Number(profile.grade ?? 1) <= AIM_HOLD_GRADE ? RAID_STOP.young : 0,
+      single: Boolean(lost) || used < 2,
+      every: Number(profile.grade ?? 1) <= AIM_HOLD_GRADE,
       fewer: lost ? 1 : 0,
       help: lost >= 2,
       helper: def.helper ?? 'smith',
@@ -3589,7 +3591,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const near = coach?.raidCoach && !coach.hidden;
     const nghe = getEntity(state, 'friend:nghe');
     const who = near ? coach : nghe && !nghe.hidden ? nghe : null;
-    const short = ev.count < along(raid, front);
+    // The post of the enemy at the count, never the post where he went after it (#194).
+    const his = ev.post ?? postOf(raid, front);
+    const short = ev.count < (ev.unit > 1 && his ? his : along(raid, front));
     teach.singles = short && ev.count <= POST_STEP ? teach.singles + 1 : 0;
     if (teach.sling && !teach.shown && !teach.demo && teach.singles >= 2 && near) {
       // Never in the middle of a count of the child (#166: four presses of a girl of grade 4 went
@@ -3604,7 +3608,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const n = ev.unit > 1 ? Math.round(ev.count / ev.unit) : 0;
     const fell = n > 0 ? raid.posts.findIndex((q) => Math.abs(q.d - ev.count) <= AT_POST) + 1 : 0;
     const side = short ? 'raid.miss.short' : 'raid.miss.long';
-    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: fell === n && n > 0 ? `${side}.at` : side, params: { ...raidWords(), n: { key: `num.${n}` } } });
+    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: fell === n && n > 0 ? `${side}.at` : side, params: { ...raidWords(), n: { key: `num.${n}` }, m: { key: `num.${raid.posts.findIndex((q) => q.d === his) + 1}` } } });
     if (fell === n && n > 0) emit({ type: 'glowSeq', ids: [`post:${n}`] });
     raidMisses += 1;
     if (raidMisses < 2 || !near) return;
@@ -4191,6 +4195,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (ev.right) {
       const who = raidSpeaker();
       if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: 'raid.trap.right', params: {} });
+      // The hero walks back to the wall by himself, and the next enemy waits for it (#194): the count
+      // of the posts starts at the wall.
+      startReturn(raid);
+      chosen = null;
+      goTo({ x: raid.wall.x, z: raid.wall.z }, null, null, { x: raid.wall.x, z: raid.wall.z }, { exact: true });
       return;
     }
     // A trap at another post: where it is, and where it goes (#151: "The voice said again Bẫy đặt ở
@@ -4289,6 +4298,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const flying = r.stones.some((st) => !st.done && !st.demo);
     const pulling = Boolean(slingPull) || dragPull > 0;
     if (r.result || (!pulling && !flying)) {
+      if (r.aim) freeAnchors(r);
       r.aim = null;
       return;
     }
@@ -4306,15 +4316,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (r.aim) r.aim.all = false;
       return;
     }
-    // An enemy stands only at a post (#135); an enemy behind the last post walks on to it.
-    const reach = Math.max(...r.posts.map((q) => q.d)) + AT_POST;
-    const live = r.enemies.filter((e) => (e.state === 'walk' || e.state === 'wait') && along(r, e) <= reach);
+    // At the first press each enemy gets its nearest post and stands there (#194, anchorAll).
+    if (!r.aim?.all) anchorAll(r);
+    const live = r.enemies.filter((e) => e.anchor != null && e.state !== 'retreat' && e.state !== 'gone' && e.state !== 'stunned');
     if (!live.length) {
       r.aim = null;
       return;
     }
     const to = r.pull > 0 ? r.pull : 0;
-    const near = live.reduce((a, e) => (Math.abs(along(r, e) - to) < Math.abs(along(r, a) - to) ? e : a));
+    const near = live.reduce((a, e) => (Math.abs(e.anchor - to) < Math.abs(a.anchor - to) ? e : a));
     // While the child counts, all the enemies stand: the child may count any of them.
     r.aim = { id: near.id, all: true };
   }
@@ -4323,33 +4333,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const count = pullCount();
     slingPull = null;
     firedTick = state.tick;
-    if (count >= 1 && !noPost(count)) shootFromWall(count, POST_STEP);
-  }
-  // At grades K to 3, a count that ends while no enemy stands at a post throws no stone (#141: a
-  // right count must always hit): the coach says to wait (one time in a raid), and the post where
-  // the next enemy will stand glows. Return true when the stone stays.
-  // One rule for "at a post" (#186: "But the circle WAS on him at hai!"): an enemy within the reach
-  // of a hit of the ring of the count is there, and the stone flies.
-  function noPost(count = 0) {
-    const r = raidEnt()?.raid;
-    if (!r?.aimHold || raidTeach.demo) return false;
-    const live = r.enemies.filter((e) => e.state !== 'retreat' && e.state !== 'gone');
-    if (live.some((e) => count > 0 && Math.abs(along(r, e) - count) <= r.sling.hit)) return false;
-    if (!live.length || live.some((e) => !e.aside && postAt(r, along(r, e)))) return false;
-    // The next post of the enemy nearest to the wall: the post in front of it.
-    const near = live.reduce((a, e) => (along(r, e) < along(r, a) ? e : a));
-    const d = along(r, near);
-    const ahead = r.posts.filter((q) => q.d < d).map((q) => q.d);
-    const post = ahead.length ? Math.max(...ahead) : r.posts[0]?.d;
-    const k = r.posts.findIndex((q) => q.d === post);
-    if (k >= 0) emit({ type: 'glowSeq', ids: [`post:${k + 1}`] });
-    if (!raidTeach.noPostSaid) {
-      raidTeach.noPostSaid = true;
-      const coach = getEntity(state, coachId());
-      emit({ type: 'open', screen: 'callout', id: coach && !coach.hidden ? coach.id : 'hero', textKey: 'raid.nopost', params: raidWords() });
-    }
-    emit({ type: 'nopost', id: 'raid', post: post ?? null });
-    return true;
+    if (count >= 1) shootFromWall(count, POST_STEP);
   }
   // One step of the pull of the button: the stone flies FIRE_WAIT seconds after the last press.
   function stepSling() {
@@ -6080,6 +6064,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // At a riddle the look is never the act either (#182: the eye at the river came between the
     // crossings of the ferry).
     if (puzzles.here()) list = list.filter((c) => (c.act !== 'look' && c.act !== 'ride') || tapped(c));
+    // While the riddle of the ferry goes on, the button is its next move, or nothing during a
+    // crossing (#193: a press walked the hero away from the boat).
+    if (puzzles.riddle()) list = list.filter((c) => String(c.target).includes('pz') || tapped(c));
     if (!list.length) return null;
     // With a thing in the hands: a place in reach that takes it always comes before the ground,
     // and the hero turns to it (#44). The ground is a target only when no place is in reach.
@@ -6273,7 +6260,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // that the button showed before the change, while it is in reach; else nothing.
     if (!b.child && !b.first && (state.tick - b.t) * STEP < SETTLE) {
       const old = btnAll[btnAll.indexOf(b) - 1];
-      return old?.a ? candidates().find((c) => matches(c, old.key)) ?? null : null;
+      // The first press of a count of the slingshot always counts (#194: after the trap, the first of
+      // three presses did nothing, and a right count was one short).
+      return (old?.a ? candidates().find((c) => matches(c, old.key)) : null) ?? (b.a.act === 'sling' ? b.a : null);
     }
     if (b.deferred) return { wait: true, key: b.key };
     return b.a;
@@ -6807,6 +6796,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     log('action', { kind: 'walk' });
+    // A tap on the boat of the riddle chooses the boat (#193): the hero steps to the landing, and the
+    // press crosses, also with nothing. (The boat lies on the water, so the tap was a tap on the river.)
+    const quay = hit.goal ? null : puzzles.boatAt(hit.x, hit.y);
+    if (quay) {
+      chosen = { id: 'ferry:pz', along: null };
+      if (distHb(hero().position, quay) > REACH) walkPath(findWay(from, { x: Math.floor(quay.x / 2), y: Math.floor(quay.z / 2) })?.slice(0, -1), { x: quay.x / 2, y: quay.z / 2 }, null);
+      return;
+    }
     // A tap on a thing of the map with a text (a field, the river, a sign) chooses it: in a task,
     // its look is a target only after this tap (#60).
     const look = triggers.list.find((z) => z.on === 'tap' && tile.x >= z.x && tile.x < z.x + z.w && tile.y >= z.y && tile.y < z.y + z.h);
@@ -8039,6 +8036,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The figures that show through what covers them as an outline: a post behind a soldier (#186).
     showThrough: () => throughIds,
     // A riddle goes on near the hero (for the robot child, tools/robot).
+    trapCount: () => trapPull?.posts ?? 0, // the presses of the count of the trap now (for the robot child)
     puzzleHere: () => puzzles.here(),
     // The last tap: the id of its target (an entity), or null (#47).
     chosen: () => chosen?.id ?? null,

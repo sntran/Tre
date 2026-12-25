@@ -1,0 +1,555 @@
+{
+ "about": "#194: at grade 2 on a tablet, the raid of the soldiers with a right count at each shot.",
+ "start": "?story=raid-soldiers",
+ "lang": "vi",
+ "allow": [
+  "is under the bottom of the screen",
+  "and the press did nothing"
+ ],
+ "size": [
+  1180,
+  820
+ ],
+ "dsf": 1,
+ "steps": [
+  {
+   "until": "Boolean(tre.activeVillage) && !document.querySelector('.loading-svg') && tre.activeVillage.state().tick > 10",
+   "timeout": 600
+  },
+  {
+   "wait": 2
+  },
+  {
+   "button": ".hud .icon-btn[aria-label='Trình đơn']",
+   "after": 1
+  },
+  {
+   "until": "Boolean(document.querySelector('.modal-layer .menu-list'))",
+   "timeout": 30
+  },
+  {
+   "click": "Dành cho bố mẹ",
+   "after": 1
+  },
+  {
+   "gate": true
+  },
+  {
+   "click": "Cài đặt",
+   "after": 1
+  },
+  {
+   "select": "Lớp của con",
+   "value": "2",
+   "after": 1
+  },
+  {
+   "button": ".modal-layer .panel-head .icon-btn",
+   "after": 1
+  },
+  {
+   "wait": 2
+  },
+  {
+   "press": true,
+   "after": 2
+  },
+  {
+   "until": "Boolean(document.querySelector('.dialogue-layer, .say-layer'))",
+   "timeout": 30
+  },
+  {
+   "read": 12
+  },
+  {
+   "wait": 2
+  },
+  {
+   "until": "Boolean(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid)",
+   "timeout": 30
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.item?.kind === 'trap' && !e.item.held && e.item.zone !== 'raid-road')?.id ?? null"
+   },
+   "after": 0.5
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 240
+  },
+  {
+   "press": true,
+   "after": 1.5
+  },
+  {
+   "wait": 1
+  },
+  {
+   "press": true,
+   "after": 0.5,
+   "if": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return r ? r.posts.findIndex((q) => q.d === r.trapPost) + 1 : 0; })() > 0"
+  },
+  {
+   "press": true,
+   "after": 0.5,
+   "if": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return r ? r.posts.findIndex((q) => q.d === r.trapPost) + 1 : 0; })() > 1"
+  },
+  {
+   "press": true,
+   "after": 0.5,
+   "if": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return r ? r.posts.findIndex((q) => q.d === r.trapPost) + 1 : 0; })() > 2"
+  },
+  {
+   "press": true,
+   "after": 0.5,
+   "if": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return r ? r.posts.findIndex((q) => q.d === r.trapPost) + 1 : 0; })() > 3"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.trapDone",
+   "timeout": 20
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "shot": "1-after-the-trap"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.returning",
+   "timeout": 30
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "2-the-hero-is-at-the-wall"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "shot": "3-count-1",
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "3-line-1",
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "shot": "6-count-4",
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "6-line-4",
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "shot": "9-count-7",
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "9-line-7",
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || ((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })().length > 0 && !(tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.reload > 0) && tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.stones.length === 0 && tre.activeVillage.session.action()?.act === 'sling' && !tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid.demo)",
+   "timeout": 120,
+   "if": "!((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "print": "JSON.stringify(window.__c = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; const l = (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; if (!r) return []; return r.enemies.filter((e) => ['walk','wait','back','sit'].includes(e.state)).map((e) => ({ id: e.id, d: (e.x - r.wall.x) * r.dir.x + (e.z - r.wall.z) * r.dir.z })).sort((a, b) => a.d - b.d); })()[0]; if (!r || !l || (() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })()) return { n: 0 }; const n = r.posts.reduce((a, q, i) => (Math.abs(q.d - l.d) < Math.abs(r.posts[a].d - l.d) ? i : a), 0) + 1; return { n, id: l.id, d: +l.d.toFixed(1), heard: tre.activeVillage.heard().length }; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 1 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 2 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "press": true,
+   "after": 0.9,
+   "if": "window.__c.n > 3 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "until": "(() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })() || tre.activeVillage.heard().slice(window.__c.heard).some((x) => /^raid\\.(hit|miss)/.test(x.key))",
+   "timeout": 12,
+   "if": "window.__c.n > 0 && !((() => { const r = tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid; return !r || Boolean(r.result) || r.bamboo; })())"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().map((x) => x.key).filter((x) => /^raid\\.(hit|miss)/.test(x)))"
+  },
+  {
+   "print": "JSON.stringify({ result: tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid?.result ?? null, bamboo: tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid?.bamboo ?? null, losses: tre.activeVillage.state().entities.find((e) => e.id === 'raid')?.raid?.losses ?? null, errors: tre.errors })"
+  },
+  {
+   "check": "!tre.activeVillage.heard().some((x) => /^raid\\.miss/.test(x.key))"
+  },
+  {
+   "shot": "9-the-end"
+  }
+ ]
+}

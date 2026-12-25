@@ -24,6 +24,7 @@ import { createI18n } from '../../src/core/i18n.js';
 import { storyStars } from '../../src/core/stars.js';
 import { sideMarks } from '../../src/world/marks.js';
 import { drawable } from '../../src/world/figures.js';
+import { coverOf, TURNS } from '../../src/world/sight.js';
 import { currentGoal } from '../../src/core/quests.js';
 import { conditionState } from '../../src/core/game.js';
 import { along, postAt } from '../../src/core/world/raids.js';
@@ -74,9 +75,11 @@ export function failStep(fail, key, tappedAt, command) {
   return fail && fail.key === key && tappedAt < fail.command ? { key, n: fail.n + 1, command } : { key, n: 1, command };
 }
 // The things of an open riddle or work near the hero that the view does not draw: things
-// [{ id, near, open, held, entity }].
+// [{ id, near, open, held, entity, cover }]. Drawn is not the same as seen (#193: the edge of the road
+// covered the dog and the chicken of the ferry): cover is what covers the thing at one of the four
+// turns of the view (src/world/sight.js), or null.
 export function unseen(things) {
-  return things.filter((t) => t.near && t.open && !t.held && !drawable(t.entity)).map((t) => t.id);
+  return things.filter((t) => t.near && t.open && !t.held && (!drawable(t.entity) || t.cover)).map((t) => (t.cover ? `${t.id} behind ${t.cover}` : t.id));
 }
 
 // The text of a line, with its parameters (as the view says it).
@@ -103,7 +106,7 @@ export const LAWS = {
   otherWork: 'while a work is open, the button offers another work, a raid, or an event',
   failLoop: 'the same fail of a work three times in a row with presses only',
   lineBeforeAct: 'a line says to press or hold the big button, and the button has no such act',
-  unseenThing: 'a thing of an open puzzle or work near the hero that the view does not draw',
+  unseenThing: 'a thing of an open puzzle or work near the hero that the view does not draw, or that the land or a house covers',
 };
 
 // Play one scene. story: a story of tests/stories/ (its profile, clock, and place); opts: { kind,
@@ -295,7 +298,9 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     }
     if (n <= 0) return false;
     if (held?.item?.kind === 'trap') counted = { posts: n, from: command };
-    for (let i = 0; i < n; i++) {
+    // A press before (of a line that names the trap) said "một" already: the child counts on from it.
+    const said = held?.item?.kind === 'trap' ? session.trapCount() : 0;
+    for (let i = said; i < n; i++) {
       const a = session.action();
       if (!a) break;
       hands(a);
@@ -471,6 +476,13 @@ export async function playScene(story, { kind = 'star', night = false, commands 
         held: Boolean(e.item.held || e.item.inHands || hero().hands?.holds === e.id),
         near: Math.hypot(e.position.x - h.x, e.position.z - h.z) <= 24,
       }));
+      // A thing that the child looks for (a lost duck of an event) may stand behind a bank: a turn of
+      // the view shows it. Every other thing of a work is free at each of the four turns (#193).
+      const coveredAt = (t) => {
+        const by = TURNS.map((az) => coverOf(session.map, session.tileMap, t.entity, az));
+        return (String(t.entity.item.task).startsWith('trial-event-') && by.some((x) => !x) ? null : by.find(Boolean)) ?? null;
+      };
+      for (const t of things) t.cover = t.near && t.open && !t.held && !t.entity.hidden ? coveredAt(t) : null;
       for (const id of unseen(things)) find('unseenThing', id);
     }
     // The texts of the lines of this command.
@@ -512,7 +524,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
       }
     }
   }
-  return { findings, stats: { commands, lines: lines.length, tick: st().tick, failed: failed.map((f) => `step ${f.step}: ${f.message}`) }, start, end: where(), heard: lines.map((l) => l.text), lines: lines.map((l) => ({ key: l.key, text: l.text, tick: l.tick, command: l.command })) };
+  return { session, findings, stats: { commands, lines: lines.length, tick: st().tick, failed: failed.map((f) => `step ${f.step}: ${f.message}`) }, start, end: where(), heard: lines.map((l) => l.text), lines: lines.map((l) => ({ key: l.key, text: l.text, tick: l.tick, command: l.command })) };
 }
 
 // The scenes of tests/stories/: [{ name, story }].

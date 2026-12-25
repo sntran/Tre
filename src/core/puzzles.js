@@ -22,6 +22,7 @@ const DEMO_STEP = 1.6; // seconds between the two steps that the healer shows
 // Half blocks: the person of a puzzle says it, and a wave gets its hint, only this near, and only
 // after the person said the puzzle (#110: a wave 40 half blocks away gave a hint before the puzzle).
 export const OFFER_NEAR = 12;
+const BOAT_TAP = 4.4; // half blocks: a tap this near the middle of the boat is a tap on the boat
 const OFFER_LINE = 3.6; // seconds between the short lines of the offer of the ferry
 const WAIT_HINT = 60; // seconds with no crossing after the offer: the next hint of the ferry comes
 const OFFER_VIEW = 1.5; // seconds: the view frames the river before the first line of the riddle
@@ -159,8 +160,6 @@ export function createPuzzles(deps) {
     }
   }
   const boat = () => getEntity(w(), 'ferry:pz');
-  // The banks now, as a key: where each thing is, with the thing in the boat on its bank.
-  const banks = () => F.things.map((t) => (ferry.where[t] === 'boat' ? boat()?.ferry.side : ferry.where[t])).join('');
   const heroSide = () => {
     const f = boat()?.ferry;
     const h = hero()?.position;
@@ -191,18 +190,6 @@ export function createPuzzles(deps) {
     const pts = F.things.map((t) => getEntity(w(), thingId(t))?.position).filter(Boolean);
     pts.forEach((p, i) => after(i * 0.8, () => point(p, 1.2)));
   }
-  // An empty crossing from the first bank while things wait there (the full riddle) is no move (#9: a
-  // child who only pressed went over and back with nothing, and the two lines of the next move came
-  // again and again): the traveler says to tap the thing of the next move, and it glows. A tap on the
-  // boat still crosses with nothing.
-  function tapFirst() {
-    const next = stepHint();
-    if (!next?.thing) return cross();
-    const e = getEntity(w(), thingId(next.thing));
-    deps.say('pz:traveler', 'puzzle.ferry.tap', { thing: { key: `puzzle.thing.${next.thing}` } });
-    point(e.position, 2);
-    deps.glow?.([e.id]);
-  }
   function cross() {
     const e = boat();
     const f = e?.ferry;
@@ -217,9 +204,6 @@ export function createPuzzles(deps) {
     const pair = wrongPair(F, ferry.where, f.side);
     if (pair) {
       ferry.wrong += 1;
-      // The press does not take this thing first again from the same banks (#174: presses alone
-      // made the same wrong crossing again and again).
-      if (ferry.load) (ferry.failed ??= new Set()).add(`${banks()}|${ferry.load}`);
       ferry.scene = { pair, t: 0, bank: f.side, stay: true };
       const pts = pair.slice(0, 2).map((t) => ({ ...getEntity(w(), thingId(t)).position }));
       deps.look(pts);
@@ -571,6 +555,9 @@ export function createPuzzles(deps) {
       keepHealer();
       if (ferry?.scene) tickScene(dt);
       const h = hero()?.position;
+      // The grade changed (in the parent area) before the first move: the riddle of the new grade,
+      // and the traveler says it again (#193).
+      if (ferry?.offered) ferryToGrade();
       // The traveler says the puzzle when the hero comes near, one time each day.
       if (ferry && !ferry.offered && h && !deps.busy()) {
         const t = getEntity(w(), 'pz:traveler');
@@ -628,45 +615,27 @@ export function createPuzzles(deps) {
         const side = f.side;
         const land = side === 'a' ? f.landA : f.landB;
         if (heroSide() === side && dist(h, land) <= reach + 8) {
-          // A thing of the bank of the hero: the act "take" by nearness, as a pot at the well, or by
-          // a tap on it (#110: a thing was an act only after a tap on it, and the button stayed dim).
-          // At the landing (nearer to it than to the thing), the act is the crossing: so the boat
-          // can go back empty. The button shows the thing that the press takes (#139).
-          const fullHere = !ferry.load && F.things.every((t) => ferry.where[t] === side);
-          if (!ferry.load) {
-            // On the first bank, a press with no tap takes the nearest thing that waits there (#182:
-            // at the landing the press crossed with nothing again and again); on the far bank, a
-            // thing goes back only after a tap on it.
-            const here = F.things.filter((t) => ferry.where[t] === side).map((t) => ({ t, e: getEntity(w(), thingId(t)) })).sort((p, q) => dist(h, p.e.position) - dist(h, q.e.position));
-            const first = here.find(({ t }) => !ferry.failed?.has(`${banks()}|${t}`))?.t ?? null;
-            for (const { t, e } of here) {
-              // Only in the easy riddle (no pair that fights): in the full riddle the child chooses
-              // each thing with a tap, and presses alone would repeat one wrong move.
-              // With all the things on the bank, the first move too (#174: a press there only said
-              // "Thuyền chưa chở gì." again and again).
-              const nearest = side === 'a' && t === first && (!F.pairs.length || fullHere);
-              if (chosen !== e.id && !nearest && dist(h, e.position) >= dist(h, land)) continue;
-              add({ act: 'take', icon: 'hand-pick', thing: LOOK[t], target: e.id, at: e.position, rank: chosen === e.id ? -24 : nearest ? -20 : 0, work: chosen === e.id || nearest, run: () => load(t) }, nearest ? reach + 12 : reach + 2);
-            }
-          } else {
-            const t = ferry.load;
-            if (chosen === thingId(t)) add({ act: 'unload', icon: 'hand-pick', target: thingId(t), at: boat().position, rank: -1, run: () => unload() }, reach + 4);
+          // The button follows the voice (#193: after "Mang con gà quay lại." the press crossed with
+          // nothing, and the dog chased the chicken): with nothing in the boat, a press with no tap
+          // is the next right move from the banks as they are, the move that the traveler names after
+          // each crossing. So presses alone never lose. It takes the thing of that move, or it is the
+          // empty boat when the move is a trip back with nothing. The button shows the thing (#139).
+          // A tap decides: a tapped thing goes into the boat, and a tap on the boat crosses in each
+          // case, so that a child can try a wrong move and see why.
+          const next = ferry.load ? null : nextCrossing(F, ferry.where, side);
+          const t = ferry.load;
+          if (t && chosen === thingId(t)) add({ act: 'unload', icon: 'hand-pick', target: thingId(t), at: boat().position, rank: -1, run: () => unload() }, reach + 4);
+          for (const x of t ? [] : F.things.filter((q) => ferry.where[q] === side)) {
+            const e = getEntity(w(), thingId(x));
+            if (chosen !== e.id && x !== next?.thing) continue;
+            add({ act: 'take', icon: 'hand-pick', thing: LOOK[x], target: e.id, at: e.position, rank: chosen === e.id ? -24 : -20, work: true, run: () => load(x) }, reach + 24);
           }
-          // The bank of the boat is one place: a press anywhere on it near the landing crosses. The
-          // picture is the boat with what it carries (#110: a child pressed the boat to put the dog
-          // in). From the bank where all three things wait, an empty boat does not cross.
-          // With the boat empty, a thing nearer than the landing comes first (its "take"); with a
-          // thing in the boat, the crossing.
-          const full = !ferry.load && F.things.every((t) => ferry.where[t] === side);
-          // At the boat (or after a tap on the boat), the button is the crossing, also with nothing
-          // in the hands (#182: "Bấm nút có hình con đò." while the button was the ride).
-          // With all the things on this bank, an empty crossing is no move: a thing comes first.
-          // On the first bank with things that wait, the take comes first, and an empty crossing
-          // needs a tap on the boat.
-          const waiting = !F.pairs.length && !ferry.load && side === 'a' && F.things.some((t) => ferry.where[t] === 'a');
-          const noMove = F.pairs.length > 0 && !full && !ferry.load && side === 'a' && chosen !== 'ferry:pz' && F.things.some((t) => ferry.where[t] === 'a');
-          const atBoat = !full && (chosen === 'ferry:pz' || (!waiting && (dist(h, land) <= reach + 3 || dist(h, boat().position) <= reach + 3)));
-          add({ act: 'cross', icon: 'boat', thing: ferry.load ? LOOK[ferry.load] : null, target: 'ferry:pz', at: { x: land.x, y: h.y, z: land.z }, rank: ferry.load || atBoat ? -2 : 8, work: atBoat, run: () => (full ? emptyBoat() : noMove ? tapFirst() : cross()) }, reach + 8);
+          // The picture is the boat with what it carries (#110: a child pressed the boat to put the
+          // dog in). From the bank where all the things wait, an empty boat does not cross.
+          if (t || chosen === 'ferry:pz' || !next?.thing) {
+            const full = !t && F.things.every((q) => ferry.where[q] === side);
+            add({ act: 'cross', icon: 'boat', thing: t ? LOOK[t] : null, target: 'ferry:pz', at: { x: land.x, y: h.y, z: land.z }, rank: chosen === 'ferry:pz' ? -24 : -2, work: true, run: () => (full ? emptyBoat() : cross()) }, reach + 8);
+          }
         }
       }
       if (pots && !pots.demo) {
@@ -724,6 +693,16 @@ export function createPuzzles(deps) {
     // (#110: the rice of the ferry was under the arrows at the edge, and a tap on it walked the hero
     // to the woodcutter), as at a task.
     here: () => Boolean((ferry && ferry.offered && !ferry.solved && (heroNear('pz:traveler', OFFER_NEAR * 2) || heroNear('ferry:pz', OFFER_NEAR))) || (pots && pots.offered && !pots.solved && healerNear() && heroNear(healerNear().id, OFFER_NEAR))),
+    // The landing of the hero (half blocks) when a point of the map (cells) is on the boat that waits
+    // there, or null. The boat is 3 cells long; a finger on its rim meets the water behind it.
+    boatAt(x, y) {
+      const e = ferry && ferry.offered && !ferry.solved ? boat() : null;
+      if (!e || e.ferry.state !== 'wait' || ferry.scene || heroSide() !== e.ferry.side) return null;
+      return dist({ x: x * CELL, z: y * CELL }, e.position) <= BOAT_TAP ? (e.ferry.side === 'a' ? e.ferry.landA : e.ferry.landB) : null;
+    },
+    // The riddle of the ferry goes on, and the hero is at one of its landings: the button is only the
+    // riddle (#193: after a press the hero walked away from the boat).
+    riddle: () => Boolean(ferry && ferry.started && !ferry.solved && (heroNear('ferry:pz', OFFER_NEAR) || heroNear('pz:traveler', OFFER_NEAR))),
     canWave: () => Boolean((ferryHint() && !ferry.demo) || (pots && pots.offered && healerNear() && heroNear(healerNear().id, OFFER_NEAR))),
     // A wave: the next hint of the puzzle near the hero, only after the person said the puzzle. The
     // first hint of the ferry is the rule again, with the traveler pointing at each pair; "the

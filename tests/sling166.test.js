@@ -93,7 +93,7 @@ test('a hit on an enemy that takes two hits says that one more is needed', async
 
 test('the lines: count words, the place of the stone, and what is left', () => {
   const fill = (k, p) => k.replace(/\{(\w+)\}/g, (_, x) => p[x]);
-  assert.equal(fill(vi['raid.miss.short.at'], { n: 'một', ball: 'hòn đá', who: 'lính' }), 'Cháu đếm tới một: hòn đá rơi ở cột một, trước lính. Cột của lính xa hơn.');
+  assert.equal(fill(vi['raid.miss.short.at'], { n: 'một', ball: 'hòn đá', who: 'lính', m: 'ba' }), 'Cháu đếm tới một: hòn đá rơi ở cột một, trước lính. Cột của lính là cột ba.');
   assert.equal(fill(vi['raid.hit.rice.more'], { n: 'một', ball: 'nắm cơm' }), 'Nó ăn rồi! Thêm một nắm cơm nữa, nó sẽ no.');
 });
 

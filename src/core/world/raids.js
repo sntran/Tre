@@ -249,6 +249,10 @@ export function createRaid(raids, id, level = 0, loss = null, teach = [], easy =
     aims: {},
     bamboo: null,
     stop: easy.stop ?? 0,
+    // One enemy at a time (an easy raid, #55); every: an enemy stops at each post, with no post that
+    // it skips (up to grade 3 at every raid, #194).
+    single: easy.single ?? (easy.stop ?? 0) > 0,
+    every: Boolean(easy.every),
     // The enemy that the child aims at stands while the stone flies (#124: at grades K to 3, at
     // every raid); { id } while the child pulls and the stone flies, set by the session.
     aimHold: Boolean(easy.aimHold),
@@ -327,7 +331,8 @@ export function stepRaid(raid, dt, ctx = {}) {
   raid.t += dt;
   // While the raid waits for the child, no new wave comes; and none while the coach shows a throw
   // (#156: the raid of the river was lost during the throw of the fisher).
-  if (!raid.hold && !raid.demo) raid.phaseT += dt;
+  if (!raid.hold && !raid.demo && !raid.returning) raid.phaseT += dt;
+  tickReturn(raid, dt, ctx);
   raid.reload = Math.max(0, raid.reload - dt);
   if (!raid.demo) spawn(raid, out);
   tickGate(raid, dt, out);
@@ -348,15 +353,66 @@ export function stepRaid(raid, dt, ctx = {}) {
   return out;
 }
 
+// The hero walks back to the wall after the trap (#194: a child counted the posts from the place
+// where she stood, between posts 3 and 4, and the soldiers walked through her): until the hero is at
+// the wall, no enemy comes in, and no enemy passes the post RETURN_POST. RETURN_MOST: a hero who
+// walks to another place holds the raid no longer than this.
+const RETURN_POST = 3; // the number of the post
+const RETURN_NEAR = 3; // half blocks from the wall
+const RETURN_MOST = 12; // seconds
+export function startReturn(raid) {
+  raid.returning = { t: 0 };
+}
+function tickReturn(raid, dt, ctx) {
+  const r = raid.returning;
+  if (!r) return;
+  r.t += dt;
+  if (r.t >= RETURN_MOST || !ctx.hero || dist(ctx.hero, raid.wall) <= RETURN_NEAR) raid.returning = null;
+}
+
+// The count is right at the first press (#194: a child counted the post of the soldier right, and he
+// walked on to the next post while she counted). At the first press, each enemy on the road gets the
+// post nearest to it (its anchor), one enemy for each post, goes there (one step on or one step back),
+// and stands until the stone lands; the count of that post hits. The last word of a count is the
+// number of the things (Gelman and Gallistel 1978): a right count never misses.
+const MOVES = new Set(['walk', 'wait', 'back']);
+const TO_POST = 5; // half blocks each second: the step to the post
+const AFTER = 1.5; // seconds: it stands there a moment longer after the stone
+export function anchorAll(raid) {
+  const free = new Set(raid.posts.map((q) => q.d));
+  const off = (e, d) => Math.abs(along(raid, e) - d);
+  const live = raid.enemies.filter((e) => alive(e) && e.state !== 'stunned');
+  const best = (e, posts) => posts.reduce((a, d) => (a === null || off(e, d) < off(e, a) ? d : a), null);
+  const all = [...free];
+  for (const e of live) e.anchor = null;
+  for (const e of live.sort((a, b) => off(a, best(a, all)) - off(b, best(b, all)))) {
+    e.anchor = best(e, [...free]) ?? best(e, all);
+    free.delete(e.anchor);
+  }
+}
+export function freeAnchors(raid) {
+  for (const e of raid.enemies) {
+    if (e.anchor == null) continue;
+    if (MOVES.has(e.state) && raid.aimHold) {
+      e.state = 'wait';
+      e.t = Math.max(e.t, AFTER);
+    }
+    e.anchor = null;
+  }
+}
+// The post of an enemy for a count: its anchor, or the post nearest to it now.
+export const postOf = (raid, e) => e.anchor ?? raid.posts.reduce((a, q) => (a === null || Math.abs(q.d - along(raid, e)) < Math.abs(a - along(raid, e)) ? q.d : a), null);
+
 // The waves of the phase that are due come in at their start.
 function spawn(raid, out) {
   const phase = raid.phases[raid.phase];
+  if (raid.returning) return;
   for (const w of phase.waves) {
     if (w.in || raid.phaseT < (w.at ?? 0)) continue;
     // A new tool that the child sets first (a trap in the hands): no enemy until the child uses it.
     if (raid.hold && !HOLD_STAND.includes(raid.hold.tool)) continue;
     // In an easy raid, the next wave comes only when no enemy walks to the gate (#55).
-    if (raid.stop > 0 && active(raid).length) continue;
+    if (raid.single && active(raid).length) continue;
     // At grades K to 3, the next wave waits off the road while an enemy is near the last post (#141).
     const last = lastPost(raid);
     if (raid.aimHold && last !== null && active(raid).some((o) => along(raid, o) > last - AT_POST - 0.5)) continue;
@@ -373,7 +429,7 @@ function spawn(raid, out) {
     // The posts where it stops (an easy raid): all the posts but one, and the post that it skips
     // changes from one enemy to the next (#124: each enemy stopped at the fourth post and then at
     // the third, each time).
-    if (raid.stop > 0 && raid.posts.length > 1) {
+    if (raid.stop > 0 && !raid.every && raid.posts.length > 1) {
       const n = raid.posts.length;
       let skip = hashSeed(`${raid.seed}:${raid.id}:${raid.count}`) % n;
       if (skip === raid.lastSkip) skip = (skip + 1) % n;
@@ -413,6 +469,18 @@ function tickEnemy(raid, e, dt, ctx, out) {
   // gate. An enemy that a stone hit still goes away.
   if (raid.still && e.state !== 'retreat') {
     if (e.state !== 'gone' && e.state !== 'stunned') e.facing = faceTo(e, raid.wall);
+    return;
+  }
+  if (raid.aim && (raid.aim.all || raid.aim.id === e.id) && e.anchor != null && MOVES.has(e.state)) {
+    const side = Math.max(-LANE / 2, Math.min(LANE / 2, across(raid, e)));
+    const at = { x: raid.wall.x + raid.dir.x * e.anchor - raid.dir.z * side, z: raid.wall.z + raid.dir.z * e.anchor + raid.dir.x * side };
+    const there = walkTo(e, at, TO_POST, dt);
+    e.facing = faceTo(e, raid.wall);
+    e.aside = false;
+    if (there) {
+      if (!e.waited.includes(`post:${e.anchor}`)) e.waited.push(`post:${e.anchor}`);
+      onLine(raid, e, { d: e.anchor }, out);
+    }
     return;
   }
   e.t = Math.max(0, e.t - dt);
@@ -505,6 +573,11 @@ function tickEnemy(raid, e, dt, ctx, out) {
     return;
   }
   e.aside = false;
+  const third = raid.posts[RETURN_POST - 1]?.d;
+  if (raid.returning && third && d <= third + AT_POST) {
+    e.facing = faceTo(e, raid.wall);
+    return;
+  }
   // A new slingshot: the enemy stops on the road and waits for the first shot of the child.
   if (raid.hold && HOLD_STAND.includes(raid.hold.tool) && d <= HOLD_AT) {
     e.facing = faceTo(e, raid.wall);
@@ -674,16 +747,19 @@ function tickStones(raid, dt, out) {
     // The enemy that the child aimed at (it stood still) is hit by a count of the post nearest to
     // it: the count of the post where it stands always hits (#124).
     const reach = (e) => (raid.aimHold && raid.aim?.id === e.id && s.unit > 1 ? Math.max(raid.sling.hit, s.unit / 2) : raid.sling.hit);
-    const onLane = (e) => Math.abs(along(raid, e) - s.count) <= reach(e) && Math.abs(across(raid, e)) <= LANE;
+    const onLane = (e) => (raid.aimHold && s.unit > 1 && e.anchor != null ? e.anchor === s.count : Math.abs(along(raid, e) - s.count) <= reach(e) && Math.abs(across(raid, e)) <= LANE);
     const target = raid.enemies.filter((e) => alive(e) && e.state !== 'stunned' && onLane(e)).sort((a, b) => dist(a, at) - dist(b, at))[0] ?? null;
     let solved = false;
     if (target && target.shield > 0) out.push({ type: 'block', id: target.id, sound: 'plank-down' });
     else if (target) solved = hit(raid, target, 1, s.ball ?? 'stone', out);
     // The shot was for the enemy nearest to the count (on the road, now).
     const aimed = raid.enemies.filter((e) => alive(e) && e.state !== 'stunned' || e === target)
-      .map((e) => ({ e, off: Math.abs(along(raid, e) - s.count) })).filter((q) => q.off <= AIM).sort((a, b) => a.off - b.off)[0]?.e ?? null;
-    const goal = aimed ? Math.round(along(raid, aimed)) : null;
-    out.push({ type: 'land', id: s.id, at, count: s.count, unit: s.unit ?? 1, hit: solved, target: target?.id ?? null, left: target ? Math.max(0, target.max - target.hits) : null, off: goal === null ? null : s.count - goal, sound: solved ? null : 'thud' });
+      .map((e) => ({ e, off: Math.abs((s.unit > 1 ? e.anchor ?? along(raid, e) : along(raid, e)) - s.count) })).filter((q) => q.off <= AIM).sort((a, b) => a.off - b.off)[0]?.e ?? null;
+    // The post at the count of the enemy that the stone was for, also far from the count (#194).
+    const front = aimed ?? raid.enemies.filter((e) => alive(e) && e.anchor != null).sort((a, b) => a.anchor - b.anchor)[0] ?? null;
+    const standing = front ? postOf(raid, front) : null;
+    const goal = aimed ? Math.round((s.unit > 1 ? aimed.anchor : null) ?? along(raid, aimed)) : null;
+    out.push({ type: 'land', id: s.id, at, count: s.count, unit: s.unit ?? 1, hit: solved, target: target?.id ?? null, left: target ? Math.max(0, target.max - target.hits) : null, off: goal === null ? null : s.count - goal, post: standing, sound: solved ? null : 'thud' });
     if (!solved) raid.marks.push({ id: `mark:${s.id}`, ...at, t: MARK, look: s.ball ?? 'stone' });
     // The prediction of the first shot goes to the log with the result.
     if (s.first) {

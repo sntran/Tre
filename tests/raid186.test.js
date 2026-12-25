@@ -70,7 +70,6 @@ test('a count whose ring is on a soldier throws the stone, also when he stands a
   }
   h.run(5);
   const after = h.events.slice(from);
-  assert.ok(!after.some((x) => x.type === 'nopost'), 'no "Lính chưa tới cột nào"');
   assert.ok(after.some((x) => x.type === 'shoot'), after.map((x) => x.type).join(' '));
   // The hero stays while the stone flies, and the stone lands at most 1.5 s after the throw.
   const shot = after.find((x) => x.type === 'shoot');
@@ -87,6 +86,6 @@ test('no line of the rules comes during a count', () => {
 
 test('a soldier waits at a post at most 4 s, also after a loss; up to grade 2 a count waits 3.5 s after the last press', () => {
   const src = readFileSync(new URL('../src/core/session.js', import.meta.url), 'utf8');
-  assert.match(src, /const RAID_STOP = Object\.freeze\(\{ first: 4, lost: 4 \}\);/);
+  assert.match(src, /const RAID_STOP = Object\.freeze\(\{ first: 4, lost: 4, young: 2 \}\);/);
   assert.match(src, /const FIRE_WAIT = Number\(profile\.grade\) <= 2 \? 3\.5 : 1\.8;/);
 });

@@ -3,7 +3,7 @@
 // the edge (src/world/marks.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overlaps, starBox, placeStar, placeArrow, placeBubble, upOutOf, spreadArrow, ARROW_GAP } from '../src/world/marks.js';
+import { overlaps, starBox, placeStar, placeArrow, placeBubble, placeClear, upOutOf, spreadArrow, ARROW_GAP } from '../src/world/marks.js';
 
 // A phone held upright: the HUD to y 130, the stick and the buttons at the bottom.
 const screen = { w: 390, h: 844, top: 130, bottom: 844 };
@@ -118,4 +118,24 @@ test('a bubble never goes under the minimap: it goes to the left of it, or under
   assert.ok(!overlaps(left, mini) && left.x0 >= 8 && left.x1 <= mini.x0, 'to the left of the minimap');
   const under = placeBubble({ x: 290, y: 205 }, 330, 30, { screen, controls, corner: mini });
   assert.ok(!overlaps(under, mini) && under.y0 >= mini.y1, 'a wide bubble goes under it');
+});
+
+test('in a raid a bubble never covers the road, a post, or an enemy, and it stays where it was while that place is free (#194)', () => {
+  const screen = { w: 390, h: 844, top: 156 };
+  const controls = [{ x0: 0, y0: 660, x1: 140, y1: 844 }, { x0: 190, y0: 640, x1: 390, y1: 844 }];
+  // The road goes down to the right over the whole screen, with posts and an enemy on it.
+  const road = Array.from({ length: 12 }, (_, i) => ({ x0: i * 32, y0: 330 + i * 16, x1: i * 32 + 50, y1: 380 + i * 16 }));
+  const enemy = { x0: 180, y0: 300, x1: 250, y1: 460 };
+  const keep = [...road, enemy];
+  const hero = { x0: 20, y0: 270, x1: 70, y1: 380 };
+  for (const head of [{ x: 100, y: 260 }, { x: 200, y: 400 }, { x: 380, y: 500 }]) {
+    const b = placeClear(head, 300, 50, { screen, hero, controls, keep });
+    for (const o of [...keep, hero, ...controls]) assert.ok(!overlaps(b, o), `${JSON.stringify(b)} covers ${JSON.stringify(o)}`);
+    assert.ok(b.y0 >= screen.top && b.x0 >= 0 && b.x1 <= screen.w);
+    const again = placeClear({ x: head.x + 30, y: head.y - 20 }, 300, 50, { screen, hero, controls, keep, last: b });
+    assert.deepEqual([again.x0, again.y0], [b.x0, b.y0]);
+  }
+  // No free place: over the goal bar.
+  const full = placeClear({ x: 100, y: 260 }, 300, 50, { screen, keep: [{ x0: 0, y0: 156, x1: 390, y1: 844 }] });
+  assert.ok(full.y1 <= 156);
 });

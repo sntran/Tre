@@ -55,6 +55,8 @@ async function at(cell, grade = 2) {
     // In front of the thing, facing it.
     Object.assign(h.position, { x: e.position.x, z: e.position.z - 1.4, facing: 0 });
     delete h.route;
+    // The child chooses the thing with a tap (#193: nearness does not choose).
+    if (id.startsWith('pz:') && getEntity(session.state, id).item) session.command({ type: 'tap', target: { thing: id } });
     run(1.5);
   };
   return { session, said, views, run, press, ferry, boat, standAt };

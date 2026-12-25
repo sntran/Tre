@@ -89,7 +89,7 @@ test('lineBeforeAct: a line that asks for a hold or a press now; a rule (when, e
   assert.equal(sayNow('Bấm nút lớn để cắt.'), 'press');
   assert.equal(sayNow('Đến ngã tư thì bấm nút lớn.'), null);
   assert.equal(sayNow('Mỗi lần cháu bấm nút lớn, bẫy đi thêm một cột.'), null);
-  assert.equal(sayNow('Cháu đứng cạnh một thứ, rồi bấm nút lớn để đưa nó lên đò.'), null);
+  assert.equal(sayNow('Cháu chạm vào một thứ, rồi bấm nút lớn để đưa nó lên đò.'), null);
   assert.equal(sayNow('Chiếu của Gióng: một bao.'), null);
 });
 
@@ -103,4 +103,6 @@ test('unseenThing: a thing of an open riddle near the hero with no figure (hidde
     { id: 'pz:held', near: true, open: true, held: true, entity: { position: at, hidden: true } },
   ];
   assert.deepEqual(unseen(things), ['pz:hen', 'pz:rice']);
+  // Drawn, but behind the edge of the road (#193).
+  assert.deepEqual(unseen([{ id: 'pz:dog', near: true, open: true, held: false, entity: { position: at, look: 'dog' }, cover: 'land' }]), ['pz:dog behind land']);
 });

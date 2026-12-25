@@ -89,6 +89,38 @@ export function spreadArrow(edge, placed, box) {
 // the edge only a short time.
 export const AWAY_LIFE = 3;
 
+// Where a bubble goes in a raid (#194: the lines covered the posts and the soldier while the child
+// counted them). keep: the boxes that it never covers (the road, the posts, the enemies). Of all the
+// places on the screen that are free of them, of the hero, the controls, the stars, and the minimap:
+// the place where it was before (last), else the one nearest to the head of the person. With no free
+// place it goes to the top of the screen, over the goal bar. Return as placeBubble.
+export function placeClear(head, w, h, { screen, hero = null, controls = [], stars = [], corner = null, keep = [], last = null }) {
+  const margin = 8;
+  const step = 8;
+  const top = (screen.top ?? 0) + margin;
+  const bottom = (screen.bottom ?? screen.h) - margin;
+  const away = head.x < 0 || head.x > screen.w || head.y < (screen.top ?? 0) || head.y > screen.h;
+  const taken = [...keep, ...controls, ...stars, ...(hero ? [hero] : []), ...(corner ? [corner] : [])];
+  const free = (b) => b.x0 >= margin - 1 && b.x1 <= screen.w - margin + 1 && b.y0 >= top - 1 && b.y1 <= bottom + 1 && !taken.some((o) => overlaps(b, o));
+  const box = (x, y0) => ({ x0: x - w / 2, x1: x + w / 2, y0, y1: y0 + h });
+  const end = (b) => ({ ...b, away, tail: away ? { x: head.x, y: head.y } : null });
+  if (last) {
+    const b = { x0: last.x0, y0: last.y0, x1: last.x0 + w, y1: last.y0 + h };
+    if (free(b)) return end(b);
+  }
+  const lo = margin + w / 2;
+  const hi = screen.w - margin - w / 2;
+  let best = null;
+  for (let y0 = top; y0 + h <= bottom; y0 += step) {
+    for (let x = lo; x <= hi + 0.5; x += Math.max(step, Math.min(24, hi - lo || step))) {
+      const b = box(x, y0);
+      const far = Math.hypot(x - head.x, y0 + h / 2 - head.y);
+      if ((!best || far < best.far) && free(b)) best = { b, far };
+    }
+  }
+  return end(best?.b ?? box(Math.max(lo, Math.min(hi, head.x)), margin));
+}
+
 // Where a bubble goes. head: the screen point over the head of the person; w, h: the size of the
 // bubble; screen: { w, h, top (the bottom of the HUD), bottom (the top of the controls) }; hero: the
 // box of the hero, or null; controls: the boxes of the controls. The bubble stands over the head,

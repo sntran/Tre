@@ -55,6 +55,8 @@ async function at(cell) {
     // In front of the thing, facing it.
     Object.assign(h.position, { x: e.position.x, z: e.position.z - 1.4, facing: 0 });
     delete h.route;
+    // The child chooses the thing with a tap (#193: nearness does not choose).
+    if (id.startsWith('pz:') && getEntity(session.state, id).item) session.command({ type: 'tap', target: { thing: id } });
     run(1.5);
   };
   return { session, said, views, run, press, ferry, boat, standAt };
@@ -91,7 +93,7 @@ test('a wave near the traveler before the puzzle gives no hint; the waves after 
   }
 });
 
-test('next to a thing, the button takes it with no tap; from the full bank the press takes a thing, never an empty crossing', async () => {
+test('after a tap on a thing, the button takes it; from the full bank the press takes a thing, never an empty crossing', async () => {
   const p = await at([3, 62]);
   p.run(10);
   p.standAt('pz:dog');

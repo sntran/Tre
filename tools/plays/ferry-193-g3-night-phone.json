@@ -1,0 +1,289 @@
+{
+ "about": "#193: grade 3, the full riddle of the ferry with presses only, and no turn of the view.",
+ "start": "?story=ferry-k&clock=1230",
+ "lang": "vi",
+ "allow": [
+  "is under the bottom of the screen",
+  "and the press did nothing"
+ ],
+ "steps": [
+  {
+   "until": "Boolean(tre.activeVillage) && !document.querySelector('.loading-svg') && tre.activeVillage.state().tick > 10",
+   "timeout": 600
+  },
+  {
+   "wait": 2
+  },
+  {
+   "button": ".hud .icon-btn[aria-label='Trình đơn']",
+   "after": 1
+  },
+  {
+   "until": "Boolean(document.querySelector('.modal-layer .menu-list'))",
+   "timeout": 30
+  },
+  {
+   "click": "Dành cho bố mẹ",
+   "after": 1
+  },
+  {
+   "gate": true
+  },
+  {
+   "click": "Cài đặt",
+   "after": 1
+  },
+  {
+   "select": "Lớp của con",
+   "value": "3",
+   "after": 1
+  },
+  {
+   "button": ".modal-layer .panel-head .icon-btn",
+   "after": 1
+  },
+  {
+   "wait": 1
+  },
+  {
+   "until": "tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.how')",
+   "timeout": 180
+  },
+  {
+   "wait": 4
+  },
+  {
+   "shot": "0-the-riddle"
+  },
+  {
+   "press": true,
+   "after": 2.5,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done') && !tre.activeVillage.session.puzzles.state().ferry.load && tre.activeVillage.session.action()?.act === 'take'"
+  },
+  {
+   "print": "tre.activeVillage.session.action()?.act + ' ' + tre.activeVillage.session.action()?.target"
+  },
+  {
+   "press": true,
+   "after": 2,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "press": true,
+   "after": 1,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz') || (tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz').ferry.state === 'wait' && !tre.activeVillage.session.puzzles.state().ferry?.scene)",
+   "timeout": 60
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-1).map((x) => [x.key, x.text]))"
+  },
+  {
+   "shot": "1-after-crossing-1"
+  },
+  {
+   "press": true,
+   "after": 2.5,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done') && !tre.activeVillage.session.puzzles.state().ferry.load && tre.activeVillage.session.action()?.act === 'take'"
+  },
+  {
+   "print": "tre.activeVillage.session.action()?.act + ' ' + tre.activeVillage.session.action()?.target"
+  },
+  {
+   "press": true,
+   "after": 2,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "press": true,
+   "after": 1,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz') || (tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz').ferry.state === 'wait' && !tre.activeVillage.session.puzzles.state().ferry?.scene)",
+   "timeout": 60
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-1).map((x) => [x.key, x.text]))"
+  },
+  {
+   "shot": "2-after-crossing-2"
+  },
+  {
+   "press": true,
+   "after": 2.5,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done') && !tre.activeVillage.session.puzzles.state().ferry.load && tre.activeVillage.session.action()?.act === 'take'"
+  },
+  {
+   "print": "tre.activeVillage.session.action()?.act + ' ' + tre.activeVillage.session.action()?.target"
+  },
+  {
+   "press": true,
+   "after": 2,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "press": true,
+   "after": 1,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz') || (tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz').ferry.state === 'wait' && !tre.activeVillage.session.puzzles.state().ferry?.scene)",
+   "timeout": 60
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-1).map((x) => [x.key, x.text]))"
+  },
+  {
+   "shot": "3-after-crossing-3"
+  },
+  {
+   "press": true,
+   "after": 2.5,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done') && !tre.activeVillage.session.puzzles.state().ferry.load && tre.activeVillage.session.action()?.act === 'take'"
+  },
+  {
+   "print": "tre.activeVillage.session.action()?.act + ' ' + tre.activeVillage.session.action()?.target"
+  },
+  {
+   "press": true,
+   "after": 2,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "press": true,
+   "after": 1,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz') || (tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz').ferry.state === 'wait' && !tre.activeVillage.session.puzzles.state().ferry?.scene)",
+   "timeout": 60
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-1).map((x) => [x.key, x.text]))"
+  },
+  {
+   "shot": "4-after-crossing-4"
+  },
+  {
+   "press": true,
+   "after": 2.5,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done') && !tre.activeVillage.session.puzzles.state().ferry.load && tre.activeVillage.session.action()?.act === 'take'"
+  },
+  {
+   "print": "tre.activeVillage.session.action()?.act + ' ' + tre.activeVillage.session.action()?.target"
+  },
+  {
+   "press": true,
+   "after": 2,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "press": true,
+   "after": 1,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz') || (tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz').ferry.state === 'wait' && !tre.activeVillage.session.puzzles.state().ferry?.scene)",
+   "timeout": 60
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-1).map((x) => [x.key, x.text]))"
+  },
+  {
+   "shot": "5-after-crossing-5"
+  },
+  {
+   "press": true,
+   "after": 2.5,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done') && !tre.activeVillage.session.puzzles.state().ferry.load && tre.activeVillage.session.action()?.act === 'take'"
+  },
+  {
+   "print": "tre.activeVillage.session.action()?.act + ' ' + tre.activeVillage.session.action()?.target"
+  },
+  {
+   "press": true,
+   "after": 2,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "press": true,
+   "after": 1,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz') || (tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz').ferry.state === 'wait' && !tre.activeVillage.session.puzzles.state().ferry?.scene)",
+   "timeout": 60
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-1).map((x) => [x.key, x.text]))"
+  },
+  {
+   "shot": "6-after-crossing-6"
+  },
+  {
+   "press": true,
+   "after": 2.5,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done') && !tre.activeVillage.session.puzzles.state().ferry.load && tre.activeVillage.session.action()?.act === 'take'"
+  },
+  {
+   "print": "tre.activeVillage.session.action()?.act + ' ' + tre.activeVillage.session.action()?.target"
+  },
+  {
+   "press": true,
+   "after": 2,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "press": true,
+   "after": 1,
+   "if": "!tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz') || (tre.activeVillage.state().entities.find((e) => e.id === 'ferry:pz').ferry.state === 'wait' && !tre.activeVillage.session.puzzles.state().ferry?.scene)",
+   "timeout": 60
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-1).map((x) => [x.key, x.text]))"
+  },
+  {
+   "shot": "7-after-crossing-7"
+  },
+  {
+   "until": "tre.activeVillage.heard().some((x) => x.key === 'puzzle.ferry.done')",
+   "timeout": 30
+  },
+  {
+   "wait": 6
+  },
+  {
+   "shot": "8-the-gift"
+  },
+  {
+   "print": "JSON.stringify([tre.errors, tre.activeVillage.session.puzzles.state().ferry?.wrong])"
+  }
+ ]
+}

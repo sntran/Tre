@@ -20,7 +20,7 @@ import { framePoints } from '../core/world/raids.js';
 import { createSession, middleOf } from '../core/session.js';
 import { createHearing } from '../core/hearing.js';
 import { LINE_LIFE, lineLife, linesAfter, nearHero as talksNear } from '../core/lines.js';
-import { placeStar, placeArrow, spreadArrow, placeBubble, starBox, edgeFew, sideMarks, STAR, AWAY_LIFE } from '../world/marks.js';
+import { placeStar, placeArrow, spreadArrow, placeBubble, placeClear, starBox, edgeFew, sideMarks, STAR, AWAY_LIFE } from '../world/marks.js';
 import { practiceStart, activityOf } from '../core/practice.js';
 import { createTerrain, columnTop, CHUNK } from '../world/terrain.js';
 import { WATER_KINDS } from '../world/chunks.js';
@@ -2340,6 +2340,7 @@ export async function mountVillage(ctx, params = {}) {
       session.command({ type: 'view', az: view.angle });
     }
     const workAt = bubbles.length ? workMarks() : [];
+    const raidKeep = bubbles.length ? raidBoxes() : null; // the road of a raid (#194)
     const mini = !bubbles.length || miniBtn.hidden || !miniBtn.offsetParent ? null : miniBtn.getBoundingClientRect();
     const corner = mini && { x0: mini.left - canvasRect.left, y0: mini.top - canvasRect.top, x1: mini.right - canvasRect.left, y1: mini.bottom - canvasRect.top };
     for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -2363,7 +2364,9 @@ export async function mountVillage(ctx, params = {}) {
       const rise = Math.min(b.age, LINE_LIFE) * 10 + (b.icon ? 40 : 0);
       const foot = view.project(f.x, f.y, f.z);
       const named = (b.avoid ?? []).map(figureBox).filter(Boolean);
-      const at = placeBubble({ x: q.x, y: q.y - rise }, b.width, b.height, { screen: { w: size.width, h: size.height, top: inset.top, bottom: size.height }, hero: heroAt, controls, stars: marks, foot, work: named.length ? [...workAt, ...named] : workAt, corner });
+      const at = raidKeep ? placeClear({ x: q.x, y: q.y }, b.width, b.height, { screen: { w: size.width, h: size.height, top: inset.top, bottom: size.height }, hero: heroAt, controls, stars: marks, corner, keep: raidKeep, last: b.at ?? null })
+        : placeBubble({ x: q.x, y: q.y - rise }, b.width, b.height, { screen: { w: size.width, h: size.height, top: inset.top, bottom: size.height }, hero: heroAt, controls, stars: marks, foot, work: named.length ? [...workAt, ...named] : workAt, corner });
+      b.at = raidKeep ? at : null;
       if (at.away) b.life = Math.min(b.life, AWAY_LIFE);
       const side = !at.tail ? null : at.tail.x < at.x0 ? 'left' : at.tail.x > at.x1 ? 'right' : at.tail.y > at.y1 ? 'down' : 'up';
       if (b.side !== side) {
@@ -2405,6 +2408,32 @@ export async function mountVillage(ctx, params = {}) {
     const foot = view.project(g.x, g.y, g.z);
     const half = Math.max(16, Math.abs(foot.y - top.y) * 0.35);
     return { x0: top.x - half, x1: top.x + half, y0: top.y, y1: foot.y };
+  }
+  // The boxes of a raid that no bubble covers (#194): the road from the wall to behind the last post,
+  // the posts, and the enemies; null with no raid.
+  const ROAD_PART = 2; // half blocks: the length of one box of the road
+  function raidBoxes() {
+    const raid = getEntity(state, 'raid')?.raid;
+    if (!raid?.wall || !raid.dir) return null;
+    const out = [];
+    const far = Math.max(...raid.posts.map((q) => q.d)) + 3;
+    for (let d = 0; d < far; d += ROAD_PART) {
+      const pts = [];
+      for (const a of [d, d + ROAD_PART]) for (const s of [-2.5, 2.5]) {
+        const x = (raid.wall.x + raid.dir.x * a - raid.dir.z * s) / 2;
+        const z = (raid.wall.z + raid.dir.z * a + raid.dir.x * s) / 2;
+        pts.push(view.project(x, groundY(x, z), z));
+      }
+      out.push({ x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)) });
+    }
+    for (const e of state.entities) {
+      if (!e.position || e.hidden || !/^(post:\d|raider:)/.test(e.id)) continue;
+      const b = figureBox(e.id);
+      const lo = view.project(e.position.x / 2, e.position.y / 2, e.position.z / 2);
+      const hi = view.project(e.position.x / 2, e.position.y / 2 + (e.id.startsWith('post') ? 2 : 3.4), e.position.z / 2);
+      out.push({ x0: Math.min(b?.x0 ?? Infinity, hi.x - 12), x1: Math.max(b?.x1 ?? -Infinity, hi.x + 12), y0: Math.min(b?.y0 ?? Infinity, hi.y) - 14, y1: lo.y + 4 });
+    }
+    return out;
   }
   function workMarks() {
     const hp = getEntity(state, 'hero')?.position;

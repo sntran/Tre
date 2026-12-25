@@ -147,7 +147,7 @@ async function atScouts(grade, flags = {}) {
   return { session, got, run, read, start };
 }
 
-test('at grade 1, a count that ends while no enemy is at a post throws no stone, says the line one time, and the next post glows', async () => {
+test('at grade 1, a count that begins while the scout is between two posts hits: he steps to the nearest post and stands there until the stone lands (#194)', async () => {
   const s = await atScouts(1);
   s.start('scouts');
   const raid = getEntity(s.session.state, 'raid').raid;
@@ -159,25 +159,19 @@ test('at grade 1, a count that ends while no enemy is at a post throws no stone,
   }
   const e = raid.enemies.find(alive);
   assert.ok(e && !postAt(raid, along(raid, e)), `the scout is between two posts (${e && along(raid, e).toFixed(1)})`);
-  s.got.lines.length = 0;
-  s.got.glows.length = 0;
-  const shots = raid.shots;
-  const a = s.session.action();
-  assert.equal(a?.act, 'sling');
-  s.session.command({ type: 'hands', id: a.id });
-  // The scout stays between the two posts until the count ends (the wait of a count is 3.5 s at
-  // grades K to 2, #186; in that time a scout walks to the next post).
-  const keep = { x: e.x, z: e.z };
-  for (let i = 0; i < 4 / STEP; i++) {
-    Object.assign(e, keep);
-    s.run(STEP);
+  const n = Math.round(along(raid, e) / 5);
+  const hits = e.hits;
+  for (let i = 0; i < n; i++) {
+    const a = s.session.action();
+    assert.equal(a?.act, 'sling');
+    s.session.command({ type: 'hands', id: a.id });
+    s.run(0.6);
   }
-  assert.equal(raid.stones.length, 0, 'no stone');
-  assert.equal(raid.shots, shots);
-  assert.ok(s.got.lines.includes('raid.nopost'), s.got.lines.join(', '));
-  assert.ok(s.got.glows.some((g) => g.length === 1 && g[0] === 'post:3'), JSON.stringify(s.got.glows));
-  const vi = createI18n(load('i18n/vi.json'), 'vi');
-  assert.equal(vi.t('raid.nopost', { who: { key: 'raid.who.soldier' } }), 'Lính chưa tới cột nào. Chờ lính đứng ở cột, rồi đếm nhé.');
+  s.run(1.5);
+  assert.ok(Math.abs(along(raid, e) - n * 5) < 0.3, `he stands at post ${n} (${along(raid, e).toFixed(1)})`);
+  s.run(4);
+  assert.ok(e.hits > hits, 'the count hits');
+  assert.ok(!s.got.lines.some((k) => /^raid\.miss/.test(k)), s.got.lines.join(', '));
 });
 
 test('a new tool that the child does not use stays new: after a lost try the same line comes again, and its flag comes only with its use or a win', async () => {
