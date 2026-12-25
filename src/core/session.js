@@ -3455,13 +3455,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     awayTold = false;
     placeCoach(raid);
   }
-  // The lines of a small event that wait for the count of its person: { key, params, person, script }.
+  // The lines of a small event that wait for the count of its person: { key, params, person, script,
+  // place (the zone), items (the things there at the check) }. When the child changed the place during
+  // the count, the line is not true any more and does not come (#9: with seven stones in the hole for
+  // six, the carter said "Hố cần thêm đá.").
   let verdicts = [];
+  const itemsAt = (place) => (zoneOf(place)?.zone.items ?? []).join();
   function stepVerdicts() {
     if (!verdicts.length) return;
     verdicts = verdicts.filter((v) => {
       if (getEntity(state, v.script)) return true;
-      say(v.key, v.params, null, v.person);
+      if (itemsAt(v.place) === v.items) say(v.key, v.params, null, v.person);
       return false;
     });
   }
@@ -5202,7 +5206,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The count of the farmer after a duck goes into the pen of the small event of the ducks.
   // The stones of the cart and the buckets of the flood: each put says the count, from the person of
   // the event, and the last says that it is enough (#191: "I think it fell on the road next to the
-  // hole, not IN the hole… Nobody said good job."). A bucket pours with a splash, and the water
+  // hole, not IN the hole… Nobody said good job."); a put over the count says that it is too many (#9).
+  // A bucket pours with a splash, and the water
   // rises in the ditch.
   const EVENT_COUNTS = { 'event-cart-place': 'event.cart.put', 'event-flood-place': 'event.flood.put' };
   const eventSum = (zone) => zone.items.reduce((a, x) => a + (getEntity(state, x)?.item.size ?? 0), 0);
@@ -5223,7 +5228,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     const who = getEntity(state, `event:${id}`);
     if (!who || who.hidden) return;
-    emit({ type: 'open', screen: 'callout', id: who.id, textKey: n === need ? `${key}.enough` : key, params: { n: { key: `num.${Math.min(150, n)}` } } });
+    emit({ type: 'open', screen: 'callout', id: who.id, textKey: n === need ? `${key}.enough` : n > need ? `${key}.over` : key, params: { n: { key: `num.${Math.min(150, n)}` } } });
   }
   function duckCount(ev) {
     const z = zoneOf(ev.zone);
@@ -7371,7 +7376,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const id = String(ev.id).slice(11, -6);
       const def = eventDef(id);
       const key = def?.lines[ev.type === 'short' ? 'short' : 'over'];
-      if (key) verdicts.push({ key, params: ev.n ? { n: { key: `num.${Math.min(150, ev.n)}` } } : {}, person: def.person, script: `script:event-${id}` });
+      if (key) verdicts.push({ key, params: ev.n ? { n: { key: `num.${Math.min(150, ev.n)}` } } : {}, person: def.person, script: `script:event-${id}`, place: `event-${id}-place`, items: itemsAt(`event-${id}-place`) });
     }
     // The raid: the talks of the phases of the boss, the rice at the gate, and the end.
     if (ev.type === 'phase' && ev.dialogue) talk(ev.dialogue);
