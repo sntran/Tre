@@ -4097,7 +4097,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The count waits while a screen is up (#175): it goes on after the screen.
     if (screen || busy) return;
     trapPull.t += STEP;
-    if (trapPull.t < FIRE_WAIT) return;
+    if (trapPull.t < trapWait(r)) return;
     const q = postPoint(r, trapPull.posts);
     trapPull = null;
     chosen = { id: 'zone:raid-road', along: q };
@@ -4220,6 +4220,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const q = postPoint(r, k);
       return { act: 'put', icon: 'hand-put', target: 'zone:raid-road', keys: ['zone:raid-road'], ghost: { look: held.look, x: q.x, y: hp.y, z: q.z, facing: 0 }, run: () => {
         const n = Math.min(r.posts.length, (trapPull?.posts ?? 0) + 1);
+        // A slow count of the trap: the slingshot waits as long (#9).
+        if (trapPull?.t > FIRE_WAIT) slowCount = true;
         trapPull = { posts: n, t: 0 };
         emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${n}`, params: {} });
         later.push(() => {
@@ -4253,7 +4255,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (r.slingAfter && !r.usedTools?.includes(r.slingAfter)) return null;
     return { act: 'sling', icon: 'sling', target: 'hero', run: () => {
       const most = Math.floor(r.sling.max / POST_STEP);
-      slingPull = { posts: Math.min(most, (slingPull?.posts ?? 0) + 1), t: 0 };
+      if (!slingPull && r.aimHold && (state.tick - firedTick) * STEP < STILL_COUNTS) slowCount = true;
+      // At the longest pull the next press adds nothing, and the wait goes on (#9: with a press each
+      // second the stone never flew).
+      slingPull = { posts: Math.min(most, (slingPull?.posts ?? 0) + 1), t: slingPull?.posts === most ? slingPull.t : 0 };
       // Each press says its count (#166): the last word is the number of the post.
       emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${slingPull.posts}`, params: {} });
       // The ring and the post of the pull pulse at each press (#93).
@@ -4305,6 +4310,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function fireSling() {
     const count = pullCount();
     slingPull = null;
+    firedTick = state.tick;
     if (count >= 1 && !noPost(count)) shootFromWall(count, POST_STEP);
   }
   // At grades K to 3, a count that ends while no enemy stands at a post throws no stone (#141: a
@@ -4341,7 +4347,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (r) aimAt(r);
     if (!slingPull || screen || busy) return;
     slingPull.t += STEP;
-    if (slingPull.t >= FIRE_WAIT) fireSling();
+    if (slingPull.t >= (slowCount ? SLOW_WAIT : FIRE_WAIT)) fireSling();
   }
   // The lines of the new tools that wait (the first raid of more than one tool), and the seconds
   // before the next one.
@@ -4437,6 +4443,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // that the count still adds up (children of eight answer one and a half to two times as slowly as
   // adults, Kail 1991).
   const FIRE_WAIT = Number(profile.grade) <= 2 ? 3.5 : 1.8;
+  // From grade 3, the wait of a slow count too (#9: at the raid of the general, a child of grade 3
+  // with 3 s between two presses put the trap at post one, and each press threw its own stone):
+  // - the trap that a villager asks for waits as long at every grade;
+  // - after a slow count of the trap, or a press less than STILL_COUNTS seconds after the stone flew
+  //   (the next number of a count that goes on; only while the enemies stand for the count, aimHold),
+  //   the slingshot waits as long, to the end of the visit.
+  const SLOW_WAIT = 3.5; // seconds
+  const STILL_COUNTS = 2;
+  const trapWait = (r) => (r.trapPost !== null && !r.trapDone ? SLOW_WAIT : FIRE_WAIT);
+  let slowCount = false;
+  let firedTick = -Infinity;
   function pullCount() {
     const r = raidEnt()?.raid;
     if (!slingPull || !r) return 0;
