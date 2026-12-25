@@ -51,7 +51,7 @@ After the planting (`docs/PLANTING.md`), Xóm Ruộng has three more activities.
   - On a right beat, the dancers of the group jump.
   - On a missed or wrong beat, the dancers stop with a laugh, and the drummer starts again from the last good jump, a little slower.
   - When the child does not press for two targets, the drummer stops and waits; the next press starts again from the last good jump.
-- No score and no fail. The beat follows the child: slower after a miss, a little faster after a clean run, never faster than the fastest beat. The beat stays for the next dance (`period` in the profile).
+- No score and no fail. The beat follows the child: slower after a miss, a little faster after a clean run, never faster than the fastest beat (0.55 s) and never slower than the slowest beat (2 s). The beat stays for the next dance (`period` in the profile).
 - **Forms:** one group (the multiples of one number); the middle of the song (from five times the number); two groups at once, each with its bronze drum: on a common multiple a beat on either drum makes both groups jump.
 - **The memory:** a dance is one commit. The fact of the group goes to the memory (right when the run is clean), and so does the fact of each beat that the child missed.
 

@@ -629,7 +629,7 @@ export function createFolk(deps) {
     game.offBeat += 1;
     if (game.offBeat >= 2) {
       game.offBeat = 0;
-      game.rope.period *= def.rope.slower;
+      game.rope.period = Math.min(def.rope.slowest, game.rope.period * def.rope.slower);
       later(0.8, () => say('rope.slow', {}));
     }
   }

@@ -180,12 +180,13 @@ export function jumpRope(st, data) {
   return out;
 }
 
-// A miss: the rope stops on the feet, then turns again a little slower. The count stays (the chant
+// A miss: the rope stops on the feet, then turns again a little slower, never slower than the slowest
+// turn (#9). The count stays (the chant
 // goes on from the last good jump; nothing is lost).
 function missRope(st, data) {
   st.misses += 1;
   st.in = false;
-  st.period *= data.slower;
+  st.period = Math.min(data.slowest, st.period * data.slower);
   st.time = 0;
   st.jumped = 0;
   st.wait = data.pause;

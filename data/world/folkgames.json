@@ -25,6 +25,7 @@
     "slower": 1.12,
     "faster": 0.95,
     "fastest": 0.8,
+    "slowest": 2,
     "rounds": 2,
     "children": ["rope-child", "rope-child-2"],
     "levels": {

@@ -193,12 +193,15 @@ export function tapDance(st, task, drum, data) {
   return out;
 }
 
+const SLOWEST = 2; // seconds: for a dance of an old save, which has no slowest beat
 // A miss: the dancers stop with a laugh, and the drummer starts again from the last good jump, a
-// little slower. The hits up to the last good jump stay.
+// little slower, never slower than the slowest beat (#9: the presses of a child who pressed fast made
+// the beat slower and slower, and after some twenty misses the drum was silent for half a minute).
+// The hits up to the last good jump stay.
 function miss(st, task, beat, data) {
   st.misses += 1;
   st.run = 0;
-  st.period *= data.slower;
+  st.period = Math.min(data.slowest ?? SLOWEST, st.period * data.slower);
   const from = st.last ?? task.targets[0] - 1;
   st.hit = st.hit.filter((t) => t <= from);
   st.start = from;

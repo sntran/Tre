@@ -247,7 +247,7 @@ function traps(world, dt) {
 // ---------------------------------------------------------------- The drum dance
 
 // round: { index, level, skill, key, task (drumTask), period, beat ({ window, slower, faster,
-// fastest }), drums: [{ x, y, z }] (one for each group), line: { x, y, z } (the first dancer),
+// fastest, slowest }), drums: [{ x, y, z }] (one for each group), line: { x, y, z } (the first dancer),
 // look: [look of the dancers of each group] }.
 export function setupDrum(world, round) {
   clearActivity(world, 'drum');

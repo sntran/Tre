@@ -112,7 +112,7 @@ export function createHamlet(deps) {
       const drums = [at('drum-bronze'), at('drum-bronze-2')].filter(Boolean);
       const line = at('dancers');
       if (!drums.length || !line) return;
-      setupDrum(deps.world(), { index: s.index, level, skill: memDef.skill, key, task, period: s.period ?? def.drum.period, beat: { window: def.drum.window, slower: def.drum.slower, faster: def.drum.faster, fastest: def.drum.fastest }, drums, line, looks: def.drum.looks });
+      setupDrum(deps.world(), { index: s.index, level, skill: memDef.skill, key, task, period: Math.min(def.drum.slowest, s.period ?? def.drum.period), beat: { window: def.drum.window, slower: def.drum.slower, faster: def.drum.faster, fastest: def.drum.fastest, slowest: def.drum.slowest }, drums, line, looks: def.drum.looks });
     }
     deps.mentoring?.start(`trial-${act}`, s.index);
     // The person says the task of the round in a bubble: the share of a duck, the fish of the feast,
@@ -175,7 +175,7 @@ export function createHamlet(deps) {
       // The dance: the fact of the group, and the fact of each beat that the child missed.
       for (const k of new Set(ev.missed ?? [])) record(k, false);
       record(ev.key, ev.clean);
-      s.period = Math.max(def.drum.fastest, ev.period);
+      s.period = Math.min(def.drum.slowest, Math.max(def.drum.fastest, ev.period));
     } else {
       const ok = ev.result === 'exact' && ev.commits === 1;
       for (const k of r.facts) record(k, ok);
