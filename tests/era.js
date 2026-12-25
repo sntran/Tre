@@ -94,8 +94,10 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
   const works = {
     async scholar(z) {
       const mat = zone('mat');
-      const ten = (z.plan?.bundle ?? 10);
-      if (mat.items.length < ten) await press({ item: 'rod' });
+      const ten = (z.plan?.g ?? z.plan?.bundle ?? 10);
+      const row = zone('bandrow'); // grade 3: one band for each bundle
+      if (row && !row.items.length) await press({ item: 'band' });
+      else if (mat.items.length < ten) await press({ item: 'rod' });
       else {
         await press({ entity: 'npc:teacher' });
         await wait(6);

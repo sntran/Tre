@@ -40,6 +40,7 @@ const FILES = [
   'art/ui/clear.svg',
   'art/ui/close.svg',
   'art/ui/drum.svg',
+  'art/ui/fire.svg',
   'art/ui/hand-give.svg',
   'art/ui/hand-pick.svg',
   'art/ui/hand-put.svg',
