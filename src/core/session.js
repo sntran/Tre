@@ -4194,6 +4194,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // (at the place of the tap, or at the post of the count of the presses), where a ghost shows it.
   function raidAction() {
     const hp = hero().position;
+    if (bambooNow()) return { act: 'pick', icon: 'hand-pick', target: 'bamboo:raid', run: () => order({ act: 'bamboo' }) };
     const held = getEntity(state, holding());
     if (held?.item.kind === 'trap') {
       const r = raidEnt()?.raid;
@@ -4342,6 +4343,57 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // before the next one.
   let toolLines = { list: [], t: 0 };
   const TOOL_GAP = 6;
+  // A raid that waits for a new tool (raid.hold) never waits for ever (#9: the second raid of the
+  // soldiers waited for a tap on the straw flag; its line came one time, and a child who missed it
+  // stood at an empty road). The big button throws the slingshot and takes a trap, so these two tools
+  // come with a press; another tool needs a tap on its thing: after HOLD_AGAIN seconds the line comes
+  // again and the thing glows, and after HOLD_MOST seconds the raid goes on without the tool.
+  const HOLD_AGAIN = 12;
+  const HOLD_MOST = 30;
+  let toolHold = { tool: null, t: 0, told: false };
+  function stepToolHold() {
+    const r = raidEnt()?.raid;
+    const tool = r && !r.result ? r.hold?.tool ?? null : null;
+    if (!tool || tool === 'sling' || tool === 'traps') {
+      toolHold = { tool: null, t: 0, told: false };
+      return;
+    }
+    if (toolHold.tool !== tool) toolHold = { tool, t: 0, told: false };
+    // The trap of the villager comes first, and the time of a line on the screen does not count.
+    if (busy || screen || r.demo || r.away || (r.trapPost !== null && !r.trapDone)) return;
+    toolHold.t += STEP;
+    if (!toolHold.told && toolHold.t >= HOLD_AGAIN) {
+      toolHold.told = true;
+      const line = data.raids.toolLines?.[tool];
+      const who = raidSpeaker();
+      if (line && who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: line.textKey, params: raidWords() });
+      const what = { helpers: ['spot'], water: ['water'], fire: ['fire', 'forge'], lightning: ['lightning'], bamboo: ['bamboo'], gate: ['gate'] }[tool] ?? [];
+      const ids = tool === 'nghe' ? ['friend:nghe'] : [...query(state, 'raidTap').filter((e) => what.includes(e.raidTap.what)).map((e) => e.id), ...query(state, 'source').filter((e) => what.includes(e.source.kind ?? e.source.id)).map((e) => e.id)];
+      if (ids.length) emit({ type: 'glowSeq', ids });
+    }
+    if (toolHold.t >= HOLD_MOST) order({ act: 'release', tool });
+  }
+  // The strike that ends the raid of the general waits for the bamboo (#9: the call came one time in
+  // a talk, and the button still showed the slingshot): the clump glows, the big button takes the
+  // bamboo as a tap does, and Gióng calls again each BAMBOO_AGAIN seconds.
+  const BAMBOO_AGAIN = 10;
+  let bambooWait = 0;
+  const bambooNow = () => {
+    const r = raidEnt()?.raid;
+    return Boolean(r && !r.result && r.bamboo && !r.bamboo.pulled && getEntity(state, 'bamboo:raid'));
+  };
+  function stepBamboo() {
+    if (!bambooNow() || busy || screen) return;
+    if (bambooWait <= 0) {
+      const first = bambooWait === 0;
+      bambooWait = BAMBOO_AGAIN;
+      emit({ type: 'glowSeq', ids: ['bamboo:raid'] });
+      const giong = getEntity(state, 'companion:raid');
+      if (!first && giong && !giong.hidden) emit({ type: 'open', screen: 'callout', id: giong.id, textKey: 'raid.bamboo.again', params: {} });
+    }
+    bambooWait -= STEP;
+    if (bambooWait <= 0) bambooWait = -1;
+  }
   function stepToolLines() {
     const r = raidEnt()?.raid;
     if (!r || r.result || !toolLines.list.length) return;
@@ -5190,8 +5242,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     emit({ type: 'hud' });
   }
-  // A task or a folk game goes on now.
-  const taskOn = () => Boolean(mentoring.activeKey() || folk.active() || query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done));
+  // A task or a folk game goes on now, where the hero is. A task that the child left open far away
+  // (the plots of Xóm Ruộng) takes nothing from the button here (#9: next to the woodcutter the
+  // button was empty, and at home at night there was no sleep, because the planting was open).
+  const taskOn = () => Boolean(mentoring.activeKey() || folk.active() || query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done && openNear(z)));
+  function openNear(z) {
+    const p = hero()?.position;
+    if (!p) return false;
+    const task = z.id.slice(5);
+    if (inTaskArea(task, p)) return true;
+    return query(state, 'zone').some((q) => (q === z || q.zone.task === task) && q.position && distHb(p, q.position) <= FAR_WORK);
+  }
   // The acts of the button that are not work: in a task, they never keep a press from the work.
   const WORKLESS = new Set(['talk', 'look', 'ride', 'sleep']);
   // Half blocks: a press walks the hero to the work of the task this far away at most (#54).
@@ -6715,7 +6776,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The star of a person: the walk follows the person and ends next to the person (#72: the
       // walk to the star of the teacher ended at the pile of planks, where he stood before).
       // A person of the way is a person of a star too (#142: the walk to the star ends next to her).
-      const who = persons().find((q) => (q.kind === 'npc' || q.kind === 'way') && Math.hypot(q.x - hit.x, q.y - hit.y) < STAR_PERSON);
+      // The nearest person, the person of the goal first (#9: bà lang stood beside the mother of
+      // Gióng, and each tap on the star of the mother took the hero to bà lang).
+      const step = currentGoal(data.quests.quests, cond())?.step;
+      const wanted = new Set([step?.target, ...(step?.targets ?? []).map((tg) => tg.npc)].filter(Boolean));
+      const starFar = (q) => Math.hypot(q.x - hit.x, q.y - hit.y);
+      const who = persons().filter((q) => (q.kind === 'npc' || q.kind === 'way') && starFar(q) < STAR_PERSON)
+        .sort((a, b) => Number(wanted.has(b.ref)) - Number(wanted.has(a.ref)) || starFar(a) - starFar(b))[0] ?? null;
       // A star at the hero (#172: a tap on the star of the ore beside the hero did nothing): the big
       // button glows, because the next step is a press.
       if (!who && Math.hypot(hero().position.x - hit.x * 2, hero().position.z - hit.y * 2) <= STAR_HERE) {
@@ -7479,6 +7546,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepLeaveTask();
     stepPending();
     stepMatAfterPick();
+    stepToolHold();
+    stepBamboo();
     stepToolLines();
     stepSeeThrough();
     stepCoach();
