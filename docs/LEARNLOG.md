@@ -37,6 +37,7 @@ Each event has `type`, `t` (the time), and `variant`, and the fields of its kind
 | `carry` | task, size (the size of the load, such as a tray of three or five bowls), seconds (the walk from the pick-up to the put) | the village, when a load of rice goes into the pot |
 | `set` | activity, end (done: the set is done; stay: the child plays one more set; back: the child goes back) | the session, at the end of each set of a practice activity |
 | `raid` | raid, won | the session, at the end of a raid (#58) |
+| `sleep` | from, to (the minutes of the clock of the world) | the session, when the child sleeps to the dawn (#9) |
 | `quiz` | skill, fact (null when the question is not a fact of the table), known (the fact is confident in the world), correct | the quiz of the teacher, for each short question (the outside check of rule 26) |
 
 The scenes never write the log. They call `ctx.log(kind, fields)`, the one way in (`src/core/logger.js`). The logger adds the time and the variant, keeps the open session, and counts the time of play.

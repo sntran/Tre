@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   qHelp, createLog, logEvent, checkEvent, rollupEvents, mergeRollups, currentRollups, emptyRollup, DAY_MS,
   qLearn, qStay, qTransfer, qDifficulty, qPredict, qHints, qMashing, qComeBack, qSessions, QUESTIONS, summarize, extraFields,
@@ -246,4 +247,12 @@ test('a page that goes away with no end of its session leaves the session in the
   assert.equal(week.sessions, 2);
   assert.equal(week.sent, 2);
   assert.ok(Math.abs(week.minutes - 110 / 60) < 1e-9);
+});
+
+test('every kind of event that the world logs is in the schema, so that no event is lost', () => {
+  const source = readFileSync(new URL('../src/core/session.js', import.meta.url), 'utf8');
+  const kinds = new Set([...source.matchAll(/[^.\w]log\('([a-z]+)'/g)].map((m) => m[1]));
+  kinds.delete('action'); // the first action of a session, not an event (src/core/logger.js)
+  assert.ok(kinds.has('sleep') && kinds.has('raid'));
+  assert.deepEqual([...kinds].filter((kind) => !schema.kinds[kind]), []);
 });
