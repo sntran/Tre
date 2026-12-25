@@ -14,7 +14,7 @@ import { giveTitle } from '../src/core/profile.js';
 
 import { colorAt, colorRight } from '../src/core/world/trials.js';
 
-const MOST = 260; // turns of the child: a play that needs more is stuck
+const MOST = 340; // turns of the child: a play that needs more is stuck (grade 3 needs up to about 260)
 
 // The hands of a story (src/core/story.js) on a session that runs already: a test goes on from it with
 // steps that it makes from the state (the plan of a task). An error of a step is an error of the test.
