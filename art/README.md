@@ -14,7 +14,7 @@ The style comes from **Đông Hồ woodblock prints**. All art is original. It d
 - Flat colors from natural pigments only. No gradients and no soft shading.
 - The palette is in `palette.json` (the same values are in `styles/palette.css` and `src/render/palette.js`). A test fails when a file uses another color.
 - Dó paper with a small điệp shimmer (`paper.svg`).
-- The traditional patterns: water waves, clouds, and flowers (`pattern/`).
+- The traditional patterns: water waves and flowers (`pattern/`).
 - Clothes, buildings, boats, and tools are correct for the time of the chapter. Era 1 is the time of the Hùng Kings (Đông Sơn culture).
 - No text in the images. All text comes from `i18n/`.
 
@@ -28,11 +28,10 @@ The style comes from **Đông Hồ woodblock prints**. All art is original. It d
 
 | Folder | Contents | Size |
 | --- | --- | --- |
-| `fx/` | Effects for element magic and shields | various |
 | `item/` | Items and materials | 48 × 48 |
 | `ui/` | Icons, and `seal.svg` (an empty seal stamp) | 48 × 48, 64 × 64 |
 | `title/` | Parts of the bamboo on the title screen | 120 wide |
-| `pattern/` | Pattern tiles: waves, clouds, flowers | 64 × 64 |
+| `pattern/` | Pattern tiles: waves, flowers | 64 × 64 |
 | `icon-*.png` | App icons, made from `logo.svg` | 180, 192, 512 |
 
 ## License

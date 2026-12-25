@@ -64,7 +64,6 @@ Use the traditional patterns of the prints:
 | Pattern | File | Use |
 | --- | --- | --- |
 | Water waves (sóng nước): rows of round wave scales | `art/pattern/waves.svg` | Water on the map and in battles, water borders |
-| Clouds (mây): curled cloud forms | `art/pattern/clouds.svg` | Sky, steam, the top of scenes |
 | Flowers (hoa): a small repeat of four-petal flowers | `art/pattern/flowers.svg` | Borders of panels and titles |
 
 Pattern files are square tiles that repeat with no seams.
