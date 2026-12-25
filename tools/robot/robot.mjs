@@ -232,7 +232,8 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     let list = [];
     try {
       list = stars();
-    } catch {
+    } catch (err) {
+      find('error', String(err?.message ?? err));
       list = [];
     }
     // The star of a riddle near the hero is a star too, and a tap on it is a tap on its person, as
@@ -344,7 +345,8 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     let list = [];
     try {
       list = stars();
-    } catch {
+    } catch (err) {
+      find('error', String(err?.message ?? err));
       list = [];
     }
     const h = hero().position;

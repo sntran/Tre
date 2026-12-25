@@ -645,10 +645,14 @@ for (const [i, s] of (plan.steps ?? []).entries()) {
 }
 await readPresses((plan.steps ?? []).length);
 checkPresses();
+// Each error of the frame loop (window.tre.errors) fails the play, also past the first five that the
+// console shows (#192). A plan never allows it.
+const broke = await page.evaluate(() => [window.tre?.errors ?? 0, window.tre?.lastError ?? '']).catch(() => [0, '']);
 // The problems that a plan allows for now (a known problem of a later issue): a part of the text.
 const allowed = (p) => (plan.allow ?? []).some((a) => p.includes(a));
 const known = problems.filter(allowed);
 problems.splice(0, problems.length, ...problems.filter((p) => !allowed(p)));
+if (broke[0]) problems.push(`${broke[0]} errors in the frames: ${broke[1].slice(0, 400)}`);
 for (const p of known) console.log(`known: ${p}`);
 writeFileSync(`${out}/play.json`, JSON.stringify({ plan: args[0], problems, log, lights, presses }, null, 2));
 for (const p of problems) console.log(p);

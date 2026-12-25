@@ -1062,7 +1062,9 @@ export async function mountVillage(ctx, params = {}) {
   }
 
   // One frame. An error of one step or of the drawing never stops the loop: the frame logs it
-  // (with ?debug=1, the debug panel shows it), and the next frame goes on.
+  // (with ?debug=1, the debug panel shows it), and the next frame goes on. window.tre.errors counts
+  // them, so that a play test fails on each one (#192: the browser hid the error of the last tie).
+  ctx.errors ??= 0;
   let errors = 0;
   function frame(now) {
     if (!alive) return;
@@ -1070,6 +1072,8 @@ export async function mountVillage(ctx, params = {}) {
       frameBody(now);
     } catch (err) {
       errors += 1;
+      ctx.errors += 1;
+      ctx.lastError = String(err?.stack ?? err);
       if (errors <= 5 || errors % 100 === 0) console.error('frame', err);
       if (debugPanel) debugPanel.append(h('div', { class: 'debug-error', text: `error: ${err?.message ?? err}` }));
     }

@@ -99,7 +99,10 @@ export function work(world, dt, rng, env) {
     if (z.zone.task === 'forge' || z.zone.task === 'horse') tickForge(world, z, dt, env);
     if (z.zone.task === 'stakes') tickTide(world, z, dt, env);
     if (z.zone.task === 'cut') tickStem(world, z, dt);
-    if (z.zone.task === 'bundle') tickSpring(world, z, dt);
+    if (z.zone.task === 'bundle') {
+      tickSpring(world, z, dt);
+      tickEnding(world, z, dt);
+    }
     if (z.zone.task === 'basket') tickLay(world, z, dt);
     if (z.zone.task === 'slash') tickSlash(world, z, dt, env);
     if (z.zone.task === 'share') tickShare(world, z, dt, env);
@@ -1231,7 +1234,7 @@ function act(world, e, want, env) {
       if (!(near(mat?.position, REACH + 3) || near(teacher?.position, REACH + 3))) return;
       return form === 'share' ? checkDesks(world, tz, task, teacher) : checkTable(world, tz, task, teacher);
     }
-    if (!mat || !mat.zone.items.length || tz.zone.spring || !(near(mat.position, REACH + 3) || near(teacher?.position, REACH + 3))) return;
+    if (!mat || !mat.zone.items.length || tz.zone.spring || tz.zone.ending || !(near(mat.position, REACH + 3) || near(teacher?.position, REACH + 3))) return;
     const n = mat.zone.items.length;
     const size = mat.zone.bundle ?? task.bundle;
     const plan = tz.zone.plan;
@@ -1280,8 +1283,12 @@ function act(world, e, want, env) {
       const loose = heapZone?.zone.items.length ?? 0;
       if (row && !loose) {
         // All the rods are tied: a band that is left stays, and the teacher counts the bundles and it.
-        if (row.zone.items.length) say(world, 'bands', mat.id, { left: row.zone.items.length, loose: 0, g: size, end: true });
-        finish(world, tz, bundle.position);
+        // The trial ends after his count (tickEnding, #192: the trial was done before he counted, the
+        // count threw an error, and the child got no thanks).
+        if (row.zone.items.length) {
+          say(world, 'bands', mat.id, { left: row.zone.items.length, loose: 0, g: size, end: true });
+          tz.zone.ending = { t: 0, at: { ...bundle.position } };
+        } else finish(world, tz, bundle.position);
       } else if (!row && loose < size) finish(world, tz, bundle.position);
       else if (row && !row.zone.items.length) {
         // The bands ran out and rods are left: the teacher counts the bundles by g and the rods that
@@ -2704,6 +2711,18 @@ function tickSlash(world, tz, dt, env) {
   const task = taskFor(env, tz.zone);
   tz.zone.pieces.forEach((p, i) => { if (p === null && !getEntity(world, `culm:staffs:${i}`)) addCulm(world, tz, task, i); });
   say(world, 'stem', tz.id, { sound: 'plank-down' });
+}
+
+// The trial of the teacher waits for his count of the bundles and of the tie that is left, and then
+// it is done (#192). ENDING_MOST: never longer than this, with no count too.
+const ENDING_MOST = 14;
+function tickEnding(world, tz, dt) {
+  const end = tz.zone.ending;
+  if (!end) return;
+  end.t += dt;
+  if (end.t < 0.5 || (end.t < ENDING_MOST && getEntity(world, `script:${tz.zone.id}`))) return;
+  delete tz.zone.ending;
+  finish(world, tz, end.at);
 }
 
 // The extra rods of a band that snapped roll back to the heap after the count, one at a time.

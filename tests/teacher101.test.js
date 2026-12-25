@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
+import { ioOf } from './era.js';
+import { playStory } from '../src/core/story.js';
 import { load } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
 import { rodsPlan } from '../src/core/world/trials.js';
@@ -200,3 +202,31 @@ test('grade 5: ten bundles tie into a big bundle; the table makes the number, an
   h.run(6);
   assert.ok(z('trial-scholar').done, heard.join(' '));
 });
+
+// #192: a tie too many is the usual mistake of the prediction. The teacher counts the bundles and
+// the ties that are left, then he says thanks, and the trial is done.
+for (const over of [1, 2]) {
+  test(`grade 3: with ${over} ${over === 1 ? 'tie' : 'ties'} too many, the teacher counts what is left, and the trial ends`, async () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      let session = null;
+      const said = [];
+      await runHeadless({ ...s0, profile: { ...s0.profile, grade: 3, seed }, steps: start }, { onSession: (x) => {
+        session = x;
+        x.listen((e) => { if (e.type === 'open' && e.textKey) said.push(e.textKey); });
+      } });
+      const { plan } = getEntity(session.state, 'zone:trial-scholar').zone;
+      const failures = await playStory({ name: 'ties', steps: [
+        press('band', plan.bundles + over),
+        ...Array.from({ length: plan.bundles }, () => [press('rod', plan.g), { press: { entity: 'npc:teacher' } }, { until: { event: 'tie', timeout: 15 } }]).flat(),
+        { wait: 16 }, { read: true }, { wait: 1 },
+      ] }, ioOf(() => session));
+      const at = `seed ${seed}: ${said.slice(-14).join(' ')}`;
+      assert.deepEqual(failures.map((f) => `${f.step}: ${f.message}`), [], at);
+      const [all, left, thanks] = [`num.${plan.n}`, 'mentor.scholar.bandLeft', 'dlg.teacher.trial.done.n1'].map((k) => said.lastIndexOf(k));
+      assert.ok(all >= 0, `the count of all bundles, ${at}`);
+      assert.ok(left > all, `the ties that are left, ${at}`);
+      assert.ok(thanks > left, `the thanks after the count, ${at}`);
+      assert.ok(session.profile.flags['trial.scholar.done'], `the trial is done, ${at}`);
+    }
+  });
+}

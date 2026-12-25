@@ -16,6 +16,28 @@ import { colorAt, colorRight } from '../src/core/world/trials.js';
 
 const MOST = 260; // turns of the child: a play that needs more is stuck
 
+// The hands of a story (src/core/story.js) on a session that runs already: a test goes on from it with
+// steps that it makes from the state (the plan of a task). An error of a step is an error of the test.
+export function ioOf(session) {
+  return {
+    session,
+    data,
+    onStep: () => {},
+    async advance(seconds, until) {
+      for (let k = 0; k < Math.ceil(seconds / STEP); k++) {
+        session().step();
+        session().events();
+        if (until?.()) return true;
+      }
+      return !until;
+    },
+    async send(cmd) {
+      session().command(cmd);
+      session().events();
+    },
+  };
+}
+
 export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null } = {}) {
   let session = null;
   const said = [];
@@ -27,23 +49,7 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
       if (e.type === 'open' && e.textKey) said.push(e.textKey);
     });
   } });
-  const io = {
-    session: () => session,
-    data,
-    onStep: () => {},
-    async advance(seconds, until) {
-      for (let k = 0; k < Math.ceil(seconds / STEP); k++) {
-        session.step();
-        session.events();
-        if (until?.()) return true;
-      }
-      return !until;
-    },
-    async send(cmd) {
-      session.command(cmd);
-      session.events();
-    },
-  };
+  const io = ioOf(() => session);
   const S = () => session.state;
   const E = (id) => getEntity(S(), id);
   const hero = () => E('hero');
