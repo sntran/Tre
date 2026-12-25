@@ -115,3 +115,78 @@ test('the drum and the jump rope: many presses off the beat never make the beat 
   }
   assert.equal(st.period, rope.slowest);
 });
+
+test('the cart: when the child puts more stones during the count of the carter, he does not say an answer that is not true any more', async () => {
+  const h = await playTo('event-cart', (steps) => steps.slice(0, 8));
+  const s = h.session;
+  h.run(12, () => getEntity(s.state, 'script:event-cart'));
+  assert.ok(getEntity(s.state, 'script:event-cart'), 'the carter counts');
+  const place = getEntity(s.state, 'zone:event-cart-place').zone;
+  const pile = getEntity(s.state, 'zone:event-cart-pile').zone;
+  const need = getEntity(s.state, 'zone:trial-event-cart').zone.need;
+  while (place.items.length < need) {
+    const id = pile.items.pop();
+    getEntity(s.state, id).item.zone = place.id;
+    place.items.push(id);
+  }
+  h.run(20);
+  assert.ok(!h.said.includes('event.cart.short'), h.said.join(', '));
+});
+
+test('the cart and the flood: a put over the count says that it is too many', async () => {
+  assert.equal(load('i18n/vi.json')['event.cart.put.over'], '{n} hòn. Thừa rồi!');
+  assert.equal(load('i18n/vi.json')['event.flood.put.over'], '{n} thùng. Thừa rồi!');
+  // The story brings three stones, and then two more for a hole of four.
+  const keys = [];
+  const failures = await runHeadless(load('tests/stories/event-cart.json'), { onSession: (x) => x.listen((e) => { if (e.type === 'open' && /^event\.cart\.put/.test(e.textKey ?? '')) keys.push(e.textKey); }) });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(keys.slice(-2), ['event.cart.put.enough', 'event.cart.put.over']);
+});
+
+test('the full ferry riddle: a press with nothing on the first bank does not cross, the traveler says to tap the thing of the next move, and it glows until the child takes it', async () => {
+  const h = await playTo('puzzle-ferry', () => [], { grade: 2 });
+  const s = h.session;
+  const ferry = () => s.puzzles.state().ferry;
+  const boat = () => getEntity(s.state, 'ferry:pz').ferry;
+  const wait = () => h.run(25, () => boat().state === 'wait' && !ferry().scene);
+  const tap = (id) => {
+    s.command({ type: 'tap', target: id === 'ferry:pz' ? { ground: { x: getEntity(s.state, id).position.x / 2, y: getEntity(s.state, id).position.z / 2, h: 0, thing: false, object: id } } : { thing: id } });
+    h.run(5);
+  };
+  h.run(12);
+  tap('pz:chicken');
+  h.press();
+  h.run(1.5);
+  h.press();
+  h.run(1);
+  wait();
+  h.run(2);
+  h.press();
+  h.run(1);
+  wait();
+  h.run(2);
+  assert.deepEqual(ferry().where, { dog: 'a', chicken: 'b', rice: 'a' });
+  assert.equal(boat().side, 'a');
+  // The hero stands at the boat, away from the things.
+  const from = h.events.length;
+  Object.assign(getEntity(s.state, 'hero').position, { x: boat().landA.x, z: boat().landA.z });
+  h.run(1);
+  h.press();
+  h.run(3);
+  assert.equal(boat().side, 'a', 'the boat waits');
+  const after = h.events.slice(from);
+  assert.ok(after.some((e) => e.type === 'open' && e.textKey === 'puzzle.ferry.tap'), h.said.join(', '));
+  assert.deepEqual(h.events.filter((e) => e.type === 'cue').at(-1).ids, ['pz:dog'], 'the dog glows and stays');
+  tap('pz:dog');
+  h.press();
+  h.run(1);
+  assert.equal(ferry().where.dog, 'boat');
+  assert.deepEqual(h.events.filter((e) => e.type === 'cue').at(-1).ids, []);
+});
+
+test('the staffs: the presser, who listens to the count after two same answers, makes the staffs with no loop of fails', async () => {
+  const story = load('tests/stories/staffs-star.json');
+  const out = await playScene(story, { scene: 'staffs-star', kind: 'presser', commands: 80 });
+  assert.deepEqual(out.findings.map((f) => `${f.law}: ${f.detail}`), []);
+  assert.ok(out.lines.some((l) => /^dlg\.woodcutter\.staffs\.done/.test(l.key)), 'the staffs are done');
+});

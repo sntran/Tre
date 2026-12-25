@@ -214,7 +214,14 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     if (a.hold) {
       mine.set(a.id, a.act);
       session.command({ type: 'hold', on: true, id: a.id });
-      run(0.3 + random() * 2.6);
+      // At the staffs, a child lets go at a random ring at first; after the same answer two times ("Gậy
+      // mẫu có năm đốt") the child listens to the count and lets go at the number of the sample (#9:
+      // with random holds only, the robot found a loop of fails that a child who hears the count does
+      // not have).
+      const sample = a.act === 'slash' && fail?.n >= 2 ? getEntity(st(), 'sample:staffs')?.item.size : null;
+      const aim = () => getEntity(st(), 'zone:trial-staffs')?.zone.aim?.at ?? 0;
+      if (sample) for (let i = 0; i < 8 / STEP && aim() < sample; i++) stepOnce();
+      else run(0.3 + random() * 2.6);
       session.command({ type: 'hold', on: false });
     } else hands(a);
     const answer = events.slice(from).find((e) => e.type === 'press');
