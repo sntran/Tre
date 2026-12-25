@@ -304,3 +304,15 @@ These questions need a person who knows Vietnamese history and geography. Until 
 ## Questions after the short plays of #183–#191
 
 123. **A tap on a bed of bà lang (#189).** The issue asks that a tap on a bed puts a bunch in the hands of the hero. The rule of the touch in DESIGN says "a tap goes there, the button does it", and a tap never does a step of a task. I kept the rule. A tap on a bed (on a bunch, on the place, or on its ground) now chooses its herb: the hero walks there, bà lang says the name of the bed, and the button shows the leaf of that herb (before, the button kept the herb of the last bed, and a boy of grade 4 saw tía tô at the bed of rau má). The press then takes a bunch and puts it in the basket, with the count of the basket. Must a tap at bà lang put the bunch in the hands anyway?
+
+## Choices for the first release (#9)
+
+I made these choices alone, because the release did not wait. Each one says what I did.
+
+124. **The place of the title.** Issue #9 says "from the hero creation to the Văn Miếu title". But Văn Miếu was built in 1070, so in Era 1 the messenger of the king gives the exam at the village hall of Phù Đổng, and the title is "Người tài" (#134). I kept this, and I checked the way to that title. Is this the title that the issue means?
+125. **How long a raid waits.** A raid stops when a new tool comes (the straw flag, the water, the fire), so that the child can listen. When the child did nothing, it stopped for ever. Now the line comes again after 12 seconds, and after 30 seconds the raid goes on without the tool. The sling and the traps still wait for the child, because a raid needs them. Is 30 seconds long enough for a child of K?
+126. **The bamboo at the end of the last raid.** Only a tap on the clump ended the raid. Now the big button does it too, and Gióng calls again every 10 seconds. The press reads no number, so the rule of #63 stays.
+127. **An old save in a changed land.** A hero whose place is now a wall or the river starts at the nearest open ground. All of the rest of the save stays. A half-done task goes on at its place; it does not start again.
+128. **The slow count of a raid.** From grade 3, the trap that a villager asks for waits 3.5 seconds after a press (before, 1.8 seconds), as in the lower grades. Is this too slow for a child of grade 5 who counts fast?
+129. **The mark at the staffs.** The mark goes up one ring each 0.45 seconds. This can be fast for a child of K. I did not change it. An idea: after two misses, the mark goes slower.
+130. **The river after the ferry riddle.** After the riddle, each press next to the river tells the same fact about the river again. It stops nobody, but it is dull. Must a look say its line only one time each day?

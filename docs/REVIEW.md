@@ -868,3 +868,252 @@ Văn Miếu was built in 1070, and Thăng Long has its name from 1010: in Era 1 
 - **The riddle with its "how":** `riddle.ask.grandma.how` ("Bà đố cháu nhé: {riddle} {how}") and `riddle.ask.elder.how`.
 - **The woodcutter:** `woodcutter.longer` ("Khúc này dài hơn khúc kia."), `woodcutter.longer.many` ("Khúc này dài hơn {n} khúc kia."), `woodcutter.long` ("Khúc này dài quá, dài hơn các khúc kia."), and the lines with "em": `mentor.first.you.em` ("Giờ đến lượt em."), `mentor.raise.em`, `mentor.tryFirst.em`, and `mentor.again.*.em`.
 - **Please check:** "Em thử trước đã, để xem nào." from the woodcutter, who calls himself "anh".
+
+## The new lines of #146 to #191 and #9
+
+These lines are new or changed since the section above. The key comes first, then the Vietnamese line. I have not checked them with a teacher or with a reader from the north, so each one needs a look: is it short, warm, and natural for a child?
+
+### The reasons of an answer
+
+- `why.count.plus10.new`: {n} thêm mười là {z}.
+- `why.add.new`: {a} thêm {b10} được {m}, thêm tiếp {b1} được {z}.
+- `why.sub.new`: {a} bớt {b10} còn {m}, bớt tiếp {b1} còn {z}.
+- `why.add.tens.new`: {a} thêm {b10} được {z}.
+- `why.sub.tens.new`: {a} bớt {b10} còn {z}.
+- `why.frac.unlike.new.first`: Chia nhỏ cho các phần bằng nhau: {a} là {a2}. {a2} thêm {b} là {c}.
+- `why.frac.unlike.new.second`: Chia nhỏ cho các phần bằng nhau: {b} là {b2}. {a} thêm {b2} là {c}.
+- `why.frac.unlike.new.both`: Chia nhỏ cho các phần bằng nhau: {a} là {a2}, {b} là {b2}. {a2} thêm {b2} là {c}.
+- `why.mul.new`: {b} nhóm, mỗi nhóm {a}: {seq} = {z}.
+- `why.mul.split.new`: {b} nhóm {big} là {p1}, {b} nhóm {rest} là {p2}. Gộp lại: {z}.
+- `why.div.new`: Chia {a} thành {b} nhóm bằng nhau: mỗi nhóm {z}.
+- `why.share.each.new`: Chia đều {n} cho {k} bạn: mỗi bạn {z}.
+- `why.digit.new3`: Tách {n} thành {h} + {t} + {o}. Ở chỗ hỏi là số {z}.
+- `why.digit.new2`: Tách {n} thành {t} + {o}. Ở chỗ hỏi là số {z}.
+- `why.sum.new`: Gộp {h}, {t} và {o}: được {z}.
+- `why.frac.unit.new`: Cắt thành {small} phần thì mỗi phần to hơn cắt thành {large} phần.
+- `why.frac.equiv.new`: Chia mỗi phần thành {fw} phần nhỏ: {a} là {b}.
+- `why.frac.add.new`: {a} thêm {b} là {c}.
+- `why.area.new`: Đếm các ô: {h} hàng, mỗi hàng {w} ô, được {z} ô.
+- `why.perimeter.new`: Đi một vòng quanh hình: {w} + {h} + {w} + {h} = {z}.
+- `why.decimal.add.new`: Coi 1 là {unit} miếng nhỏ: {x} là {a} miếng, {y} là {b} miếng. {a} + {b} = {s} miếng, là {z}.
+- `why.decimal.sub.new`: Coi 1 là {unit} miếng nhỏ: {x} là {a} miếng, {y} là {b} miếng. {a} − {b} = {s} miếng, là {z}.
+- `why.sides.new`: Đếm từng đường thẳng quanh hình: {z}.
+- `why.shape.new`: Hình có {n} đường thẳng quanh nó: đây là {shape}.
+- `why.shape.round.new`: Hình không có đường thẳng nào, chỉ có một đường cong: đây là hình tròn.
+- `frac.say`: {n} phần {d}
+- `num.4.part`: tư
+- `ord.2`: thứ hai
+- `ord.3`: thứ ba
+- `ord.5`: thứ năm
+- `ord.6`: thứ sáu
+- `count.oddLast`: {a}, và một nữa là {n}
+- `count.next`: {a}, {b}
+
+### The talks and the words
+
+- `dlg.healer.trial.n5`: Xong thì cháu chạm vào bà, rồi bấm nút để đưa giỏ.
+- `dlg.woodcutter.staffs.k1`: Trai làng cần gậy. Em chặt cây tre giúp anh nhé.
+- `dlg.woodcutter.staffs.k2`: Anh chặt một cây cho em xem trước.
+- `dlg.woodcutter.staffs.k3`: Em theo anh ra bụi tre nhé.
+- `dlg.grandma.day.n1`: Cháu đi giúp mọi người đi. Tối về bà nấu cơm cho.
+- `dlg.mother.iron.n1`: Bác thợ rèn còn cần sắt đấy cháu. Cháu tìm quặng sắt giúp bác ấy nhé.
+- `address.older.boy`: anh
+- `address.older.girl`: chị
+- `dlg.giong.here.n1`: Lính [[an]] ở đây rồi, ngoài cánh đồng kia. Bạn đứng ở ngã tư và bấm nút lớn để bắt đầu.
+- `dlg.giong.rest.n1`: Lính [[an]] rút rồi. Sáng mai họ quay lại đây. Bạn nghỉ cạnh [[nghecalf]] đến sáng nhé, mình canh cho.
+- `dlg.giong.night.n1`: Trời tối rồi. Sáng mai mình đi, mặt trời mọc ở phía núi Trâu.
+- `dlg.giong.north.n1`: [[an]] đã rút đi rồi, {name} ạ. Mình sẽ phi ngựa lên phía bắc, đến núi Sóc Sơn. Bạn hãy đến gặp mình ở đó.
+- `word.thuongluong`: Thuồng luồng là con vật sống dưới sông trong truyện xưa.
+- `word.chen`: Chèn là nhét đá vào chỗ hở cho chặt, để bánh xe không lún.
+- `word.bay`: Bẫy là đồ để bắt hay giữ con vật hoặc người.
+- `word.khay`: Khay là cái mâm nhỏ, nông, để bưng đồ.
+- `word.giap`: Áo giáp là áo cứng che thân người lính.
+- `word.roi`: Roi là cây gậy dài cầm ở tay.
+- `word.ongbe`: Ống bễ thổi gió vào lửa cho lửa to lên.
+- `word.dot`: Đốt tre là một đoạn của cây tre, giữa hai mắt tre.
+- `word.thuthach`: Thử thách là một việc khó, để xem mình làm được không.
+- `word.sac`: Sắc thuốc là nấu lá thuốc với nước thật lâu.
+- `word.tau`: Tâu là nói với nhà vua.
+- `word.thang.name`: thang
+- `giong.seen.horse`: Gióng đây! Gióng cưỡi ngựa sắt đi cùng em.
+- `history.giong.festival.short`: Ngày nay, làng Phù Đổng vẫn mở hội Gióng mỗi năm.
+- `dlg.woodcutter.trial.done.who`: Tiều phu là người chặt cây trong rừng.
+
+### The forge and the smith
+
+- `steed.name`: Ngựa sắt của Gióng.
+- `horse.lump`: {n} miếng.
+- `horse.lump.enough`: {n} miếng. Đủ rồi!
+- `horse.come`: Cháu lại đây, đứng cạnh đe nhé.
+- `horse.red`: Đỏ rồi! Nhúng ngay!
+- `horse.step.wait`: Chờ sắt đỏ rực như quả gấc nhé.
+- `horse.again`: Mình nung lại nhé.
+- `horse.bend.early`: Sắt mới đỏ sẫm như hòn than, chưa đủ nóng. Chờ đỏ như quả gấc.
+- `horse.bend.late`: Sắt nguội mất rồi, nên cong. Lần sau nhúng lúc sắt đỏ như quả gấc.
+- `horse.step.bellows.word`: Đủ sắt thì cháu chạm vào ống bễ, rồi bấm nút lớn. Ống bễ thổi gió cho lửa to lên.
+- `horse.step.anvil.word`: Sắt lên đe rồi! Chờ sắt đỏ rực như quả gấc nhé. Đe là một cục sắt to và nặng, để đặt sắt nóng lên.
+- `smith.gift.steel`: Thép cũng là sắt. Bác cho cháu {n} thanh sắt để làm ngựa sắt.
+
+### The staffs
+
+- `mentor.staffs.first`: Anh chặt cho em xem một cây nhé.
+- `mentor.staffs.show`: Em giữ nút lớn, vạch đi lên từng đốt. Buông tay là chặt.
+- `mentor.staffs.mark`: Em đếm các đốt của gậy mẫu nhé.
+- `woodcutter.staffs.hold`: Giữ nút lâu hơn nhé, vạch sẽ đi lên.
+- `staffs.turn`: Gậy mẫu có {n} đốt. Em giữ nút lớn, vạch tới đốt {n} thì buông tay.
+- `staffs.cut.right`: {n} đốt, bằng gậy mẫu!
+- `staffs.cut.long`: Khúc này có {n} đốt. Gậy mẫu có {k} đốt: khúc này dài hơn.
+- `staffs.cut.short`: Khúc này có {n} đốt. Gậy mẫu có {k} đốt: khúc này ngắn hơn.
+- `staffs.broke.long`: Khúc trước có {n} đốt, dài hơn gậy mẫu, nên gãy.
+- `staffs.broke.short`: Khúc trước có {n} đốt, ngắn hơn gậy mẫu, nên gãy.
+- `staffs.regrow`: Cây tre mọc lại, em chặt lại nhé.
+- `staffs.piece`: Khúc này có {n} đốt.
+- `staffs.piece.one`: Khúc này có một đốt.
+- `staffs.sample`: Gậy mẫu có {n} đốt.
+- `staffs.letgo`: Em giữ nút lớn, đếm các đốt. Vạch tới đốt {n} thì buông tay.
+- `mentor.wait.show`: Cháu xem trước đã nhé.
+- `mentor.wait.show.em`: Chờ anh chặt xong nhé.
+- `mentor.bridge.stuck.again`: Chưa vừa. Cháu thay tấm khác nhé.
+- `mentor.healer.extra.tiato`: Thừa {n} bó tía tô.
+- `mentor.healer.extra.rauma`: Thừa {n} bó rau má.
+- `mentor.nghe.bridge.stuck.again`: Chưa vừa. Bạn thay tấm khác nhé.
+
+### The healer
+
+- `healer.recipe`: Mỗi thang: {list}.
+- `healer.dose.done`: Có {d} thang rồi. Bà cần {k} thang: còn {r} thang nữa.
+- `healer.dose.none`: Chưa có thang nào. Bà cần {k} thang.
+- `healer.dose.lack.all`: Thang {n} còn thiếu {list}.
+- `healer.model.pack`: Gói này: {list}.
+- `healer.dose.lack`: Thang {n} còn thiếu {herb}.
+- `healer.count.kind`: {n} bó {herb}.
+- `healer.count.one`: {n} bó {herb}
+- `healer.count.all`: {list}.
+- `healer.take.ask`: Cháu ra bên giỏ, lấy bớt ra {n} bó {herb} nhé.
+- `healer.take.out`: Lấy ra một bó {herb}. Còn {n} bó.
+- `healer.count.kind.one`: Một bó {herb}.
+- `healer.count.one.one`: một bó {herb}
+- `healer.take.ask.one`: Cháu ra bên giỏ, lấy bớt ra một bó {herb} nhé.
+- `healer.take.out.one`: Lấy ra một bó {herb}. Còn một bó.
+
+### The raids
+
+- `raid.night`: Trời tối rồi, cháu không thấy đường. Cháu nghỉ đến sáng rồi hãy giữ làng nhé.
+- `raid.bamboo.again`: Bụi tre kìa! Bạn chạm vào bụi tre nhé.
+- `raid.lost.count`: Lần sau, {who} đứng ở cột nào, cháu bấm nút lớn bấy nhiêu lần nhé.
+- `raid.posts.count`: Cháu đếm cột từ chỗ cháu đứng: một, hai, ba, bốn.
+- `raid.lost.notool`: {who} tới khi cháu chưa cầm bẫy.
+- `raid.lost.notrap`: Chưa có bẫy nào trên đường.
+- `raid.lost.trappost`: Bẫy chưa ở cột {post}.
+- `raid.trap.wrong`: Bẫy này ở cột {at}. Bẫy đặt ở cột {post} nhé.
+- `raid.gate.stopped`: Chặn được rồi!
+- `raid.gate.burn`: Đuốc bay qua cổng rồi. Khi {who} giơ đuốc, cháu chạm vào cổng nhé.
+- `raid.trap.snap`: Bẫy giữ được {who} rồi! Đếm cột rồi bắn nhé.
+- `raid.trap.where.one`: Bẫy đặt ở cột một: cháu bấm nút lớn một lần.
+- `raid.demo.at`: {who} đứng ở cột {post}.
+- `raid.miss.short.at`: Cháu đếm tới {n}: {ball} rơi ở cột {n}, trước {who}. Cột của {who} xa hơn.
+- `raid.miss.long.at`: Cháu đếm tới {n}: {ball} bay tới cột {n}, qua {who}. Cột của {who} gần hơn.
+- `raid.hit.took`: Trúng rồi! {who} này cầm gạo: còn {n} {ball} nữa.
+- `raid.hit.more`: Trúng rồi! Thêm {n} {ball} nữa, {who} sẽ lui.
+- `raid.hit.rice.more`: Nó ăn rồi! Thêm {n} {ball} nữa, nó sẽ no.
+- `raid.tool.gate.s1`: Khi lính trinh sát giơ đuốc, cháu chạm vào cổng.
+- `raid.tool.gate.s2`: Then cổng sẽ hạ xuống.
+- `raid.tool.traps.s1`: Bẫy ở đống này.
+- `raid.tool.traps.s2`: Cháu lấy một cái.
+- `raid.tool.traps.s3`: Bấm một lần, bẫy đi một cột.
+- `raid.tool.nghe.s1`: Cháu chạm vào Nghé.
+- `raid.tool.nghe.s2`: Nghé sẽ lao vào người lính đầu tiên.
+- `raid.tool.nghe.s3`: Chỉ một lần thôi.
+- `raid.tool.water.s1`: Đây là chum nước.
+- `raid.tool.water.s2`: Cháu kéo nước tới chỗ cháu muốn.
+- `raid.tool.fire.s1`: Cháu kéo lửa từ lò than.
+- `raid.tool.fire.s2`: Lính Ân giơ khiên ướt khi có lửa.
+- `raid.tool.lightning.s1`: Bác mang lò rèn ra ngã tư rồi.
+- `raid.tool.lightning.s2`: Cháu kéo sét vào chỗ đất ướt.
+
+### The share of the rice
+
+- `quest.share`: Chia đều gạo cho cháu, Nghé và Gióng.
+- `share.put`: Chiếu của {who}: {n} bao.
+- `share.put.one`: Chiếu của {who}: một bao.
+- `share.rest.rule`: Mỗi chiếu phải bằng nhau. Bao nào thừa thì để lại trên đống.
+- `share.more.back`: Chiếu của {who} nhiều hơn. Cháu lấy một bao ở chiếu của {who}, để lại trên đống nhé.
+- `share.more.move`: Chiếu của {who} nhiều hơn. Cháu lấy một bao ở chiếu của {who}, đặt sang chiếu của {to} nhé.
+- `share.rest.hamlet`: Còn {n} bao gạo lẻ. Cháu đưa cho bác nông dân của xóm này nhé.
+- `gift.thanks.hamlet`: Cảm ơn cháu! Gạo này để cho cả xóm.
+- `share.rest.ask`: Cháu đưa bao gạo lẻ cho bác nhé.
+
+### The stars, the way, and the rest
+
+- `star.rest.scouts`: Lính trinh sát rút rồi. Sáng mai chúng quay lại. Mình nghỉ đến sáng.
+- `star.rest.patrol`: Lính trinh sát rút rồi. Sáng mai chúng quay lại. Mình nghỉ đến sáng.
+- `star.rest.river`: Thuồng luồng bơi đi rồi. Sáng mai chúng quay lại. Mình nghỉ đến sáng.
+- `star.rest.soldier1`: Lính quân Ân rút rồi. Sáng mai chúng quay lại. Mình nghỉ đến sáng.
+- `star.rest.soldier2`: Lính quân Ân rút rồi. Sáng mai chúng quay lại. Mình nghỉ đến sáng.
+- `star.rest.boss`: Lính quân Ân rút rồi. Sáng mai chúng quay lại. Mình nghỉ đến sáng.
+- `star.rest.night`: Trời tối rồi. Mình nghỉ đến sáng.
+- `rest.morning`: Sáng rồi!
+- `way.again`: Cháu cứ đi theo đường này nhé.
+- `star.go.find`: Đi tìm {thing}.
+- `star.go.to`: Đi tới chỗ {thing}.
+- `star.thing.ore`: quặng sắt
+- `star.thing.soldier`: lính quân Ân
+- `star.thing.scout`: lính trinh sát
+- `star.thing.serpent`: thuồng luồng
+
+### The small events and the ferry
+
+- `event.cart.put`: {n} hòn.
+- `event.cart.put.enough`: {n} hòn. Đủ rồi!
+- `event.cart.put.over`: {n} hòn. Thừa rồi!
+- `event.flood.put`: {n} thùng.
+- `event.flood.put.enough`: {n} thùng. Đủ rồi!
+- `event.flood.put.over`: {n} thùng. Thừa rồi!
+- `event.duck.count`: {n} con rồi. Còn {m} con.
+- `event.duck.count.one`: Một con rồi. Còn {m} con.
+- `event.duck.all`: Đủ {n} con rồi. Xong thì cháu chạm vào cô, cô đếm cho.
+- `event.duck.counted`: {list}. Đủ đàn rồi!
+- `puzzle.ferry.look`: Đò chở các thứ sang sông. Mỗi chuyến chỉ chở được một thứ.
+- `puzzle.ferry.easy.2`: Cháu chở giúp chú con chó và bao gạo sang bờ bên kia nhé.
+- `puzzle.ferry.easy.hint.1`: Chở con chó sang trước nhé.
+- `puzzle.ferry.easy.hint.2`: Rồi cháu đi đò về, không chở gì, và chở bao gạo sang.
+- `puzzle.ferry.thanks`: Cảm ơn cháu đã chở giúp chú!
+- `puzzle.ferry.easy.done`: Cả hai thứ sang sông rồi! Cảm ơn cháu.
+- `puzzle.ferry.tap`: Cháu chạm vào {thing}, rồi bấm nút nhé.
+
+### The notebook
+
+- `ui.notebook`: Sổ tay
+- `print.sci.life.body`: Cây tre
+- `print.math.count.120.trial-horse`: Đống quặng sắt
+- `print.from.trial-scholar`: Bó que tính
+- `print.from.trial-smith`: Sắt nung đỏ
+- `print.from.trial-fisher`: Cọc tre
+- `print.from.trial-healer`: Giỏ lá
+- `print.from.trial-woodcutter`: Bó tre
+- `print.from.trial-horse`: Quặng nung
+- `print.from.trial-staffs`: Gậy tre
+- `print.from.trial-share`: Phần quà
+- `print.from.trial-rice`: Bát cơm
+- `print.from.trial-ducks`: Cho vịt ăn
+- `print.from.trial-traps`: Con cá
+- `print.from.trial-drum`: Tiếng trống
+- `print.from.trial-plant`: Cây non
+- `print.from.trial-event-cart`: Đá chèn xe
+- `print.from.trial-event-duck`: Con vịt
+- `print.from.trial-event-flood`: Thùng nước
+- `print.from.trial-event-market`: Bao gạo
+- `print.from.raid-sling`: Đá của cái ná
+- `print.from.raid-river`: Nắm cơm
+- `print.from.raid-traps`: Bẫy tre
+- `print.from.folk-loco`: Lò cò
+- `print.from.folk-rope`: Nhảy dây
+- `print.from.puzzle-pots`: Chum nước
+- `print.from.puzzle-ferry`: Chiếc đò
+- `print.from.bridge`: Cầu tre
+
+**Please check first:**
+
+- `star.rest.soldier1` and the others: "chúng" for the soldiers. A softer word is "họ", which Gióng uses in `dlg.giong.rest.n1`.
+- `raid.bamboo.again`: Gióng says "bạn" to the child, as in his other lines.
+- `healer.dose.done`: two uses of "thang" in one line.

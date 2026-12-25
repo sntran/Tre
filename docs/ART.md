@@ -4,7 +4,24 @@ This guide is for all art and all screens of Tre. The game is for players from P
 
 The style comes from **Đông Hồ woodblock prints**. Study the prints and follow their rules closely. Do not copy a real print. Make original art only.
 
-All art in `art/` is a placeholder. An artist will replace it. New art must follow this guide.
+The game has two kinds of art, and both follow the same print style:
+
+- **The world** has no picture files. The code builds it from blocks and draws it with three.js: the land, the houses, the plants, the things, and all the people and animals (sections 11 to 20). The portraits in the talks and on the cards are drawn from the same figures.
+- **The screens** use the SVG files in `art/`: the icons, the paper, the patterns, the bamboo of the title, and the goods. They are placeholders: an artist will replace them. A test (`tests/artused.test.js`) fails when no code and no data asks for a file in `art/`.
+
+**The voxel print style in short:**
+
+| Part of the style | The rule | Where |
+| --- | --- | --- |
+| Two block sizes | Full blocks for the ground and for all that a child counts; half blocks for houses, plants, and things. The figures and the small things in the hands use quarter blocks | Section 11 |
+| Three tones | The top face in the full color, the front-left faces lit, the back-right faces dark. No gradient and no light in the shader | Section 11 |
+| The ink rule | A line goes only where the color changes, at an open edge, or at a fold. A round shape has ink at its silhouette only | Section 11 |
+| Roofs | Smooth thatch slopes with a ridge that sweeps up like a boat | Section 11 |
+| Shadows | One light from the front-left: flat shadows to the back-right; a soft round shadow under a person | Section 11 |
+| Dusk and night | An indigo wash over the frame, softer ink, and warm pools at the lanterns and at the work | Section 11 |
+| Parts | People, animals, and things are made of parts that turn at their joints | Section 15 |
+
+New art must follow this guide.
 
 ## 1. Palette
 
@@ -63,7 +80,7 @@ Use the traditional patterns of the prints:
 
 | Pattern | File | Use |
 | --- | --- | --- |
-| Water waves (sóng nước): rows of round wave scales | `art/pattern/waves.svg` | Water on the map and in battles, water borders |
+| Water waves (sóng nước): rows of round wave scales | `art/pattern/waves.svg` | Water on the country map, water borders |
 | Flowers (hoa): a small repeat of four-petal flowers | `art/pattern/flowers.svg` | Borders of panels and titles |
 
 Pattern files are square tiles that repeat with no seams.
@@ -78,26 +95,9 @@ Pattern files are square tiles that repeat with no seams.
 - Enemy soldiers are ordinary people who follow orders. Never draw a caricature of any group. All faces use the same simple style.
 - No blood. No weapons with sharp points or blades. Poles, shields, and staffs are blunt.
 
-### Characters in the code
+### People in the code
 
-The code draws people from the bottom center of the picture. Keep these sizes:
-
-| Picture | viewBox | Figure |
-| --- | --- | --- |
-| Child (hero, Gióng as a boy) | `0 0 100 150` | Feet at y = 146, top of head at about y = 14, about 32 units per head |
-| Adult villager | `0 0 100 150` | Feet at y = 146, top of head at about y = 12, about 23 units per head |
-| Tall adult (Thánh Gióng, the general) | `0 0 140 200` | Feet at y = 196, about 30 units per head |
-
-Hero layers (`art/hero/`) are drawn in this order: `skin-*`, `clothes-*`, `face-*`, `hair-*`. They must line up:
-
-- Head: center (50, 30), about 22 units wide and 30 units tall. Neck from y = 44 to y = 50.
-- Shoulders at y = 52, from x = 36 to x = 64. Body from y = 50 to y = 92.
-- Arms down the sides. Hands at about (33, 90) and (67, 90).
-- Legs from y = 92 to y = 140. Feet from y = 140 to y = 146, at about x = 44 and x = 56.
-- The `skin-*` layer has the skin of the head, the ears, the neck, the body, the arms, the hands, the legs, and the feet. Skins 1 to 4 use the colors `skin-1` to `skin-4`. The player chooses the skin tone apart from the face.
-- The `face-*` layer has only the features of the face, in `ink`: brows, eyes, nose, and mouth. Faces 1 to 4 have the expressions calm, serious, surprised, and a small smile.
-- The `clothes-*` layer covers the body and parts of the arms and legs. The girl clothes of Era 1 are a yếm and a long wrap skirt (váy) to the ankles.
-- The `hair-*` layer covers only the top and back of the head. It must not cover the eyes (at about y = 31).
+The people of the world are figures of parts, not pictures (section 15). The choices of the hero creation (skin, face, hair, clothes, girl or boy) are in `data/figures.json`. The skin tone and the face are two choices. The old picture layers of the hero (`art/hero/`) and the old pictures of the people (`art/npc/`) are gone.
 
 ## 6. Creatures
 
@@ -148,7 +148,7 @@ Bamboo is the symbol of the game. Draw it correctly:
 | Small, simple faces with different expressions | Blush circles, big round eyes, a smile on every face |
 | Clothes and buildings of the time of the chapter | Tiled roofs, đình, or khăn đóng in Era 1 |
 | Straight jointed bamboo with narrow leaves | Palm trees in a Vietnamese village |
-| Wave, cloud, and flower patterns | Realistic water or sky |
+| Wave and flower patterns | Realistic water or sky |
 | Seals (triện) for important labels | Soft rounded bubble labels |
 | Dignity for all people, also enemies | Toy-like people, caricatures of any group |
 | Original art in the style of the prints | Copies of real Đông Hồ prints |
