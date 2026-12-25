@@ -51,10 +51,13 @@
    "wait": 2
   },
   {
-   "tap": {
-    "person": "encounter:soldier1"
+   "walk": {
+    "cell": [
+     9960,
+     6065
+    ]
    },
-   "after": 1
+   "taps": 10
   },
   {
    "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route || Boolean(document.querySelector('.dialogue-layer'))",

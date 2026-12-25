@@ -41,7 +41,7 @@ export function raid(world, dt, rng, env) {
     walkAway(raid, dt);
     // After a win, the share comes soon after the last line (#185: four seconds of nothing, and
     // the child pressed an empty button).
-    if (r.over >= (raid.result === 'won' ? OVER_WON : OVER)) endRaid(world, friend);
+    if (r.over >= (raid.result === 'won' ? OVER_WON : OVER) && raid.enemies.every((e) => e.state === 'gone')) endRaid(world, friend);
     else mirror(world, raid, env);
     return;
   }

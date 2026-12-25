@@ -9,6 +9,8 @@ import { currentGoal, liveTargets, placeMark, starOf } from './quests.js';
 import { questMark } from './clues.js';
 import { conditionState } from './game.js';
 
+const WAIT_FAR = 40; // half blocks: the work of the event is out of the view
+
 export function storyStars({ data, profile, state, session, mapData, groundY, top, objectTop = () => null }) {
   const persons = () => session.persons();
   const hero = () => getEntity(state, 'hero');
@@ -42,7 +44,16 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
     const spot = session.restSpot();
     return [{ x: spot.x, y: spot.y, h: groundY(spot.x, spot.y) + 3, who: null, thing: 'mat', key: session.restLine(), main: true, rest: true }];
   }
-  const list = gift ? [{ npc: gift }] : liveTargets(stepGoal, flags, { raidOf, raids: data.raids?.raids ?? {}, minutes: state.clock.minutes });
+  // A person of a small event who waits for the child, far from the hero: the star is over that person,
+  // because no other trial starts before (#197).
+  const waits = gift ? null : session.waitingEvent?.();
+  if (waits && Math.hypot(waits.entity.position.x - hero().position.x, waits.entity.position.z - hero().position.z) > WAIT_FAR) {
+    const p = waits.entity.position;
+    return [{ x: p.x / 2, y: p.z / 2, h: top(waits.entity.id) ?? p.y + 4, id: waits.entity.id, who: waits.ref, key: 'star.go.person', main: true }];
+  }
+  // A work that leads the child to its place keeps the star of that place wherever the child is (#197:
+  // "Em theo anh ra bụi tre nhé.", and the big star was over the teacher).
+  const list = gift ? [{ npc: gift }] : session.workLead?.() ? [{ trial: 'staffs' }] : liveTargets(stepGoal, flags, { raidOf, raids: data.raids?.raids ?? {}, minutes: state.clock.minutes });
   const here = persons();
   // A person of the quest away from the live chunks: the marker is at the place of the person on
   // the map (the arrow at the edge of the screen shows the way).

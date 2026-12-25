@@ -539,7 +539,11 @@ export async function mountVillage(ctx, params = {}) {
     // The counter of rice is the basket of the household (#26): a tap opens it.
     for (const item of data.items.hud) {
       const c = countNode(item);
-      setText(c.n, String((profile.inventory[item] ?? 0) - (flying[item] ?? 0)));
+      // While a gift lands in the basket, the basket shows that thing and its number, so that the
+      // child sees the number go up (#197: two eggs came, and the big number of the rice stayed).
+      const shows = item === BASKET && landing ? landing.item : item;
+      setText(c.n, String((profile.inventory[shows] ?? 0) - (flying[shows] ?? 0)));
+      if (item === BASKET) setArt(c.icon, shows === BASKET ? data.items.basketArt : data.items.items[shows].art);
       // The other goods in the basket (the eggs of the market, the fish of the river) show as small
       // pictures on the basket, so that the child sees them and opens the basket (#57).
       const others = item === BASKET ? data.items.basket.filter((id) => id !== item && (profile.inventory[id] ?? 0) - (flying[id] ?? 0) > 0) : [];
@@ -549,6 +553,16 @@ export async function mountVillage(ctx, params = {}) {
         if (id) setArt(pic, data.items.items[id].art);
       });
     }
+  }
+  let landing = null; // { item, timer }: the thing of a gift that the basket shows now
+  const LANDING_SHOW = 2500; // ms after the last thing landed
+  function showLanding(item) {
+    if (slotOf(item) !== BASKET || item === BASKET) return;
+    clearTimeout(landing?.timer);
+    landing = { item, timer: setTimeout(() => {
+      landing = null;
+      if (alive) updateHud();
+    }, LANDING_SHOW) };
   }
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   // A row of pips for a count ({ pip, need, have }, or null: no row).
@@ -577,8 +591,9 @@ export async function mountVillage(ctx, params = {}) {
     const extras = basket ? [0, 1, 2].map(() => h('img', { class: 'count-extra', alt: '', draggable: 'false', hidden: true })) : [];
     // The small pictures stand under the number, so that the top row of the HUD keeps one line on a
     // phone (#67: at 390 px the menu and the map went to a second row).
+    const icon = img(basket ? data.items.basketArt : data.items.items[item].art, 'count-icon');
     const el = h('button', { class: `count${basket ? ' basket' : ''}`, dataset: { item }, type: 'button', 'aria-label': t(basket ? 'basket.title' : data.items.items[item].nameKey) }, [
-      img(basket ? data.items.basketArt : data.items.items[item].art, 'count-icon'),
+      icon,
       basket ? h('span', { class: 'count-col' }, [n, h('span', { class: 'count-extras' }, extras)]) : n,
     ]);
     // A tap on a counter says its name and its count, as words; the basket opens and says its
@@ -590,7 +605,7 @@ export async function mountVillage(ctx, params = {}) {
       if (basket) openBasket();
     });
     counts.append(el);
-    const c = { el, n, extras };
+    const c = { el, n, extras, icon };
     countNodes.set(item, c);
     return c;
   }
@@ -1762,6 +1777,8 @@ export async function mountVillage(ctx, params = {}) {
 
   // A thing (a coin) flies in an arc from an entity to its counter in the HUD. The counter ticks
   // up when it lands.
+  const GIFT_HOLD = 450; // ms: the thing shows over the hand of the giver
+  const GIFT_FLY = 900; // ms: the way to the basket
   function flyToCounter(fromId, item, delay) {
     // A figure that is new in this step (a plank that became deck) has no drawn place yet: use
     // the place of its entity.
@@ -1773,8 +1790,10 @@ export async function mountVillage(ctx, params = {}) {
       return;
     }
     flying[item] = (flying[item] ?? 0) + 1;
+    showLanding(item);
     updateHud();
-    const start = view.project(f.x, f.y + 1.2, f.z);
+    // The thing comes out of the hand of the giver, big for a moment, and then flies to the basket.
+    const start = view.project(f.x, f.y + (f.height ? f.height * 0.6 : 1.2), f.z);
     const el = img(data.items.items[item].art, 'flying-item');
     marks.append(el);
     const t0 = performance.now() + delay * 1000;
@@ -1782,11 +1801,12 @@ export async function mountVillage(ctx, params = {}) {
       const box = counts.querySelector(`[data-item="${slotOf(item)}"] .count-icon`)?.getBoundingClientRect();
       const base = canvas.getBoundingClientRect();
       const end = box ? { x: box.left + box.width / 2 - base.left, y: box.top + box.height / 2 - base.top } : { x: start.x, y: 0 };
-      const k = Math.max(0, Math.min(1, (now - t0) / 700));
+      const k = Math.max(0, Math.min(1, (now - t0 - GIFT_HOLD) / GIFT_FLY));
+      const up = Math.max(0, Math.min(1, (now - t0) / GIFT_HOLD));
       const e = k * k * (3 - 2 * k);
       const x = start.x + (end.x - start.x) * e;
-      const y = start.y + (end.y - start.y) * e - Math.sin(k * Math.PI) * 80;
-      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${1 - k * 0.3})`;
+      const y = start.y + (end.y - start.y) * e - up * 24 * (1 - k) - Math.sin(k * Math.PI) * 60;
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${(0.4 + 1.2 * up) * (1 - k * 0.5)})`;
       if (k < 1 && alive) {
         requestAnimationFrame(tick);
         return;
@@ -1794,6 +1814,7 @@ export async function mountVillage(ctx, params = {}) {
       el.remove();
       flying[item] = Math.max(0, (flying[item] ?? 1) - 1);
       if (!alive) return;
+      showLanding(item);
       updateHud();
       ctx.bus.emit('sound', 'pickup');
       const c = counts.querySelector(`[data-item="${slotOf(item)}"]`);
@@ -1918,7 +1939,7 @@ export async function mountVillage(ctx, params = {}) {
         return;
       case 'gift':
         for (const [item, n] of Object.entries(ev.give)) {
-          for (let i = 0; i < n; i++) flyToCounter(ev.from, item, ev.delay + i * 0.15);
+          for (let i = 0; i < n; i++) flyToCounter(ev.from, item, ev.delay + i * 0.25);
         }
         return;
       case 'raid':

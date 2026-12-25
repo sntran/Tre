@@ -5,9 +5,9 @@
 // rendered picture; the choices come from data/figures.json (hero).
 import { h, button, img } from './dom.js';
 import { t, lang } from './i18n.js';
-import { speak } from './speak.js';
+import { speak, speakText } from './speak.js';
 import { createProfile } from '../core/profile.js';
-import { gradeIds, gradeShort, gradeArt } from '../core/grades.js';
+import { gradeIds, gradeName, gradeShort, gradeArt } from '../core/grades.js';
 import { heroLook } from '../world/figures.js';
 import { portraitCanvas, portraitImage } from './portraits.js';
 
@@ -108,12 +108,15 @@ export async function mountCreate(ctx) {
 
   // words: the choices are words (boy or girl, the grade): each button is as wide as its word
   // needs (#37); the other choices are square pictures.
-  function choiceRow(values, current, render, onPick, labelKey, { words = false } = {}) {
+  // tell(value): the voice says the choice that a finger touches (#197: a child of K cannot read);
+  // without it, the voice says the label of the row.
+  function choiceRow(values, current, render, onPick, labelKey, { words = false, tell = () => speak(labelKey) } = {}) {
     const row = h('div', { class: 'option-grid', role: 'group', 'aria-label': t(labelKey) });
     for (const v of values) {
       const b = h('button', { class: words ? 'tile-btn word' : 'tile-btn', type: 'button', 'aria-pressed': String(v === current()), 'aria-label': `${t(labelKey)} ${v}` }, [render(v)]);
       b.addEventListener('click', () => {
         onPick(v);
+        tell(v);
         for (const x of row.children) x.setAttribute('aria-pressed', String(x === b));
         drawPreview();
         refreshThumbs();
@@ -179,10 +182,11 @@ export async function mountCreate(ctx) {
       const fillNames = () => names.replaceChildren(...(ctx.data.hero.names?.[hero.gender] ?? []).map((n) => button(n, () => {
         input.value = n;
         need.hidden = true;
+        speakText(n);
       }, { cls: 'btn small paper' })));
       fillNames();
       stage.append(need, names);
-      stage.append(choiceRow(genders, () => hero.gender, (g) => h('span', { text: t(`create.${g}`) }), (g) => { hero.gender = g; fillNames(); }, 'create.gender', { words: true }));
+      stage.append(choiceRow(genders, () => hero.gender, (g) => h('span', { text: t(`create.${g}`) }), (g) => { hero.gender = g; fillNames(); }, 'create.gender', { words: true, tell: (g) => speak(`create.${g}`) }));
       const go = button(t('ui.next'), () => {
         hero.name = input.value.trim().slice(0, opts.nameMax);
         if (!hero.name) {
@@ -227,7 +231,7 @@ export async function mountCreate(ctx) {
         const art = gradeArt(v, grades);
         return art ? h('span', { class: 'grade-tile' }, [h('small', { text: t('grade.kinder') }), h('span', { class: 'grade-tile-name' }, [img(art, 'grade-art'), name])]) : name;
       };
-      stage.append(choiceRow(gradeIds(grades), () => grade, gradeTile, (v) => { grade = v; }, 'create.grade.label', { words: true }));
+      stage.append(choiceRow(gradeIds(grades), () => grade, gradeTile, (v) => { grade = v; }, 'create.grade.label', { words: true, tell: (v) => speak(gradeName(v, grades).key, gradeName(v, grades).params) }));
       // The line under the classes goes with the button at the bottom edge, so that the button
       // never covers it (#72).
       stage.append(h('div', { class: 'main-actions grade-actions' }, [

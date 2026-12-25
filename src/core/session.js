@@ -1338,8 +1338,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       anvilStill = 0;
       return;
     }
-    // Not while the child acts: a tap or a press of the last seconds keeps the hero where it is.
-    if (!tz || !h || h.riding || walking() || screen || busy || holding() || (state.tick - lastChild) * STEP < ANVIL_CALM) {
+    // On the anvil itself (#197: his feet on the red iron), the hero steps to its side at once, also
+    // with a thing in the hands. In the other places, not while the child acts: a tap or a press of the
+    // last seconds keeps the hero where it is.
+    const on = Boolean(tz && h && Math.hypot(h.position.x - tz.zone.anvil.x, h.position.z - tz.zone.anvil.z) <= ANVIL_ON);
+    if (!tz || !h || h.riding || walking() || screen || busy || (!on && (holding() || (state.tick - lastChild) * STEP < ANVIL_CALM))) {
       anvilStill = 0;
       return;
     }
@@ -1349,12 +1352,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The part of the way from the anvil to the hero that goes toward the camera.
     const toward = dx * Math.sin(viewAz) + dz * Math.cos(viewAz);
     // Also a hero on the anvil itself steps to its side (#188).
-    if (Math.hypot(dx, dz) > ANVIL_NEAR || (toward <= 0.5 && Math.hypot(dx, dz) > ANVIL_ON)) {
+    if (Math.hypot(dx, dz) > ANVIL_NEAR || (toward <= 0.5 && !on)) {
       anvilStill = 0;
       return;
     }
     anvilStill += STEP;
-    if (anvilStill < 0.4) return;
+    if (anvilStill < (on ? 0.2 : 0.4)) return;
     anvilStill = 0;
     const p = anvilStand(a);
     walkTo([{ x: p.x / 2, y: p.z / 2 }], null);
@@ -3048,6 +3051,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const waits = (task) => (task === 'bridge' ? bridgeOpen() && !getEntity(state, 'zone:bridge-gap')?.zone.set : false);
     return Object.entries(a.taskText ?? {}).find(([task]) => open(task))?.[1] ?? Object.entries(a.openText ?? {}).find(([task]) => waits(task))?.[1] ?? Object.entries(a.doneText ?? {}).find(([task]) => done(task))?.[1] ?? a.textKey;
   }
+  // A look tells its fact one time each day (#197: each press next to the river told the same fact):
+  // after that, the button does not offer it until the next day. A look that gives a thing, opens a
+  // page, or has a new line stays.
+  const looked = new Map(); // the key of a line -> the day when the child heard it
+  const toldToday = (a) => Boolean(a?.textKey) && !a.pickup && !a.set && !a.open && !a.talk && !a.ferry && !a.move && looked.get(textOfAction(a)) === today();
   function doAction(zone) {
     const a = zone.action;
     if (zone.once) profile.flags[`zone.${zone.id}`] = true;
@@ -3080,7 +3088,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       say('puzzle.ferry.look');
       return;
     }
-    if (a.textKey) say(textOfAction(a));
+    if (a.textKey) {
+      say(textOfAction(a));
+      looked.set(textOfAction(a), today());
+    }
     if (a.open) queue(() => openCommand({ open: a.open }));
   }
   const WADE_KEYS = /river|wade|ford|shallow/i;
@@ -3098,6 +3109,23 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (open) return open.id;
     }
     return null;
+  }
+  // The person of a small event of the day who waits for the child now (#197): { id, ref, entity }, or
+  // null.
+  function waitingEvent() {
+    const z = query(state, 'zone').find((x) => String(x.zone.trial).startsWith('event-') && !x.zone.done);
+    const id = z ? String(z.zone.trial).slice(6) : null;
+    const ent = id ? getEntity(state, `event:${id}`) : null;
+    return ent?.position ? { id, ref: eventDef(id)?.person, entity: ent } : null;
+  }
+  // While that person waits, another trial does not start (#197: a child started the trial of the
+  // healer while the farmer waited for her ducks): the person of the trial says who waits.
+  function eventFirst(id, npc) {
+    const trial = trialOfTalk(id);
+    const w = trial && !practice && !trialZone(trial) ? waitingEvent() : null;
+    if (!w) return false;
+    emit({ type: 'open', screen: 'callout', id: `npc:${npc}`, textKey: `event.${w.id}.others`, params: {} });
+    return true;
   }
   function comeFirst(id, npc) {
     const def = trialDef(trialOfTalk(id));
@@ -3215,7 +3243,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The people of a scene of the legend stand side by side for the camera, the person of the
       // talk in the middle (#158).
       if (data.dialogues.get(id)?.mark === 'legend') lineUp(at.entity ?? `npc:${who.id}`);
-      if (!comeFirst(id, who.id)) talk(id, who.id);
+      if (!eventFirst(id, who.id) && !comeFirst(id, who.id)) talk(id, who.id);
     }
     else if (who.kind === 'event') tapEvent(who.id);
     else if (who.kind === 'puzzle') puzzles.talk(who.id);
@@ -3915,16 +3943,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       applyEffects(profile, [...[].concat(win.set ?? []).map((f) => ({ set: f })), ...(win.give ? [{ give: win.give }] : [])]);
       save('raid');
       if (win.give) emit({ type: 'gift', from: 'hero', give: win.give, delay: 0.6 });
-      // A short, fair note with its seal (Legend or History), and a fact of history.
-      if (def.noteKey) say(def.noteKey, {}, def.mark ?? null);
-      // Up to grade 2 a fact of history is one short sentence in words that a child knows (#173: "I
-      // don't know these grown-up words."; Beck, McKeown, and Kucan 2013); the long line comes from
-      // grade 3.
-      if (def.historyKey) say(Number(profile.grade ?? 1) <= WORD_GRADE && def.historyShortKey ? def.historyShortKey : def.historyKey, {}, 'history');
-      // A raid with loot: the share comes when the things of the raid are gone, and the talks
-      // after it.
-      if (def.loot) pendingShare = { loot: def.loot, wall: r.raid.wall, dir: r.raid.dir, after: win.after ?? [], key: def.shareKey ?? 'share.start' };
-      else for (const id of win.after ?? []) talk(id);
+      // A short, fair note with its seal (Legend or History), and a fact of history. The lines wait
+      // until the last enemy ran off the road (#197).
+      const lines = () => {
+        if (def.noteKey) say(def.noteKey, {}, def.mark ?? null);
+        // Up to grade 2 a fact of history is one short sentence in words that a child knows (#173: "I
+        // don't know these grown-up words."; Beck, McKeown, and Kucan 2013); the long line comes from
+        // grade 3.
+        if (def.historyKey) say(Number(profile.grade ?? 1) <= WORD_GRADE && def.historyShortKey ? def.historyShortKey : def.historyKey, {}, 'history');
+        // A raid with loot: the share comes when the things of the raid are gone, and the talks
+        // after it.
+        if (def.loot) pendingShare = { loot: def.loot, wall: r.raid.wall, dir: r.raid.dir, after: win.after ?? [], key: def.shareKey ?? 'share.start' };
+        else for (const id of win.after ?? []) talk(id);
+      };
+      raidLines = { raid: r.raid, lines };
     } else {
       profile.stats.battlesLost = (profile.stats.battlesLost ?? 0) + 1;
       // The enemies come again at the next dawn, so that the child sleeps on it.
@@ -3932,25 +3964,28 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The next raid of this kind is easier (#55).
       profile.flags[`raid.${r.raid.id}.lost`] = Number(profile.flags[`raid.${r.raid.id}.lost`] ?? 0) + 1;
       save('raid');
-      // A lost raid says why (#135: "But I hit him! Why did he take the rice?"): how many enemies
-      // came to the gate, or how many torches fell inside it. Then the line of the raid says who
-      // left and when they come back (#50).
-      const words = raidWords(r.raid.id);
-      const burnt = r.raid.losses - raidTakes;
-      if (raidTakes) say('raid.lost.why', { ...words, n: { key: `num.${raidTakes}` } });
-      if (burnt > 0) say('raid.lost.torch', { ...words, n: { key: `num.${burnt}` } });
-      // A loss says what to try (#156, #157): what was missing of the trap, and the count of the
-      // slingshot, before the line of the dawn.
-      // The line names only a true cause (#185): soldiers who came while the child had no trap, a
-      // trap at another post, or a count that missed. A right count gets no line of the count.
-      if (r.raid.trapPost !== null && !r.raid.trapDone) {
-        const n = r.raid.posts.findIndex((q) => q.d === r.raid.trapPost) + 1;
-        if (raidNoTool) say('raid.lost.notool', words);
-        else if (!r.raid.usedTools?.includes('traps')) say('raid.lost.notrap', words);
-        else say('raid.lost.trappost', { ...words, post: { key: `num.${n}` } });
-      }
-      else if (r.raid.tools.includes('sling') && raidAllMisses > 0) say('raid.lost.count', words);
-      say(def.lostKey ?? 'raid.lost');
+      const lines = () => {
+        // A lost raid says why (#135: "But I hit him! Why did he take the rice?"): how many enemies
+        // came to the gate, or how many torches fell inside it. Then the line of the raid says who
+        // left and when they come back (#50).
+        const words = raidWords(r.raid.id);
+        const burnt = r.raid.losses - raidTakes;
+        if (raidTakes) say('raid.lost.why', { ...words, n: { key: `num.${raidTakes}` } });
+        if (burnt > 0) say('raid.lost.torch', { ...words, n: { key: `num.${burnt}` } });
+        // A loss says what to try (#156, #157): what was missing of the trap, and the count of the
+        // slingshot, before the line of the dawn.
+        // The line names only a true cause (#185): soldiers who came while the child had no trap, a
+        // trap at another post, or a count that missed. A right count gets no line of the count.
+        if (r.raid.trapPost !== null && !r.raid.trapDone) {
+          const n = r.raid.posts.findIndex((q) => q.d === r.raid.trapPost) + 1;
+          if (raidNoTool) say('raid.lost.notool', words);
+          else if (!r.raid.usedTools?.includes('traps')) say('raid.lost.notrap', words);
+          else say('raid.lost.trappost', { ...words, post: { key: `num.${n}` } });
+        }
+        else if (r.raid.tools.includes('sling') && raidAllMisses > 0) say('raid.lost.count', words);
+        say(def.lostKey ?? 'raid.lost');
+      };
+      raidLines = { raid: r.raid, lines };
     }
     emit({ type: 'hud' });
   }
@@ -3993,6 +4028,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The share of the loot behind the wall (a task of the world: src/core/world/systems/work.js).
   let pendingShare = null;
+  let raidLines = null; // { raid, lines }: the lines after a raid, which wait for the last enemy
+  function stepRaidLines() {
+    if (!raidLines || legend) return;
+    if (raidEnt()?.raid === raidLines.raid && raidLines.raid.enemies.some((e) => e.state !== 'gone')) return;
+    const { lines } = raidLines;
+    raidLines = null;
+    lines();
+  }
   function startShare() {
     const p = pendingShare;
     const def = trialDef('share');
@@ -4982,7 +5025,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const h = hero().position;
     // The mats of the teacher at grades 4 and 5 take a thing only by a put at the mat (#101): a
     // bundle can go to a desk or to the table too.
-    return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone) && distHb(h, nearestPoint(z, h)) <= REACH + 2) ?? null;
+    return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone) && !matWaits(z.zone) && distHb(h, nearestPoint(z, h)) <= REACH + 2) ?? null;
   }
   // The tasks where the child put a thing, and the last thing that the child took from a heap
   // ({ task, kind }).
@@ -5499,10 +5542,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // Has a place of the task of a thing room for it (not its heap)? The row of the fisher up to the
   // float, a free spot, a basket that wants that kind; the other places take any number.
+  // While the teacher counts the sticks and takes the extra ones back, the mat takes no stick (#197:
+  // each press put a new stick on the mat, and the teacher counted to eleven again). A mat with too
+  // few sticks stays open.
+  function matWaits(zone) {
+    const tz = trialZone('scholar');
+    if (zone.rule !== 'bundle' || !tz || tz.zone.done || getEntity(state, 'script:trial-scholar')?.script.move !== 'count') return false;
+    return zone.items.length >= (tz.zone.plan?.g ?? 10);
+  }
   function roomFor(e) {
     return query(state, 'zone').some((z) => {
       const zone = z.zone;
-      if (zone.task !== e.item.task || ['heap', 'pile'].includes(zone.rule) || !canPut(zone, e) || !hasRoom(zone)) return false;
+      if (zone.task !== e.item.task || ['heap', 'pile'].includes(zone.rule) || !canPut(zone, e) || !hasRoom(zone) || matWaits(zone)) return false;
       // The line has room while it has a free point (#76: after a wrong row with a stake at the
       // float, a press at the pile never took the stake that closes the space).
       if (zone.rule === 'line') {
@@ -5944,6 +5995,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         const nx = Math.max(z.x, Math.min(z.x + z.w - 1, ht.x));
         const ny = Math.max(z.y, Math.min(z.y + z.h - 1, ht.y));
         if (Math.max(Math.abs(nx - ht.x), Math.abs(ny - ht.y)) > 2) continue;
+        if (toldToday(z.action)) continue;
         add({ act: 'look', icon: 'look', target: `look:${z.id}`, at: { x: (nx + 0.5) * 2, z: (ny + 0.5) * 2 }, rank: z.action?.pickup ? 1 : 5, run: () => doAction(z) }, REACH + 3);
       }
       // The rest until the morning at the place of rest (#155): at night, or while the enemies of a
@@ -5986,7 +6038,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const row = query(state, 'item').filter((e) => e.item.zone === zone.id && !e.item.held && e.item.slot != null).map((e) => e.item.slot);
       return allowedSlots(row, zone.length, zone.space).length > 0;
     };
-    const takes = (z) => canPut(z.zone, held) && hasRoom(z.zone) && !['heap', 'pile', 'road'].includes(z.zone.rule) && !doneTask(z.zone.task) && (z.zone.rule !== 'line' || lineRoom(z.zone));
+    const takes = (z) => canPut(z.zone, held) && hasRoom(z.zone) && !matWaits(z.zone) && !['heap', 'pile', 'road'].includes(z.zone.rule) && !doneTask(z.zone.task) && (z.zone.rule !== 'line' || lineRoom(z.zone));
     // A thing of a done task (taken before #81) goes back to its heap with a press too.
     // A lump in the hands while the iron glows on the anvil (#140: "The big button is gray everywhere
     // I go."): no place takes it, and the press puts it back on the pile, at each place of the forge.
@@ -5995,7 +6047,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     for (const z of query(state, 'zone')) {
       const zone = z.zone;
       if (oreBack && zone.rule !== 'heap') continue;
-      if (!canPut(zone, held) || !hasRoom(zone)) continue;
+      if (!canPut(zone, held) || !hasRoom(zone) || matWaits(zone)) continue;
       // A place of a done task is never a target (#54: the forge of the smith and the hearth of the
       // iron horse are at the same place), but a thing of the task goes back to its own heap.
       if (zone.rule !== 'heap' && doneTask(zone.task)) continue;
@@ -6233,6 +6285,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   //   does that act when it is still in reach, or nothing.
   const SETTLE = 0.6;
   const CHILD_CHANGE = 0.4; // seconds after a command of the child: the change is of the child
+  const STILL = 0.3; // seconds: the hero stood still this long before a change of the button
+  let moveTick = -1; // the last step in which the hero moved or turned
+  let movePose = null;
+  function stepPose() {
+    const p = hero().position;
+    if (!movePose || Math.abs(p.x - movePose.x) > 0.01 || Math.abs(p.z - movePose.z) > 0.01 || Math.abs((p.facing ?? 0) - movePose.f) > 0.02) moveTick = state.tick;
+    movePose = { x: p.x, z: p.z, f: p.facing ?? 0 };
+  }
   const KEEP_ACTS = 2; // seconds: a press can name an act that was on the button this long ago
   const PRESS_WAIT = 0.6; // seconds after the end of a walk: the act of a waiting press can still come
   let btnSeq = 0;
@@ -6351,7 +6411,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A picture that goes stays nameable for KEEP_ACTS seconds after it went (end), also after a
     // long walk with it on the button.
     if (btn) btn.end = state.tick;
-    btn = { id: ++btnSeq, key, a, show, deferred, t: state.tick, child, prev: btn?.key ?? null, first: !btn };
+    btn = { id: ++btnSeq, key, a, show, deferred, t: state.tick, child, prev: btn?.key ?? null, first: !btn, still: (state.tick - moveTick) * STEP > STILL };
     btnAll = [...btnAll.filter((b) => (state.tick - (b.end ?? state.tick)) * STEP < KEEP_ACTS), btn];
     return btn;
   }
@@ -6364,6 +6424,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!q || !e?.position || e.hidden || distHb(hero().position, e.position) > TALK_FAR) return null;
     return { ...a, run: () => interact({ kind: q.kind, id: q.ref }, q) };
   }
+  // Did a person of the work change the button (#197: the teacher counted eleven sticks and took one
+  // back, and a press put a new one on the mat)? In a task of a person, the hero stood still, and
+  // the child did nothing. Then the old act does not come back: it would undo the work of the person.
+  const byPerson = (b) => Boolean(b.still && personTaskHere());
   function pressed(id) {
     const now = button();
     const b = id === null || id === undefined ? now : btnAll.find((x) => x.id === id) ?? null;
@@ -6372,6 +6436,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The picture changed after the child saw it: that act, while it is still in reach. A picture
       // of the walk to a tapped thing: the act on that thing, at the end of the walk (the walk
       // ended just before the press, or goes on).
+      if (byPerson(now) && !now.child && (state.tick - now.t) * STEP < SETTLE) return null;
       if (b.deferred) return walking() && chosen ? { wait: true, key: b.key } : candidates().find((c) => matches(c, b.key)) ?? null;
       const same = candidates().find((c) => c.act === b.a.act && c.target === b.a.target) ?? null;
       // A talk with a person who walked or rode a little out of reach still talks (#163): the
@@ -6383,6 +6448,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // ride!"): for SETTLE seconds after a change that the child did not make, a press does the act
     // that the button showed before the change, while it is in reach; else nothing.
     if (!b.child && !b.first && (state.tick - b.t) * STEP < SETTLE) {
+      if (byPerson(b)) return null;
       const old = btnAll[btnAll.indexOf(b) - 1];
       // The first press of a count of the slingshot always counts (#194: after the trap, the first of
       // three presses did nothing, and a right count was one short).
@@ -7814,6 +7880,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepFarWait();
     stepLongWay();
     stepDrum();
+    stepRaidLines();
+    stepPose();
     for (const fn of later.splice(0)) fn();
     const events = state.events;
     for (const ev of events) {
@@ -8223,6 +8291,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The open task whose place the hero is at (#76), or 'puzzle' while a puzzle goes on near the
     // hero (#110).
     taskHere: () => workHere(),
+    // The person of a small event who waits for the child (#197).
+    waitingEvent,
     // The work leads the child to its place: after the talk of the staffs, the star of the clump
     // shows until the hero is at the clump (#187: "He said he would show me chop, but no chop.").
     workLead: () => {

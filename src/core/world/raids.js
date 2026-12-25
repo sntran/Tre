@@ -836,11 +836,17 @@ function nextPhase(raid, out) {
   end(raid, raid.losses <= raid.allow, out);
 }
 
-// After the end, the enemies that go back walk on to their start, in view (#124).
+// After the end, every enemy runs back along the road, in view (#124), and is gone after RUN_TIME
+// seconds (#197: a soldier stood on the road during the line that says "chạy về báo tin").
+export const RUN_TIME = 3.5; // seconds
+const RUN_SPEED = 8; // half blocks each second: a run
 export function walkAway(raid, dt) {
   for (const e of raid.enemies) {
-    if (e.state !== 'retreat') continue;
-    if (walkTo(e, e.from, raid.kinds[e.kind].speed, dt)) e.state = 'gone';
+    if (e.state === 'gone') continue;
+    if (e.state !== 'retreat') e.away = 0;
+    e.state = 'retreat';
+    e.ran = (e.ran ?? 0) + dt;
+    if (walkTo(e, e.from, RUN_SPEED, dt) || e.ran >= RUN_TIME) e.state = 'gone';
   }
 }
 

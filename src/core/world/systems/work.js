@@ -59,7 +59,11 @@ export const AIM_RISE = 0.45; // seconds: the mark of a slash goes up one half b
 // The ring of the mark of a slash after a hold of t seconds (#161): the mark shows at the first ring
 // at once and stays there for two steps, so that a hold of one step cuts at the first ring; a
 // release before one step is a quick tap, which does not cut.
-export const aimAt = (t, reach) => Math.min(reach, 1 + Math.floor(Math.max(0, t - AIM_RISE) / AIM_RISE));
+export const aimAt = (t, reach, rise = AIM_RISE) => Math.min(reach, 1 + Math.floor(Math.max(0, t - AIM_RISE) / rise));
+// After AIM_MISSES misses at K and grade 1, the mark goes up more slowly (#197).
+export const AIM_SLOW = 0.8; // seconds for each ring
+const AIM_MISSES = 2;
+export const aimRise = (zone) => ((zone.level ?? 0) === 0 && (zone.fails ?? 0) >= AIM_MISSES ? AIM_SLOW : AIM_RISE);
 const QUICK_SHOW = 1.5; // seconds: the mark of a quick tap stays at the first ring
 const MAT_MAX = 14; // the most rods on the mat of the teacher
 // The mats lie one mat wide apart (#177: the mats touched, and the press put the sack on the mat
@@ -2701,7 +2705,7 @@ function tickSlash(world, tz, dt, env) {
     const task = taskFor(env, tz.zone);
     aim.t += dt;
     const was = aim.at;
-    aim.at = aimAt(aim.t, task.reach);
+    aim.at = aimAt(aim.t, task.reach, aimRise(tz.zone));
     const culm = getEntity(world, `culm:staffs:${aim.culm}`);
     const mark = getEntity(world, 'aim:staffs');
     if (culm && mark) mark.position = { ...culm.position, y: culm.position.y + aim.at };

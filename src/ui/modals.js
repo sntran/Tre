@@ -4,7 +4,7 @@ import { registerModal } from './registry.js';
 import { runQuiz, showMessage } from './quiz.js';
 import { h, button } from './dom.js';
 import { portraitCanvas } from './portraits.js';
-import { speak } from './speak.js';
+import { speak, speakText } from './speak.js';
 import { voiceOf } from '../core/voices.js';
 import { t, setChosenNames } from './i18n.js';
 import { setFriendName, chosenGlossNames } from '../core/profile.js';
@@ -66,6 +66,12 @@ registerModal('nameFriend', (ctx, cmd) => new Promise((resolve) => {
   const layer = h('div', { class: 'modal-layer' });
   const input = h('input', { class: 'name-input', type: 'text', maxlength: String(max), autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', 'aria-label': t('friend.name.title') });
   input.value = usual;
+  // Names to touch, for a child who cannot type yet: the voice says each one (#197).
+  const names = [t(f.nameKey), ...(ctx.data.hero.friendNames?.[cmd.id] ?? [])];
+  const choices = h('div', { class: 'choice-row name-choices' }, names.map((n) => button(n, () => {
+    input.value = n;
+    speakText(n);
+  }, { cls: 'btn small paper' })));
   const done = async () => {
     setFriendName(ctx.profile, cmd.id, input.value || usual, max);
     setChosenNames(chosenGlossNames(ctx.profile, ctx.data.friends.friends));
@@ -80,11 +86,13 @@ registerModal('nameFriend', (ctx, cmd) => new Promise((resolve) => {
       portraitCanvas(ctx, ctx.data.figures.figures[cmd.id], { framing: 'bust', size: 120, cls: 'friend-name-art' }),
       h('p', { class: 'center', text: t('friend.name.note', { usual: t(f.nameKey) }) }),
       input,
+      choices,
       button(t('ui.ok'), done, { cls: 'btn big red' }),
     ]),
   ]));
   ctx.ui.append(layer);
   speak('friend.name.title');
+  speak('friend.name.note', { usual: t(f.nameKey) }, { queue: true });
   input.focus();
   input.select();
 }));

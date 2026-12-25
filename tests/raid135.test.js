@@ -159,7 +159,8 @@ test('a lost raid says how many enemies came to the gate', async () => {
     run(1);
   }
   read();
-  run(2);
+  // The soldiers run off the road first, and then the lines come (#197).
+  run(5);
   read();
   const raid = getEntity(session.state, 'raid')?.raid;
   const why = got.lines.find((l) => l.key === 'raid.lost.why');

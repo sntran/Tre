@@ -58,7 +58,7 @@
         "n1": { "speaker": "smith", "textKey": "dlg.smith.trial.n1", "names": ["zone:forge"], "next": "n2", "effects": [{ "open": "trial", "id": "smith", "now": true }] },
         "n2": { "speaker": "smith", "textKey": "dlg.smith.trial.n2", "names": ["zone:trough"], "next": "n3" },
         "n3": { "speaker": "smith", "textKey": "dlg.smith.trial.n3", "names": ["iron:smith-demo"], "next": "n4" },
-        "n4": { "speaker": "smith", "textKey": "dlg.smith.trial.n4", "names": ["zone:trough"] }
+        "n4": { "speaker": "smith", "textKey": "dlg.smith.trial.n4", "names": ["iron:smith-demo"] }
       }
     },
     {

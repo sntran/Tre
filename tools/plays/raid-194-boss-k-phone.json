@@ -46,10 +46,13 @@
    "wait": 2
   },
   {
-   "tap": {
-    "person": "encounter:boss"
+   "walk": {
+    "cell": [
+     9982,
+     6061
+    ]
    },
-   "after": 1
+   "taps": 10
   },
   {
    "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route || Boolean(document.querySelector('.dialogue-layer'))",
@@ -789,18 +792,14 @@
    "check": "!tre.activeVillage.heard().some((x) => /^raid\\.miss/.test(x.key))"
   },
   {
-   "until": "tre.activeVillage.session.legend()?.id === 'whip'",
-   "timeout": 60
-  },
-  {
-   "until": "!tre.activeVillage.session.legend() && Boolean(document.querySelector('.dialogue-layer'))",
+   "until": "!tre.activeVillage.session.legend() && (Boolean(document.querySelector('.dialogue-layer')) || tre.activeVillage.session.action()?.target === 'bamboo:raid')",
    "timeout": 60
   },
   {
    "read": 10
   },
   {
-   "until": "tre.activeVillage.session.action()?.act === 'bamboo'",
+   "until": "tre.activeVillage.session.action()?.target === 'bamboo:raid'",
    "timeout": 60
   },
   {
