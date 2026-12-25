@@ -1020,6 +1020,42 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       order({ act: 'bamboo' });
     });
   }
+  // The night, and the morning at the house of the hero. home: the view makes the land there, as it
+  // does at the start of the game.
+  function goHome() {
+    const nghe = getEntity(state, 'friend:nghe');
+    const from = state.clock.minutes;
+    delete hero().riding;
+    state.clock.minutes = nextDawn(from, (env.day ?? DEFAULT_DAY).dawn[1]);
+    placeHero(map.spawn.x, map.spawn.y);
+    Object.assign(hero().position, { x: map.spawn.x * 2, z: map.spawn.y * 2 });
+    if (nghe?.follow) {
+      Object.assign(nghe.position, { x: map.spawn.x * 2 + 3, z: map.spawn.y * 2 + 2 });
+      nghe.follow.trail = [];
+    }
+    emit({ type: 'sleep', from, to: state.clock.minutes });
+    refreshPeople();
+    save('home');
+    emit({ type: 'home', x: map.spawn.x, y: map.spawn.y });
+  }
+  // The drum of the village hall: the messenger of the king is back, for the test of the era (#134).
+  // It comes one time, in the village, after the farewell, at a calm moment.
+  const DRUM_WAIT = 2; // seconds
+  const DRUM_NEAR = 24; // half blocks
+  let drumT = 0;
+  function stepDrum() {
+    if (!profile.flags['giong.farewell'] || profile.flags['farewell.drum'] || profile.flags['exam.era1.passed'] || practice) return;
+    if (screen || busy || legend || raidOn() || taskOn() || holding() || walking()) return;
+    drumT += STEP;
+    if (drumT < DRUM_WAIT) return;
+    profile.flags['farewell.drum'] = true;
+    // A child who is with the messenger already needs no drum.
+    const messenger = getEntity(state, 'npc:messenger');
+    if (messenger && !messenger.hidden && distHb(messenger.position, hero().position) < DRUM_NEAR) return;
+    save('drum');
+    emit({ type: 'sound', sound: 'drum' });
+    say('dlg.giong.farewell.drum');
+  }
   // The farewell of Gióng (#51, #195): the flag, the print of the notebook, the new goal, and the drum
   // of the village hall come after the clouds are gone.
   function startFarewell() {
@@ -1031,9 +1067,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       refreshPeople();
       emit({ type: 'hud' });
       emit({ type: 'farewell', on: false });
-      // The drum of the village hall: the messenger of the king is back, for the test of the era (#134).
-      emit({ type: 'sound', sound: 'drum' });
-      say('dlg.giong.farewell.drum');
+      // The evening comes, and the child wakes at home (#196: the way back had no new thing in it).
+      // The drum of the village hall comes there (stepDrum).
+      say('dlg.giong.farewell.home');
+      queue(goHome);
     };
     if (!g) return done();
     const from = { ...g.position };
@@ -3992,6 +4029,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // With a sack in the hands, a tap on a mat chooses it (#177): the mat glows, and the hero walks to
   // the side of the mat; the press then puts the sack on it.
+  // A press with a sack in the hands and no mat (#196: seven presses did nothing): Nghé asks for a
+  // tap on a mat, and the three mats glow.
+  function askMat(pid) {
+    const share = trialZone('share');
+    if (!share || share.zone.done || getEntity(state, holding())?.item?.kind !== 'sack') return false;
+    emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: 'share.choose', params: {} });
+    emit({ type: 'glowSeq', ids: (trialDef('share').who ?? []).map((w) => `mat:share-${w}`) });
+    nope(pid, 'mat');
+    return true;
+  }
   function chooseMat(zoneId) {
     const wz = zoneId ? getEntity(state, zoneId) : null;
     if (!wz?.zone || wz.zone.rule !== 'share') return false;
@@ -4568,7 +4615,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     lastWalk = null;
     if (back) worldCommand(state, { type: 'walk', id: 'hero', points: [{ x: (back.x + 0.5) * 2, z: (back.y + 0.5) * 2 }], token: null, near: null });
   }
-  function walkPath(path, end, onArrive, near = null, onStuck = null) {
+  // left: the way that is left after this path (half blocks), in a far walk of more than one leg.
+  function walkPath(path, end, onArrive, near = null, onStuck = null, left = 0) {
     if (!path) return;
     lastWalk = { start: heroFrom(), cells: path.map((c) => ({ x: c.x, y: c.y })) };
     const points = path.map((p) => ({ x: (p.x + 0.5) * 2, z: (p.y + 0.5) * 2 }));
@@ -4579,7 +4627,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (onArrive) arrivals.set(token, onArrive);
     if (onStuck) stucks.set(token, onStuck);
     walkTick = state.tick;
-    worldCommand(state, { type: 'walk', id: 'hero', points, token, near: near ? { x: near.x * 2, z: near.y * 2, d: near.d * 2 } : null });
+    worldCommand(state, { type: 'walk', id: 'hero', points, token, near: near ? { x: near.x * 2, z: near.y * 2, d: near.d * 2 } : null, left });
   }
   const heroFrom = () => {
     const c = heroCell();
@@ -6413,7 +6461,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // none (no act).
       const now = button();
       const why = b && b !== now ? 'gone' : now.a ? 'settle' : 'none';
-      if (!waitShow(pid)) {
+      if (!waitShow(pid) && !askMat(pid)) {
         if (now.a || id !== null) nope(pid, why);
         else emit({ type: 'press', id: pid, act: null, done: false, why });
       }
@@ -6913,7 +6961,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         emit({ type: 'actGlow' });
         return;
       }
-      if (walkFar(who ? { ...hit, person: who } : hit)) return;
+      if (walkFar(who ? { ...hit, person: who } : hit)) {
+        startLongWay({ x: hit.x, y: hit.y });
+        return;
+      }
     }
     // A tap past an edge of the world (the deep sea, the mist): the walk stops at the edge.
     if (edgeAt(tile.x, tile.y)) {
@@ -6967,6 +7018,80 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function starWalk() {
     if (starWalkAt > -Infinity && !walking() && (state.tick - starWalkAt) * STEP > 1.5) starWalkAt = -Infinity;
     return starWalkAt > -Infinity;
+  }
+  // A long way of the story (#196: "I walked and walked and walked, and my buffalo did not come."):
+  // more than LONG_WAY cells (40 s on foot). Nghé comes to the hero, the hero calls her, and the big
+  // button is the ride. A child who does not press is on her back after RIDE_SELF seconds all the
+  // same. On the way she gallops, and the lines come at least each WAY_LINE seconds.
+  const LONG_WAY = 180; // cells
+  const RIDE_SELF = 5; // seconds
+  const RIDE_FROM = 12; // half blocks: farther than this, Nghé comes up from behind the hero
+  const WAY_LINE = 16; // seconds
+  const WAY_END = 12; // cells from the goal: the hero gets off Nghé there, and the button is the talk
+  const LAST_LEG = 5; // cells
+  const WAY_STOP = 6; // seconds: a longer stop ends the way
+  const WAY_NEAR = 220; // cells from the goal: the line names the place in front
+  const WAY_PLACES = { 'trau-son': 'way.ride.trauson', 'soc-son': 'way.ride.socson', 'phu-dong': 'way.ride.phudong' };
+  let longWay = null; // { goal, t (seconds with Nghé near and no press), line (seconds after the last line), near }
+  const farTo = (g) => {
+    const c = heroCell();
+    return Math.hypot(g.x - c.x, g.y - c.y);
+  };
+  function startLongWay(goal) {
+    const h = hero();
+    const nghe = getEntity(state, 'friend:nghe');
+    // A new tap on the same star goes on with the way (the person of the star walks a little).
+    if (longWay && Math.hypot(longWay.goal.x - goal.x, longWay.goal.y - goal.y) < 20) return;
+    longWay = null;
+    if (!nghe?.follow || holding() || raidOn() || practice || farTo(goal) < LONG_WAY) return;
+    longWay = { goal, t: 0, line: 0, near: false };
+    if (h.riding) return;
+    if (nghe.hidden || distHb(nghe.position, h.position) > RIDE_FROM) {
+      const f = h.position.facing ?? 0;
+      const at = { x: h.position.x - Math.sin(f) * 8, z: h.position.z - Math.cos(f) * 8 };
+      const c = { x: Math.floor(at.x / 2), y: Math.floor(at.z / 2) };
+      const spot = pathMap().walkable(c.x, c.y) ? at : { x: h.position.x, z: h.position.z };
+      delete nghe.hidden;
+      Object.assign(nghe.position, { x: spot.x, z: spot.z, y: env.groundY(spot.x / 2, spot.z / 2) });
+      nghe.follow.trail = [];
+    }
+    emit({ type: 'sound', sound: 'moo' });
+    emit({ type: 'open', screen: 'callout', id: 'hero', textKey: 'way.ride.come', params: {} });
+  }
+  // The place of a cell of the plane (the id of its map), for the line of the place in front.
+  function placeOfCell(c) {
+    for (const p of map.source?.places ?? []) {
+      const [x0, y0] = data.world.at(p.id, 0, 0);
+      if (c.x >= x0 && c.y >= y0 && c.x < x0 + p.width && c.y < y0 + p.height) return p.id;
+    }
+    return null;
+  }
+  function stepLongWay() {
+    if (!longWay) return;
+    const h = hero();
+    // The way goes on over a short stop (the walk waits for the land, or the child taps the star again).
+    longWay.stop = walking() ? 0 : (longWay.stop ?? 0) + STEP;
+    if (raidOn() || holding() || longWay.stop > WAY_STOP) {
+      longWay = null;
+      return;
+    }
+    if (screen || busy) return;
+    if (!walking() && farTo(longWay.goal) < WAY_END) {
+      if (h.riding) worldCommand(state, { type: 'ride', id: 'hero' });
+      longWay = null;
+      return;
+    }
+    const nghe = getEntity(state, 'friend:nghe');
+    if (!h.riding) {
+      longWay.t += STEP;
+      if (longWay.t >= RIDE_SELF && nghe && !nghe.hidden && walking() && farTo(longWay.goal) > LONG_WAY / 3 && distHb(nghe.position, h.position) <= REACH + 4) worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id });
+    } else longWay.t = -RIDE_SELF; // a child who gets off walks a little before she comes again
+    longWay.line += STEP;
+    if (longWay.line < WAY_LINE) return;
+    longWay.line = 0;
+    const place = !longWay.near && farTo(longWay.goal) < WAY_NEAR ? WAY_PLACES[placeOfCell(longWay.goal)] ?? null : null;
+    if (place) longWay.near = true;
+    if (place || h.riding) emit({ type: 'open', screen: 'callout', id: 'hero', textKey: place ?? 'way.ride.go', params: {} });
   }
   // The ferry that a far walk goes to: { final (the goal), at (the landing) }. A new tap on the same
   // goal keeps the way to that landing (#56: before, each new tap on the way along the bank turned
@@ -7040,10 +7165,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       walkPath(landing.way, null, () => walkFar(landing.at, final), null, () => { if (waits < FAR_WAITS) waitFar(() => walkFar(goal, final, waits + 1)); });
       return true;
     }
+    // The last leg to a person: the walk to the person takes over, and ends next to the person.
+    if (final.person && farTo(final) < LAST_LEG && Math.hypot(final.x - end.x - 0.5, final.y - end.y - 0.5) < 1.5) {
+      const p = persons().find((q) => q.entity === final.person.entity);
+      if (p) {
+        meetPerson(p, PERSON_FOLLOW, true);
+        return true;
+      }
+    }
     // A person who stands in a narrow way (a villager in a yard in the day) can stop a leg: the
     // walk waits a moment and plans again, now around the person (pathMap counts the people near
     // the hero). Before, the far walk to the ferry ended there in the day (#65).
-    walkPath(way, null, () => walkFar(goal, final), null, () => { if (waits < FAR_WAITS) waitFar(() => walkFar(goal, final, waits + 1)); });
+    walkPath(way, null, () => walkFar(goal, final), null, () => { if (waits < FAR_WAITS) waitFar(() => walkFar(goal, final, waits + 1)); }, 2 * Math.hypot(goal.x - end.x - 0.5, goal.y - end.y - 0.5));
     return true;
   }
   // Is a cell on the line from a cell toward the goal (a few cells ahead) not made yet?
@@ -7679,6 +7812,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepCoach();
     stepVerdicts();
     stepFarWait();
+    stepLongWay();
+    stepDrum();
     for (const fn of later.splice(0)) fn();
     const events = state.events;
     for (const ev of events) {

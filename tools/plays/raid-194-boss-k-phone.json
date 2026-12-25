@@ -47,7 +47,7 @@
   },
   {
    "tap": {
-    "thingExpr": "tre.activeVillage.state().entities.find((e) => String(e.id).startsWith('encounter:'))?.id ?? null"
+    "person": "encounter:boss"
    },
    "after": 1
   },

@@ -18,6 +18,9 @@
     { "wait": 0.5 },
     { "expect": [{ "entity": "legend:cloud:1", "look": "cloud" }] },
     { "wait": 7 },
-    { "expect": [{ "event": "farewell", "with": { "on": false } }, { "entity": "farewell:giong", "gone": true }, { "entity": "legend:cloud:1", "gone": true }, { "entity": "npc:giong-sky", "gone": true }, { "flag": "giong.farewell" }] }
+    { "expect": [{ "event": "farewell", "with": { "on": false } }, { "entity": "farewell:giong", "gone": true }, { "entity": "legend:cloud:1", "gone": true }, { "entity": "npc:giong-sky", "gone": true }, { "flag": "giong.farewell" }, { "text": { "shown": "dlg.giong.farewell.home" } }] },
+    { "read": true },
+    { "until": { "event": "open", "with": { "textKey": "dlg.giong.farewell.drum" }, "timeout": 12 } },
+    { "expect": [{ "event": "sleep" }, { "event": "home" }, { "entity": "hero", "near": "friend:nghe", "within": 8 }, { "flag": "farewell.drum" }] }
   ]
 }

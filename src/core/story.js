@@ -446,7 +446,7 @@ export function checkFact(fact, ctx) {
   if (fact.text) {
     const key = fact.text.shown;
     // A rule in short lines (<key>.s1, <key>.s2, …, #191) shows with its first line.
-    const shown = ctx.events.some((ev) => ev.type === 'open' && (ev.textKey === key || ev.textKey === `${key}.s1` || ev.choices?.includes(key)));
+    const shown = ctx.events.some((ev) => (ev.type === 'open' || ev.type === 'legendLine') && (ev.textKey === key || ev.textKey === `${key}.s1` || ev.choices?.includes(key)));
     if (!shown) return `the text ${key} did not show`;
     return null;
   }

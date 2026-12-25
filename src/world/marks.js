@@ -37,11 +37,12 @@ export function placeStar(p, { controls = [], hero = null } = {}) {
   return { x: (b.x0 + b.x1) / 2, y: b.y1 };
 }
 
-// Where an arrow at the edge of the screen goes: its point, off the controls (an arrow is about
-// 44 x 34).
-export function placeArrow(p, { controls = [] } = {}) {
-  const b = upOutOf({ x0: p.x - 22, y0: p.y - 17, x1: p.x + 22, y1: p.y + 17 }, controls);
-  return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+// The box of an arrow at the edge of the screen, turned any way: its tip is at the edge, and its
+// star with the face lies inside of it, on the side away from the tip.
+export function arrowBox(p) {
+  const x = p.x - 24 * Math.cos(p.angle ?? 0);
+  const y = p.y - 24 * Math.sin(p.angle ?? 0);
+  return { x0: x - 24, y0: y - 24, x1: x + 24, y1: y + 24 };
 }
 
 // Arrows at the edge for targets in about the same direction (#72: the arrow of the healer was
@@ -70,15 +71,32 @@ export function edgeFew(items, hero, max = EDGE_MAX) {
 }
 
 export const ARROW_GAP = 48; // pixels between the middles of two arrows
-export function spreadArrow(edge, placed, box) {
-  const free = (q) => placed.every((o) => Math.hypot(o.x - q.x, o.y - q.y) >= ARROW_GAP);
+const SLIDE = 4; // pixels of one step along the edge
+// keep: the boxes that an arrow never goes under (the small map, the buttons, the stick; #196: a tap
+// on the arrow opened the map). The arrow slides along the edge of the box, also around a corner, to
+// the nearest place that is free.
+export function spreadArrow(edge, placed, box, keep = []) {
+  const free = (q) => placed.every((o) => Math.hypot(o.x - q.x, o.y - q.y) >= ARROW_GAP)
+    && !keep.some((o) => overlaps(arrowBox(q), o));
   if (free(edge)) return edge;
-  // A point on the left or the right edge slides up and down; one on the top or the bottom, to the sides.
-  const side = Math.abs(edge.x - box.left) < 1 || Math.abs(edge.x - box.right) < 1;
-  for (let k = 1; k <= 6; k++) {
-    for (const d of [k, -k]) {
-      const q = side ? { ...edge, y: edge.y + d * ARROW_GAP } : { ...edge, x: edge.x + d * ARROW_GAP };
-      if (q.y < box.top || q.y > box.bottom || q.x < box.left || q.x > box.right) continue;
+  const w = box.right - box.left;
+  const h = box.bottom - box.top;
+  const all = 2 * (w + h);
+  // The way along the edge, clockwise from the top left corner, and back to a point.
+  const along = Math.abs(edge.y - box.top) < 1 ? edge.x - box.left
+    : Math.abs(edge.x - box.right) < 1 ? w + edge.y - box.top
+      : Math.abs(edge.y - box.bottom) < 1 ? w + h + box.right - edge.x
+        : 2 * w + h + box.bottom - edge.y;
+  const at = (s) => {
+    const d = ((s % all) + all) % all;
+    if (d <= w) return { x: box.left + d, y: box.top };
+    if (d <= w + h) return { x: box.right, y: box.top + d - w };
+    if (d <= 2 * w + h) return { x: box.right - (d - w - h), y: box.bottom };
+    return { x: box.left, y: box.bottom - (d - 2 * w - h) };
+  };
+  for (let d = SLIDE; d <= all / 2; d += SLIDE) {
+    for (const s of [along + d, along - d]) {
+      const q = { ...edge, ...at(s) };
       if (free(q)) return q;
     }
   }

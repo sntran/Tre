@@ -66,6 +66,8 @@ const MAT_MAX = 14; // the most rods on the mat of the teacher
 // next to the one that the child wanted).
 const SHARE_GAP = 7; // half blocks from a mat of the share to the next one
 const SHARE_BACK = 3.2; // half blocks from the middle of a mat of the share to its friend
+const SHARE_BACK_BIG = 4; // half blocks from the middle of the mat of Gióng to Gióng, who is big
+const SHARE_FRONT = 24; // half blocks: a row with the friends in front of the mats counts as this much farther
 const SHARE_MAT = 1.7; // half blocks from the middle of a mat of the share to its edge
 const SHARE_PILE = SHARE_MAT * 5 + 2.5; // half blocks from the middle of the pile to the middle of a mat
 const DEMO_WAIT = 0.8; // seconds: the smith quenches his demo piece this long after it turns hot
@@ -426,21 +428,27 @@ export function setupTrial(world, def, level, env, opts = {}) {
     const corners = [[0, 0], [SHARE_MAT, SHARE_MAT], [-SHARE_MAT, SHARE_MAT], [SHARE_MAT, -SHARE_MAT], [-SHARE_MAT, -SHARE_MAT]];
     // The pile lies at least two mats away from the nearest mat (#177).
     const clear = (q) => Math.hypot(q.x - pile.zone.x, q.z - pile.zone.z) >= SHARE_PILE;
-    const fits = (c, u, v) => def.who.every((_, i) => corners.every(([a, b]) => open(at(c, u, v, (i - 1) * SHARE_GAP + a, b))) && open(at(c, u, v, (i - 1) * SHARE_GAP, SHARE_BACK)) && clear(at(c, u, v, (i - 1) * SHARE_GAP, 0)));
+    const fits = (c, u, v) => def.who.every((_, i) => corners.every(([a, b]) => open(at(c, u, v, (i - 1) * SHARE_GAP + a, b))) && open(at(c, u, v, (i - 1) * SHARE_GAP, def.who[i] === 'giong' ? SHARE_BACK_BIG : SHARE_BACK)) && clear(at(c, u, v, (i - 1) * SHARE_GAP, 0)));
+    // The friends sit behind the mats, away from the camera (#196: Gióng sat in front of his mat, and
+    // his sacks did not show): a row with the friends in front comes last.
+    const front = (v) => (v.x + v.z > 0 ? SHARE_FRONT : 0);
     const rows = [];
     for (let b = -12; b <= 30; b += 1) {
       for (let o = -30; o <= 30; o += 1) {
         const c = pt(b, o);
         const d = Math.hypot(b - 13, o);
-        rows.push({ c, u: side, v: back, d }, { c, u: back, v: side, d: d + 0.5 }, { c, u: back, v: { x: -side.x, z: -side.z }, d: d + 0.5 });
+        for (const s of [1, -1]) {
+          const across = { x: back.x * s, z: back.z * s };
+          const along = { x: side.x * s, z: side.z * s };
+          rows.push({ c, u: side, v: across, d: d + front(across) }, { c, u: back, v: along, d: d + 0.5 + front(along) });
+        }
       }
     }
     rows.sort((p, q) => p.d - q.d);
     const row = rows.find((r) => fits(r.c, r.u, r.v)) ?? { c: pt(13, 0), u: side, v: back };
     // The mats lie SHARE_GAP half blocks apart, and each friend stands behind the mat: no figure
-    // stands on a mat (#138: "Gióng is so big, he blocks the trays."). Gióng stands at the outer
-    // side of his mat, out of the way between the pile and the mats (#167: he covered the view and
-    // stood on the road).
+    // stands on a mat (#138: "Gióng is so big, he blocks the trays."). Gióng sits behind his mat too
+    // (#196), a little farther back.
     const place = (q) => ({ x: q.x, y: gy(q.x, q.z), z: q.z });
     def.who.forEach((who, i) => {
       const m = place(at(row.c, row.u, row.v, (i - 1) * SHARE_GAP, 0));
@@ -449,10 +457,9 @@ export function setupTrial(world, def, level, env, opts = {}) {
       addEntity(world, { id: `mat:share-${who}`, keep: true, position: { x: m.x, y: m.y, z: m.z, facing: 0 }, look: 'share-mat' });
       // A friend stands behind the mat; where the ground there is not level with the mat (a paddy),
       // in front of it.
-      const outer = who === 'giong' ? (i - 1 || 1) * (SHARE_GAP / 2 + 1.5) : 0;
-      const behind = place(at(row.c, row.u, row.v, (i - 1) * SHARE_GAP + outer, SHARE_BACK));
-      const by = open(behind) ? behind : place(at(row.c, row.u, row.v, (i - 1) * SHARE_GAP + outer, -SHARE_BACK));
-      const face = Math.atan2(m.x - (by.x - row.u.x * outer), m.z - (by.z - row.u.z * outer));
+      const behind = place(at(row.c, row.u, row.v, (i - 1) * SHARE_GAP, who === 'giong' ? SHARE_BACK_BIG : SHARE_BACK));
+      const by = open(behind) ? behind : place(at(row.c, row.u, row.v, (i - 1) * SHARE_GAP, -SHARE_BACK));
+      const face = Math.atan2(m.x - by.x, m.z - by.z);
       if (who === 'hero') addEntity(world, { id: 'by:share-hero', keep: true, position: { ...by, facing: face }, look: 'basket-low' });
       // The Gióng who rides with the hero goes to his mat (#146: "there are two big guys with red
       // headbands now"): the zone keeps the place, and the work adds no second figure.

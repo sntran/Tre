@@ -20,7 +20,7 @@ import { framePoints } from '../core/world/raids.js';
 import { createSession, middleOf } from '../core/session.js';
 import { createHearing } from '../core/hearing.js';
 import { LINE_LIFE, lineLife, linesAfter, nearHero as talksNear } from '../core/lines.js';
-import { placeStar, placeArrow, spreadArrow, placeBubble, placeClear, starBox, edgeFew, sideMarks, STAR, AWAY_LIFE } from '../world/marks.js';
+import { placeStar, arrowBox, spreadArrow, placeBubble, placeClear, starBox, edgeFew, sideMarks, STAR, AWAY_LIFE } from '../world/marks.js';
 import { practiceStart, activityOf } from '../core/practice.js';
 import { createTerrain, columnTop, CHUNK } from '../world/terrain.js';
 import { WATER_KINDS } from '../world/chunks.js';
@@ -1928,6 +1928,11 @@ export async function mountVillage(ctx, params = {}) {
       case 'lose':
         for (const [item, n] of Object.entries(ev.take)) for (let i = 0; i < n; i++) flyFromCounter(ev.to, item, i * 0.15);
         return;
+      case 'home':
+        // The child wakes at home (#196): the scene starts again at the place that the session saved.
+        fade.classList.add('on');
+        setTimeout(() => { if (alive) ctx.go('village', { arrive: true }); }, 400);
+        return;
       case 'goBack':
         // "Go back" at the end of a practice: a short change to the place before the visit (or
         // to the start of the game, when the profile had no place).
@@ -2166,6 +2171,12 @@ export async function mountVillage(ctx, params = {}) {
     }
     return controlBoxes;
   }
+  // The box of the small map on the screen, or null.
+  function miniBox(canvasRect) {
+    if (miniBtn.hidden || !miniBtn.offsetParent) return null;
+    const r = miniBtn.getBoundingClientRect();
+    return { x0: r.left - canvasRect.left, y0: r.top - canvasRect.top, x1: r.right - canvasRect.left, y1: r.bottom - canvasRect.top };
+  }
   function heroBox() {
     const f = figures.placeOf('hero');
     if (!f) return null;
@@ -2300,6 +2311,8 @@ export async function mountVillage(ctx, params = {}) {
     const canvasRect = canvas.getBoundingClientRect();
     const inset = { top: Math.max(0, hudRect.bottom - canvasRect.top) + 8, right: 12, bottom: 12, left: 12 };
     const controls = controlsNow(canvasRect);
+    // The arrows at the edge stay off the small map, the buttons, and the stick (#196).
+    const noArrow = miniBox(canvasRect) ? [...controls, miniBox(canvasRect)] : controls;
     const heroAt = heroBox();
     const screen = { x: 0, y: 0, w: size.width, h: size.height };
     let stars = 0;
@@ -2343,16 +2356,15 @@ export async function mountVillage(ctx, params = {}) {
     for (const { m, edge } of edgeFew(onEdge, heroCell())) {
       // Targets in about the same direction: each has its own arrow with its face, side by side
       // along the edge (#72).
-      const spot = spreadArrow(edge, edges, { left: inset.left, right: screen.w - inset.right, top: inset.top, bottom: screen.h - inset.bottom });
+      const spot = spreadArrow(edge, edges, { left: inset.left, right: screen.w - inset.right, top: inset.top, bottom: screen.h - inset.bottom }, noArrow);
       edges.push(spot);
       const el = arrowAt(arrows++);
       el.mark = m;
       const pulse = Math.sin(time * 5) * 3;
-      const at = placeArrow(spot, { controls });
-      marks.push({ x0: at.x - 22, y0: at.y - 22, x1: at.x + 22, y1: at.y + 22 });
+      marks.push(arrowBox(spot));
       setFace(el, m.who, m.thing);
       el.classList.toggle('main', Boolean(m.main));
-      el.style.transform = `translate(${at.x}px, ${at.y}px) rotate(${edge.angle}rad) translate(${-22 + pulse}px, 0) scale(${pulseOf(m) * (m.main ? MAIN_STAR : 1)})`;
+      el.style.transform = `translate(${spot.x}px, ${spot.y}px) rotate(${edge.angle}rad) translate(${-22 + pulse}px, 0) scale(${pulseOf(m) * (m.main ? MAIN_STAR : 1)})`;
       el.firstChild.style.transform = `rotate(${-edge.angle}rad)`;
     }
     for (let i = stars; i < starPool.length; i++) starPool[i].hidden = true;
@@ -2397,8 +2409,7 @@ export async function mountVillage(ctx, params = {}) {
     }
     const workAt = bubbles.length ? workMarks() : [];
     const raidKeep = bubbles.length ? raidBoxes() : null; // the road of a raid (#194)
-    const mini = !bubbles.length || miniBtn.hidden || !miniBtn.offsetParent ? null : miniBtn.getBoundingClientRect();
-    const corner = mini && { x0: mini.left - canvasRect.left, y0: mini.top - canvasRect.top, x1: mini.right - canvasRect.left, y1: mini.bottom - canvasRect.top };
+    const corner = bubbles.length ? miniBox(canvasRect) : null;
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
       // The age of a bubble is in seconds (#77: at 1/60 each frame, a phone that draws fewer frames

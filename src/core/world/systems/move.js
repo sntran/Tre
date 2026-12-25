@@ -22,11 +22,12 @@ const GALLOP_FROM = 80; // half blocks of the route that is left (a long ride, n
 const STRIDE = 2.4; // half blocks between two steps
 const MIST_SLOW = 0.6; // the most that the mist takes from the speed
 
-// Is the rest of the route of the entity longer than GALLOP_FROM (half blocks)?
+// Is the rest of the route of the entity longer than GALLOP_FROM (half blocks)? A far walk goes in
+// legs: route.left is the way from the end of this leg to the goal (#196: she slowed down at each leg).
 function longRoute(e) {
   const pts = e.route?.points;
   if (!pts?.length) return false;
-  let d = 0;
+  let d = e.route.left ?? 0;
   let a = e.position;
   for (const q of pts) {
     d += Math.hypot(q.x - a.x, q.z - a.z);

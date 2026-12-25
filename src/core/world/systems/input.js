@@ -39,7 +39,7 @@ export function input(world, dt, rng, env) {
       e.intent = { dx: c.dx ?? 0, dz: c.dz ?? 0, strength: c.strength ?? 1, run: Boolean(c.run) };
       delete e.route;
     } else if (c.type === 'walk') {
-      e.route = { points: c.points.map((p) => ({ x: p.x, z: p.z })), near: c.near ?? null, token: c.token ?? null, still: 0, last: null };
+      e.route = { points: c.points.map((p) => ({ x: p.x, z: p.z })), near: c.near ?? null, token: c.token ?? null, still: 0, last: null, ...(c.left ? { left: c.left } : {}) };
       delete e.intent;
     } else if (c.type === 'stop') {
       delete e.intent;

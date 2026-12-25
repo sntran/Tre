@@ -7,7 +7,7 @@ export const WRITES = ['route', 'intent', 'events'];
 import { query } from '../state.js';
 import { inputToward } from '../move.js';
 
-export const ROUTE = Object.freeze({ reach: 0.6, stuck: 0.6, runAfter: 10, clear: 2.5 }); // half blocks, seconds, points, half blocks
+export const ROUTE = Object.freeze({ reach: 0.6, stuck: 0.6, runAfter: 10, clear: 2.5, place: 0.5, placeFor: 1.5 }); // half blocks, seconds, points, half blocks, half blocks, seconds
 const SLIDE = 0.95; // half blocks: the margin of a box of a thing of a task for the walk around it (the walker's radius)
 
 export function route(world, dt) {
@@ -24,7 +24,13 @@ export function route(world, dt) {
       delete e.route;
       delete e.intent;
     };
-    if (r.still > ROUTE.stuck) {
+    // It moves, and stays at one place: a walk against a person shakes from side to side (#196: the
+    // hero walked against Gióng for a hundred seconds at the end of the way to Sóc Sơn).
+    if (!world.paused) {
+      if (r.place && Math.hypot(p.x - r.place.x, p.z - r.place.z) < ROUTE.place) r.place.t += dt;
+      else r.place = { x: p.x, z: p.z, t: 0 };
+    }
+    if (r.still > ROUTE.stuck || r.place?.t > ROUTE.placeFor) {
       end('stuck');
       continue;
     }

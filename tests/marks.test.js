@@ -3,7 +3,8 @@
 // the edge (src/world/marks.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overlaps, starBox, placeStar, placeArrow, placeBubble, placeClear, upOutOf, spreadArrow, ARROW_GAP } from '../src/world/marks.js';
+import { overlaps, starBox, placeStar, arrowBox, placeBubble, placeClear, upOutOf, spreadArrow, ARROW_GAP } from '../src/world/marks.js';
+import { edgeMarker } from '../src/core/hit.js';
 
 // A phone held upright: the HUD to y 130, the stick and the buttons at the bottom.
 const screen = { w: 390, h: 844, top: 130, bottom: 844 };
@@ -28,9 +29,24 @@ test('a star on the stick or on a button goes up over it; a star on the hero goe
   assert.deepEqual(placeStar({ x: 100, y: 300 }, { controls, hero }), { x: 100, y: 300 });
 });
 
-test('an arrow at the bottom edge goes up over the controls (frame 3 of #53: a star at 82, 806 on the stick)', () => {
-  const a = placeArrow({ x: 82, y: 806 }, { controls });
-  assert.ok(!controls.some((c) => overlaps({ x0: a.x - 22, y0: a.y - 17, x1: a.x + 22, y1: a.y + 17 }, c)));
+test('an arrow never goes under the controls or the small map: it slides along the edge (#53, #196)', () => {
+  const box = { left: 12, right: 378, top: 140, bottom: 832 };
+  const mini = { x0: 306, y0: 128, x1: 382, y1: 204 };
+  const keep = [...controls, mini];
+  // Each direction around the hero, with one more arrow in about the same direction.
+  for (let k = 0; k < 72; k++) {
+    const angle = (k / 72) * 2 * Math.PI;
+    const target = { x: 195 + 3000 * Math.cos(angle), y: 486 + 3000 * Math.sin(angle) };
+    const edge = edgeMarker({ x: 0, y: 0, w: 390, h: 844 }, target, { top: 140, right: 12, bottom: 12, left: 12 });
+    const a = spreadArrow(edge, [], box, keep);
+    const b = spreadArrow({ ...edge }, [a], box, keep);
+    for (const q of [a, b]) {
+      assert.ok(!keep.some((c) => overlaps(arrowBox(q), c)), `the arrow at ${k * 5} degrees is under a control or the small map`);
+      assert.ok([box.left, box.right].includes(Math.round(q.x)) || [box.top, box.bottom].includes(Math.round(q.y)), 'on the edge');
+      assert.ok(q.x > box.left - 0.01 && q.x < box.right + 0.01 && q.y > box.top - 0.01 && q.y < box.bottom + 0.01, 'on the screen');
+    }
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= ARROW_GAP, 'no arrow under another');
+  }
 });
 
 test('a bubble never covers the hero and never sits on a control; a person off the screen talks from the edge with a tail', () => {
