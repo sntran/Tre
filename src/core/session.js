@@ -260,7 +260,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     busy: () => busy || Boolean(screen) || taskOn() || raidOn() || folk.active(),
     chosen: () => chosen?.id ?? null,
     unchoose: (id) => { if (chosen?.id === id) chosen = null; },
-    glow: (ids) => setCue(ids),
+    // The thing of the next move glows until the child takes it (#9: the glow went in the same second,
+    // because the hero still stepped from the boat).
+    glow: (ids) => {
+      glowing = [...ids];
+      setCue(ids);
+    },
     say: (id, textKey, params) => emit({ type: 'open', screen: 'callout', id, textKey, params }),
     sound: (name) => emit({ sound: name, type: 'sound' }),
     look: (points, turn = true) => emit({ type: 'workView', key: 'puzzle', points, sight: points, ...(turn ? {} : { turn: false }) }),
@@ -6508,6 +6513,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The things that a help made glow (#85): they glow until the child takes one, also during a walk.
   let glowing = [];
   function updateCue() {
+    // The glow of a riddle ends with the riddle, or when the hero goes away from it.
+    if (glowing.some((id) => String(id).startsWith('pz:')) && !puzzles.here()) glowing = [];
     if (glowing.length && !screen && !busy) {
       setCue(glowing.filter((id) => getEntity(state, id) && !getEntity(state, id).item?.held));
       return;

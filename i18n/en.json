@@ -2668,6 +2668,7 @@
   "puzzle.ferry.hint.3": "We can take a thing back too.",
   "puzzle.ferry.next.back": "Take {thing} back.",
   "puzzle.ferry.next.over": "Now take {thing} to the far bank.",
+  "puzzle.ferry.tap": "Tap {thing}, and then press the button.",
   "puzzle.ferry.next.empty": "Now go back in the boat with nothing.",
   "puzzle.pots.start": "I need exactly four bowls of water for the medicine, but I have only a pot of five bowls and a pot of three bowls. Take water from the well, and then pour it into my jar.",
   "puzzle.pots.start.two": "I need exactly two bowls of water for the medicine, but I have only a pot of five bowls and a pot of three bowls. Take water from the well, and then pour it into my jar.",

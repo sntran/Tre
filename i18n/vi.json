@@ -2659,6 +2659,7 @@
   "puzzle.ferry.hint.3": "Mình có thể chở một thứ quay lại.",
   "puzzle.ferry.next.back": "Mang {thing} quay lại.",
   "puzzle.ferry.next.over": "Giờ chở {thing} sang bờ bên kia.",
+  "puzzle.ferry.tap": "Cháu chạm vào {thing}, rồi bấm nút nhé.",
   "puzzle.ferry.next.empty": "Giờ cháu đi đò về, không chở gì.",
   "puzzle.pots.start": "Bà cần đúng bốn bát nước để sắc thuốc, mà chỉ có cái nồi năm bát với cái nồi ba bát. Cháu lấy nước ở giếng, rồi đổ vào hũ của bà nhé.",
   "puzzle.pots.start.two": "Bà cần đúng hai bát nước để sắc thuốc, mà chỉ có cái nồi năm bát với cái nồi ba bát. Cháu lấy nước ở giếng, rồi đổ vào hũ của bà nhé.",

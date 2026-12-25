@@ -170,6 +170,7 @@ export function createPuzzles(deps) {
   function load(t) {
     if (!ferry || ferry.load || ferry.scene || boat().ferry.state !== 'wait') return;
     ferry.load = t;
+    deps.glow?.([]);
     if (!ferry.started) lookBoth(true);
     ferry.started = true;
     ferry.where[t] = 'boat';
@@ -190,10 +191,23 @@ export function createPuzzles(deps) {
     const pts = F.things.map((t) => getEntity(w(), thingId(t))?.position).filter(Boolean);
     pts.forEach((p, i) => after(i * 0.8, () => point(p, 1.2)));
   }
+  // An empty crossing from the first bank while things wait there (the full riddle) is no move (#9: a
+  // child who only pressed went over and back with nothing, and the two lines of the next move came
+  // again and again): the traveler says to tap the thing of the next move, and it glows. A tap on the
+  // boat still crosses with nothing.
+  function tapFirst() {
+    const next = stepHint();
+    if (!next?.thing) return cross();
+    const e = getEntity(w(), thingId(next.thing));
+    deps.say('pz:traveler', 'puzzle.ferry.tap', { thing: { key: `puzzle.thing.${next.thing}` } });
+    point(e.position, 2);
+    deps.glow?.([e.id]);
+  }
   function cross() {
     const e = boat();
     const f = e?.ferry;
     if (!ferry || ferry.scene || !f || f.state !== 'wait') return;
+    deps.glow?.([]);
     ferry.snapshot = { where: { ...ferry.where }, side: f.side };
     const s = st('ferry');
     s.tries += 1;
@@ -650,8 +664,9 @@ export function createPuzzles(deps) {
           // On the first bank with things that wait, the take comes first, and an empty crossing
           // needs a tap on the boat.
           const waiting = !F.pairs.length && !ferry.load && side === 'a' && F.things.some((t) => ferry.where[t] === 'a');
+          const noMove = F.pairs.length > 0 && !full && !ferry.load && side === 'a' && chosen !== 'ferry:pz' && F.things.some((t) => ferry.where[t] === 'a');
           const atBoat = !full && (chosen === 'ferry:pz' || (!waiting && (dist(h, land) <= reach + 3 || dist(h, boat().position) <= reach + 3)));
-          add({ act: 'cross', icon: 'boat', thing: ferry.load ? LOOK[ferry.load] : null, target: 'ferry:pz', at: { x: land.x, y: h.y, z: land.z }, rank: ferry.load || atBoat ? -2 : 8, work: atBoat, run: () => (full ? emptyBoat() : cross()) }, reach + 8);
+          add({ act: 'cross', icon: 'boat', thing: ferry.load ? LOOK[ferry.load] : null, target: 'ferry:pz', at: { x: land.x, y: h.y, z: land.z }, rank: ferry.load || atBoat ? -2 : 8, work: atBoat, run: () => (full ? emptyBoat() : noMove ? tapFirst() : cross()) }, reach + 8);
         }
       }
       if (pots && !pots.demo) {
