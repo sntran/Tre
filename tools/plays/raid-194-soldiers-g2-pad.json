@@ -51,8 +51,19 @@
    "wait": 2
   },
   {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => String(e.id).startsWith('encounter:'))?.id ?? null"
+   },
+   "after": 1
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route || Boolean(document.querySelector('.dialogue-layer'))",
+   "timeout": 60
+  },
+  {
    "press": true,
-   "after": 2
+   "after": 2,
+   "if": "!document.querySelector('.dialogue-layer')"
   },
   {
    "until": "Boolean(document.querySelector('.dialogue-layer, .say-layer'))",

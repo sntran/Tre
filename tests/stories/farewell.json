@@ -12,8 +12,12 @@
     { "until": { "event": "open", "with": { "screen": "dialogue" }, "timeout": 30 } },
     { "expect": [{ "text": { "shown": "dlg.giong.farewell.n2" } }] },
     { "read": true },
-    { "expect": [{ "text": { "shown": "dlg.giong.farewell.care" } }, { "flag": "giong.farewell" }, { "event": "farewell", "with": { "on": true } }, { "entity": "farewell:giong", "look": "giong-sky" }, { "entity": "farewell:steed", "look": "iron-steed" }, { "entity": "farewell:cloud", "look": "cloud" }] },
-    { "wait": 9 },
-    { "expect": [{ "event": "farewell", "with": { "on": false } }, { "entity": "farewell:giong", "gone": true }, { "entity": "farewell:cloud", "gone": true }, { "entity": "npc:giong-sky", "gone": true }] }
+    { "wait": 2 },
+    { "expect": [{ "text": { "shown": "dlg.giong.farewell.care" } }, { "event": "farewell", "with": { "on": true } }, { "entity": "npc:giong-sky", "hidden": true }, { "entity": "farewell:giong", "look": "giong-sky" }, { "entity": "farewell:steed", "look": "iron-steed" }] },
+    { "until": { "event": "legendLine", "with": { "textKey": "dlg.giong.farewell.cloud" }, "timeout": 8 } },
+    { "wait": 0.5 },
+    { "expect": [{ "entity": "legend:cloud:1", "look": "cloud" }] },
+    { "wait": 7 },
+    { "expect": [{ "event": "farewell", "with": { "on": false } }, { "entity": "farewell:giong", "gone": true }, { "entity": "legend:cloud:1", "gone": true }, { "entity": "npc:giong-sky", "gone": true }, { "flag": "giong.farewell" }] }
   ]
 }

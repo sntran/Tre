@@ -1134,6 +1134,17 @@
     "bamboo-clump": {
       "kind": "bamboo"
     },
+    "bamboo-roots": {
+      "kind": "bamboo",
+      "roots": true
+    },
+    "bamboo-hole": {
+      "kind": "bamboo",
+      "hole": true
+    },
+    "whip-piece": {
+      "kind": "whip-piece"
+    },
     "bamboo-pulled": {
       "kind": "bamboo",
       "pulled": true

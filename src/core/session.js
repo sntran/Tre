@@ -78,6 +78,7 @@ import { createHamlet } from './hamlet-session.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
+import { whipScene, bambooScene, farewellScene, SCENE_IDS, SKIP_AFTER } from './legend.js';
 import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
@@ -930,41 +931,115 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
   }
 
-  // The farewell of Gióng (#51): Gióng gets on his iron horse and rides up the hill, a cloud comes
-  // down over him, and then the horse, Gióng, and the cloud are gone. By day and at night.
-  const FAREWELL = { end: 8, cloud: 6, up: 8, away: 4, high: 16 }; // seconds, and half blocks
-  let farewell = null;
+  // The great moments of the legend (#195, src/core/legend.js): the whip that breaks, the bamboo, and
+  // the farewell. While a scene goes on, its figures play in the world, the raid stands still, no
+  // screen and no card opens, and the button is empty; the view shows the line and frames the
+  // figures. A tap ends the scene. end: what comes after it.
+  let legend = null; // { scene, t, line, said, end }
+  function startScene(scene, end) {
+    if (legend) return;
+    worldCommand(state, { type: 'stop', id: 'hero' });
+    chosen = null;
+    const r = raidEnt()?.raid;
+    if (r) r.scene = true;
+    legend = { scene, t: 0, line: null, said: 0, marked: 0, end };
+    emit({ type: 'legend', id: scene.id, on: true });
+    showScene();
+  }
+  // The figures of the scene at its time now.
+  function showScene() {
+    const { scene, t } = legend;
+    const now = scene.at(t);
+    for (const [id, fields] of Object.entries(now.cast)) {
+      const e = getEntity(state, id) ?? (fields.look ? addEntity(state, { id }) : null);
+      if (e) Object.assign(e, fields);
+    }
+    for (const id of now.gone) if (getEntity(state, id)) removeEntity(state, id);
+    legend.view = now.view;
+  }
+  function stepScene() {
+    if (!legend) return;
+    legend.t = Math.min(legend.scene.time, legend.t + STEP);
+    const { scene, t } = legend;
+    while (legend.said < scene.lines.length && scene.lines[legend.said].t <= t) {
+      legend.line = scene.lines[legend.said].key;
+      legend.said += 1;
+      emit({ type: 'legendLine', id: scene.id, textKey: legend.line });
+    }
+    while (legend.marked < scene.marks.length && scene.marks[legend.marked].t <= t) {
+      const { t: at, ...mark } = scene.marks[legend.marked];
+      legend.marked += 1;
+      emit({ ...mark, scene: scene.id });
+    }
+    showScene();
+    if (t >= scene.time) endScene();
+  }
+  function endScene() {
+    const { scene, end } = legend;
+    legend.t = scene.time;
+    showScene();
+    legend = null;
+    const r = raidEnt()?.raid;
+    if (r) delete r.scene;
+    emit({ type: 'legend', id: scene.id, on: false });
+    end?.();
+    runPending();
+  }
+  // The things of a scene go away (the end of the raid, or the end of the farewell).
+  function clearScene() {
+    for (const id of SCENE_IDS) if (getEntity(state, id)) removeEntity(state, id);
+  }
+  const steedSeat = () => data.raids?.raids?.boss?.steed ?? 1.8;
+  const groundHb = (x, z) => env.groundY(x / 2, z / 2);
+  // The scene of a phase of the raid of the general (data/raids.json, scene), with Gióng, the general,
+  // and the clump where they are now.
+  function raidScene(id, end) {
+    const r = raidEnt()?.raid;
+    const giong = getEntity(state, 'companion:raid');
+    const foe = r?.enemies.find((e) => e.kind === 'general');
+    const foeEnt = foe && getEntity(state, foe.id);
+    if (!r || !giong || !foeEnt || !getEntity(state, 'steed:raid')) return end();
+    const ctx = { giong: { ...giong.position }, foe: { ...foeEnt.position }, foeId: foe.id, dir: r.dir, ground: groundHb, seat: steedSeat(), ids: { giong: 'companion:raid', steed: 'steed:raid' } };
+    if (id === 'whip') return startScene(whipScene(ctx), end);
+    const clump = getEntity(state, 'bamboo:raid');
+    if (!clump) return end();
+    return startScene(bambooScene({ ...ctx, clump: { ...clump.position }, spare: Boolean(giong.carry) }), end);
+  }
+  // The child takes the bamboo: the scene, and then the raid is won (the enemies ran off the road).
+  function pullBamboo() {
+    raidScene('bamboo', () => {
+      // They ran away: the line of the win comes with an empty road.
+      const r = raidEnt()?.raid;
+      if (r) {
+        for (const e of r.enemies) if (getEntity(state, e.id)) removeEntity(state, e.id);
+        r.enemies = [];
+      }
+      clearScene();
+      const g = getEntity(state, 'companion:raid');
+      if (g) g.arm = { right: -0.9, both: false, tool: 0.1 };
+      order({ act: 'bamboo' });
+    });
+  }
+  // The farewell of Gióng (#51, #195): the flag, the print of the notebook, the new goal, and the drum
+  // of the village hall come after the clouds are gone.
   function startFarewell() {
     const g = query(state, 'person').find((e) => e.person.ref === 'giong-sky');
-    if (!g || farewell) return;
+    const done = () => {
+      clearScene();
+      applyEffects(profile, [{ set: 'giong.farewell' }]);
+      save('farewell');
+      refreshPeople();
+      emit({ type: 'hud' });
+      emit({ type: 'farewell', on: false });
+      // The drum of the village hall: the messenger of the king is back, for the test of the era (#134).
+      emit({ type: 'sound', sound: 'drum' });
+      say('dlg.giong.farewell.drum');
+    };
+    if (!g) return done();
     const from = { ...g.position };
-    const seat = data.raids?.raids?.boss?.steed ?? 1.8;
-    addEntity(state, { id: 'farewell:steed', position: { ...from }, look: 'iron-steed' });
-    addEntity(state, { id: 'farewell:giong', position: { ...from }, look: g.look, riding: seat });
-    addEntity(state, { id: 'farewell:cloud', position: { ...from, y: from.y + FAREWELL.high }, look: 'cloud' });
-    farewell = { t: 0, from };
-    emit({ type: 'farewell', on: true, x: from.x / 2, y: from.z / 2, sound: 'win' });
-  }
-  function stepFarewell() {
-    if (!farewell) return;
-    farewell.t += STEP;
-    const { from, t } = farewell;
-    const k = Math.min(1, t / FAREWELL.end);
-    const f = from.facing ?? 0;
-    const at = { x: from.x + Math.sin(f) * FAREWELL.away * k, y: from.y + FAREWELL.up * k * k, z: from.z + Math.cos(f) * FAREWELL.away * k };
-    for (const id of ['farewell:steed', 'farewell:giong']) {
-      const e = getEntity(state, id);
-      if (e) Object.assign(e.position, at);
-    }
-    const cloud = getEntity(state, 'farewell:cloud');
-    if (cloud) Object.assign(cloud.position, { x: at.x, z: at.z, y: from.y + FAREWELL.high - (FAREWELL.high - FAREWELL.up + 2) * Math.min(1, t / FAREWELL.cloud) });
-    if (t < FAREWELL.end) return;
-    for (const id of ['farewell:steed', 'farewell:giong', 'farewell:cloud']) removeEntity(state, id);
-    farewell = null;
-    emit({ type: 'farewell', on: false });
-    // The drum of the village hall: the messenger of the king is back, for the test of the era (#134).
-    emit({ type: 'sound', sound: 'drum' });
-    say('dlg.giong.farewell.drum');
+    const place = env.places['soc-top'] ?? { x: from.x, z: from.z - 10 };
+    emit({ type: 'farewell', on: true, x: from.x / 2, y: from.z / 2 });
+    return startScene(farewellScene({ giong: from, hero: { ...hero().position }, top: { x: place.x, z: place.z }, giongId: g.id, ground: groundHb, seat: steedSeat(), look: g.look, ids: { giong: 'farewell:giong', steed: 'farewell:steed' } }), done);
   }
 
   // A success in a task (#62): the person of the task jumps (two jumps and a wave at the end of the
@@ -1043,7 +1118,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function cardsWait() {
     if (counting() || screen || busy || raidOn()) return true;
     if (query(state, 'script').some((x) => x.script?.waitChild === false)) return true;
-    if (comeTalk || workKey() || taskHere() || folk.active() || puzzles.here() || holdingPlank()) return true;
+    if (legend || comeTalk || workKey() || taskHere() || folk.active() || puzzles.here() || holdingPlank()) return true;
     // The first card of all comes at a calm moment: the hero stands still.
     if (!profile.notebook?.told && !firstCard) return Boolean(hero()?.route);
     return false;
@@ -1573,6 +1648,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     runPending();
   }
   function runPending() {
+    if (legend) return;
     while (!screen && pending.length) pending.shift()();
     if (!screen && busy) {
       busy = false;
@@ -3778,7 +3854,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (ev.won && ended) {
       const who = raidSpeaker();
       const rice = data.raids?.raids[ended.id]?.words?.ball === 'raid.ball.rice';
-      if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: rice ? 'raid.won.rice' : 'raid.won', params: raidWords(ended.id) });
+      if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: data.raids?.raids[ended.id]?.wonKey ?? (rice ? 'raid.won.rice' : 'raid.won'), params: raidWords(ended.id) });
     }
     coachBack();
     const r = raidEnt();
@@ -4219,7 +4295,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // (at the place of the tap, or at the post of the count of the presses), where a ghost shows it.
   function raidAction() {
     const hp = hero().position;
-    if (bambooNow()) return { act: 'pick', icon: 'hand-pick', target: 'bamboo:raid', run: () => order({ act: 'bamboo' }) };
+    if (bambooNow()) return { act: 'pick', icon: 'hand-pick', target: 'bamboo:raid', run: pullBamboo };
     const held = getEntity(state, holding());
     if (held?.item.kind === 'trap') {
       const r = raidEnt()?.raid;
@@ -4389,7 +4465,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return Boolean(r && !r.result && r.bamboo && !r.bamboo.pulled && getEntity(state, 'bamboo:raid'));
   };
   function stepBamboo() {
-    if (!bambooNow() || busy || screen) return;
+    if (!bambooNow() || busy || screen || legend) return;
     if (bambooWait <= 0) {
       const first = bambooWait === 0;
       bambooWait = BAMBOO_AGAIN;
@@ -5998,7 +6074,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // the way down. null: the button is dim.
   function action() {
     const h = hero();
-    if (screen || busy || h.fall || growing) return null;
+    if (screen || busy || h.fall || growing || legend) return null;
     if (raidOn()) return raidAction();
     const getOff = () => worldCommand(state, { type: 'ride', id: 'hero' });
     if (h.riding) {
@@ -6630,7 +6706,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         order({ act: 'bar' });
       }
       else if (w.what === 'spot') order({ act: 'call', spot: w.id });
-      else if (w.what === 'bamboo') order({ act: 'bamboo' });
+      else if (w.what === 'bamboo') pullBamboo();
       else if (w.what === 'post' && !tapPost(raidEnt()?.raid.posts.findIndex((q) => q.d === w.id) + 1)) order({ act: 'predict', post: w.id });
       return;
     }
@@ -7379,7 +7455,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (key) verdicts.push({ key, params: ev.n ? { n: { key: `num.${Math.min(150, ev.n)}` } } : {}, person: def.person, script: `script:event-${id}`, place: `event-${id}-place`, items: itemsAt(`event-${id}-place`) });
     }
     // The raid: the talks of the phases of the boss, the rice at the gate, and the end.
-    if (ev.type === 'phase' && ev.dialogue) talk(ev.dialogue);
+    if (ev.type === 'phase' && ev.scene) raidScene(ev.scene, () => talk(ev.dialogue));
+    else if (ev.type === 'phase' && ev.dialogue) talk(ev.dialogue);
     if (ev.type === 'take') raidTake(ev);
     const tool = { shoot: ev.demo ? null : 'sling', bar: 'gate', trapput: 'traps', summon: 'helpers', charge: 'nghe', water: 'water', flame: 'fire', shock: 'lightning', spark: 'lightning' }[ev.type];
     if (tool) toolUsed(tool);
@@ -7393,6 +7470,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (ev.type === 'sulk') shareMore(ev.counts);
     if (ev.type === 'hit' && (ev.by === 'stone' || ev.by === 'riceball')) raidHits += 1;
     if (ev.type === 'raidover') {
+      clearScene();
       raidOver();
       startShare();
     }
@@ -7571,7 +7649,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepTrap();
     stepCards();
     stepRaidDemo();
-    stepFarewell();
+    stepScene();
     stepGrow();
     stepSteed();
     stepRider();
@@ -7822,6 +7900,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (tapped && screen?.screen === 'dialogue' && screen.namedIds?.includes(tapped) && !screen.runner.view()?.choices?.length) {
       showLine(screen, screen.runner.next(null));
     }
+    // A scene of the legend (#195): a tap ends it, after a moment (the taps of the press before it do
+    // nothing), and no other command goes to the world.
+    if (legend) {
+      if (['tap', 'skip', 'next', 'hands', 'jump'].includes(type) && legend.t >= SKIP_AFTER) endScene();
+      return;
+    }
     if (type === 'next' || type === 'choose') {
       if (screen?.screen === 'dialogue') showLine(screen, screen.runner.next(type === 'choose' ? cmd.n : null));
       else if (screen?.screen === 'say') closeScreen();
@@ -8036,6 +8120,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The figures that show through what covers them as an outline: a post behind a soldier (#186).
     showThrough: () => throughIds,
     // A riddle goes on near the hero (for the robot child, tools/robot).
+    // The scene of the legend now (#195), or null: { id, t, line (the key of the line), view (points) }.
+    legend: () => (legend ? { id: legend.scene.id, t: legend.t, line: legend.line, view: legend.view } : null),
     trapCount: () => trapPull?.posts ?? 0, // the presses of the count of the trap now (for the robot child)
     puzzleHere: () => puzzles.here(),
     // The last tap: the id of its target (an entity), or null (#47).

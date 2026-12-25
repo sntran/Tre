@@ -677,6 +677,8 @@ export async function mountVillage(ctx, params = {}) {
       boxLine = ev;
       return;
     }
+    // In a scene of the legend only its own lines show and sound (#195).
+    if (ev.screen === 'callout' && session.legend()) return;
     if (ev.screen === 'callout') {
       // A person talks only when the person is on the screen (#170: the voice of bà lang came while
       // she was not on the screen): a line of the day of a person out of the screen is not said.
@@ -749,6 +751,11 @@ export async function mountVillage(ctx, params = {}) {
   // A touch while a talk is open: only a still tap on a thing that the line names counts (namedTap).
   let busyDown = null;
   function onDown(e) {
+    // A tap in a scene of the legend ends it (#195).
+    if (alive && session.legend()) {
+      send({ type: 'skip' });
+      return;
+    }
     if (busy && alive) busyDown = { id: e.pointerId, ...local(e) };
     if (busy || !alive) return;
     const p = local(e);
@@ -1221,6 +1228,8 @@ export async function mountVillage(ctx, params = {}) {
   // sleeve of bà lang showed): the feet, the middle, and the head.
   const bodyPoints = (p, tall = 2) => [0, tall / 2, tall].map((dy) => ({ ...p, y: (p.y ?? 0) + dy, work: true }));
   function seenPoints(heroAt) {
+    const scene = session.legend();
+    if (scene?.view?.length) return [heroAt, ...scene.view.map((p) => ({ x: p.x / 2, y: p.y / 2, z: p.z / 2, work: true }))];
     const r = getEntity(state, 'raid')?.raid;
     const person = personSeen(heroAt);
     // A hero under a roof for more than a moment is a point of the work: the roof opens a window;
@@ -1257,7 +1266,40 @@ export async function mountVillage(ctx, params = {}) {
   const FRAME_CLOSE = 0.8;
   const PUZZLE_NEAR = 10; // blocks: the things of a puzzle that the frame holds with the hero
   const wu = (p) => ({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 });
+  // A scene of the legend (#195, src/core/legend.js): the line of the moment at the bottom, and
+  // nothing else over the world (styles/main.css, legend-on): no bar, card, arrow, or button.
+  let legendBox = null;
+  const LEGEND_SAFE = Object.freeze({ top: 0.05, bottom: 0.2, side: 0.05 });
+  function showLegend(on) {
+    ctx.ui.classList.toggle('legend-on', on);
+    if (on) {
+      dropInput();
+      for (const b of bubbles) b.el.remove();
+      bubbles = [];
+      legendBox ??= h('div', { class: 'legend-layer', hidden: true });
+      ctx.ui.append(legendBox);
+    } else {
+      legendBox?.remove();
+      legendBox = null;
+    }
+  }
+  function legendSay(key) {
+    if (!legendBox) return;
+    legendBox.hidden = false;
+    legendBox.replaceChildren(h('div', { class: 'legend-caption' }, [h('span', { class: 'mark mark-legend', text: t('mark.legend') }), h('p', { class: 'line narrator', text: tn(key, {}) })]));
+    voiceQueue.offer({ id: 'legend', key, params: {}, voice: lineVoice(null), kind: 'line' }, speaking() || Boolean(spoken), performance.now() / 1000);
+  }
+  // The frame of a scene: all its points (the head of each figure too), as big as they can.
+  function legendFrame(scene) {
+    const nearH = viewSize(size.width, size.height, 0).h;
+    const pts = scene.view.map((p) => ({ x: p.x / 2, y: p.y / 2 - (p.top ? 1.5 : 0), z: p.z / 2 }));
+    const f = frameWork(pts, { az: view.angle, width: size.width, height: size.height, safe: LEGEND_SAFE, min: nearH * FRAME_CLOSE, max: viewSize(size.width, size.height, VIEW.zooms.length - 1).h * 1.3, lift: 1.5 });
+    view.setScale(f.h / viewSize(size.width, size.height, view.state.level).h);
+    return f.focus;
+  }
   function workFrame(heroAt) {
+    const scene = session.legend();
+    if (scene?.view?.length) return legendFrame(scene);
     if (view.state.level !== 0 || hero().riding) return null;
     let pts = null;
     let safe = SAFE;
@@ -1635,7 +1677,7 @@ export async function mountVillage(ctx, params = {}) {
       dropPrint();
     }
     if (speaking() || spoken || voiceQueue.size()) voiceAt = performance.now();
-    if (printCard || printWait || !printQueue.length || box || busy || modal) return;
+    if (printCard || printWait || !printQueue.length || box || busy || modal || session.legend()) return;
     if (performance.now() - Math.max(printGone, voiceAt) < PRINT_GAP || query(state, 'script').length) return;
     // A card of an animal that is not on the screen goes (#175: "Tranh mới: Con vịt" with no duck
     // in view); its print stays in the notebook.
@@ -1934,6 +1976,20 @@ export async function mountVillage(ctx, params = {}) {
       view.edit(ev.chunks);
       const at = ev.at ?? null;
       if (at) figures.burst(at[0] + 0.5, at[1] + 1, at[2] + 0.5, 'dust', 10);
+    }
+    if (ev.type === 'legend') {
+      showLegend(ev.on);
+      return;
+    }
+    if (ev.type === 'legendLine') {
+      legendSay(ev.textKey);
+      return;
+    }
+    // The moments of a scene of the legend (#195): the whip breaks, the clump comes out, the blow.
+    if (ev.type === 'whipcrack' || ev.type === 'uproot' || ev.type === 'bamboohit') {
+      const y = session.env.groundY(ev.x / 2, ev.z / 2) / 2;
+      figures.burst(ev.x / 2, y + (ev.type === 'uproot' ? 0.2 : 2), ev.z / 2, 'dust', ev.type === 'whipcrack' ? 10 : 18);
+      return;
     }
     if (ev.type === 'snap' || ev.type === 'strike' || ev.type === 'butt') {
       // A trap that snaps, a piece of the stem that breaks (at), or the band of the teacher.
@@ -2497,6 +2553,14 @@ export async function mountVillage(ctx, params = {}) {
       const ez = view.project(p.x / 2, p.y / 2 + 0.5, (p.z + p.r) / 2);
       const r = Math.max(Math.hypot(ex.x - c.x, ex.y - c.y), Math.hypot(ez.x - c.x, ez.y - c.y));
       if (Number.isFinite(c.x) && Number.isFinite(c.y) && r > 1) out.push({ x: c.x, y: c.y, r, clear: 1, flat: 0.7 });
+    }
+    // In a scene of the legend, Gióng is in the light (#195: at night the child saw only a dark shape
+    // go up).
+    if (session.legend()) {
+      const g = figures.placeOf(['farewell:giong', 'companion:raid'].find((id) => getEntity(state, id)) ?? '');
+      const c = g && view.project(g.x, g.y + 1, g.z);
+      const e = g && view.project(g.x, g.y + 4.5, g.z);
+      if (g && Number.isFinite(c.x) && Number.isFinite(c.y)) out.push({ x: c.x, y: c.y, r: Math.max(40, Math.hypot(e.x - c.x, e.y - c.y)), clear: 0.9, flat: 0.5 });
     }
     const f = figures.placeOf('hero');
     if (f) {

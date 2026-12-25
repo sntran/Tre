@@ -30,6 +30,8 @@ export function raid(world, dt, rng, env) {
   const friend = friendOf(world);
   for (const o of r.orders ?? []) order(world, r, o, hero, friend);
   delete r.orders;
+  // A scene of the legend moves the figures now (#195): the raid stands still.
+  if (r.raid.scene) return;
   // The ride of the companion goes on while a line of the elder is open (#146).
   rideAway(world, r.raid, dt);
   if (world.paused) return;
@@ -172,7 +174,7 @@ function mirror(world, raid, env) {
   const bar = getEntity(world, 'bar:raid');
   if (bar) bar.look = raid.bar?.down > 0 ? 'bar-down' : 'bar-up';
   if (raid.bamboo) {
-    put('bamboo:raid', { position: { x: raid.bamboo.x, y: gy(raid.bamboo), z: raid.bamboo.z, facing: 0 }, look: raid.bamboo.pulled ? 'bamboo-pulled' : 'bamboo-clump', raidTap: { what: 'bamboo' } });
+    put('bamboo:raid', { position: { x: raid.bamboo.x, y: gy(raid.bamboo), z: raid.bamboo.z, facing: 0 }, look: raid.bamboo.pulled ? 'bamboo-hole' : 'bamboo-clump', raidTap: { what: 'bamboo' } });
   }
   // The things of the raid that are gone now.
   for (const e of query(world, 'raidThing')) if (!keep.has(e.id) && !e.fixedThing) removeEntity(world, e.id);

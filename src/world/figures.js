@@ -1450,16 +1450,21 @@ export function raidThing(look) {
       P('top', [4, 2, 3.4], 'diep', [0.6, 3.6, 0]),
       P('under', [9, 0.6, 4], 'ashLight', [0, 0.1, 0]),
     ], 4.6);
+    // The half of the iron whip that falls on the road (#195).
+    case 'whip-piece': return still([P('rod', [0.6, 0.6, 5], 'ash', [0, 0.35, 0]), P('ring', [0.85, 0.7, 0.4], 'ashLight', [0, 0.35, 0.2]), P('tip', [0.8, 0.75, 0.6], 'ashLight', [0, 0.35, -2.6]), P('broken', [0.85, 0.75, 0.45], 'yellow', [0, 0.35, 2.6])], 0.6);
     // A jar of water, a brazier of fire, and the small forge (lightning).
     case 'jar': return still([P('body', [1.4, 1.5, 1.4], 'ochre', [0, 0.75, 0]), P('neck', [0.9, 0.3, 0.9], 'wood', [0, 1.6, 0]), P('water', [0.7, 0.05, 0.7], 'indigoPale', [0, 1.76, 0])], 1.8);
     case 'brazier': return still([P('bowl', [1.4, 0.6, 1.4], 'ink', [0, 0.9, 0]), P('leg', [0.3, 0.7, 0.3], 'ink', [0, 0.35, 0]), P('flame', [0.9, 0.9, 0.9], 'vermilion', [0, 1.6, 0]), P('core', [0.5, 0.6, 0.5], 'yellow', [0, 1.7, 0])], 2.1);
     case 'forge': return still([P('base', [2, 1.2, 1.6], 'ash', [0, 0.6, 0]), P('mouth', [0.8, 0.5, 0.1], 'vermilion', [0, 0.7, 0.8]), P('rod', [0.2, 3, 0.2], 'ink', [0.6, 2.7, 0]), P('tip', [0.5, 0.3, 0.5], 'yellow', [0.6, 4.2, 0])], 4.4);
     // The bamboo that Gióng pulls up: a clump, or the pulled stem that lies on the ground.
     case 'bamboo': {
+      if (look.hole) return still([P('hole', [2.2, 0.1, 2.2], 'wood', [0, 0.05, 0]), P('earthA', [0.8, 0.4, 0.7], 'wood', [1.4, 0.2, 0.5]), P('earthB', [0.6, 0.35, 0.8], 'ochre', [-1.3, 0.18, -0.6]), P('earthC', [0.7, 0.3, 0.5], 'wood', [0.2, 0.15, 1.4])], 0.5);
       if (look.pulled) return still([P('hole', [1.6, 0.1, 1.6], 'wood', [0, 0.05, 0]), P('stem', [0.6, 0.6, 7], 'green', [0, 0.3, 3.5]), P('leaves', [1.4, 0.6, 1.6], 'greenPale', [0, 0.4, 7.2])], 0.7);
       const parts = [];
       for (let i = 0; i < 3; i++) parts.push(P(`stem${i}`, [0.5, 7 + i, 0.5], i === 1 ? 'green' : 'greenDeep', [(i - 1) * 0.6, (7 + i) / 2, (i % 2) * 0.4]));
       parts.push(P('leaves', [2.4, 1.2, 2.4], 'greenPale', [0, 8, 0.2]));
+      // The roots under the clump, for the moment when it comes out of the ground (#195).
+      if (look.roots) parts.push(P('roots', [2, 1.4, 1.6], 'wood', [0, -0.7, 0.2]), P('rootTips', [1.2, 0.8, 1], 'ochre', [0, -1.7, 0.2]));
       return still(parts, 8.6);
     }
     default: return null;

@@ -236,7 +236,10 @@ B.fill(4, 25, 6, 5, 'f')
 B.fill(4, 27, 11, 1, '=')
 B.flowers(26, 13)
 # The hill rises in steps of one: the path goes up all the way to the top.
-B.raise_rects = [(3, 1, 24, 24, 3), (6, 2, 18, 19, 4), (9, 3, 12, 14, 5), (11, 4, 8, 9, 6)]
+# Behind the place of the farewell the last slope goes up in steps to the top (soc-top): Gióng rides up
+# there to the sky (#195).
+B.raise_rects = [(3, 1, 24, 24, 3), (6, 2, 18, 19, 4), (9, 3, 12, 14, 5), (11, 4, 8, 9, 6), (12, 3, 7, 3, 7), (13, 3, 5, 2, 8), (14, 3, 3, 1, 9)]
+B.places = {'soc-top': {'x': 15.5, 'y': 3.5}}
 B.obj('rock1', 'rock', 13, 5)
 B.obj('rock2', 'rock', 8, 9)
 B.obj('rock3', 'rock', 22, 14)

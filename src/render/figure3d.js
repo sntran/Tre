@@ -418,6 +418,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         const jump = e.jump ? (e.jump.crouch > 0 ? 'crouch' : 'jump') : null;
         const reach = until(flights, 'by', e.id) > tick ? 'reach' : null;
         f.want = e.riding ? 'ride' : jump ?? cheering ?? (e.hop ? 'jump' : null) ?? reach ?? WANTS[e.gesture?.act ?? e.act] ?? (e.react?.waving > 0 ? 'wave' : null);
+        f.arm = e.arm ?? null;
         f.bend = e.react?.bend ?? null;
         // A tap on a sleeping animal: its ear flicks (in two held positions, as a print).
         f.flick = e.flick ?? 0;
@@ -478,7 +479,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         const tint = (rgb) => color.setRGB(rgb[0] + (PAPER_RGB[0] - rgb[0]) * pale, rgb[1] + (PAPER_RGB[1] - rgb[1]) * pale, rgb[2] + (PAPER_RGB[2] - rgb[2]) * pale);
         // The animation goes on for every figure, so that a figure that comes into the view is in
         // step.
-        const pose = animate(f.anim, { speed: f.speed, dt, want: f.want, hold: f.hold });
+        const pose = animate(f.anim, { speed: f.speed, dt, want: f.want, hold: f.hold, arm: f.arm });
         // The level of detail: fine near the hero, coarse far away (src/world/lod.js).
         const dist = hero ? Math.hypot(b.x - hero.x, b.z - hero.z) / 2 : 0;
         f.detail = detail ?? detailFor(f.detail, dist, lod);

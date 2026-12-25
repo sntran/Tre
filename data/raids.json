@@ -97,7 +97,7 @@
       ],
       "allow": 1, "take": { "rice": 1 },
       "words": { "who": "raid.who.soldier", "ball": "raid.ball.stone", "wall": "raid.wall.cross" },
-      "pauseKey": "raid.soldier.pause", "introKey": "raid.soldier.intro", "mark": "legend", "noteKey": "raid.soldier.note",
+      "pauseKey": "raid.soldier.pause", "wonKey": "raid.won.cross", "introKey": "raid.soldier.intro", "mark": "legend", "noteKey": "raid.soldier.note",
       "loot": 7,
       "win": { "set": ["soldier1.won"] }
     },
@@ -118,7 +118,7 @@
       ],
       "allow": 1, "take": { "rice": 1 },
       "words": { "who": "raid.who.soldier", "ball": "raid.ball.stone", "wall": "raid.wall.cross" },
-      "pauseKey": "raid.soldier.pause", "introKey": "raid.soldier.intro", "mark": "legend", "noteKey": "raid.soldier.note",
+      "pauseKey": "raid.soldier.pause", "wonKey": "raid.won.cross", "introKey": "raid.soldier.intro", "mark": "legend", "noteKey": "raid.soldier.note",
       "loot": 10,
       "shareKey": "share.start.again",
       "win": { "set": ["soldier2.won"] }
@@ -133,7 +133,7 @@
           { "at": 12, "kind": "soldier", "from": [110, 19] }
         ] },
         { "id": "general", "boss": "general", "waves": [{ "at": 2, "kind": "general", "from": [109, 19] }] },
-        { "id": "staff", "dialogue": "staff.breaks", "after": "bamboo.found", "bamboo": [90.4, 16.6] }
+        { "id": "staff", "scene": "whip", "dialogue": "staff.breaks", "bamboo": [90.4, 16.6] }
       ],
       "pile": [88.6, 21.8], "traps": 3, "road": { "from": 6, "to": 34 },
       "spots": [[99, 17], [94, 21]], "helpers": 2,
@@ -144,7 +144,7 @@
       ],
       "allow": 99, "take": { "rice": 1 },
       "words": { "who": "raid.who.soldier", "ball": "raid.ball.stone", "wall": "raid.wall.cross" },
-      "pauseKey": "raid.boss.pause", "introKey": "raid.boss.intro", "mark": "legend", "noteKey": "raid.boss.note", "historyKey": "history.giong.festival", "historyShortKey": "history.giong.festival.short",
+      "pauseKey": "raid.boss.pause", "wonKey": "raid.won.boss", "introKey": "raid.boss.intro", "mark": "legend", "noteKey": "raid.boss.note", "historyKey": "history.giong.festival", "historyShortKey": "history.giong.festival.short",
       "loot": 12,
       "win": { "set": ["era1.boss.won"], "after": ["giong.north"] }
     }

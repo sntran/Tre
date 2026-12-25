@@ -269,24 +269,8 @@
    "start": "n1",
    "nodes": {
     "n1": {
-     "speaker": "narrator",
-     "textKey": "dlg.staff.breaks.n1",
-     "next": "n2"
-    },
-    "n2": {
      "speaker": "giong",
      "textKey": "dlg.staff.breaks.n2"
-    }
-   },
-   "mark": "legend"
-  },
-  {
-   "id": "bamboo.found",
-   "start": "n1",
-   "nodes": {
-    "n1": {
-     "speaker": "narrator",
-     "textKey": "dlg.bamboo.found.n1"
     }
    },
    "mark": "legend"
@@ -303,15 +287,7 @@
     "n2": {
      "speaker": "giong",
      "textKey": "dlg.giong.farewell.care",
-     "next": "n3"
-    },
-    "n3": {
-     "speaker": "narrator",
-     "textKey": "dlg.giong.farewell.n3",
      "effects": [
-      {
-       "set": "giong.farewell"
-      },
       {
        "open": "farewell"
       }

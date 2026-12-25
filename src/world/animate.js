@@ -124,6 +124,15 @@ export function animate(a, input) {
       lift = 0;
       lean = 0.1;
     }
+    // The arm of a scene of the legend (#195): the scene gives the turn of the right arm (a blow), and
+    // both arms when the hands hold the clump.
+    if (input.arm) {
+      rot.armR = [input.arm.right, 0, 0.1];
+      // The thing in the hand: its turn in the world (0: it stands up; more: it leans forward).
+      if (Number.isFinite(input.arm.tool)) rot.item = [input.arm.tool - input.arm.right, 0, 0];
+      if (input.arm.both) rot.armL = [input.arm.right, 0, -0.1];
+      lean = Math.max(lean, input.arm.right > -1.3 && input.arm.right < -0.6 ? 0.2 : 0);
+    }
   } else if (a.kind === 'quadruped') {
     // Diagonal legs move together: front left with back right, front right with back left.
     const sw = Math.sin(a.phase) * 0.6 * s;

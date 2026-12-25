@@ -197,6 +197,7 @@ const FILES = [
   'src/core/hamlet.js',
   'src/core/examples.js',
   'src/core/hamlet-session.js',
+  'src/core/legend.js',
   'src/core/planting.js',
   'src/core/planting-session.js',
   'src/core/practice.js',

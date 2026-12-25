@@ -827,7 +827,7 @@ function nextPhase(raid, out) {
     raid.phase += 1;
     raid.phaseT = 0;
     const next = raid.phases[raid.phase];
-    out.push({ type: 'phase', id: 'raid', phase: next.id, dialogue: next.dialogue ?? null });
+    out.push({ type: 'phase', id: 'raid', phase: next.id, dialogue: next.dialogue ?? null, scene: next.scene ?? null });
     if (next.bamboo) raid.bamboo = { ...hb(next.bamboo), pulled: false };
     return;
   }
@@ -1025,7 +1025,7 @@ export function pullBamboo(raid) {
   const phase = raid.phases[raid.phase];
   if (!phase?.bamboo || raid.bamboo?.pulled || raid.result) return [];
   raid.bamboo.pulled = true;
-  const out = [{ type: 'phase', id: 'raid', phase: 'strike', dialogue: phase.after ?? null }, { type: 'strike', id: 'giong', sound: 'thunder' }];
+  const out = [{ type: 'phase', id: 'raid', phase: 'strike', dialogue: null }, { type: 'strike', id: 'giong' }];
   for (const e of raid.enemies) {
     if (e.state === 'gone') continue;
     e.state = 'retreat';

@@ -382,7 +382,9 @@ test('the boss: soldiers, then the general, then the iron staff breaks, and the 
   run(raid, 5, { hero });
   assert.equal(raid.result, null);
   const pulled = pullBamboo(raid);
-  assert.equal(pulled.find((x) => x.type === 'phase').dialogue, 'bamboo.found');
+  // The scene of the legend tells the bamboo (#195), so no talk comes after it.
+  assert.equal(pulled.find((x) => x.type === 'phase').dialogue, null);
+  assert.equal(staff.scene, 'whip');
   assert.ok(pulled.some((x) => x.type === 'strike'));
   assert.ok(pulled.some((x) => x.type === 'retreat' && x.id === g.id));
   assert.equal(pulled.find((x) => x.type === 'end').won, true);

@@ -14,7 +14,7 @@ export const PLANK_TONES = Object.freeze(['yellowPale', 'ochre']);
 // The tools of the people: a person holds one in the hand, and it has no look of its own on the
 // ground. A thing that the hero picks up has its own look: the hands draw that look
 // (src/world/carry.js).
-export const TOOLS = new Set(['staff', 'pole', 'hammer', 'axe', 'net', 'fish', 'basket', 'scroll', 'fan', 'lantern', 'drum', 'torch', 'shield']);
+export const TOOLS = new Set(['staff', 'pole', 'hammer', 'axe', 'net', 'fish', 'basket', 'scroll', 'fan', 'lantern', 'drum', 'torch', 'shield', 'whip', 'whip-half', 'bamboo']);
 
 // A tool in the hands. at(dx, dy, dz): the place in the part that holds it, from the hand; k: the
 // size of one unit of the list below in the units of the figure (1 for a coarse figure, 2 for a
@@ -42,6 +42,17 @@ export function heldItem(item, at, k, hand = 'armR', off = 'armL') {
   // A raid: the lit torch of a scout (the tell before the throw), and the wet shield of a soldier
   // on the left arm.
   if (item === 'torch') out.push(R('item', [0.25, 1.6, 0.25], 'wood', 0, -0.2, 0.3), R('flame', [0.7, 0.8, 0.7], 'vermilion', 0, -1.3, 0.3), R('core', [0.4, 0.5, 0.4], 'yellow', 0, -1.5, 0.3));
+  // The iron whip (roi sắt) of Gióng, whole and broken, and the bamboo with its roots that he pulls out
+  // of the ground (#195). Their parts hang on the grip, which turns about the hand (animate: arm.tool).
+  const G = (name, size, color, dx, dy, dz) => P(name, s(size), color, s([dx, dy, dz]), { parent: 'item' });
+  if (item === 'whip' || item === 'whip-half') out.push(R('item', [0.75, 1.1, 0.75], 'vermilion', 0, 0, 0.2));
+  if (item === 'whip') out.push(G('rod', [0.55, 7.6, 0.55], 'ash', 0, 4.2, 0), ...[1.6, 3.4, 5.2].map((y, i) => G(`ring${i}`, [0.8, 0.35, 0.8], 'ashLight', 0, y, 0)), G('tip', [0.75, 0.6, 0.75], 'ashLight', 0, 8, 0));
+  if (item === 'whip-half') out.push(G('rod', [0.55, 2.6, 0.55], 'ash', 0, 1.7, 0), G('ring0', [0.8, 0.35, 0.8], 'ashLight', 0, 1.6, 0), G('broken', [0.8, 0.45, 0.8], 'yellow', 0, 3.1, 0));
+  if (item === 'bamboo') {
+    out.push(R('item', [0.5, 1, 0.5], 'green', 0, 0, 0.2));
+    for (const [i, dx, h] of [[0, -0.5, 9], [1, 0, 10.5], [2, 0.5, 8]]) out.push(G(`stem${i}`, [0.5, h, 0.5], i === 1 ? 'green' : 'greenDeep', dx, h / 2 - 2.6, (i % 2) * 0.4));
+    out.push(G('leaves', [2.8, 1.8, 2.8], 'greenPale', 0, 7.6, 0.1), G('leavesLow', [2.1, 1, 2.1], 'green', 0, 5.4, 0.1), G('roots', [1.9, 1.2, 1.9], 'wood', 0, -3, 0.1), G('rootTips', [1.2, 0.8, 1.2], 'ochre', 0, -3.9, 0.1));
+  }
   if (item === 'shield') out.push(L('item', [0.3, 2.2, 2.2], 'indigo', -0.3, 0.4, 0.5), L('boss', [0.35, 0.6, 0.6], 'indigoPale', -0.5, 0.4, 0.5));
   return out;
 }

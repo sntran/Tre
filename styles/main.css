@@ -386,6 +386,30 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 
 /* Dialogue */
 
+/* A scene of the legend: only the world, its light, and the line of the moment. */
+#ui.legend-on > *:not(.legend-layer):not(.world-paper):not(.world-dusk):not(.world-dusk-tint):not(.world-glow) { visibility: hidden; }
+#ui.legend-on > * * { visibility: inherit; }
+.legend-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--gap) calc(var(--gap) * 2 + var(--safe-bottom));
+  z-index: 30;
+  pointer-events: none;
+}
+.legend-layer[hidden] { display: none; }
+.legend-caption {
+  max-width: 720px;
+  padding: var(--gap) calc(var(--gap) * 1.5);
+  border: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+}
+.legend-caption .mark { position: static; display: inline-block; margin-bottom: 4px; }
 .dialogue-layer {
   position: absolute;
   left: 0;
