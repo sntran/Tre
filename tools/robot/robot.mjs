@@ -219,7 +219,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     } else hands(a);
     const answer = events.slice(from).find((e) => e.type === 'press');
     if (answer && !answer.done && !answer.wait) return false;
-    return a;
+    return { ...a, did: answer?.done ? answer.act : null };
   };
   const tapStar = () => {
     let list = [];
@@ -257,6 +257,12 @@ export async function playScene(story, { kind = 'star', night = false, commands 
   // A tap on a thing that glows (a thing of the world, or a mark on the ground).
   // A ring of a hint (an entity "why:…:next") glows too: a child walks to the ring that a line names.
   const rings = () => st().entities.filter((x) => /^why:.*:next$/.test(x.id)).map((x) => x.id);
+  // At the ring with an act on the button, the child presses (#9: the robot tapped the ring of the
+  // fisher again and again and never planted the stake).
+  const atRing = () => rings().some((id) => {
+    const p = getEntity(st(), id).position;
+    return !hero().route && Math.abs(p.x - hero().position.x) <= 2 && Math.hypot(p.x - hero().position.x, p.z - hero().position.z) <= 5;
+  });
   const tapGlow = () => {
     const e = [...glowed, ...rings()].map((id) => getEntity(st(), id)).find((x) => x?.position && !x.hidden);
     glowed = [];
@@ -374,7 +380,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
       // A count of the trap: it goes to the post of its count.
     } else if (kind === 'dealer' && deal()) {
       // A sack to a mat.
-    } else if ((r < 0.5 && glowed.length && tapGlow()) || (r < 0.85 && rings().length && tapGlow())) {
+    } else if ((r < 0.5 && glowed.length && tapGlow()) || (r < 0.85 && rings().length && !(act && atRing()) && tapGlow())) {
       // The thing that glows.
     } else if (r < 0.08 && tapPerson()) {
       // A person now and then.
@@ -417,7 +423,9 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     if (pressed) {
       dead = sign() === before && noted === notedBefore ? dead + 1 : 0;
       if (dead >= 3) find('deadPress', `${pressed.act}|${pressed.target ?? ''}`);
-      if (pressed.act === 'talk' && lines.length === linesBefore && !session.screen) {
+      // did: the act that the press did. For 0.6 s after a change that the child did not make, a press
+      // does the act before the change (#184): a ride on Nghé, for example, is no talk (#9).
+      if (pressed.act === 'talk' && (pressed.did === null || pressed.did === 'talk') && lines.length === linesBefore && !session.screen) {
         // The press walks to the person first: the line comes at the end of the walk.
         for (let i = 0; i < 10 && hero().route && !session.screen; i++) run(1);
         for (let i = 0; i < 8 && lines.length === linesBefore && !session.screen; i++) run(1);

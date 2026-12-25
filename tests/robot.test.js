@@ -26,9 +26,9 @@ for (const night of [false, true]) {
   CASES.push({ name: 'raid-soldiers', kind: 'slow', night });
   CASES.push({ name: 'bridge-mashing', kind: 'presser', night });
   CASES.push({ name: 'forge-horse', kind: 'presser', night, grade: 3 });
-  // At night the robot leaves the riddle for the stakes of the fisher and does not reach the ring
-  // there: a limit of the robot (#174), not of the riddle.
-  CASES.push({ name: 'puzzle-ferry', kind: 'star', night, todo: night ? 'the robot does not reach the ring of the fisher (#174)' : null });
+  // At night the robot leaves the riddle for the stakes of the fisher, taps the ring there, and plants
+  // the stakes (#9).
+  CASES.push({ name: 'puzzle-ferry', kind: 'star', night });
   CASES.push({ name: 'healer-grade4', kind: 'walker', night });
   CASES.push({ name: 'staffs-grade1', kind: 'walker', night });
 }

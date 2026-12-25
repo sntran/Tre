@@ -4604,9 +4604,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // the end of a walk to a star (star), the view shows the person and the hero near its middle (#72:
   // the teacher was half off the screen at the end of the walk to his star). After a tap on the
   // person the view stays: the child saw the person, and at the mat the view is close (#69).
+  // A press during the walk waits also when the person moved on and the walk goes on (#9: Gióng rides
+  // with the hero, and the press on the way to him was lost with no line).
   function meetPerson(person, tries = PERSON_FOLLOW, star = false) {
     chosen = { id: person.entity, along: null };
-    pendingPress = null;
+    if (tries === PERSON_FOLLOW) pendingPress = null;
     const p = personNow(person);
     const way = pathBeside(pathMap(), heroFrom(), p);
     const go = (cb) => (way ? walkPath(way, null, cb, { x: p.x, y: p.y, d: 2.2 }) : walkToThing(p, cb));
@@ -6419,6 +6421,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     if ((state.tick - p.t) * STEP >= PRESS_WAIT) {
       pendingPress = null;
+      // The person of the talk walked or rode a little on (#9): the talk comes still, as after a
+      // press on a talk that just went out of reach (#163).
+      const [act, target] = String(p.key ?? '').split('|');
+      const talk = act === 'talk' && !busy && !screen ? talkFar({ act, icon: 'talk', target, at: getEntity(state, target)?.position }) : null;
+      if (talk) {
+        lastChild = state.tick;
+        runAct(talk, p.id);
+        return;
+      }
       nope(p.id, 'walk');
       mentoring.touched();
     }
