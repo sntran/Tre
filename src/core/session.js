@@ -5737,6 +5737,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // boy took a grey lump in place of the red iron): the press near the pile is the quench. Only a
         // tap on a lump or on the pile takes one, and then the press puts it back.
         if (e.item.kind === 'ore' && horsePart() === 'quench' && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
+        // A thing of another owner (a brown duck of another farm) is the choice of the child: only a
+        // tap on it takes it (#9: presses alone put a brown duck in the pen, and the farmer never
+        // counted). A press takes a duck of the farmer.
+        if (e.item.stray && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
         if (fromHeap && e.item.task === fromHeap.task && rule === 'heap' && zone?.zone.id !== fromHeap.id) continue;
         // Of the things of a task, the kind of the last pick first, while a heap has that kind. A
         // tap on a thing chooses it.
