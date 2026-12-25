@@ -1112,6 +1112,12 @@ These lines are new or changed since the section above. The key comes first, the
 - `print.from.puzzle-ferry`: Chiếc đò
 - `print.from.bridge`: Cầu tre
 
+### The end of the chapter
+
+- `chapter.end.next`: Em đi theo ngôi sao đến chỗ thầy giáo nhé. Thầy đang chờ em. (Before: "để về làng Phù Đổng", but the exam is in the village now.)
+- `quest.home.title`: Gặp lại thầy giáo
+- `quest.home.teacher`: Đến gặp thầy giáo.
+
 **Please check first:**
 
 - `star.rest.soldier1` and the others: "chúng" for the soldiers. A softer word is "họ", which Gióng uses in `dlg.giong.rest.n1`.
