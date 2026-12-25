@@ -3205,7 +3205,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const REST_REACH = 6; // half blocks from the place of rest
   const SLEEP_RANK = -30; // at night the sleep comes before every other act of the button
   // At night, out of a raid, a task, and a practice, the hero can sleep where the hero is (#164).
-  const sleepNow = () => darkNow() && !raidOn() && !taskOn() && !practice && !growing;
+  // The rule is the same as the rule of the stars (workHere): the star of rest shows out of the area
+  // of an open work, and there the button must sleep (#192: at Xóm Ruộng, 15 steps from the open work
+  // of the planter, the star said to sleep, and the button was empty).
+  const sleepNow = () => darkNow() && !raidOn() && !workHere() && !practice && !growing;
   // A tap on a person (the talk) or on Nghé (the ride) chooses that act, also at night.
   const tappedPerson = () => Boolean(chosen && (persons().some((p) => p.entity === chosen.id) || (getEntity(state, chosen.id)?.follow && !hero()?.riding)));
   const HOME_NEAR = 80; // map cells: in Phù Đổng, the hero rests at home
@@ -5840,7 +5843,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // At night the sleep is the first act of the button, where the hero is (#164: near Gióng the
       // mat and the talk changed places at each of his steps); a tap on a person still talks.
       if (sleepNow() && !tappedPerson()) add({ act: 'sleep', icon: 'mat', target: 'hero', at: { ...hp }, rank: SLEEP_RANK, run: () => sleep() }, REACH);
-      else if (!raidOn() && !taskOn() && !practice && restNow()) {
+      else if (!raidOn() && !workHere() && !practice && restNow()) {
         const spot = restSpot();
         add({ act: 'sleep', icon: 'mat', target: 'hero', at: { x: spot.x * 2, y: hp.y, z: spot.y * 2 }, rank: 4, run: () => sleep() }, REST_REACH);
       }

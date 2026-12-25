@@ -3,23 +3,13 @@
 // from the button, and the bamboo at the end of the raid of the general.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playEra } from './era.js';
+import { wholeEra } from './era-whole.js';
 import { runHeadless } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { load } from './helpers.js';
 
-const PATH = ['trials/meet', 'trials/five', 'trials/back', 'giong/messenger', 'giong/speak', 'horse/iron', 'horse/forge', 'horse/rice', 'defend/soldiers', 'defend/staffs', 'defend/boss', 'farewell/go', 'exam/exam', 'home/teacher'];
-for (const [grade, seed] of [[1, 7], [2, 7]]) {
-  test(`a child of grade ${grade} plays Era 1 from grandma to the way home, with the stars, taps, and presses`, async () => {
-    const lines = [];
-    const r = await playEra({ grade, seed, log: (x) => lines.push(x) });
-    assert.ok(r.ok, `stopped: ${lines.slice(-6).join('\n')}`);
-    const goals = r.parts.map((p) => p.goal);
-    assert.deepEqual(goals.filter((g) => PATH.includes(g)), PATH);
-    assert.ok(r.session.profile.titles.length >= 1, 'the title');
-  });
-}
+wholeEra([[1, 7], [2, 7]]);
 
 async function at(name, steps = [], over = {}) {
   const raw = load(`tests/stories/${name}.json`);

@@ -1,0 +1,634 @@
+{
+ "about": "#192: grade 3, 2 tie(s) too many: the teacher counts the bundles and the tie that is left, thanks, and the trial is done.",
+ "start": "?story=trial-scholar&clock=1230",
+ "lang": "vi",
+ "allow": [
+  "is under the bottom of the screen",
+  "and the press did nothing"
+ ],
+ "steps": [
+  {
+   "until": "Boolean(tre.activeVillage) && !document.querySelector('.loading-svg') && tre.activeVillage.state().tick > 10",
+   "timeout": 600
+  },
+  {
+   "wait": 2
+  },
+  {
+   "button": ".hud .icon-btn[aria-label='Trình đơn']",
+   "after": 1
+  },
+  {
+   "until": "Boolean(document.querySelector('.modal-layer .menu-list'))",
+   "timeout": 30
+  },
+  {
+   "click": "Dành cho bố mẹ",
+   "after": 1
+  },
+  {
+   "gate": true
+  },
+  {
+   "click": "Cài đặt",
+   "after": 1
+  },
+  {
+   "select": "Lớp của con",
+   "value": "3",
+   "after": 1
+  },
+  {
+   "button": ".modal-layer .panel-head .icon-btn",
+   "after": 1
+  },
+  {
+   "wait": 1
+  },
+  {
+   "tap": {
+    "person": "teacher"
+   },
+   "after": 0.3
+  },
+  {
+   "press": true,
+   "after": 2
+  },
+  {
+   "until": "Boolean(document.querySelector('.dialogue-layer'))",
+   "timeout": 60
+  },
+  {
+   "read": 15
+  },
+  {
+   "wait": 2
+  },
+  {
+   "until": "tre.activeVillage.heard().some((x) => x.key === 'mentor.first.you')",
+   "timeout": 90
+  },
+  {
+   "print": "(window.__t = tre.activeVillage.state().tick)"
+  },
+  {
+   "until": "tre.activeVillage.state().tick - window.__t > 40",
+   "timeout": 300
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan)"
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bands')?.zone?.items[0]"
+   },
+   "after": 1
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "press": true,
+   "after": 1.4,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:bandrow')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.bundles + 2"
+  },
+  {
+   "shot": "1-one-tie-too-many"
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.at(-1)"
+   },
+   "after": 1,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length > 0"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "person": "teacher"
+   },
+   "after": 0.5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.at(-1)"
+   },
+   "after": 1,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length > 0"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "person": "teacher"
+   },
+   "after": 0.5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.at(-1)"
+   },
+   "after": 1,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length > 0"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "person": "teacher"
+   },
+   "after": 0.5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.at(-1)"
+   },
+   "after": 1,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length > 0"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "person": "teacher"
+   },
+   "after": 0.5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.at(-1)"
+   },
+   "after": 1,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length > 0"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "person": "teacher"
+   },
+   "after": 0.5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "thingExpr": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.at(-1)"
+   },
+   "after": 1,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length > 0"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "press": true,
+   "after": 1.3,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length < tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "tap": {
+    "person": "teacher"
+   },
+   "after": 0.5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "until": "!tre.activeVillage.state().entities.find((e) => e.id === 'hero')?.route",
+   "timeout": 180
+  },
+  {
+   "press": true,
+   "after": 5,
+   "if": "tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone && !tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.done && tre.activeVillage.state().entities.find((e) => e.id === 'zone:rods')?.zone?.items.length + tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length > 0 && tre.activeVillage.state().entities.find((e) => e.id === 'zone:mat')?.zone.items.length === tre.activeVillage.state().entities.find((e) => e.id === 'zone:trial-scholar')?.zone.plan.g"
+  },
+  {
+   "until": "tre.activeVillage.heard().some((x) => x.key === 'mentor.scholar.bandLeft')",
+   "timeout": 120
+  },
+  {
+   "shot": "2-the-tie-that-is-left"
+  },
+  {
+   "until": "Boolean(document.querySelector('.dialogue-layer'))",
+   "timeout": 120
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "3-the-thanks"
+  },
+  {
+   "read": 15
+  },
+  {
+   "wait": 2
+  },
+  {
+   "print": "JSON.stringify(tre.activeVillage.heard().slice(-14).map((x) => x.text))"
+  },
+  {
+   "print": "JSON.stringify([tre.errors, tre.profile?.flags?.['trial.scholar.done']])"
+  },
+  {
+   "shot": "4-after-the-trial"
+  }
+ ],
+ "size": [
+  1180,
+  820
+ ]
+}

@@ -62,6 +62,9 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
   const play = async (...steps) => {
     const bad = await playStory({ name: 'part', steps }, io);
     for (const b of bad) log(`      ${b.message}`);
+    // A step that finds nothing is a turn with no act; an error of the game stops the play (#192).
+    const broke = bad.find((b) => b.message.startsWith('the step threw an error'));
+    if (broke) throw new Error(`${goalOf()}: ${broke.message}`);
     return !bad.length;
   };
   const press = (spec) => play({ press: spec });
@@ -96,15 +99,68 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
     p.calling ??= data.callings.callings[0].id;
     p.flags['chapter1.end'] = true;
   };
+  // The ties of grade 3 are a prediction: this child takes one too many, the usual mistake (#192).
+  let tied = false;
+  const loose = (id, kind) => (zone(id)?.items ?? []).find((i) => E(i)?.item.kind === kind);
+  const worth = (id) => zone(id).items.reduce((a, i) => a + (E(i)?.item.value ?? { rod: 1, rodbundle: 10, bigbundle: 100 }[E(i)?.item.kind] ?? 0), 0);
+  // A thing from a heap or from the mat to a place, as a child does it: a thing on a place is next to
+  // the hands first (a tap on it from afar is a check, #64).
+  const bring = async (from, kind, to) => {
+    const id = loose(from, kind);
+    if (!id) return;
+    if (zone(from).rule !== 'heap') {
+      const p = E(id).position;
+      await io.send({ type: 'tap', target: { ground: { x: p.x / 2, y: p.z / 2 - 2.2, h: 0, thing: false, object: null, goal: true } } });
+      await wait(4, () => !hero().route);
+    }
+    await press({ thing: id });
+    await wait(1.5);
+    if (holds() !== id) return;
+    const z = E(`zone:${to}`).zone;
+    await io.send({ type: 'tap', target: session.targetAt(z.x / 2, z.z / 2) });
+    await wait(6, () => !hero().route);
+    await io.send({ type: 'hands', id: session.action()?.id });
+    await wait(5, () => holds() === null);
+    await wait(1);
+  };
+  const check = async () => {
+    await press({ entity: 'npc:teacher' });
+    await wait(20, () => !free() || !trial('scholar'));
+  };
+  // Grade 4: the bundles and the rods for each desk, a handful at a time, and the rest in the box.
+  const shareRods = async ({ k, each }) => {
+    const rods = zone('rods').items;
+    const short = Array.from({ length: k }, (_, i) => i).find((i) => each - worth(`desk-${i}`) >= 10);
+    const from = [['rods', 'mat'].find((id) => zone(id).items.filter((i) => E(i)?.item.kind === 'rod').length >= (worth('desk-0') < each ? k : 1))][0];
+    if (short !== undefined && loose('rods', 'rodbundle')) await bring('rods', 'rodbundle', `desk-${short}`);
+    else if (from) await bring(from, 'rod', worth('desk-0') < each ? 'desk-0' : 'box');
+    else if (rods.length) await bring('rods', 'rodbundle', 'mat');
+    else await check();
+  };
+  // Grade 5: ten bundles are a big bundle, and the table has the number of the teacher.
+  const decimalRods = async ({ x }) => {
+    const left = x - worth('table');
+    if (left >= 100 && !loose('rods', 'bigbundle')) {
+      if (zone('mat').items.length < 10) await bring('rods', 'rodbundle', 'mat');
+      else {
+        await press({ entity: 'npc:teacher' });
+        await wait(4);
+      }
+    } else if (left > 0) await bring('rods', left >= 100 ? 'bigbundle' : left >= 10 ? 'rodbundle' : 'rod', 'table');
+    else await check();
+  };
   const trialLevel = (id, z) => data.trials.trials.find((t) => t.id === id)?.levels[z.level ?? 0] ?? null;
   const works = {
     async scholar(z) {
+      if (z.plan?.form === 'share') return shareRods(z.plan);
+      if (z.plan?.form === 'decimal') return decimalRods(z.plan);
       const mat = zone('mat');
       const ten = (z.plan?.g ?? z.plan?.bundle ?? 10);
       const row = zone('bandrow'); // grade 3: one band for each bundle
-      if (row && !row.items.length) await press({ item: 'band' });
+      if (row && !tied && row.items.length <= z.plan.bundles) await press({ item: 'band' });
       else if (mat.items.length < ten) await press({ item: 'rod' });
       else {
+        tied = true;
         await press({ entity: 'npc:teacher' });
         await wait(6);
       }
@@ -113,8 +169,23 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
     async smith() {
       const iron = () => E('iron:smith')?.glow ?? 0;
       const z = trial('smith');
+      if (z.test) {
+        // Grade 5, the fair test: one bar in the water, one on the rack, and a guess before the bend.
+        if (z.test.guessWait) await press({ thing: z.test.tries.find((q) => q.how === 'water').id });
+        else if (z.test.check == null && !z.test.show && z.test.tries.length < 2) await (z.test.tries.length ? press({ thing: 'rack:smith' }) : press({ thing: 'trough:smith' }));
+        else await wait(6, () => !free());
+        return void await wait(1);
+      }
+      // Grade 4: after some pieces the water is warm: a pail of cold water from the jar goes in.
+      if (z.form === 'water' && !z.demo && (zone('trough').warm ?? 0) >= (trialLevel('smith', z).warmAfter ?? 9)) {
+        const pail = zone('jar').items[0];
+        if (!holds() && pail) await press({ thing: pail });
+        await wait(1);
+        await press({ zone: 'trough' });
+        return void await wait(2);
+      }
       const color = () => colorAt(z.heat ?? 0, trialLevel('smith', z)?.colors ?? {});
-      if (z.form === 'color' && !z.demo) await wait(25, () => colorRight(color()) || !free());
+      if (trialLevel('smith', z)?.colors && !z.demo) await wait(25, () => colorRight(color()) || !free());
       else {
         await wait(20, () => iron() >= 0.8 || !free());
         await wait(0.6);
@@ -122,9 +193,19 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
       if (free()) await press({ thing: 'iron:smith' });
       await wait(3);
     },
-    async fisher() {
+    async fisher(t) {
       const z = zone('line');
       if (z.tide && z.tide.phase !== 'low') return void await wait(8, () => !free());
+      if (zone('boat')) {
+        // From grade 3 the whole load of stakes goes in the boat.
+        if (t.trip) return void await wait(20, () => !free() || !trial('fisher')?.trip);
+        if (zone('boat').items.length < t.plan.need) {
+          await press({ item: 'stake' });
+          return void await wait(1);
+        }
+        await press({ entity: 'boat:fisher' });
+        return void await wait(4);
+      }
       const row = query(S(), 'item').filter((e) => e.item.zone === 'line' && !e.item.held && e.item.slot != null).map((e) => e.item.slot);
       let slot = 0;
       for (let k = z.space; k <= z.length && !slot; k += z.space) if (!row.includes(k)) slot = k;
@@ -147,7 +228,8 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
       if (holds()) return void (await press({ screenOf: 'woodpile' }), await wait(4));
       if (sticks) return void (await press({ item: 'sticks' }), await wait(1));
       const parts = z.plan?.parts ?? z.parts ?? 2;
-      const at = Array.from({ length: parts - 1 }, (_, i) => (z.stem.length / parts) * (i + 1)).find((x) => !z.marks.includes(x));
+      const want = z.plan?.want ?? Array(parts).fill(z.stem.length / parts);
+      const at = want.slice(0, -1).map((_, i) => want.slice(0, i + 1).reduce((a, b) => a + b, 0)).find((x) => !z.marks.includes(x));
       if (at) await press({ stem: at });
       else await press({ entity: 'npc:woodcutter' });
       await wait(at ? 1 : 8);
