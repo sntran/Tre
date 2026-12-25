@@ -7,7 +7,7 @@ import { newWorldSave } from './world/save.js';
 import { compress, decompress, crc32, toBase64Url, fromBase64Url, utf8Encode, utf8Decode } from './codec.js';
 
 export const SAVE_FORMAT = 'tre-save';
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const CODE_PREFIX = 'TRE1';
 
 // MIGRATIONS[n] changes a save of version n into version n + 1.
@@ -223,6 +223,60 @@ export const MIGRATIONS = {
         }
       }
     }
+    return out;
+  },
+  // Version 11: the points inside a kept thing follow the thing (#9). The versions 7, 8, and 10 moved
+  // the position of each kept thing to its place on the plane, but not the points inside it (the rect
+  // of a mat, the hearth, the anvil, the banks of the bridge), so a work that was half done at that
+  // time never went on. Each point far from its thing (FAR half blocks) moves by the one step of
+  // those versions that brings it back to its thing.
+  10: (profile) => {
+    const out = structuredClone(profile);
+    const FAR = 240; // half blocks
+    // The steps in cells: the frames of version 8 (and the windows of version 7 in them), and the
+    // move of Trâu Sơn in version 10.
+    const frames = [[9357, 6246], [9047, 5658], [9563, 6027], [9112, 6303], [9871, 6040], [308, 13]];
+    const windows = [[0, 0], [8, 4], [64, 4], [0, 16]];
+    const steps = frames.flatMap((f) => windows.map((w) => [f[0] + w[0], f[1] + w[1]]));
+    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    // The step that brings the point x, z next to its thing at p, or null.
+    const stepTo = (x, z, p) => {
+      const off = (st) => Math.max(Math.abs(x + st[0] * 2 - p.x), Math.abs(z + st[1] * 2 - p.z));
+      if (off([0, 0]) <= FAR) return null;
+      const best = steps.reduce((m, st) => (off(st) < off(m) ? st : m));
+      return off(best) <= FAR ? best : null;
+    };
+    const add = (o, keys, by) => { for (const k of keys) if (num(o[k])) o[k] += by; };
+    const walk = (o, p, top) => {
+      if (Array.isArray(o)) return void o.forEach((x) => walk(x, p, false));
+      if (!o || typeof o !== 'object') return;
+      if (!top) {
+        const rect = num(o.x0) && num(o.z0) ? stepTo(o.x0, o.z0, p) : null;
+        if (rect) {
+          add(o, ['x0', 'x1'], rect[0] * 2);
+          add(o, ['z0', 'z1'], rect[1] * 2);
+        }
+        const point = num(o.x) && num(o.z) ? stepTo(o.x, o.z, p) : null;
+        if (point) {
+          add(o, ['x'], point[0] * 2);
+          add(o, ['z'], point[1] * 2);
+        }
+        // The gap of a bridge: its lane and its ends in half blocks, its banks in cells.
+        const span = num(o.lane) && num(o.start) ? stepTo(o.lane, o.start, p) : null;
+        if (span) {
+          add(o, ['lane', 'cx'], span[0] * 2);
+          add(o, ['start', 'end', 'from'], span[1] * 2);
+          add(o, ['x0', 'x1'], span[0]);
+        }
+      }
+      for (const [k, v] of Object.entries(o)) if (!(top && (k === 'position' || k === 'motion'))) walk(v, p, false);
+    };
+    const all = (list) => {
+      for (const e of Array.isArray(list) ? list : []) if (num(e?.position?.x) && num(e?.position?.z)) walk(e, e.position, true);
+    };
+    all(out.world?.entities);
+    for (const list of Object.values(out.world?.away ?? {})) all(list);
+    for (const m of Object.values(out.maps ?? {})) for (const c of Object.values(m?.chunks ?? {})) all(c?.entities);
     return out;
   },
 };

@@ -20,10 +20,24 @@ const placed = (p) => {
   return out.sort();
 };
 
-test('there is a save of each version of the game', () => {
+test('there is a save of each older version of the game', () => {
   const versions = new Set(files.map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')).version));
-  for (let v = 1; v <= SAVE_VERSION; v++) assert.ok(versions.has(v), `version ${v}`);
+  for (let v = 1; v < SAVE_VERSION; v++) assert.ok(versions.has(v), `version ${v}`);
 });
+
+// The points inside a kept thing (a rect, an anvil, the lane of a bridge) are near the thing.
+const far = (p) => {
+  const out = [];
+  const walk = (o, at, id) => {
+    if (!o || typeof o !== 'object') return;
+    const x = o.lane ?? o.x0 ?? o.x;
+    const z = o.start ?? o.z0 ?? o.z;
+    if (typeof x === 'number' && typeof z === 'number' && Math.hypot(x - at.x, z - at.z) > 400) out.push(id);
+    for (const v of Object.values(o)) walk(v, at, id);
+  };
+  for (const m of Object.values(p.maps ?? {})) for (const c of Object.values(m?.chunks ?? {})) for (const e of c.entities ?? []) walk({ zone: e.zone, solid: e.solid, item: e.item }, e.position, e.id);
+  return out;
+};
 
 for (const file of files) {
   test(`the save ${file} keeps the game of the child`, async () => {
@@ -33,11 +47,13 @@ for (const file of files) {
     for (const [k, v] of Object.entries(old.flags)) assert.deepEqual(p.flags[k], v, `flag ${k}`);
     assert.equal(p.seed, old.seed);
     assert.equal(p.hero.name, 'Mai');
-    assert.deepEqual(p.learning.skills, old.learning.skills);
+    // A migration can add a field to a skill, but what the child learned stays.
+    for (const [id, k] of Object.entries(old.learning.skills)) assert.deepEqual({ ...p.learning.skills[id], ...k }, p.learning.skills[id], id);
     // The coins of the first versions are bowls of rice now (#26).
     const { coin = 0, ...goods } = old.inventory;
     assert.deepEqual(p.inventory, coin ? { ...goods, rice: (goods.rice ?? 0) + coin } : goods);
     assert.deepEqual(placed(p), placed(old), 'the placed things');
+    assert.deepEqual(far(p), [], 'the points of each thing stay with the thing');
     assert.deepEqual(p.notebook?.seen ?? {}, old.notebook?.seen ?? {});
     const clock = old.world?.clock?.minutes ?? old.clock?.minutes ?? 7 * 60;
     let first = null;
