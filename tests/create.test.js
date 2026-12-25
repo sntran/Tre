@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 test('the choices of boy or girl and of the grade are word buttons, and a word button is as wide as its word, on one line', () => {
   const src = readFileSync('src/ui/create.js', 'utf8');
   for (const key of ['create.gender', 'create.grade.label']) {
-    assert.match(src, new RegExp(`'${key.replace('.', '\\.')}', \\{ words: true \\}\\)`), `${key} is a row of word buttons`);
+    assert.match(src, new RegExp(`'${key.replace('.', '\\.')}', \\{ words: true\\b`), `${key} is a row of word buttons`);
   }
   assert.match(src, /words \? 'tile-btn word' : 'tile-btn'/);
   const css = readFileSync('styles/main.css', 'utf8');

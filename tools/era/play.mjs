@@ -1,0 +1,129 @@
+// The whole of Era 1 in the real game on a phone, in one go (#9): from the title screen and the hero
+// creation to the title "Người tài" and the way home, with fingers on the screen only. The child is
+// the child of tests/era-child.js; the hands are tools/era/hands.js. It takes one to three hours in a
+// browser with no graphics card.
+//   node tools/era/play.mjs [--grade 1] [--size 390x844] [--out folder] [--base URL] [--three file]
+//     [--turns 400] [--from save.json] [--every 1]
+// --from: a save of an earlier play (out/saves), to look at one part again. --every: a frame each so
+// many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
+// not come or when the game has an error.
+import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const grade = Number(opt('--grade', 1));
+const [width, height] = opt('--size', '390x844').split('x').map(Number);
+const out = opt('--out', 'era-play');
+const base = opt('--base', 'http://127.0.0.1:8123/');
+const three = opt('--three', null);
+const from = opt('--from', null);
+const every = Number(opt('--every', 1));
+const require = createRequire(import.meta.url);
+let playwright;
+try {
+  playwright = require('playwright');
+} catch {
+  playwright = require(`${process.env.NODE_PATH ?? '/usr/local/lib/node_modules'}/playwright`);
+}
+mkdirSync(`${out}/saves`, { recursive: true });
+writeFileSync(`${out}/log.txt`, '');
+const log = (x) => appendFileSync(`${out}/log.txt`, `${x}\n`);
+const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, locale: 'vi-VN' });
+const page = await ctx.newPage();
+const problems = [];
+if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
+page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+page.on('console', (m) => {
+  if (!['error', 'warning'].includes(m.type()) || /GL Driver Message|extension not supported/.test(m.text())) return;
+  problems.push(`console ${m.type()}: ${m.text().slice(0, 300)}`);
+  log(problems.at(-1));
+});
+// The lines that the voice of the browser says.
+await page.addInitScript(() => {
+  window.__spoken = [];
+  const say = window.speechSynthesis?.speak?.bind(window.speechSynthesis);
+  if (say) window.speechSynthesis.speak = (u) => { window.__spoken.push(u.text); say(u); };
+});
+const cdp = await ctx.newCDPSession(page);
+const touch = (type, x, y, timestamp = Date.now() / 1000) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp });
+const finger = async (x, y) => {
+  const t = Date.now() / 1000;
+  await touch('touchStart', x, y, t);
+  await page.waitForTimeout(80);
+  await touch('touchEnd', 0, 0, t + 0.08);
+};
+let frames = 0;
+const shot = async (name) => {
+  frames += 1;
+  await page.screenshot({ path: `${out}/${String(frames).padStart(4, '0')}-${name.replace(/[^\w.-]+/g, '-')}.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+};
+let parts = 0;
+await page.exposeFunction('__finger', finger);
+await page.exposeFunction('__touch', (type, x, y) => touch(type, x, y).then(() => null));
+let lastTurn = '';
+await page.exposeFunction('__log', async (x) => {
+  log(x);
+  const turn = /^\d+ +(\d+) (\S+) hero/.exec(x);
+  if (turn && Number(turn[1]) % every === 0) {
+    lastTurn = `t${turn[1].padStart(3, '0')}-${turn[2]}`;
+    await shot(lastTurn);
+  }
+});
+await page.exposeFunction('__shot', (turn, name) => shot(`t${String(turn).padStart(3, '0')}-${name}`));
+await page.exposeFunction('__part', (goal, text) => writeFileSync(`${out}/saves/${String(parts++).padStart(2, '0')}-${goal.replace('/', '-')}.json`, text));
+
+await page.goto(`${base}index.html`);
+await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
+await page.waitForTimeout(3000);
+const inWorld = () => page.evaluate(() => Boolean(window.tre.activeVillage));
+const tap = async (loc) => {
+  const b = await loc.boundingBox().catch(() => null);
+  if (!b) return false;
+  await finger(b.x + b.width / 2, b.y + b.height / 2);
+  await page.waitForTimeout(700);
+  return true;
+};
+if (from) {
+  await page.evaluate(async (p) => (await import('/src/ui/storage.js')).saveProfile(p), JSON.parse(readFileSync(from, 'utf8')));
+  await page.reload();
+  await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
+  await page.waitForTimeout(3000);
+}
+await shot('title');
+const told = []; // what the voice says after a touch of a choice (#197)
+const heardAfter = async (loc, what) => {
+  await page.evaluate(() => { window.__spoken.length = 0; });
+  if (await tap(loc)) told.push([what, (await page.evaluate(() => window.__spoken.slice())).join(' | ')]);
+};
+for (let k = 0; k < 20 && !(await inWorld()); k++) {
+  if (await page.locator('.name-input:visible').count()) {
+    await heardAfter(page.locator('.option-grid button:visible').nth(1), 'girl');
+    await heardAfter(page.locator('.option-grid button:visible').nth(0), 'boy');
+    await heardAfter(page.locator('.name-choices button:visible').first(), 'name');
+    await shot('create-name');
+  } else if (await page.locator('.grade-actions:visible').count()) {
+    await heardAfter(page.locator(`.option-grid button[aria-label$=" ${grade}"]:visible`).first(), 'grade');
+    await shot('create-grade');
+  } else if (await page.locator('.create:visible').count()) await shot('create-look');
+  await tap(page.locator('.btn.big.red:visible').last());
+}
+log(`the voice at the choices: ${JSON.stringify(told)}`);
+await page.waitForFunction(() => window.tre.activeVillage, null, { timeout: 120000 });
+await page.waitForTimeout(2000);
+let result = null;
+try {
+  result = await page.evaluate(async (turns) => (await import('/tools/era/hands.js')).start({ turns }), Number(opt('--turns', 400)));
+} catch (e) {
+  problems.push(`the play stopped: ${e.message.slice(0, 600)}`);
+  await shot('stopped');
+}
+if (result?.errors) problems.push(`${result.errors} errors in the frames: ${result.lastError}`);
+if (!result?.ok) problems.push('the child did not come to the end');
+writeFileSync(`${out}/play.json`, JSON.stringify({ grade, told, result, problems }, null, 2));
+log(`${result?.ok ? 'OK' : 'NOT OK'} ${JSON.stringify(result?.parts ?? [])}`);
+for (const p of problems) console.log(p);
+console.log(`grade ${grade}: ${result?.ok ? 'the title came' : 'no title'}, ${result?.parts.at(-1)?.turn ?? 0} turns, ${frames} frames, ${result?.notes.length ?? 0} notes, ${problems.length} problems`);
+await browser.close();
+process.exit(problems.length ? 1 : 0);

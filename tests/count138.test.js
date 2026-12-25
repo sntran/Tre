@@ -110,7 +110,8 @@ test('the share names the mats, a tap on a mat says its count, a share that is n
   h.session.listen((e) => { if (e.type === 'open' && e.textKey) all.push({ key: e.textKey, params: e.params }); });
   // The line of the mats came with the share.
   h.run(2);
-  const story2 = await story({ ...s0, steps: s0.steps.slice(0, upto) });
+  // From the note after the win: the share starts when the child read it (#197).
+  const story2 = await story({ ...s0, steps: s0.steps.slice(0, upto - 2) });
   const names = [];
   story2.session.listen((e) => { if (e.type === 'open' && e.textKey) names.push(e.textKey); if (e.type === 'glowSeq') names.push(`glow:${e.ids.join(',')}`); });
   story2.run(8);

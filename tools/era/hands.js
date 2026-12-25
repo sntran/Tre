@@ -1,0 +1,247 @@
+// The hands of the child of tests/era-child.js in a real browser (#9): each tap, press, and hold is a
+// finger on the screen (window.__finger and window.__touch of tools/era/play.mjs), and each box and
+// screen is read and closed with taps. No command goes to the session from here.
+import { eraChild } from '../../tests/era-child.js';
+import { STEP } from '../../src/core/story.js';
+import { getEntity } from '../../src/core/world/state.js';
+
+const sleep = (ms) => new Promise((go) => setTimeout(go, ms));
+const village = () => window.tre.activeVillage;
+const loading = () => !village() || Boolean(document.querySelector('.loading-svg'));
+const seen = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+const find = (sel, root = document) => [...root.querySelectorAll(sel)].filter(seen);
+const middle = (el) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+};
+const notes = []; // what a child would find strange: { turn, text }
+let turnNow = 0;
+const note = (text) => { notes.push({ turn: turnNow, text }); };
+
+const finger = (p) => window.__finger(p.x, p.y);
+async function tapEl(el, what) {
+  if (!seen(el)) return false;
+  const p = middle(el);
+  if (p.y > window.innerHeight || p.y < 0) {
+    note(`${what} is off the screen`);
+    el.scrollIntoView({ block: 'center' });
+    await sleep(300);
+  }
+  await finger(middle(el));
+  return true;
+}
+
+// The part of the screen where a finger touches the world.
+const canvas = () => document.querySelector('canvas');
+function open(p) {
+  if (!p || p.x < 8 || p.y < 8 || p.x > window.innerWidth - 8 || p.y > window.innerHeight - 8) return false;
+  const el = document.elementFromPoint(p.x, p.y);
+  return Boolean(el) && !el.closest('button, .btn, .stick, .minimap, .dialogue-layer, .modal-layer') && (el.tagName === 'CANVAS' || !el.closest('.hud-bar'));
+}
+
+function pointOf(target, point) {
+  const v = village();
+  const id = target.person ?? target.thing ?? target.pet ?? null;
+  const e = id ? getEntity(v.state(), id) : null;
+  if (e?.position && (e.person || e.follow)) return v.pointOf(e.position.x / 2, e.position.z / 2, e.position.y / 2 + 0.8);
+  if (e?.position) return v.screenOfThing(id);
+  const g = target.ground ?? point;
+  return g ? v.pointOf(g.x, g.y) : null;
+}
+// Does a finger at p choose this target?
+function hits(p, target) {
+  const t = village().targetUnder(p.x, p.y);
+  if (!t) return false;
+  if (target.person || target.thing || target.pet) return [t.person, t.thing, t.pet].includes(target.person ?? target.thing ?? target.pet);
+  return Boolean(t.ground) && Math.hypot(t.ground.x - target.ground.x, t.ground.y - target.ground.y) < 1.2;
+}
+const AROUND = [[0, 0], [0, -8], [8, 0], [-8, 0], [0, 8], [0, -18], [14, -10], [-14, -10], [18, 0], [-18, 0], [0, 16], [0, -28], [0, -40], [24, 12], [-24, 12]];
+
+// The star (or its arrow at the edge) of a goal: the one nearest to its direction.
+function starAt(ground) {
+  const v = village();
+  const h = getEntity(v.state(), 'hero').position;
+  const from = v.pointOf(h.x / 2, h.z / 2);
+  const to = v.pointOf(ground.x, ground.y);
+  const list = find('.world-marks .world-star:not([hidden]), .world-marks .edge-arrow:not([hidden])').map((el) => ({ el, p: middle(el) }));
+  if (!list.length) return null;
+  const angle = (p) => Math.atan2(p.y - from.y, p.x - from.x);
+  const turn = (p) => Math.abs(Math.atan2(Math.sin(angle(p) - angle(to)), Math.cos(angle(p) - angle(to))));
+  const near = list.filter((q) => Math.hypot(q.p.x - to.x, q.p.y - to.y) < 90);
+  return (near.length ? near : list).reduce((a, b) => (turn(b.p) < turn(a.p) ? b : a)).p;
+}
+
+async function tapTarget(target, point) {
+  if (target.ground?.goal) {
+    const star = starAt(target.ground);
+    if (star) return void await finger(star);
+  }
+  for (let k = 0; k < 24; k++) {
+    if (loading()) return;
+    const p = pointOf(target, point);
+    if (!p) return void note(`no place on the screen for ${JSON.stringify(target).slice(0, 90)}`);
+    const spots = AROUND.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).filter(open);
+    if (spots.length) {
+      const good = spots.find((q) => hits(q, target));
+      if (!good && (target.person || target.thing)) note(`a finger does not find ${target.person ?? target.thing}: ${JSON.stringify(village().targetUnder(spots[0].x, spots[0].y))?.slice(0, 100)}`);
+      return void await finger(good ?? spots[0]);
+    }
+    // Off the screen or under a button: a tap on the way to it, inside the play area.
+    const h = getEntity(village().state(), 'hero').position;
+    const a = village().pointOf(h.x / 2, h.z / 2);
+    let t = 1;
+    const at = (q) => ({ x: a.x + (p.x - a.x) * q, y: a.y + (p.y - a.y) * q });
+    while (t > 0.02 && !(open(at(t)) && at(t).y > 170 && at(t).y < window.innerHeight - 190)) t -= 0.02;
+    if (t <= 0.04) {
+      note(`${target.person ?? target.thing ?? 'the ground'} is under a button`);
+      await tapEl(find('.turn-btn')[0] ?? find('button[aria-label*="Xoay"]')[0], 'the turn of the view');
+      await sleep(900);
+    } else {
+      await finger(at(t));
+      await sleep(1600);
+    }
+  }
+  note(`the hero did not come to ${JSON.stringify(target).slice(0, 90)}`);
+}
+
+// The answer of a question of the messenger, as a child who knows it.
+async function answer() {
+  const p = window.tre.activeProblem;
+  if (p.kind === 'choice') return tapEl(find('.choice-grid button')[p.answer], 'the choice');
+  for (const k of String(p.answer)) {
+    await tapEl(find('.numpad button').find((b) => (k === '.' ? /^[.,]$/ : new RegExp(`^${k}$`)).test(b.textContent.trim())), `the key ${k}`);
+    await sleep(150);
+  }
+  return tapEl(find('.numpad .btn.ok')[0], 'the check');
+}
+
+// Read each box, card, and screen that is open, with taps.
+async function read(shot) {
+  let asked = null;
+  for (let n = 0; n < 200; n++) {
+    if (loading()) {
+      await sleep(300);
+      continue;
+    }
+    const talk = find('.dialogue-layer')[0];
+    const modal = find('.modal-layer').at(-1);
+    if (modal && !talk) {
+      const exam = modal.querySelector('.quiz.exam');
+      if (exam) {
+        const next = find('.exam-next', exam)[0];
+        if (next) await tapEl(next, 'the next question');
+        else if (window.tre.activeProblem !== asked) {
+          asked = window.tre.activeProblem;
+          await shot(`exam-${asked.skill}`);
+          await answer();
+        }
+        await sleep(900);
+        continue;
+      }
+      const names = find('.name-choices button', modal);
+      const cards = find('.calling-grid .calling-card', modal);
+      await shot(names.length ? 'name-of-the-calf' : cards.length ? 'calling' : modal.querySelector('.chapter-end') ? 'chapter-end' : 'screen');
+      if (names.length) await tapEl(names[1], 'a name');
+      if (cards.length) await tapEl(cards[0], 'a calling');
+      await sleep(500);
+      const ok = find('.btn.big.red', modal).at(-1) ?? find('.btn.red', modal).at(-1) ?? find('button', modal)[0];
+      if (!ok) note('a screen with no button');
+      else await tapEl(ok, `the button ${ok.textContent.trim()}`);
+      await sleep(900);
+      continue;
+    }
+    if (talk) {
+      const choices = find('.choices button', talk);
+      if (choices.length) await tapEl(choices[0], 'a choice');
+      else {
+        const box = middle(talk.querySelector('.dialogue') ?? talk);
+        const r = (talk.querySelector('.dialogue') ?? talk).getBoundingClientRect();
+        await finger({ x: box.x, y: Math.min(r.bottom - 10, window.innerHeight - 6) });
+      }
+      await sleep(650);
+      continue;
+    }
+    if (!village().session.screen) return;
+    await sleep(250);
+  }
+  note(`a box does not close: ${village()?.session.screen}`);
+}
+
+export async function start({ turns = 400 } = {}) {
+  const events = [];
+  const said = [];
+  let bound = null;
+  const bind = () => {
+    const s = village()?.session;
+    if (!s || s === bound) return;
+    bound = s;
+    const hear = (e) => {
+      events.push(e);
+      if (e.type === 'open' && e.textKey) said.push(e.textKey);
+      if (e.type === 'nope') note(`the button shook (${s.action()?.act ?? 'no act'})`);
+    };
+    for (const e of s.opening()) hear(e);
+    s.listen(hear);
+  };
+  const shot = (name) => window.__shot(turnNow, name);
+  const io = {
+    session: () => {
+      bind();
+      return bound;
+    },
+    data: window.tre.data,
+    onStep: () => {},
+    read: () => read(shot),
+    async advance(seconds, until = null) {
+      const t0 = performance.now();
+      let ticks = 0;
+      let last = village()?.state().tick ?? 0;
+      let still = t0;
+      const come = () => {
+        try {
+          return Boolean(until?.());
+        } catch {
+          return false;
+        }
+      };
+      while (performance.now() - t0 < seconds * 20000 + 30000) {
+        await sleep(40);
+        if (loading()) {
+          still = performance.now();
+          continue;
+        }
+        bind();
+        if (come()) return true;
+        const k = village().state().tick;
+        if (k !== last) still = performance.now();
+        ticks += Math.max(0, Math.min(60, k - last));
+        last = k;
+        if (ticks * STEP >= seconds) return !until;
+        // The world stands still while a box is open.
+        if (performance.now() - still > 2500) return !until;
+      }
+      return !until;
+    },
+    async send(cmd, point = null) {
+      if (cmd.type === 'tap') await tapTarget(cmd.target, point);
+      else if (cmd.type === 'hands') await tapEl(find('.act-btn')[0], 'the big button');
+      else if (cmd.type === 'hold') {
+        const p = middle(find('.act-btn')[0]);
+        await window.__touch(cmd.on ? 'touchStart' : 'touchEnd', p.x, p.y);
+      } else if (cmd.type === 'next' || cmd.type === 'choose') await read(shot);
+      else throw new Error(`the child has no finger for ${cmd.type}`);
+      await sleep(30);
+    },
+  };
+  const t0 = performance.now();
+  const out = await eraChild({
+    io, data: window.tre.data, events, said, turns,
+    log: (x) => window.__log(`${((performance.now() - t0) / 1000).toFixed(0)} ${x}`),
+    onPart: ({ goal, text }) => window.__part(goal, text),
+    onTurn: async ({ turn }) => {
+      turnNow = turn;
+    },
+  });
+  await shot('the-end');
+  return { ok: out.ok, parts: out.parts, notes, errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
+}
