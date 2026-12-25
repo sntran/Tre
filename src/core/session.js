@@ -348,9 +348,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     addFerries();
     ground(state, 0, null, env);
     const saved = onThisMap && savedPlace.x !== null ? savedPlace : null;
-    const at = freeSpot(tileMap, params.at ?? saved ?? map.spawn) ?? map.spawn;
+    // The land of an older save can be different now (#9): a hero in a place with no way out (a wall,
+    // the river, a closed yard) starts at the nearest open ground, and all of the rest stays.
+    const at = (!params.at && saved ? openSpot(tileMap, saved) : null) ?? freeSpot(tileMap, params.at ?? map.spawn) ?? map.spawn;
     const was = getEntity(state, 'hero');
     if (was && !params.at && saved) {
+      was.position.x = at.x * 2;
+      was.position.z = at.y * 2;
       was.position.y = env.groundY(at.x, at.y);
     } else {
       if (was) state.entities.splice(state.entities.indexOf(was), 1);
@@ -8117,6 +8121,44 @@ export function freeSpot(tileMap, p) {
         if (tileMap.inside(x, y) && !tileMap.isBlocked(x, y)) return { x: x + 0.5, y: y + 0.5 };
       }
     }
+  }
+  return null;
+}
+
+// The place of a hero after a load: the place itself when the hero can walk away from it, or the
+// middle of the nearest cell with a way out (OPEN_CELLS cells that a walk reaches). Null when there
+// is none within OPEN_FAR cells.
+const OPEN_CELLS = 40;
+const OPEN_FAR = 24;
+export function openSpot(tileMap, p) {
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+  const small = new Set(); // cells of a place with no way out
+  const wayOut = (x0, y0) => {
+    if (!tileMap.inside(x0, y0) || !tileMap.walkable(x0, y0) || small.has(`${x0},${y0}`)) return false;
+    const seen = new Set([`${x0},${y0}`]);
+    const todo = [[x0, y0]];
+    while (todo.length) {
+      const [cx, cy] = todo.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = cx + dx;
+        const y = cy + dy;
+        if (seen.has(`${x},${y}`) || !tileMap.inside(x, y) || !tileMap.walkable(x, y)) continue;
+        seen.add(`${x},${y}`);
+        if (seen.size >= OPEN_CELLS) return true;
+        todo.push([x, y]);
+      }
+    }
+    for (const k of seen) small.add(k);
+    return false;
+  };
+  const tx = Math.floor(p.x);
+  const ty = Math.floor(p.y);
+  if (wayOut(tx, ty)) return { x: p.x, y: p.y };
+  for (let r = 1; r <= OPEN_FAR; r++) {
+    const ring = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) ring.push([dx, dy]);
+    ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    for (const [dx, dy] of ring) if (wayOut(tx + dx, ty + dy)) return { x: tx + dx + 0.5, y: ty + dy + 0.5 };
   }
   return null;
 }

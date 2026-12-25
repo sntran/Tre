@@ -242,7 +242,7 @@ async function pointOf(spec) {
     else if (s.star) {
       // { star: true }: the goal star; { star: 'healer' }: the star with the face of that person.
       const all = [...document.querySelectorAll('.world-marks .world-star:not([hidden]), .world-marks .edge-arrow:not([hidden])')];
-      const el = s.star === true ? all[0] : all.find((x) => x.querySelector('.star-face')?.dataset.who === s.star);
+      const el = s.star === true ? all.find((x) => x.classList.contains('main')) ?? all[0] : all.find((x) => x.querySelector('.star-face')?.dataset.who === s.star);
       const r = el?.getBoundingClientRect();
       p = r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
     }
