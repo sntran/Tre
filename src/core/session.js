@@ -5323,6 +5323,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return near(nghe) ? nghe : null;
   }
   const GROW_CLOSE = 0.6; // the frame of the growth of Gióng: this part of the near view (#170)
+  // After the growth, the view goes back to the pot and all the trays (#9: at grade 4 the trays of 5
+  // stayed off the edge of the phone, and the child could not choose one).
+  const GROW_TIME = 3; // seconds: the slow stretch and its pause
+  let riceBack = null; // the tick at which the view goes back, or null
+  function stepRiceView() {
+    if (riceBack === null || state.tick < riceBack) return;
+    riceBack = null;
+    const pot = getEntity(state, 'pot:rice');
+    const trays = zoneOf('trays');
+    if (!trialZone('rice') || trialZone('rice').zone.done || !pot || !trays) return;
+    const points = [pot, ...trays.zone.items.map((id) => getEntity(state, id))].filter((e) => e?.position).map((e) => ({ ...e.position }));
+    emit({ type: 'workView', key: 'rice', points, sight: points, turn: false });
+  }
   // A line of the rice with the count of the pot as a word: n (the key), n.one, and n.zero.
   // avoid: the figures that the line names; its bubble does not cover them (#180).
   function riceLine(key, n, glow, at, avoid = []) {
@@ -5355,6 +5368,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // The view comes close, so that the growth shows (#170: "Gióng cao thêm một đầu" in a far
         // view).
         emit({ type: 'workView', key: 'grow-boy', points: [{ ...boy.position }, { ...pot.position }], sight: [{ ...boy.position }], close: GROW_CLOSE });
+        riceBack = state.tick + Math.round(GROW_TIME / STEP);
         emit({ type: 'success', id: boy.id, x: boy.position.x, z: boy.position.z, sound: 'whoosh' });
       }
     } else riceLine('rice.pot', n, [pot.id], pot.position);
@@ -8006,6 +8020,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepCheer();
     checkSteps();
     checkNotebook();
+    stepRiceView();
     checkGiongSight();
     stepBridgeOpen();
     stepHold();
