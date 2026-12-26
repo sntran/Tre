@@ -627,9 +627,9 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .quiz.exam .prompt { font-size: 22px; }
 .quiz.exam .visual svg { max-height: min(17vh, 150px); width: auto; }
 /* One height for the question area of each question (issue 143: "The buttons jumped down again."): the
-   prompt has room for two lines, and the picture has its place also when there is no picture. */
+   prompt has room for two lines, or for three small ones, and the picture has its place also when there is no picture. */
 .quiz.exam .prompt-row { height: 62px; align-items: center; }
-.quiz.exam .prompt.long { font-size: 17px; }
+.quiz.exam .prompt.long { font-size: 17px; line-height: 1.2; }
 .quiz.exam .visual { height: min(17vh, 150px); display: flex; align-items: center; justify-content: center; }
 .quiz.exam .answer-box { min-height: 46px; line-height: 38px; }
 .quiz.exam .numpad { gap: 6px; grid-template-columns: repeat(4, minmax(48px, 70px)); }

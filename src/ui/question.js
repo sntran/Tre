@@ -49,7 +49,7 @@ export function choiceText(c) {
 
 // Show a problem. onAnswer(response) gets a number (as text) or a choice index. ctx: with it, the
 // button of the other language shows by the prompt, as in a talk (#112).
-const LONG_PROMPT = 56; // letters
+const LONG_PROMPT = 36; // letters: more than two lines of 22 px on a phone, beside the buttons of the voice
 // fixedVisual: the place of the picture is there also with no picture (#143: in an exam the keypad
 // moved from one question to the next).
 export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null, fixedVisual = false } = {}) {
