@@ -294,7 +294,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     }
     if (open) {
       if (E(`script:trial-${open}`)) await wait(3, () => !E(`script:trial-${open}`));
-      await works[open](trial(open));
+      // In the browser the time goes on in the wait: the task can end there.
+      if (trial(open)) await works[open](trial(open));
       continue;
     }
     // The star of the next step, and the button there.
