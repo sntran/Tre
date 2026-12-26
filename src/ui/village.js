@@ -9,7 +9,7 @@ import { edgeMarker } from '../core/hit.js';
 import { portraitCanvas, heroLookOf, speakerLookOf, prerender, portraitStats } from './portraits.js';
 import { keysToScreenDir, stickToScreenDir, screenToMap } from '../core/world/move.js';
 import { getEntity, query } from '../core/world/state.js';
-import { basketOf, counterLine } from '../core/items.js';
+import { basketOf, counterLine, counterShows } from '../core/items.js';
 import { levelOf } from '../core/growth.js';
 import { MINI, VILLAGE, toMini, miniKind, onMini, villageMapItems } from '../world/minimap.js';
 import { C } from '../render/palette.js';
@@ -539,14 +539,11 @@ export async function mountVillage(ctx, params = {}) {
     // The counter of rice is the basket of the household (#26): a tap opens it.
     for (const item of data.items.hud) {
       const c = countNode(item);
-      // While a gift lands in the basket, the basket shows that thing and its number, so that the
-      // child sees the number go up (#197: two eggs came, and the big number of the rice stayed).
-      const shows = item === BASKET && landing ? landing.item : item;
-      setText(c.n, String((profile.inventory[shows] ?? 0) - (flying[shows] ?? 0)));
+      const { shows, n, others } = counterShows(data.items, item, profile.inventory, { flying, landing: landing?.item ?? null });
+      setText(c.n, String(n));
       if (item === BASKET) setArt(c.icon, shows === BASKET ? data.items.basketArt : data.items.items[shows].art);
       // The other goods in the basket (the eggs of the market, the fish of the river) show as small
       // pictures on the basket, so that the child sees them and opens the basket (#57).
-      const others = item === BASKET ? data.items.basket.filter((id) => id !== item && (profile.inventory[id] ?? 0) - (flying[id] ?? 0) > 0) : [];
       c.extras.forEach((pic, i) => {
         const id = others[i];
         pic.hidden = !id;

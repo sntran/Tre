@@ -9,6 +9,8 @@ import { load } from './helpers.js';
 import { getEntity, query } from '../src/core/world/state.js';
 import { storyStars } from '../src/core/stars.js';
 import { aimAt, aimRise, AIM_RISE, AIM_SLOW } from '../src/core/world/systems/work.js';
+import { counterShows } from '../src/core/items.js';
+import { gradeIds, gradeName } from '../src/core/grades.js';
 
 const vi = load('i18n/vi.json');
 
@@ -229,5 +231,23 @@ test('a child who cannot type has names to touch, for the hero and for the calf'
   for (const list of [hero.names.boy, hero.names.girl, hero.friendNames.nghe]) {
     assert.ok(list.length >= 3);
     assert.ok(list.every((n) => n.length <= hero.nameMax));
+  }
+});
+
+test('a gift of eggs: the basket shows the eggs, and its number goes up as each egg lands', () => {
+  const items = load('data/items.json');
+  const inventory = { rice: 10, egg: 2 };
+  const see = (flying, landing) => counterShows(items, 'rice', inventory, { flying: { egg: flying }, landing });
+  assert.deepEqual(see(2, null), { shows: 'rice', n: 10, others: [] });
+  assert.deepEqual([see(1, 'egg').shows, see(1, 'egg').n], ['egg', 1]);
+  assert.deepEqual([see(0, 'egg').shows, see(0, 'egg').n], ['egg', 2]);
+  assert.deepEqual(see(0, null), { shows: 'rice', n: 10, others: ['egg'] });
+});
+
+test('each choice of the hero creation has its words for the voice, in Vietnamese and in English', () => {
+  const { grades } = load('data/config/game.json');
+  assert.ok(gradeIds(grades).length >= 6);
+  for (const dict of [load('i18n/vi.json'), load('i18n/en.json')]) {
+    for (const key of ['create.girl', 'create.boy', ...gradeIds(grades).map((g) => gradeName(g, grades).key)]) assert.ok(dict[key], key);
   }
 });
