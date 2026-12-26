@@ -4077,7 +4077,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // other with the line, and the view shows the mats and the friends.
     queue(() => {
       const mats = def.who.map((w) => getEntity(state, `mat:share-${w}`)).filter(Boolean);
-      const by = ['by:share-hero', 'friend:nghe', 'by:share-giong', personOf('giong-hero')?.id].map((id) => id && getEntity(state, id)).filter((e) => e && !e.hidden);
+// The seats of the friends, and not where they walk now: the view stays for the whole share.
+      const by = def.who.map((w) => getEntity(state, `zone:share-${w}`)?.zone.by).filter(Boolean);
       emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: 'share.mats', params: {} });
       // A loot with a rest: the first line says where the rest goes (#167: "nobody tells me what to
       // do with the extra one").
@@ -4085,7 +4086,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'glowSeq', ids: mats.map((m) => m.id) });
       // The sacks of the pile are in the view too (#196): on a phone, the half of them was cut at the edge.
       const pile = query(state, 'item').filter((e) => e.id.startsWith('sack:share:') && !e.hidden);
-      if (mats.length) emit({ type: 'workView', key: 'share', points: [...mats, ...by, ...pile].map((e) => ({ ...e.position })), sight: mats.map((m) => ({ ...m.position })), turn: false });
+      if (mats.length) emit({ type: 'workView', key: 'share', points: [...[...mats, ...pile].map((e) => ({ ...e.position })), ...by.map((p) => ({ x: p.x, y: p.y, z: p.z }))], sight: mats.map((m) => ({ ...m.position })), turn: false });
     });
     emit({ type: 'hud' });
   }

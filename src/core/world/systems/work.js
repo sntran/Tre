@@ -73,6 +73,7 @@ const SHARE_BACK = 3.2; // half blocks from the middle of a mat of the share to 
 const SHARE_BACK_BIG = 4; // half blocks from the middle of the mat of Gióng to Gióng, who is big
 const SHARE_FRONT = 24; // half blocks: a row with the friends in front of the mats counts as this much farther
 const SHARE_MAT = 1.7; // half blocks from the middle of a mat of the share to its edge
+const SHARE_FAR = 16; // half blocks: a pile farther than this from the middle mat is far
 const SHARE_PILE = SHARE_MAT * 5 + 2.5; // half blocks from the middle of the pile to the middle of a mat
 const DEMO_WAIT = 0.8; // seconds: the smith quenches his demo piece this long after it turns hot
 const DEMO_NEXT = 1.6; // seconds: then the iron of the child comes on the anvil
@@ -417,8 +418,7 @@ export function setupTrial(world, def, level, env, opts = {}) {
     const back = { x: -def.dir.x, z: -def.dir.z };
     const side = { x: -def.dir.z, z: def.dir.x };
     const pt = (b, s) => { const x = def.at.x + back.x * b + side.x * s; const z = def.at.z + back.z * b + side.z * s; return { x, y: gy(x, z), z }; };
-    const pile = heap('loot', pt(3, 0), 'sack', { cols: 4, step: 1.1 });
-    things(pile, 'sack', def.loot);
+    const loot = pt(3, 0);
     // The row of the mats lies on open, level ground (#167: at Trâu Sơn two mats lay in the paddies
     // and only the mat of Nghé showed): the place nearest to the pile, across the road or along it,
     // where each mat and the place of its friend are dry ground and level with the pile. A row has
@@ -426,12 +426,12 @@ export function setupTrial(world, def, level, env, opts = {}) {
     const open = (q) => {
       const g = env.groundAt?.(q.x, q.z);
       const y = gy(q.x, q.z);
-      return g !== 'field' && g !== 'water' && g !== 'shallow' && !env.isBlocked?.(Math.floor(q.x / 2), Math.floor(q.z / 2)) && Math.abs(y - pile.zone.y) < 0.6;
+      return g !== 'field' && g !== 'water' && g !== 'shallow' && !env.isBlocked?.(Math.floor(q.x / 2), Math.floor(q.z / 2)) && Math.abs(y - loot.y) < 0.6;
     };
     const at = (c, u, v, a, b) => ({ x: c.x + u.x * a + v.x * b, z: c.z + u.z * a + v.z * b });
     const corners = [[0, 0], [SHARE_MAT, SHARE_MAT], [-SHARE_MAT, SHARE_MAT], [SHARE_MAT, -SHARE_MAT], [-SHARE_MAT, -SHARE_MAT]];
     // The pile lies at least two mats away from the nearest mat (#177).
-    const clear = (q) => Math.hypot(q.x - pile.zone.x, q.z - pile.zone.z) >= SHARE_PILE;
+    const clear = (q) => Math.hypot(q.x - loot.x, q.z - loot.z) >= SHARE_PILE;
     const fits = (c, u, v) => def.who.every((_, i) => corners.every(([a, b]) => open(at(c, u, v, (i - 1) * SHARE_GAP + a, b))) && open(at(c, u, v, (i - 1) * SHARE_GAP, def.who[i] === 'giong' ? SHARE_BACK_BIG : SHARE_BACK)) && clear(at(c, u, v, (i - 1) * SHARE_GAP, 0)));
     // The friends sit behind the mats, away from the camera (#196: Gióng sat in front of his mat, and
     // his sacks did not show): a row with the friends in front comes last. def.az: the turn of the view
@@ -452,6 +452,26 @@ export function setupTrial(world, def, level, env, opts = {}) {
     }
     rows.sort((p, q) => p.d - q.d);
     const row = rows.find((r) => fits(r.c, r.u, r.v)) ?? { c: pt(13, 0), u: side, v: back };
+    // The pile lies behind the wall. When the open ground for the mats is far from there, the pile lies
+    // at the mats (#196: at Trâu Sơn the pile was 13 cells from them, so on a phone the view showed the
+    // mats very small): the nearest open place to the wall that is not on a mat or on a friend.
+    if (Math.hypot(row.c.x - loot.x, row.c.z - loot.z) > SHARE_FAR) {
+      const seats = def.who.map((who, i) => at(row.c, row.u, row.v, (i - 1) * SHARE_GAP, SHARE_BACK_BIG));
+      const mats = def.who.map((_, i) => at(row.c, row.u, row.v, (i - 1) * SHARE_GAP, 0));
+      const from = (q, r) => Math.hypot(q.x - r.x, q.z - r.z);
+      let best = null;
+      for (let a = -SHARE_FAR; a <= SHARE_FAR; a += 1) {
+        for (let b = -SHARE_FAR; b <= 0; b += 1) {
+          const q = at(row.c, row.u, row.v, a, b);
+          if (from(q, row.c) > SHARE_FAR || mats.some((m) => from(q, m) < SHARE_PILE - 2) || seats.some((m) => from(q, m) < SHARE_PILE - 2)) continue;
+          if (!corners.every(([i, j]) => open(at(q, row.u, row.v, i, j)))) continue;
+          if (!best || from(q, loot) < from(best, loot)) best = q;
+        }
+      }
+      if (best) Object.assign(loot, { x: best.x, y: gy(best.x, best.z), z: best.z });
+    }
+    const pile = heap('loot', loot, 'sack', { cols: 4, step: 1.1 });
+    things(pile, 'sack', def.loot);
     // The mats lie SHARE_GAP half blocks apart, and each friend stands behind the mat: no figure
     // stands on a mat (#138: "Gióng is so big, he blocks the trays."). Gióng sits behind his mat too
     // (#196), a little farther back.
