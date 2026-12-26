@@ -2356,7 +2356,7 @@ export async function mountVillage(ctx, params = {}) {
     const onEdge = [];
     // A work that leads the child to its place (the clump of the staffs) keeps the star of that place.
     const lead = taskHereNow && session.workLead?.();
-    const list = (busy && !marksLine && !facePulse) || raidNow ? [] : lead ? markers().filter((m) => m.work || m.rest) : taskHereNow ? [] : markers();
+    const list = (busy && !marksLine && !facePulse) || raidNow ? [] : lead ? markers().filter((m) => m.work) : taskHereNow ? [] : markers();
     for (const m of list) {
       const p = view.project(m.x, m.h, m.y);
       const edge = edgeMarker(screen, p, inset);

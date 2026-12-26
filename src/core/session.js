@@ -152,13 +152,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function atBed(work) {
     const h = work?.key === 'trial-healer' ? hero()?.position : null;
     if (!h) return work;
-    const bed = query(state, 'zone').find((z) => {
-      const r = /^bed-/.test(z.zone.id) ? z.zone.rect : null;
-      return r && Math.hypot(Math.max(r.x0 - h.x, 0, h.x - r.x1), Math.max(r.z0 - h.z, 0, h.z - r.z1)) <= BED_AT;
-    });
-    if (!bed) return work;
-    const { rect: r, y } = bed.zone;
-    return { ...work, points: [...work.points, { x: r.x0, y: y ?? h.y, z: r.z0 }, { x: r.x1, y: y ?? h.y, z: r.z1 }] };
+    const bunches = query(state, 'zone').filter((z) => /^bed-/.test(z.zone.id))
+      .map((z) => z.zone.items.map((id) => getEntity(state, id)?.position).filter(Boolean).map((p) => ({ x: p.x, y: p.y, z: p.z })))
+      .filter((bed) => bed.some((p) => Math.hypot(p.x - h.x, p.z - h.z) <= BED_AT)).flat();
+    return bunches.length ? { ...work, points: [...work.points, ...bunches] } : work;
   }
   const arrivals = new Map(); // the token of a walk -> what to do at its end
   let nextToken = 1;
@@ -7207,7 +7204,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     if (screen || busy) return;
     if (!walking() && farTo(longWay.goal) < WAY_END) {
-      const waits = persons().some((p) => /^(npc|encounter|event):/.test(p.entity) && p.entity !== 'npc:giong-hero' && Math.hypot(p.x - longWay.goal.x, p.y - longWay.goal.y) < WAY_END);
+      const waits = persons().some((p) => /^(npc|encounter):/.test(p.entity) && p.entity !== 'npc:giong-hero' && Math.hypot(p.x - longWay.goal.x, p.y - longWay.goal.y) < WAY_END);
       if (h.riding && waits) worldCommand(state, { type: 'ride', id: 'hero' });
       longWay = null;
       return;

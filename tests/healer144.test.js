@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
 import { load } from './helpers.js';
-import { getEntity } from '../src/core/world/state.js';
+import { getEntity, query } from '../src/core/world/state.js';
 import { createI18n } from '../src/core/i18n.js';
 import { wordList, freshWords } from '../src/core/words.js';
 import { sessionCamera } from '../src/world/hit.js';
@@ -163,4 +163,24 @@ test('at 390 × 844, while a line names a packet, the view of the work shows a p
   const b = cam.project(r.x1 / 2, leaf.y / 2, r.z0 / 2);
   const w = Math.hypot(a.x - b.x, a.y - b.y);
   assert.ok(w >= 60, `a pack is ${w.toFixed(0)} points`);
+});
+
+test('at a level with a model, the bed at which the child takes herbs is in the view with the model and the basket (#9)', async () => {
+  let session = null;
+  const failures = await runHeadless({ ...load('tests/stories/healer-grade4.json'), steps: load('tests/stories/healer-grade4.json').steps.slice(0, 4) }, { onSession: (x) => { session = x; } });
+  assert.deepEqual(failures.map((f) => f.message), []);
+  for (let i = 0; i < 60 * 30 && !session.work(); i++) {
+    if (session.screen) session.command({ type: 'next' });
+    session.step();
+    session.events();
+  }
+  const hero = getEntity(session.state, 'hero');
+  const base = session.work().points.length;
+  for (const bed of query(session.state, 'zone').filter((z) => /^bed-/.test(z.zone.id))) {
+    const bunches = bed.zone.items.map((id) => getEntity(session.state, id).position);
+    Object.assign(hero.position, { x: bunches[0].x + 2, z: bunches[0].z });
+    const { points } = session.work();
+    assert.ok(points.length > base, bed.id);
+    for (const p of bunches) assert.ok(points.some((q) => q.x === p.x && q.z === p.z), `a bunch of ${bed.id}`);
+  }
 });
