@@ -704,7 +704,7 @@ export function thingLook(key) {
   // place for each bunch in rows of six.
   if (k === 'herb-leaf') return { kind: 'herb-leaf' };
   if (k === 'hearth') return { kind: 'hearth' };
-  if (k === 'rod-bigbundle' || k === 'rod-box' || k === 'rod-table') return { kind: k };
+  if (k === 'rod-bigbundle' || k === 'rod-box' || k === 'rod-table' || k === 'pile-logs') return { kind: k };
   // The mats of the desks of the share, each of its own color (#107).
   m = /^share-mat-(red|blue|yellow|green|white)$/.exec(k);
   if (m) return { kind: 'share-mat', color: m[1] };
@@ -929,6 +929,8 @@ export function workThing(look) {
     case 'rod-box': return still([P('floor', [2.2, 0.1, 2.2], 'wood', [0, 0.05, 0]), P('wallN', [2.2, 0.6, 0.15], 'wood', [0, 0.3, -1.05]), P('wallS', [2.2, 0.35, 0.15], 'wood', [0, 0.18, 1.05]), P('wallW', [0.15, 0.6, 2.2], 'wood', [-1.05, 0.3, 0]), P('wallE', [0.15, 0.6, 2.2], 'wood', [1.05, 0.3, 0])], 0.6);
     // The table of the teacher at grade 5 (TABLE in src/core/world/systems/work.js): a line between the
     // big bundles, the bundles, and the rods.
+    // Four low logs across the three rows of the planks at the bridge; each plank lies on one or two.
+    case 'pile-logs': return still([1.5, 7.6, 12.6, 15.2].map((x, i) => P(`log${i}`, [0.7, 0.6, 10.4], 'wood', [x, 0.3, 4])), 0.6);
     case 'rod-table': return still([P('top', [4.8, 0.15, 6.6], 'wood', [0, 0.05, 0]), P('rim', [4.9, 0.1, 0.15], 'ochre', [0, 0.1, -3.25]), P('line1', [4.6, 0.04, 0.1], 'ochre', [0, 0.14, -1.4]), P('line2', [4.6, 0.04, 0.1], 'ochre', [0, 0.14, 1.9])], 0.2);
     case 'rod-bundle': return still([P('rods', [0.8, 0.8, 1.5], 'yellow', [0, 0.4, 0]), P('ends', [0.7, 0.7, 1.52], 'ochre', [0, 0.4, 0]), P('band', [0.9, 0.9, 0.3], 'vermilion', [0, 0.4, 0])], 0.9);
     // A reed mat on the ground.

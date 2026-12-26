@@ -2,7 +2,7 @@
 // and the ducks. The map data is in map cells; the entities are on the half-block grid.
 import { addEntity, removeEntity, getEntity, query, HALF } from './state.js';
 import { createRng, hashSeed } from '../rng.js';
-import { makeSpan, makePile, upgradeSpan } from './zones.js';
+import { makeSpan, makePile, packPile, upgradeSpan } from './zones.js';
 import { addPlanks } from './systems/place.js';
 
 // The hero, controlled by the player. keep: the save keeps this entity.
@@ -216,9 +216,13 @@ export function addZones(world, map, env) {
     const pileDef = defs[def.pile];
     const place = env.places[def.pile];
     if (pileDef && place && !getEntity(world, `zone:${def.pile}`)) addEntity(world, makePile(def.pile, pileDef, place));
+    // The logs under the pile, also in a game that was saved before they were there.
+    if (pileDef && place && !getEntity(world, `logs:${def.pile}`)) addEntity(world, { id: `logs:${def.pile}`, position: { x: place.x, y: place.y, z: place.z, facing: 0 }, look: 'pile-logs' });
     const kept = getEntity(world, `zone:${rect.id}`);
     if (kept) {
       upgradeSpan(kept.zone, def);
+      const pile = getEntity(world, `zone:${def.pile}`);
+      if (pile) packPile(world, pile.zone);
       continue;
     }
     const zone = addEntity(world, makeSpan(rect, def, rect.task, env));

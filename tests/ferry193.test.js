@@ -154,3 +154,12 @@ test('nothing covers a thing of a trial or of the pots at the well, at each turn
     }
   }
 });
+
+test('no bank hides a plank of the pile at the bridge, at each turn of the view (#197)', async () => {
+  const raw = load('tests/stories/trial-smith.json');
+  let s = null;
+  await runHeadless({ ...raw, steps: raw.steps.slice(0, 3) }, { onSession: (x) => { s = x; } });
+  const planks = query(s.state, 'item', 'position').filter((e) => e.item.zone === 'bridge-pile');
+  assert.equal(planks.length, 9);
+  assert.deepEqual(planks.flatMap((e) => TURNS.map((az) => coverOf(s.map, s.tileMap, e, az)).filter(Boolean).map((c) => `${e.id} ${c}`)), []);
+});

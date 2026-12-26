@@ -35,6 +35,9 @@ export const BASKET_FLOOR = 0.15;
 // of the pile looked the same).
 export const PILE_GAP = 2; // half blocks between two things in a row of a pile
 export const PILE_ROW = 4; // half blocks from one row of a pile to the next
+// The planks lie on low logs across the rows (#197: at two turns of the view, the bank hid the row of
+// the short planks).
+export const PILE_UP = 0.6; // half blocks: the top of the logs over the ground
 // The count of a try on the bridge (#71: "ba, tám, mười ba" was the length plank by plank, and no
 // child knew why): the person counts the units of the planks one by one, "một, hai, ba, bốn", and
 // the mark of each unit lights up at its word. The world keeps the planks of the try until the
@@ -258,7 +261,7 @@ export function packPile(world, zone) {
     const row = Math.max(0, zone.sizes.indexOf(e.item.size));
     const x = rows.get(row) ?? 0;
     rows.set(row, x + e.item.size + PILE_GAP);
-    e.position = { x: zone.x + x, y: zone.y, z: zone.z + row * PILE_ROW, facing: Math.PI / 2 };
+    e.position = { x: zone.x + x, y: zone.y + PILE_UP, z: zone.z + row * PILE_ROW, facing: Math.PI / 2 };
   }
 }
 
