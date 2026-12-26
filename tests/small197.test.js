@@ -201,6 +201,13 @@ for (const grade of [0, 3]) {
     put(h, farmer.position.x / 2 + 30, farmer.position.z / 2);
     h.run(0.2);
     assert.deepEqual(h.stars().map((s) => s.id), ['event:duck']);
+    // On the whole way back to her, the star stays over her.
+    const far = { x: h.hero().position.x / 2, y: h.hero().position.z / 2 };
+    for (let k = 0; k <= 10; k++) {
+      put(h, far.x + ((farmer.position.x / 2 - far.x) * k) / 10, far.y + ((farmer.position.z / 2 - far.y) * k) / 10);
+      if (!h.session.taskHere()) assert.deepEqual(h.stars().map((s) => s.id), ['event:duck'], `${k * 10}% of the way`);
+    }
+    put(h, far.x, far.y);
     // After the event, the trial starts again.
     for (const e of query(h.session.state, 'zone')) if (e.id === 'zone:trial-event-duck') e.zone.done = true;
     assert.equal(h.session.waitingEvent(), null);

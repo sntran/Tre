@@ -3999,7 +3999,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         else if (r.raid.tools.includes('sling') && raidAllMisses > 0) say('raid.lost.count', words);
         say(def.lostKey ?? 'raid.lost');
       };
-      raidLines = { raid: r.raid, lines };
+      raidLines = { raid: r.raid, lines, until: state.tick + LOSS_WAIT / STEP };
     }
     emit({ type: 'hud' });
   }
@@ -4042,10 +4042,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The share of the loot behind the wall (a task of the world: src/core/world/systems/work.js).
   let pendingShare = null;
-  let raidLines = null; // { raid, lines }: the lines after a raid, which wait for the last enemy
+  // { raid, lines, until }: the lines after a raid, which wait for the last enemy. After a loss they
+  // wait only a moment: the child wants to know why.
+  let raidLines = null;
+  const LOSS_WAIT = 1.5; // s
   function stepRaidLines() {
     if (!raidLines || legend) return;
-    if (raidEnt()?.raid === raidLines.raid && raidLines.raid.enemies.some((e) => e.state !== 'gone')) return;
+    if (!(state.tick >= raidLines.until) && raidEnt()?.raid === raidLines.raid && raidLines.raid.enemies.some((e) => e.state !== 'gone')) return;
     const { lines } = raidLines;
     raidLines = null;
     lines();
@@ -5526,7 +5529,23 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // works at a task, the faces of other people do not show, and the evening waits).
   function taskHere() {
     const h = hero()?.position;
-    const z = h ? query(state, 'zone').find((x) => x.zone.rule === 'trial' && !x.zone.done && inTaskArea(x.id.slice(5), h)) : null;
+    const open = h ? query(state, 'zone').filter((x) => x.zone.rule === 'trial' && !x.zone.done && inTaskArea(x.id.slice(5), h)) : [];
+    // Between two works, the work of the thing in the hands is the one (a bunch of the healer, near the
+    // clump of the woodcutter).
+    const held = getEntity(state, holding())?.item?.task;
+    let z = open.find((x) => held && x.id === `zone:${held}`) ?? open[0];
+    // With empty hands, the work whose place or thing is the nearest.
+    if (!held && open.length > 1) {
+      const far = (x) => {
+        const c = x.zone.clump;
+        const places = query(state, 'zone').filter((q) => q.zone.task === x.id.slice(5) && q.position);
+        return Math.min(c ? Math.hypot(c.x - h.x, c.z - h.z) : Infinity, ...places.map((q) => {
+          const r = q.zone.rect;
+          return r ? Math.hypot(Math.max(r.x0 - h.x, 0, h.x - r.x1), Math.max(r.z0 - h.z, 0, h.z - r.z1)) : Math.hypot(q.position.x - h.x, q.position.z - h.z);
+        }));
+      };
+      z = open.reduce((a, b) => (far(b) < far(a) ? b : a));
+    }
     return z ? z.id.slice(5) : null;
   }
   // The open work of the view that the hero is at, or null: a task of the trials, a folk game, a
@@ -6600,6 +6619,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     // The act on the target of the last tap is done: the next press chooses again (#47: the next
     // press never takes back what was just put there).
+    // The child puts a hand to one of two works side by side: the person of the other work stops the
+    // help (the woodcutter said "Em giữ nút lớn" while the child took herbs for bà lang).
+    const of = WORKLESS.has(a.act) ? null : taskOfCandidate(a);
+    if (of) for (const z of query(state, 'zone')) {
+      const key = z.id.slice(5);
+      if (z.zone.rule === 'trial' && !z.zone.done && key !== of && getEntity(state, `script:${key}`) && !mentoring.showing(key)) mentoring.hush(key);
+    }
     if (!a.go && ofTap(a)) chosen = null;
     lastDone = { key: actKey(a), tick: state.tick };
     emit({ type: 'pulse', id: a.target });
@@ -7166,7 +7192,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     if (screen || busy) return;
     if (!walking() && farTo(longWay.goal) < WAY_END) {
-      const waits = persons().some((p) => /^(npc|encounter):/.test(p.entity) && p.entity !== 'npc:giong-hero' && Math.hypot(p.x - longWay.goal.x, p.y - longWay.goal.y) < WAY_END);
+      const waits = persons().some((p) => /^(npc|encounter|event):/.test(p.entity) && p.entity !== 'npc:giong-hero' && Math.hypot(p.x - longWay.goal.x, p.y - longWay.goal.y) < WAY_END);
       if (h.riding && waits) worldCommand(state, { type: 'ride', id: 'hero' });
       longWay = null;
       return;

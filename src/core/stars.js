@@ -10,7 +10,6 @@ import { questMark } from './clues.js';
 import { conditionState } from './game.js';
 
 const LEAD_FAR = 90; // half blocks: from the woodcutter to the clump, and a little more
-const WAIT_FAR = 40; // half blocks: the work of the event is out of the view
 
 export function storyStars({ data, profile, state, session, mapData, groundY, top, objectTop = () => null }) {
   const persons = () => session.persons();
@@ -49,10 +48,11 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
     const spot = session.restSpot();
     return [{ x: spot.x, y: spot.y, h: groundY(spot.x, spot.y) + 3, who: null, thing: 'mat', key: session.restLine(), main: true, rest: true }];
   }
-  // A person of a small event who waits for the child, far from the hero: the star is over that person,
-  // because no other trial starts before (#197).
+  // A person of a small event who waits for the child: the star is over that person until the hero is at
+  // the work, because no other trial starts before (#197). It does not go back to the story on the way
+  // (a child went to the carter and back to the village again and again).
   const waits = gift ? null : session.waitingEvent?.();
-  if (waits && Math.hypot(waits.entity.position.x - hero().position.x, waits.entity.position.z - hero().position.z) > WAIT_FAR) {
+  if (waits && !session.taskHere?.()) {
     const p = waits.entity.position;
     return [{ x: p.x / 2, y: p.z / 2, h: top(waits.entity.id) ?? p.y + 4, id: waits.entity.id, who: waits.ref, key: 'star.go.person', main: true }];
   }
