@@ -4059,7 +4059,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!p || !def) return;
     pendingShare = null;
     shareAfter = p.after;
-    setupTrial(state, { ...def, at: p.wall, dir: p.dir, loot: p.loot }, levelFor(data.trials, profile.grade), env);
+    setupTrial(state, { ...def, at: p.wall, dir: p.dir, loot: p.loot, az: viewAz }, levelFor(data.trials, profile.grade), env);
     say(p.key ?? 'share.start', { n: { key: `num.${p.loot}` } });
     // Whose each mat is (#138: "Nobody says how many or whose tray."): the mats glow one after the
     // other with the line, and the view shows the mats and the friends.
@@ -4073,7 +4073,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'glowSeq', ids: mats.map((m) => m.id) });
       // The sacks of the pile are in the view too (#196): on a phone, the half of them was cut at the edge.
       const pile = query(state, 'item').filter((e) => e.id.startsWith('sack:share:') && !e.hidden);
-      if (mats.length) emit({ type: 'workView', key: 'share', points: [...mats, ...by, ...pile].map((e) => ({ ...e.position })), sight: mats.map((m) => ({ ...m.position })) });
+      if (mats.length) emit({ type: 'workView', key: 'share', points: [...mats, ...by, ...pile].map((e) => ({ ...e.position })), sight: mats.map((m) => ({ ...m.position })), turn: false });
     });
     emit({ type: 'hud' });
   }

@@ -434,8 +434,10 @@ export function setupTrial(world, def, level, env, opts = {}) {
     const clear = (q) => Math.hypot(q.x - pile.zone.x, q.z - pile.zone.z) >= SHARE_PILE;
     const fits = (c, u, v) => def.who.every((_, i) => corners.every(([a, b]) => open(at(c, u, v, (i - 1) * SHARE_GAP + a, b))) && open(at(c, u, v, (i - 1) * SHARE_GAP, def.who[i] === 'giong' ? SHARE_BACK_BIG : SHARE_BACK)) && clear(at(c, u, v, (i - 1) * SHARE_GAP, 0)));
     // The friends sit behind the mats, away from the camera (#196: Gióng sat in front of his mat, and
-    // his sacks did not show): a row with the friends in front comes last.
-    const front = (v) => (v.x + v.z > 0 ? SHARE_FRONT : 0);
+    // his sacks did not show): a row with the friends in front comes last. def.az: the turn of the view
+    // now (after a raid, the view can have another turn).
+    const az = def.az ?? Math.PI / 4;
+    const front = (v) => (v.x * Math.sin(az) + v.z * Math.cos(az) > 0 ? SHARE_FRONT : 0);
     const rows = [];
     for (let b = -12; b <= 30; b += 1) {
       for (let o = -30; o <= 30; o += 1) {
