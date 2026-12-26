@@ -10,6 +10,7 @@ We write it for parents and for anyone who wants to know why the game is the way
 
 | Date | Entry |
 | --- | --- |
+| 26 Dec 2026 | [The end that some children never hear](2026-12-26-the-end-that-some-children-never-hear.md) |
 | 25 Dec 2026 | [Right, and still a miss](2026-12-25-right-and-still-a-miss.md) |
 | 21 Nov 2026 | [When a press does nothing](2026-11-21-when-a-press-does-nothing.md) |
 | 8 Nov 2026 | [A robot plays first](2026-11-08-a-robot-plays-first.md) |
