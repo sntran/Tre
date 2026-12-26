@@ -138,6 +138,8 @@ const SOUNDS = {
   // twangs, the stone hisses through the air, and it lands with a dull knock.
   sling: (t) => { tone(240, t, 0.18, { type: 'triangle', volume: 0.25, glide: 520 }); noise(t, 0.06, { volume: 0.15, filter: 1500 }); },
   whoosh: (t) => noise(t, 0.4, { volume: 0.2, filter: 600, sweep: 3200, q: 0.8 }),
+  // The roots of the bamboo come out of the earth (#195): two dry pulls and the soil that falls.
+  dig: (t) => { noise(t, 0.16, { volume: 0.3, filter: 500, q: 0.7 }); noise(t + 0.22, 0.2, { volume: 0.35, filter: 380, q: 0.7 }); tone(70, t + 0.22, 0.24, { volume: 0.35, glide: 45 }); },
   thud: (t) => { tone(90, t, 0.22, { volume: 0.5, glide: 50 }); noise(t, 0.1, { volume: 0.3, filter: 400, q: 0.8 }); },
   snap: (t) => { noise(t, 0.05, { volume: 0.4, filter: 3500, q: 1 }); tone(1400, t, 0.04, { type: 'square', volume: 0.06, glide: 700 }); },
   thunder: (t) => { noise(t, 1.8, { volume: 0.5, filter: 220, sweep: 80, q: 0.5 }); noise(t + 0.05, 0.3, { volume: 0.3, filter: 900, sweep: 300, q: 0.6 }); },

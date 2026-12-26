@@ -7093,7 +7093,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const RIDE_SELF = 5; // seconds
   const RIDE_FROM = 12; // half blocks: farther than this, Nghé comes up from behind the hero
   const WAY_LINE = 16; // seconds
-  const WAY_END = 12; // cells from the goal: the hero gets off Nghé there, and the button is the talk
+  // Cells from the goal: the hero gets off Nghé there when a person waits, and the button is the talk.
+  // At a stop of the way (a crossroads) no one waits, and the hero stays on her back for the next part.
+  const WAY_END = 12;
   const LAST_LEG = 5; // cells
   const WAY_STOP = 6; // seconds: a longer stop ends the way
   const WAY_NEAR = 220; // cells from the goal: the line names the place in front
@@ -7143,7 +7145,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     if (screen || busy) return;
     if (!walking() && farTo(longWay.goal) < WAY_END) {
-      if (h.riding) worldCommand(state, { type: 'ride', id: 'hero' });
+      const waits = persons().some((p) => /^(npc|encounter):/.test(p.entity) && p.entity !== 'npc:giong-hero' && Math.hypot(p.x - longWay.goal.x, p.y - longWay.goal.y) < WAY_END);
+      if (h.riding && waits) worldCommand(state, { type: 'ride', id: 'hero' });
       longWay = null;
       return;
     }

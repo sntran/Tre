@@ -55,7 +55,7 @@ test('every speaker of the dialogue data has a look in data/figures.json', () =>
 test('every option of hero creation comes from data/figures.json', () => {
   const o = figures.hero;
   const hero = load('data/hero.json');
-  assert.deepEqual(Object.keys(hero).filter((k) => !k.startsWith('_')), ['nameMax', 'names', 'jump'], 'data/hero.json has no looks (only the name length, the names to choose, and the jump)');
+  assert.deepEqual(Object.keys(hero).filter((k) => !k.startsWith('_')), ['nameMax', 'names', 'friendNames', 'jump'], 'data/hero.json has no looks (only the name length, the names to choose for the hero and the friend, and the jump)');
   for (const gender of Object.keys(o.genders)) {
     assert.ok(hero.names[gender]?.length >= 3, `the names to choose for ${gender} (#45)`);
     for (const n of hero.names[gender]) assert.ok(n.length <= hero.nameMax, `the name ${n} fits`);
