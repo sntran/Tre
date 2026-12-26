@@ -880,4 +880,5 @@ I ran the long sweep again after #192 to #197: 880 plays, no error, no key in a 
 - **No progress at the duck farmer: a limit of the robot.** At the edge of her work it followed the stars of the village and went back to bà lang. The game draws no star at a work.
 - **No progress and no morning at the ferry: a limit of the robot.** It waited for a thing that glows, and it did not touch the dog or the sack that the voice names.
 - **A talk with no line (3): no silent press.** The fisher greets again with a wave, the button shakes when the way to him is closed, and bà lang speaks when she comes to her garden.
+- **A line before its button at the woodcutter (1): a real fault, now fixed.** The child went to the herbs of bà lang, and the woodcutter still said "Em giữ nút lớn". A tap on a thing of one work now stops the help of the work next to it.
 - **Open: the fish pots behind the bank (`practice-dat-lo`).** At two of the four turns of the view, the bank hides the pots in the stream. The first view shows them. It is a practice in Xóm Ruộng, not a part of Era 1.
