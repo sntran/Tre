@@ -488,6 +488,18 @@
           "when": {
             "flags": [
               "exam.practice"
+            ],
+            "notFlags": [
+              "exam.practiced",
+              "exam.era1.passed"
+            ]
+          },
+          "dialogue": "messenger.practice"
+        },
+        {
+          "when": {
+            "flags": [
+              "exam.practice"
             ]
           },
           "dialogue": "messenger.again"

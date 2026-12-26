@@ -1370,6 +1370,7 @@
   "exam.messenger.era1.title": "The test of the messenger: math",
   "exam.messenger.placement.title": "The test of the messenger: math placement",
   "exam.messenger.rule": "The test has at most {max} questions. After each question, I tell you if your answer is right.",
+  "dlg.messenger.practice.n1": "Go to the teacher and practice a little. I wait for you here.",
   "dlg.messenger.again.n1": "You are back! I ask you only three more questions.",
   "dlg.teacher.exam.n1": "The messenger asked me to help you. Let us practice just three questions.",
   "quest.exam.practice": "Practice a little with the teacher.",

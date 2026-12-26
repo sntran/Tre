@@ -55,6 +55,14 @@
    "mark": "legend"
   },
   {
+   "id": "messenger.practice",
+   "start": "n1",
+   "nodes": {
+    "n1": { "speaker": "messenger", "textKey": "dlg.messenger.practice.n1", "mood": "happy" }
+   },
+   "mark": "legend"
+  },
+  {
    "id": "messenger.again",
    "start": "n1",
    "nodes": {

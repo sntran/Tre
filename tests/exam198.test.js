@@ -144,6 +144,16 @@ test('after a miss the star goes to the teacher for one short practice, and then
   assert.equal(goal().id, 'teacher');
 });
 
+test('one press more next to the messenger after a miss is not the second test: he sends the child to the teacher first', () => {
+  const messenger = load('data/npcs.json').npcs.messenger;
+  const says = (...flags) => messenger.talk.find((t) => (t.when?.flags ?? []).every((f) => flags.includes(f)) && !(t.when?.notFlags ?? []).some((f) => flags.includes(f)))?.dialogue;
+  assert.equal(says('giong.farewell'), 'messenger.thanks');
+  assert.equal(says('giong.farewell', 'exam.practice'), 'messenger.practice');
+  assert.equal(says('giong.farewell', 'exam.practice', 'exam.practiced'), 'messenger.again');
+  const opens = JSON.stringify(load('data/dialogue/giong.json').dialogues.find((d) => d.id === 'messenger.practice'));
+  assert.ok(!opens.includes('exam"'), 'his line opens no test');
+});
+
 // The flags of a child who passed the last test.
 function passedFlags() {
   const flags = { 'intro.seen': true, 'exam.era1.passed': true };
