@@ -1,10 +1,10 @@
 {
   "name": "chapter-home",
   "about": {
-    "vi": "Sau lần thử tài của sứ giả: ngôi sao chỉ đường về nhà thầy giáo; thầy mừng vì sứ giả gọi An là người tài, và bảo An luyện tập; chương một kết thúc.",
-    "en": "After the test of the messenger: the star leads home to the teacher; the teacher is glad that the messenger named An a person of talent, and asks An to practice; chapter one is done."
+    "vi": "Sau lần thử tài của sứ giả, khi An đã chọn nghề: ngôi sao chỉ đường về nhà thầy giáo; thầy mừng vì sứ giả gọi An là người tài, và bảo An luyện tập; chương một kết thúc.",
+    "en": "After the test of the messenger, with a calling: the star leads home to the teacher; the teacher is glad that the messenger named An a person of talent, and asks An to practice; chapter one is done."
   },
-  "profile": { "name": "An", "grade": 2, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "prologue.started": true, "prologue.done": true, "trial.scholar.done": true, "giong.farewell": true, "exam.era1.passed": true, "chapter1.end": true } },
+  "profile": { "name": "An", "grade": 2, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "prologue.started": true, "prologue.done": true, "trial.scholar.done": true, "giong.farewell": true, "exam.era1.passed": true, "chapter1.end": true, "calling.chosen": true }, "calling": "scholar" },
   "clock": 540,
   "at": ["phu-dong", 54, 27],
   "steps": [
