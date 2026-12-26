@@ -95,3 +95,32 @@ test('at K the lines of the trap come before the lines of the slingshot, and the
   const all = h.said.map((l) => l.key);
   assert.ok(all.lastIndexOf('raid.tool.sling') > all.indexOf('raid.trap.right') || all.lastIndexOf('raid.rule') > all.indexOf('raid.trap.right'), all.join(', '));
 });
+
+for (const early of ['a press on the way', 'a press before the tap']) {
+  for (const n of [2, 3]) {
+    test(`grade 4: a tap on post ${n} chooses that post, also after ${early} (#9)`, async () => {
+      const h = await start('raid-soldiers-traps', 4);
+      h.pick();
+      const r = h.raid();
+      // The hero stands at the far end of the road from the post.
+      const hero = getEntity(h.session.state, 'hero');
+      const away = { x: r.wall.x - r.dir.x * 4, z: r.wall.z - r.dir.z * 4 };
+      Object.assign(hero.position, away);
+      h.run(0.2);
+      if (early === 'a press before the tap') h.press(0.3);
+      const from = h.said.length;
+      const post = getEntity(h.session.state, `post:${n}`).position;
+      // The finger meets the ground at the foot of the post, as on the phone.
+      h.session.command({ type: 'tap', target: { ground: { x: post.x / 2, y: post.z / 2, h: post.y / 2, thing: false, object: null } } });
+      h.run(0.3);
+      h.press(0.4);
+      h.press(0.4);
+      h.run(10);
+      const put = query(h.session.state, 'item').find((e) => e.item.kind === 'trap' && e.item.zone === 'raid-road');
+      assert.ok(put, 'the trap is on the road');
+      assert.ok(Math.abs(along(r, put.position) - r.posts[n - 1].d) <= 1, `the trap at ${along(r, put.position)}, post ${n} at ${r.posts[n - 1].d}`);
+      const counts = h.said.slice(from).filter((l) => /^num\./.test(l.key)).map((l) => l.key);
+      assert.deepEqual(counts, [], 'the presses after the tap count nothing');
+    });
+  }
+}

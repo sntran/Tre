@@ -4332,6 +4332,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (held?.item.kind !== 'trap') return false;
     const at = roadPoint(state, { x: hit.x * 2, z: hit.y * 2 });
     if (!at) return false;
+    // The tap is the newest choice of the child: it ends a count of presses (#9: after one press too
+    // early, each tap on the third post and its press only added one to the count).
+    trapPull = null;
+    trapGoal = null;
     // The hero stays at the wall when the place is in reach from there.
     if (distHb(hero().position, at) <= REACH + 2) {
       chosen = { id: 'zone:raid-road', along: { x: at.x, z: at.z } };
@@ -4371,11 +4375,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const q = postPoint(r, trapPull.posts);
     trapPull = null;
     chosen = { id: 'zone:raid-road', along: q };
+    putTrapAt(q);
+  }
+  // The hero puts the trap in the hands on the road at a point (half blocks); from away, he walks there
+  // first. trapGoal: that point during the walk; a press on the way keeps it, and a tap on another
+  // place of the road or a tap away ends it.
+  let trapGoal = null;
+  function putTrapAt(q) {
     const put = () => {
-      // A new count while the hero walked: that count puts the trap.
-      if (trapPull || getEntity(state, holding())?.item.kind !== 'trap') return;
+      const goal = trapGoal;
+      trapGoal = null;
+      if (goal !== q || trapPull || getEntity(state, holding())?.item.kind !== 'trap') return;
       worldCommand(state, { type: 'put', id: 'hero', zone: 'raid-road', at: { x: q.x, z: q.z } });
     };
+    trapGoal = q;
     if (distHb(hero().position, q) <= REACH + 1) {
       worldCommand(state, { type: 'face', id: 'hero', x: q.x, z: q.z });
       put();
@@ -4479,10 +4492,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const r = raidEnt()?.raid;
       // A tap on the road chose the place: the press puts the trap there (a tap goes there, the
       // button does it).
-      const tapped = chosen?.id === 'zone:raid-road' && chosen.along ? chosen.along : null;
-      if (tapped && !trapPull && distHb(hp, tapped) <= REACH + 2) {
+      const tapped = chosen?.id === 'zone:raid-road' && chosen.along ? chosen.along : walking() ? trapGoal : null;
+      // Also while the hero still walks there (#9: a press on the way was "một", and the trap went to
+      // the first post, though the child tapped the third one).
+      if (tapped && !trapPull) {
         const point = { x: tapped.x, z: tapped.z };
-        return { act: 'put', icon: 'hand-put', target: 'zone:raid-road', ghost: { look: held.look, x: point.x, y: hp.y, z: point.z, facing: 0 }, run: () => worldCommand(state, { type: 'put', id: 'hero', zone: 'raid-road', at: point }) };
+        return { act: 'put', icon: 'hand-put', target: 'zone:raid-road', ghost: { look: held.look, x: point.x, y: hp.y, z: point.z, facing: 0 }, run: () => putTrapAt(point) };
       }
       // Else one press is one post, as for the slingshot (#165: four children of K to grade 2
       // pressed two times for "cột hai", and the trap went to the nearest post; a young child counts
