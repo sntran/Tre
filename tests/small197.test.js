@@ -69,6 +69,17 @@ for (const grade of [0, 3]) {
       assert.ok(Math.hypot(main.x - c.x / 2, main.y - c.z / 2) < 6, `${far} cells away: the star is at the clump, not at ${main.who}`);
     }
   });
+
+  test(`grade ${grade || 'K'}: at dusk the star is over the clump near the work, not over the place of rest`, async () => {
+    const h = await at('staffs-bamboo', read, { grade });
+    const c = h.zone('trial-staffs').clump;
+    h.session.state.clock.minutes = 17.7 * 60;
+    put(h, c.x / 2 + 12, c.z / 2);
+    h.run(0.2);
+    assert.ok(h.session.restNow(), 'at the hour of rest');
+    const main = h.stars().find((s) => s.main);
+    assert.ok(main?.work && Math.hypot(main.x - c.x / 2, main.y - c.z / 2) < 6, JSON.stringify(main));
+  });
 }
 
 test('grade K: after the teacher takes the stick over ten back, a press at once puts no new stick', async () => {

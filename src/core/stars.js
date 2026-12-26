@@ -9,6 +9,7 @@ import { currentGoal, liveTargets, placeMark, starOf } from './quests.js';
 import { questMark } from './clues.js';
 import { conditionState } from './game.js';
 
+const LEAD_FAR = 90; // half blocks: from the woodcutter to the clump, and a little more
 const WAIT_FAR = 40; // half blocks: the work of the event is out of the view
 
 export function storyStars({ data, profile, state, session, mapData, groundY, top, objectTop = () => null }) {
@@ -39,7 +40,11 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
   const gift = session.giftTo();
   // When every target waits for the dawn (a lost raid), or at night before a raid, the star is on
   // the place of rest, with the picture of a mat (#155: "I looked everywhere, there is none!").
-  const rest = gift ? null : session.restNow();
+  // A work that leads the child to its place goes first at dusk too, while the child is not far from
+  // the place (#9: the woodcutter said "Em theo anh ra bụi tre nhé.", and no star showed).
+  const clump = session.workLead?.() ? getEntity(state, 'zone:trial-staffs')?.zone.clump : null;
+  const leads = clump && Math.hypot(clump.x - hero().position.x, clump.z - hero().position.z) < LEAD_FAR;
+  const rest = gift || leads ? null : session.restNow();
   if (rest) {
     const spot = session.restSpot();
     return [{ x: spot.x, y: spot.y, h: groundY(spot.x, spot.y) + 3, who: null, thing: 'mat', key: session.restLine(), main: true, rest: true }];

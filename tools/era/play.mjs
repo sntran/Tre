@@ -3,8 +3,9 @@
 // the child of tests/era-child.js; the hands are tools/era/hands.js. It takes one to three hours in a
 // browser with no graphics card.
 //   node tools/era/play.mjs [--grade 1] [--size 390x844] [--out folder] [--base URL] [--three file]
-//     [--turns 400] [--from save.json] [--every 1]
-// --from: a save of an earlier play (out/saves), to look at one part again. --every: a frame each so
+//     [--turns 400] [--from save.json | --story name] [--every 1]
+// --from: a save of an earlier play (out/saves), to look at one part again.
+// --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
 // not come or when the game has an error.
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
@@ -18,6 +19,7 @@ const out = opt('--out', 'era-play');
 const base = opt('--base', 'http://127.0.0.1:8123/');
 const three = opt('--three', null);
 const from = opt('--from', null);
+const story = opt('--story', null);
 const every = Number(opt('--every', 1));
 const require = createRequire(import.meta.url);
 let playwright;
@@ -74,7 +76,7 @@ await page.exposeFunction('__log', async (x) => {
 await page.exposeFunction('__shot', (turn, name) => shot(`t${String(turn).padStart(3, '0')}-${name}`));
 await page.exposeFunction('__part', (goal, text) => writeFileSync(`${out}/saves/${String(parts++).padStart(2, '0')}-${goal.replace('/', '-')}.json`, text));
 
-await page.goto(`${base}index.html`);
+await page.goto(`${base}index.html${story ? `?story=${story}` : ''}`);
 await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
 await page.waitForTimeout(3000);
 const inWorld = () => page.evaluate(() => Boolean(window.tre.activeVillage));
@@ -86,12 +88,13 @@ const tap = async (loc) => {
   return true;
 };
 if (from) {
-  await page.evaluate(async (p) => (await import('/src/ui/storage.js')).saveProfile(p), JSON.parse(readFileSync(from, 'utf8')));
+  await page.evaluate(async (p) => (await import('/src/ui/storage.js')).saveProfile(p), JSON.parse(readFileSync(from, 'utf8')).profile);
   await page.reload();
   await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
   await page.waitForTimeout(3000);
 }
 await shot('title');
+if (from) await tap(page.locator('.profiles button:visible').first());
 const told = []; // what the voice says after a touch of a choice (#197)
 const heardAfter = async (loc, what) => {
   await page.evaluate(() => { window.__spoken.length = 0; });

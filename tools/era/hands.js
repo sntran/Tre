@@ -16,7 +16,7 @@ const middle = (el) => {
 };
 const notes = []; // what a child would find strange: { turn, text }
 let turnNow = 0;
-const note = (text) => { notes.push({ turn: turnNow, text }); };
+const note = (text) => { notes.push({ turn: turnNow, text }); window.__log(`      note: ${text}`); };
 
 const finger = (p) => window.__finger(p.x, p.y);
 async function tapEl(el, what) {
@@ -44,6 +44,8 @@ function pointOf(target, point) {
   const id = target.person ?? target.thing ?? target.pet ?? null;
   const e = id ? getEntity(v.state(), id) : null;
   if (e?.position && (e.person || e.follow)) return v.pointOf(e.position.x / 2, e.position.z / 2, e.position.y / 2 + 0.8);
+  // A place along a stem that lies on the ground (the cut of the woodcutter).
+  if (e?.position && target.along !== undefined && point && point.x !== e.position.x / 2) return v.pointOf(point.x, point.y, e.position.y / 2 + 0.3);
   if (e?.position) return v.screenOfThing(id);
   const g = target.ground ?? point;
   return g ? v.pointOf(g.x, g.y) : null;
@@ -86,7 +88,17 @@ async function tapTarget(target, point) {
       if (!good && (target.person || target.thing)) note(`a finger does not find ${target.person ?? target.thing}: ${JSON.stringify(village().targetUnder(spots[0].x, spots[0].y))?.slice(0, 100)}`);
       return void await finger(good ?? spots[0]);
     }
-    // Off the screen or under a button: a tap on the way to it, inside the play area.
+    // Off the screen: a child taps the star, when it goes there (two times; the hero can stop short).
+    const off = p.x < 0 || p.y < 0 || p.x > window.innerWidth || p.y > window.innerHeight;
+    const star = off && k < 6 ? starAt({ x: (point ?? target.ground)?.x ?? 0, y: (point ?? target.ground)?.y ?? 0 }) : null;
+    if (k === 0) window.__log(`      off the screen: ${JSON.stringify(target).slice(0, 80)} at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, star ${Boolean(star)}`);
+    if (star) {
+      await finger(star);
+      await sleep(400);
+      for (let i = 0; i < 100 && getEntity(village().state(), 'hero').route; i++) await sleep(200);
+      continue;
+    }
+    // No star, or under a button: a tap on the way to it, inside the play area.
     const h = getEntity(village().state(), 'hero').position;
     const a = village().pointOf(h.x / 2, h.z / 2);
     let t = 1;
@@ -224,8 +236,12 @@ export async function start({ turns = 400 } = {}) {
     },
     async send(cmd, point = null) {
       if (cmd.type === 'tap') await tapTarget(cmd.target, point);
-      else if (cmd.type === 'hands') await tapEl(find('.act-btn')[0], 'the big button');
-      else if (cmd.type === 'hold') {
+      else if (cmd.type === 'hands') {
+        for (let i = 0; i < 15 && find('.act-btn')[0]?.classList.contains('dim'); i++) await sleep(200);
+        await tapEl(find('.act-btn')[0], 'the big button');
+      } else if (cmd.type === 'hold') {
+        // The child holds the button when it has its picture: it is grey while a person shows the work.
+        for (let i = 0; cmd.on && i < 150 && find('.act-btn')[0]?.classList.contains('dim'); i++) await sleep(200);
         const p = middle(find('.act-btn')[0]);
         await window.__touch(cmd.on ? 'touchStart' : 'touchEnd', p.x, p.y);
       } else if (cmd.type === 'next' || cmd.type === 'choose') await read(shot);
