@@ -29,7 +29,8 @@ async function play(name, upto = 0) {
   return { session, said, run };
 }
 
-test('a tap on the iron horse says "Ngựa sắt của Gióng."', async () => {
+// The smith says it at the forge since #202: "Ngựa của Gióng đấy!".
+test('a tap on the iron horse says whose horse it is', async () => {
   const s0 = load('tests/stories/forge-horse.json');
   const h = await play('forge-horse', s0.steps.length);
   const steed = getEntity(h.session.state, 'steed:giong');
@@ -37,8 +38,9 @@ test('a tap on the iron horse says "Ngựa sắt của Gióng."', async () => {
   const from = h.said.length;
   h.session.command({ type: 'tap', target: { ground: { x: steed.position.x / 2, y: steed.position.z / 2, h: steed.position.y / 2, thing: false, object: null } } });
   h.run(1);
-  assert.ok(h.said.slice(from).some((e) => e.textKey === 'steed.name'), h.said.slice(from).map((e) => e.textKey).join(', '));
+  assert.ok(h.said.slice(from).some((e) => e.textKey === (e.id === 'npc:smith' ? 'steed.smith' : 'steed.name')), h.said.slice(from).map((e) => e.textKey).join(', '));
   assert.equal(load('i18n/vi.json')['steed.name'], 'Ngựa sắt của Gióng.');
+  assert.equal(load('i18n/vi.json')['steed.smith'], 'Ngựa của Gióng đấy!');
 });
 
 test('a bubble does not cover the figure that its line names', () => {

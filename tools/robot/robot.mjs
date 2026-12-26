@@ -30,6 +30,7 @@ import { conditionState } from '../../src/core/game.js';
 import { along, postAt } from '../../src/core/world/raids.js';
 import { createRng } from '../../src/core/rng.js';
 import { wrongTaps } from './taps.mjs';
+import { createEye } from './named.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 
 export const KINDS = ['star', 'presser', 'counter', 'dealer', 'walker', 'slow'];
@@ -107,6 +108,7 @@ export const LAWS = {
   otherWork: 'while a work is open, the button offers another work, a raid, or an event',
   failLoop: 'the same fail of a work three times in a row with presses only',
   lineBeforeAct: 'a line says to press or hold the big button, and the button has no such act',
+  unshown: 'a line names a thing that is not there, not on the screen, or covered',
   wrongTap: 'a tap on the middle of the drawn body of a thing chooses another thing',
   unseenThing: 'a thing of an open puzzle or work near the hero that the view does not draw, or that the land or a house covers',
 };
@@ -129,9 +131,13 @@ export async function playScene(story, { kind = 'star', night = false, commands 
   const mine = new Map(); // the id of a press of the robot > the act that the button showed
   let saysNow = []; // the lines that name the button: { text, kind, due (tick) }
   // The first steps of the story (steps) play before the robot: their failures go in the stats.
+  let eye = null; // what the child sees at each line (#202)
+  const unshown = [];
   const failed = await runHeadless(raw, { profile, onSession: (x) => {
     session = x;
+    eye = createEye(x, { found: (why) => unshown.push(why) });
     x.listen((e) => {
+      eye.hear(e);
       events.push(e);
       if (!QUIET_EVENTS.has(e.type)) noted += 1;
       // The things that a line makes glow: a child follows the glow.
@@ -160,6 +166,8 @@ export async function playScene(story, { kind = 'star', night = false, commands 
   const stepOnce = () => {
     session.step();
     session.events();
+    eye.step();
+    for (const why of unshown.splice(0)) find('unshown', why);
     if (!saysNow.length) return;
     if (session.screen || session.busy) {
       for (const w of saysNow) w.due += 1;

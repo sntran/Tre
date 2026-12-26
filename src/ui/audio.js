@@ -108,6 +108,8 @@ const SOUNDS = {
   // Soft sounds from inside a house at night, and a sigh for a new pot.
   cough: (t) => { noise(t, 0.12, { volume: 0.12, filter: 500, q: 1.2 }); noise(t + 0.2, 0.1, { volume: 0.09, filter: 450, q: 1.2 }); },
   baby: (t) => tone(520, t, 0.5, { type: 'triangle', volume: 0.05, glide: 640 }),
+  // The happy voice of Sóng (#202): two quick rising notes.
+  happy: (t) => { tone(PENTA[3], t + 0.25, 0.14, { volume: 0.14, glide: PENTA[4] }); tone(PENTA[4], t + 0.42, 0.24, { volume: 0.14, glide: PENTA[4] * 1.35 }); },
   // A hammer on iron (#200).
   keng: (t) => { tone(1720, t, 0.45, { type: 'triangle', volume: 0.12, glide: 1640 }); tone(2590, t, 0.25, { volume: 0.05 }); noise(t, 0.05, { volume: 0.18, filter: 4200 }); },
   clatter: (t) => { for (let i = 0; i < 3; i++) tone(900 - i * 120, t + i * 0.07, 0.06, { type: 'triangle', volume: 0.06 }); },

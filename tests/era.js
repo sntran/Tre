@@ -10,7 +10,7 @@ import { eraChild, MOST } from './era-child.js';
 
 // The hands of a story (src/core/story.js) on a session that runs already: a test goes on from it with
 // steps that it makes from the state (the plan of a task). An error of a step is an error of the test.
-export function ioOf(session) {
+export function ioOf(session, onStep = null) {
   return {
     session,
     data,
@@ -19,6 +19,7 @@ export function ioOf(session) {
       for (let k = 0; k < Math.ceil(seconds / STEP); k++) {
         session().step();
         session().events();
+        onStep?.();
         if (until?.()) return true;
       }
       return !until;
@@ -30,16 +31,18 @@ export function ioOf(session) {
   };
 }
 
-export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false } = {}) {
+// hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
+export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false } = {}) {
   let session = null;
   const said = [];
   const events = [];
   await runHeadless({ name: 'era', profile: { name, grade, lang: 'vi', seed }, steps: [] }, { profile: from ? deserialize(from) : null, onSession: (x) => {
     session = x;
     x.listen((e) => {
+      hear?.(e, session);
       events.push(e);
       if (e.type === 'open' && e.textKey) said.push(e.textKey);
     });
   } });
-  return eraChild({ io: ioOf(() => session), data, events, said, onPart, log, turns, onTurn, mistakes });
+  return eraChild({ io: ioOf(() => session, onStep), data, events, said, onPart, log, turns, onTurn, mistakes });
 }

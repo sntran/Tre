@@ -1776,13 +1776,14 @@ export async function mountVillage(ctx, params = {}) {
   const BASKET_LAMP = { x: 5.25, y: 2.9 };
   // The lamps of the work (#65, src/world/figures.js): their flame at dusk and at night.
   const WORK_LAMPS = new Set(['work-lamp', 'oil-lamp', 'work-torch']);
-  const LAMP_AT = { 'work-lamp': { x: 0.7, y: 2.05 }, 'oil-lamp': { x: 0, y: 1.2 }, 'work-torch': { x: 0, y: 3.35 } };
+  const LAMP_AT = { song: { x: 0, y: 3.6 }, 'work-lamp': { x: 0.7, y: 2.05 }, 'oil-lamp': { x: 0, y: 1.2 }, 'work-torch': { x: 0, y: 3.35 } };
 
   // A thing (a coin) flies in an arc from an entity to its counter in the HUD. The counter ticks
   // up when it lands.
   const GIFT_HOLD = 450; // ms: the thing shows over the hand of the giver
   const GIFT_FLY = 900; // ms: the way to the basket
-  function flyToCounter(fromId, item, delay) {
+  // look: the figure that flies (the lump of ore, #202), or null for the picture of the item.
+  function flyToCounter(fromId, item, delay, look = null) {
     // A figure that is new in this step (a plank that became deck) has no drawn place yet: use
     // the place of its entity.
     const q = getEntity(state, fromId)?.position;
@@ -1797,7 +1798,7 @@ export async function mountVillage(ctx, params = {}) {
     updateHud();
     // The thing comes out of the hand of the giver, big for a moment, and then flies to the basket.
     const start = view.project(f.x, f.y + (f.height ? f.height * 0.6 : 1.2), f.z);
-    const el = img(data.items.items[item].art, 'flying-item');
+    const el = look ? portraitCanvas(ctx, looks[look], { framing: 'print', size: 56, cls: 'flying-item flying-look' }) : img(data.items.items[item].art, 'flying-item');
     marks.append(el);
     const t0 = performance.now() + delay * 1000;
     const tick = (now) => {
@@ -1942,7 +1943,7 @@ export async function mountVillage(ctx, params = {}) {
         return;
       case 'gift':
         for (const [item, n] of Object.entries(ev.give)) {
-          for (let i = 0; i < n; i++) flyToCounter(ev.from, item, ev.delay + i * 0.25);
+          for (let i = 0; i < n; i++) flyToCounter(ev.from, item, ev.delay + i * 0.25, ev.look ?? null);
         }
         return;
       case 'raid':
@@ -2668,7 +2669,8 @@ export async function mountVillage(ctx, params = {}) {
       dusk.globalCompositeOperation = 'lighter';
       // The lit posts and the ring of the pull of the slingshot are lights too (#55).
       // The lamp of the basket of the healer too (#64: a child finds the basket also at night).
-      const lights = state.entities.filter((e) => e.look === 'lantern-lit' || e.carry === 'lantern' || e.look === 'pull-ring' || /^post-\d-on$/.test(e.look ?? '') || e.id === 'basket:healer' || WORK_LAMPS.has(e.look));
+      const lights = state.entities.filter((e) => e.look === 'lantern-lit' || e.carry === 'lantern' || e.look === 'pull-ring' || /^post-\d-on$/.test(e.look ?? '') || e.id === 'basket:healer' || e.look === 'song' || WORK_LAMPS.has(e.look));
+      // Sóng too: a dark body in the dark water (#202).
       // The bursts of a success are lights too, for a moment (#62).
       const nowMs = performance.now();
       cheerLights = cheerLights.filter((c) => nowMs - c.t < CHEER_LIGHT * 1000);
@@ -2682,7 +2684,7 @@ export async function mountVillage(ctx, params = {}) {
         if (!Number.isFinite(q.x) || !Number.isFinite(q.y)) continue;
         const flicker = e.lantern?.flicker ? 0.7 + Math.abs(Math.sin(time * 40)) * 0.5 : 1;
         // A post or the ring of the pull: a small light.
-        const size = e.look === 'lantern-lit' || e.carry === 'lantern' || e.id === 'basket:healer' ? 1 : e.cheer ? 0.8 * (1 - (nowMs - e.cheer.t) / (CHEER_LIGHT * 1000)) : 0.45;
+        const size = e.look === 'lantern-lit' || e.carry === 'lantern' || e.id === 'basket:healer' ? 1 : e.look === 'song' ? 0.9 : e.cheer ? 0.8 * (1 - (nowMs - e.cheer.t) / (CHEER_LIGHT * 1000)) : 0.45;
         const r = (view.state.level ? 70 : 100) * size * (0.95 + Math.sin(time * 6 + q.x) * 0.05) * flicker;
         const hole = dusk.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
         hole.addColorStop(0, `rgba(160, 140, 110, ${0.8 * night})`);

@@ -380,7 +380,8 @@
     },
     "song": {
       "kind": "serpent",
-      "scale": 0.5,
+      "scale": 0.62,
+      "friend": true,
       "belly": "yellowPale"
     },
     "mentor-scholar": {
@@ -736,6 +737,21 @@
     },
     "iron-steed": {
       "kind": "steed"
+    },
+    "legend-horse": {
+      "kind": "steed",
+      "gear": true
+    },
+    "ore-rock": {
+      "kind": "ore-rock"
+    },
+    "ore-lump": {
+      "kind": "ore-rock",
+      "lump": true
+    },
+    "ore-rock-bare": {
+      "kind": "ore-rock",
+      "bare": true
     },
     "head-band": { "kind": "head-band" },
     "cloud": {
@@ -1137,6 +1153,10 @@
     },
     "bamboo-clump": {
       "kind": "bamboo"
+    },
+    "bamboo-gold": {
+      "kind": "bamboo",
+      "gold": true
     },
     "bamboo-roots": {
       "kind": "bamboo",

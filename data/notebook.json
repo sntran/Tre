@@ -121,7 +121,8 @@
    "id": "legend:horse",
    "kind": "legend",
    "titleKey": "note.legend.horse",
-   "look": "smith",
+   "look": "legend-horse",
+   "see": "steed:giong",
    "met": "talk:smith.horse"
   },
   {

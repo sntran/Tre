@@ -18,7 +18,7 @@ export const PERSON_PAD_AT_PLACE = -6; // next to a place of a task: only the bo
 export const FRIEND_PAD = 8; // screen pixels around Nghé
 export const ANIMAL_PAD = 8; // screen pixels around an animal of the land
 // The animals of the land that answer a tap (#150): the kind, and the sound of its answer.
-export const ANIMAL_SOUNDS = Object.freeze({ dog: 'bark', chicken: 'cluck', duck: 'quack', buffalo: 'moo' });
+export const ANIMAL_SOUNDS = Object.freeze({ dog: 'bark', chicken: 'cluck', duck: 'quack', buffalo: 'moo', song: 'splash' });
 export const ANIMALS = new Set(Object.keys(ANIMAL_SOUNDS));
 export const PERSON_HEIGHT = 1.8; // blocks: a person when the renderer does not give the height
 export const BODY_DEPTH = 0.4; // blocks: a person this far behind a thing still stands on it
@@ -203,8 +203,8 @@ export function bodiesOf(session, at = null) {
     const pal = e.follow?.target === 'hero';
     const rider = e.id === 'hero' && hero.riding;
     const fixed = Boolean(e.item?.fixed) && FIXED_BODY.has(e.item.kind) && tappable(e) && session.openThing(e.id);
-    if (!pal && !rider && !fixed && !e.person && !ANIMALS.has(e.kind)) continue;
-    const target = pal ? { pet: e.id } : rider ? { pet: hero.riding } : fixed ? { thing: e.id } : e.person ? { person: e.id } : { animal: e.id };
+    if (!pal && !rider && !fixed && !e.person && !e.hamletTap && !ANIMALS.has(e.kind)) continue;
+    const target = e.hamletTap ? { hamlet: { ...e.hamletTap, id: e.id } } : pal ? { pet: e.id } : rider ? { pet: hero.riding } : fixed ? { thing: e.id } : e.person ? { person: e.id } : { animal: e.id };
     out.push({ id: e.id, target, key: e.look, look: session.lookOf(e.look), ...placeOf(e, at) });
   }
   return out;
@@ -311,7 +311,7 @@ function heapThingNear(things, hit, reach = 1) {
 //   helper: the id of the person of the open work, or null (optional);
 //   bodies: the drawn bodies (bodiesOf); the nearest one under the finger wins;
 //   carrying: a thing is in the hands of the hero; raidAt(p): the target of a raid (optional).
-// The order: a plank outline, a target of a raid, a thing of the hamlet; then a thing, but a place
+// The order: a plank outline, a target of a raid, a thing of the hamlet (not in front of a drawn person); then a thing, but a place
 // of a task wins over a thing that only touches the finger with its margin (#47), and the body of
 // a person on the thing or in front of it wins over the thing (#70); Nghé when no thing and no
 // place of an open task is under the finger (#87; else a tap on Nghé is a tap on what is under or
@@ -331,11 +331,14 @@ export function tapTarget(p, w) {
   if (ghost) return { guess: { zone: ghost.guess.zone, n: ghost.guess.n } };
   const raid = w.raidAt?.(p);
   if (raid) return raid;
-  const tap = figureUnder(p, w.cam, w.hamlet ?? [], 10, 0.6);
-  if (tap) return { hamlet: { ...tap.hamletTap, id: tap.id } };
   // The nearest drawn body under the finger wins (#199), but a thing or a place of an open work under the
   // finger comes before Nghé (#47, #104: she steps out of the way of a work).
   const front = bodyUnder(p, w.cam, w.bodies ?? []);
+  // A thing of the hamlet (the drum, the jar of feed) takes the finger with a margin, but not from a person
+  // or Nghé whose drawn body is in front of it or beside it (#199: the drum took the taps on the drummer).
+  const tap = figureUnder(p, w.cam, w.hamlet ?? [], 10, 0.6);
+  if (front?.target.hamlet) return front.target;
+  if (tap) return front?.target.person || front?.target.pet ? front.target : { hamlet: { ...tap.hamletTap, id: tap.id } };
   if (front?.target.thing && !w.carrying) return front.target;
   const hit = w.pick(p.x, p.y);
   // The row of the fisher: its stakes stand higher than the water that the ray meets, so the
@@ -388,6 +391,8 @@ export function tapTarget(p, w) {
     // A stem of the open staffs keeps the tap too, but not from the woodcutter, who helps there (#9: the
     // mother walked past the last stem, each tap on it chose her, and the knife went from the button).
     const stem = thing.e.item.kind === 'culm' && taskThing;
+    // Beside a thin stem, on the drawn body of the woodcutter: the tap is for him (#199).
+    if (stem && front?.target.person && front.target.person === w.helper && w.onBody && !w.onBody(p, thing.e)) return front.target;
     // On the body of the thing, only the drawn body of a person keeps the tap, not the room around it
     // (#199: the fisher beside the row took the taps on the stake to pull out).
     const who = (w.persons ?? []).filter((q) => !String(q.id).startsWith('encounter:') && (!stem || q.id === w.helper) && (!w.bodies || !thing.inside || front?.target.person === q.id));
@@ -432,8 +437,8 @@ export function tapTarget(p, w) {
 // { screenOf }): as the village does (#83), the frame of the work in view (frameWork) with the
 // hero and the person, or the hero in the middle, at the angle az. The renderer looks at a point
 // 1.5 over the ground (LIFT).
-const LIFT = 1.5;
-const FRAME_CLOSE = 0.8;
+export const LIFT = 1.5;
+export const FRAME_CLOSE = 0.8;
 const WORK_AWAY = 16;
 export function sessionCamera(session, { az = Math.PI / 4, width = 390, height = 844 } = {}) {
   const half = (p) => ({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 });

@@ -920,3 +920,21 @@ The long plays in the browser found more, and each has a test:
 - **Around a thing.** The hero slides around a tree, a rock, or a post that is less than 3 blocks wide. On a long way, a push against a house or a pond finds the way around it (`stepDetour` in `src/core/session.js`).
 - **Something answers every 16 seconds:** a white egret goes up and flies beside the hero, Gióng says a line when he rides near, the hero is glad of the ride, and near the end a line names the place.
 - **The times** (`tests/ride201.test.js`, the same at K and at grade 2): from the east gate to Trâu Sơn in 33 seconds with the star and 35 seconds with the stick, and to Sóc Sơn in 27 seconds and 70 seconds. The longest silence is 16 seconds and the longest stop is 1 second.
+
+## What the voice names is on the screen (#202)
+
+- **Sóng, the youngest thuồng luồng,** swims to the child and looks at the child while the voice says that it stays. After that, it comes along the bank of the river near the village. A tap gives a jump and a heart, and at night it has a soft light.
+- **The ore** lies on its rock from the start. After the press, the lump flies off the rock into the bag, and the line comes half a second later, never between the lines of a person. The bare rock stays.
+- **The iron horse** stands at the forge with its head in the view, and nobody moves it or makes it pale. A tap gives "keng" and a nod, the hero goes to its side, and the smith says "Ngựa của Gióng đấy!". There the big button puts the child on the horse for 6 seconds. The card shows the horse, the whip, and the armor.
+- **The fish** jump behind the stakes while the fisher says "Nhìn kìa, cá ở lại trong đăng rồi!".
+- **The law** (`tools/robot/named.mjs`): when a line names a thing, the thing is there, on the screen, over the talk box, and not behind another figure or the land, on the phone and on the iPad. The robot child checks it in each work, and the child of the whole era checks it at each line, at K and at grades 1 to 5. `tests/named202.test.js` keeps the list whole: a new line with "nhìn kìa", "xem này", or "đây là" needs its thing or a reason.
+- **The other places that the check found:**
+  - The old man of Sóc Sơn showed "bụi tre vàng óng", and no golden bamboo stood there. Now two clumps of golden bamboo stand at the road after the farewell, and he points at them.
+  - Grandma named the calf at the gate, and the view did not show the calf by a glow. Now it does.
+  - The duck girl said "Gà kéo đến ăn kìa!", and no hen came. Her line now says that the feed stays for the hens.
+  - A look at the ore during the riddle of the ferry said its line with the ore out of the view. Now the view shows it.
+- **The same sweep of all the scenes found more for the law of the finger (#199):** the drum and the jar of feed took the taps on the drummer and on Nghé beside them, and a thin stem took the taps on the woodcutter. The drawn body under the finger now wins there too.
+
+## The end of the story comes before any press (#198)
+
+The child who makes mistakes pressed the big button in the first half second after the last test. That press opened the talk of the teacher, and the talk ended the story with no scene and no band. Now the scene starts at once, and the teacher waits for it (`stepTitle` in `src/core/session.js`).

@@ -1,0 +1,152 @@
+// The law of the line (#202): a line that names a thing ("Nhìn kìa", "Đây là") says it only while the
+// thing is there, on the screen, and not covered: on the phone and on the iPad. The robot child
+// (tools/robot/robot.mjs) and the child of the whole era (tests/era-whole.js) check it. Two lists:
+// - the names of a line in data/dialogue/*.json and data/trials.json: the things that it points at;
+// - THINGS below: the other lines that name a thing, and how to find it in the world.
+// tests/named202.test.js keeps the lists whole: a new line with such a word is in one of them, or in NONE.
+import { sessionCamera, sessionScreen, viewCamera, LIFT, FRAME_CLOSE } from '../../src/world/hit.js';
+import { partsOf, rayMeets } from '../../src/world/body.js';
+import { VIEW, SAFE, TALK_SAFE, viewSize, frameWork } from '../../src/world/view.js';
+import { pickTopOf, columnTop } from '../../src/world/terrain.js';
+import { TURNS, landBefore } from '../../src/world/sight.js';
+import { getEntity } from '../../src/core/world/state.js';
+import { SCREENS } from './taps.mjs';
+
+// The words that point at a thing.
+export const POINTS_AT = /^(xem|nhìn) |nhìn kìa|xem này|đây là|vẫn ở lại|cá ở lại|bay vào| kìa/i;
+
+const ids = (...list) => () => list;
+const like = (re, f = () => true) => (s) => s.state.entities.filter((e) => re.test(e.id) && e.position && !e.hidden && f(e)).map((e) => e.id);
+const one = (list) => (s) => { const all = list(s); return all.length ? [all.length > 1 ? all : all[0]] : ['(none)']; };
+// A person who shows a work: the child sees the person, and the thing of the show when it is there.
+const show = (s, e) => {
+  const demo = s.state.entities.filter((x) => x.demo && x.position && !x.hidden).map((x) => x.id);
+  return [...(e.id && getEntity(s.state, e.id) ? [e.id] : []), ...(demo.length ? [demo] : [])];
+};
+const SHOWS = /^(example\.|raid\.demo\.look|loco\.throw\.demo$|loco\.demo$|smith\.quench\.watch$|mentor\.(first|demo|mark)$|mentor\.show\.smith|mentor\.(woodcutter|bridge|scholar|fisher|healer|plant|traps)\.(first|demo))/;
+// The other lines that name a thing: the key, and a function (session, event) that gives the ids of the
+// things. An id that is a list: one of them is enough.
+export const THINGS = {
+  'map.ore.found': one(like(/^find:ore/)),
+  'map.ore.look': one(like(/^find:ore/)),
+  'way.ride.egret': ids('along:egret'),
+  'dlg.smith.trial.done.n1': ids('npc:smith'),
+  'raid.bamboo.again': one(like(/bamboo/)),
+  'raid.tool.water': one((s) => s.state.entities.filter((e) => e.position && !e.hidden && /water|jar/.test(`${e.id} ${e.look}`)).map((e) => e.id)),
+  'hamlet.event.kingfisher': ids('hamlet-event:kingfisher'),
+  'plant.event.ducks': ids('plant-event:ducks'),
+  'plant.event.heron': ids('plant-event:heron'),
+  'mentor.nghe.bridge.guess': one(like(/^guess:/)),
+  'map.gold': one(like(/^find:gold/)),
+  'healer.bed.ngai': ids('zone:bed-ngai'),
+  'healer.bed.tiato': ids('zone:bed-tiato'),
+  'healer.bed.rauma': ids('zone:bed-rauma'),
+  'dlg.fisher.practice.end.n1': ids('fish:fisher'),
+  'dlg.drummer.set.done.n1': ids('npc:drummer'),
+  'ducks.few': one(like(/^hamlet:duck:/)),
+  'steed.smith': ids('steed:giong'),
+  'steed.name': one(like(/^(steed|mount):/)),
+};
+THINGS['raid.tool.water.s1'] = THINGS['raid.tool.water'];
+export const thingsOf = (key) => THINGS[key] ?? (SHOWS.test(key) ? show : null);
+// The lines with such a word that name no thing of the world, and the reason.
+export const NONE = {
+  'dlg.teacher.practice.n1': '"Ở đây" is the place of the talk',
+  'dlg.teacher.home.n2': '"Ở đây" is the place of the talk',
+  'practice.note': '"Ở đây" is the place of the screen',
+  'vanmieu.hello': 'a screen with its own picture',
+  'dlg.elder.trials.done.n5': 'a sound: "Nghe kìa!"',
+  'dlg.smith.forge.iron': 'a scene with its own frame (forgeScene, tests/enough200.test.js)',
+};
+// The questions and their reasons show their picture on the paper.
+export const PAPER = /^(q|why|hint)\./;
+
+// What the screen shows: the frame of the last line with names, as src/ui/village.js does.
+export function createEye(session, { found, saw = () => {} }) {
+  let talk = null; // the points of the things that the open line names (blocks)
+  let line = null; // { key, ids, box (is the talk box open), t, why }
+  const half = (p) => ({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 });
+  const hero = () => getEntity(session.state, 'hero');
+  function camera(size, az) {
+    const at = half(hero().position);
+    if (!talk || hero().riding || talk.every((p) => Math.hypot(p.x - at.x, p.z - at.z) > 30)) return sessionCamera(session, { az, ...size });
+    const nearH = viewSize(size.width, size.height, 0).h;
+    const f = frameWork([at, ...talk], { az, ...size, safe: TALK_SAFE, min: nearH * FRAME_CLOSE, max: viewSize(size.width, size.height, VIEW.zooms.length - 1).h, lift: LIFT });
+    return viewCamera({ focus: { ...f.focus, y: at.y + LIFT }, az, ...size, scale: f.h / nearH });
+  }
+  // Why a child cannot see the thing on this screen, or null when the child sees it.
+  function hides(id, size, az) {
+    const e = getEntity(session.state, id);
+    if (!e?.position) return 'is not there';
+    if (e.hidden) return 'is hidden';
+    const cam = camera(size, az);
+    const at = half(e.position);
+    const safe = line.box ? TALK_SAFE : SAFE;
+    const [top, bottom] = [safe.top * size.height * 0.8, size.height * (1 - safe.bottom * 0.95)];
+    const parts = e.look ? partsOf(e.look, session.lookOf(e.look)) : [];
+    const high = Math.max(0.3, ...parts.map((b) => b.y1));
+    const r = e.zone?.rect;
+    const spots = r ? [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]].map(([x, z]) => ({ x: x / 2, y: (e.zone.y ?? e.position.y) / 2, z: z / 2 })) : [0.15, 0.5, 0.85].map((k) => ({ ...at, y: at.y + high * k }));
+    const seen = spots.filter((q) => { const p = cam.project(q.x, q.y, q.z); return p.x > 0 && p.x < size.width && p.y > top && p.y < bottom; });
+    if (seen.length < Math.ceil(spots.length * 0.6)) return 'is out of the view';
+    // A place of the river: its water, not its bed.
+    const over = (q) => {
+      const [x, z] = [Math.floor(q.x), Math.floor(q.z)];
+      const map = session.tileMap;
+      return { ...q, y: Math.max(q.y, map.inside(x, z) ? pickTopOf(map.type(x, z), columnTop(map.heightAt(x, z))) : 0) + 0.3 };
+    };
+    if (seen.every((q) => landBefore(session.tileMap, over(q), az))) return 'is behind the land';
+    if (r || !parts.length) return null;
+    // Another body in front of all its parts that the screen shows.
+    const h = hero();
+    const bodies = [...sessionScreen(session, cam).bodies, ...(h.riding ? [] : [{ id: 'hero', key: h.look, look: session.lookOf(h.look), ...half(h.position), facing: h.position.facing }])];
+    const front = seen.map((q) => {
+      const p = cam.project(q.x, q.y, q.z);
+      const ray = cam.ray(p.x, p.y);
+      const own = rayMeets(ray, at, e.position.facing ?? 0, parts) ?? Infinity;
+      return bodies.find((b) => b.id !== e.id && (rayMeets(ray, b, b.facing ?? 0, partsOf(b.key, b.look)) ?? Infinity) < own)?.id ?? null;
+    });
+    return front.every(Boolean) ? `is behind ${front[0]}` : null;
+  }
+  function look() {
+    if (!line) return;
+    // A line of a talk does not turn the view; at the other lines the view turns, or the child turns it.
+    const turns = line.box ? TURNS.slice(0, 1) : TURNS;
+    line.why = null;
+    for (const size of SCREENS) {
+      for (const want of line.ids) {
+        const all = Array.isArray(want) ? want : [want];
+        const whys = all.map((id) => turns.map((az) => hides(id, size, az)).reduce((a, b) => a && b));
+        if (whys.every(Boolean)) line.why = `${line.key}: ${all[0]} ${whys[0]} at ${size.width}`;
+      }
+    }
+    if (line.ids.length && !line.why) {
+      saw(line.key);
+      line = null;
+    }
+  }
+  function end() {
+    look();
+    if (line?.why) found(line.why);
+    line = null;
+  }
+  return {
+    hear(e) {
+      if (e.type === 'names') {
+        talk = e.points.length ? e.points.map(half) : null;
+        const named = e.things ?? [];
+        if (line?.box && named.length) line.ids = [...new Set([...line.ids, ...named])];
+      } else if (e.type === 'open' && e.textKey) {
+        end();
+        const ask = thingsOf(e.textKey);
+        line = { key: e.textKey, ids: ask ? ask(session, e) : [], box: e.screen !== 'callout', t: 0, why: null };
+      } else if (e.type === 'close') end();
+    },
+    step() {
+      if (!line) return;
+      line.t += 1;
+      if (line.t % 5 === 0 && line.ids.length) look();
+      if (line && line.t > 60) end();
+    },
+  };
+}

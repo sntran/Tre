@@ -217,11 +217,17 @@
     "n4": {
      "speaker": "narrator",
      "textKey": "dlg.river.friends.n4",
+     "names": [
+      "friend:song"
+     ],
      "next": "n5"
     },
     "n5": {
      "speaker": "song",
      "textKey": "dlg.river.friends.n5",
+     "names": [
+      "friend:song"
+     ],
      "choices": [
       {
        "textKey": "dlg.river.friends.n5.c1",
@@ -248,7 +254,10 @@
     },
     "n7": {
      "speaker": "narrator",
-     "textKey": "dlg.river.friends.n7"
+     "textKey": "dlg.river.friends.n7",
+     "names": [
+      "friend:song"
+     ]
     }
    }
   },
@@ -266,7 +275,10 @@
     },
     "n6": {
      "speaker": "narrator",
-     "textKey": "dlg.river.friends.n6"
+     "textKey": "dlg.river.friends.n6",
+     "names": [
+      "friend:song"
+     ]
     }
    }
   },
@@ -356,6 +368,7 @@
     "n2": {
      "speaker": "socson-elder",
      "textKey": "dlg.socson.elder.legend.n2",
+     "names": ["find:gold1", "find:gold2"],
      "next": "n3"
     },
     "n3": {

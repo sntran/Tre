@@ -405,7 +405,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         // A rider sits on the back of Nghé (riding: true), or at a seat of its own (riding: the height
         // in world units, as Gióng on his iron horse); a swimmer at the ford is a little lower in the water;
         // in the surf the feet sink into the sand, so that the water comes to the knee.
-        f.offset = (e.riding ? (typeof e.riding === 'number' ? e.riding : RIDER) : 0) - (e.motion?.wade ? WADE : e.motion?.shallow && !e.control ? 0.3 : 0);
+        f.offset = (e.sits ? e.sits.seat : e.riding ? (typeof e.riding === 'number' ? e.riding : RIDER) : 0) - (e.motion?.wade ? WADE : e.motion?.shallow && !e.control ? 0.3 : 0);
         // A dancer of the drum dance hops on its beat: up and down in a short arc.
         if (e.hop) f.offset += Math.sin(Math.PI * Math.min(1, e.hop.t / HOP)) * HOP_UP;
         // The person of a task cheers at a success (#62): one jump, or two jumps and a wave at the end.
@@ -420,7 +420,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         f.jumping = Boolean(e.jump);
         const jump = e.jump ? (e.jump.crouch > 0 ? 'crouch' : 'jump') : null;
         const reach = until(flights, 'by', e.id) > tick ? 'reach' : null;
-        f.want = e.riding ? 'ride' : jump ?? cheering ?? (e.hop ? 'jump' : null) ?? reach ?? WANTS[e.gesture?.act ?? e.act] ?? (e.react?.waving > 0 ? 'wave' : null);
+        f.want = e.riding || e.sits ? 'ride' : e.nod ? 'nod' : jump ?? cheering ?? (e.hop ? 'jump' : null) ?? reach ?? WANTS[e.gesture?.act ?? e.act] ?? (e.react?.waving > 0 ? 'wave' : null);
         f.arm = e.arm ?? null;
         f.bend = e.react?.bend ?? null;
         // A tap on a sleeping animal: its ear flicks (in two held positions, as a print).

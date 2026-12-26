@@ -127,7 +127,7 @@
         {
           "when": {
             "flags": [
-              "exam.era1.passed"
+              "chapter1.end"
             ],
             "notFlags": [
               "chapter1.home"

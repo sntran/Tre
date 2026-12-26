@@ -76,7 +76,9 @@
    }
   },
   "triggers": [
-   {"id": "field", "x": 16, "y": 54, "w": 12, "h": 10, "on": "tap", "action": {"textKey": "map.field"}}
+   {"id": "field", "x": 16, "y": 54, "w": 12, "h": 10, "on": "tap", "action": {"textKey": "map.field"}},
+   {"id": "gold1", "figure": "gold", "x": 32, "y": 44, "w": 2, "h": 2, "on": "tap", "when": {"flags": ["giong.farewell"]}, "action": {"textKey": "map.gold"}},
+   {"id": "gold2", "figure": "gold", "x": 35, "y": 46, "w": 2, "h": 2, "on": "tap", "when": {"flags": ["giong.farewell"]}, "action": {"textKey": "map.gold"}}
   ],
   "ferries": [],
   "spots": {

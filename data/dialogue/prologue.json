@@ -36,6 +36,7 @@
     "nghe1": {
      "speaker": "grandma",
      "textKey": "dlg.grandma.intro.nghe1",
+     "names": ["friend:nghe"],
      "next": "nghe2",
      "mark": null
     },

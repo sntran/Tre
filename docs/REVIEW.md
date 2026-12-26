@@ -1240,3 +1240,10 @@ These lines are new or changed since the section above. I have not checked them 
 - `way.ride.giong1`: Phi nhanh lên nào, {name}! Mình phi cùng bạn đây!
 - `way.ride.giong2`: Gió mát quá, {name} nhỉ?
 - `way.walk.go`: Đi tiếp nào! Ngôi sao ở phía trước.
+
+### What the voice names (#202)
+
+- `steed.smith`: Ngựa của Gióng đấy!
+- `steed.sit`: Oa, ngựa sắt cao quá!
+- `map.gold`: Tre vàng óng! Lửa của ngựa sắt làm tre vàng.
+- `ducks.many`: Con nào cũng no rồi. Cuối máng còn thừa cám, để dành cho gà nhé.

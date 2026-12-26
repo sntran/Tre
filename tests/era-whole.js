@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { playEra } from './era.js';
 import { MOST } from './era-child.js';
 import { wrongTaps } from '../tools/robot/taps.mjs';
+import { createEye } from '../tools/robot/named.mjs';
 
 const PATH = ['trials/meet', 'trials/five', 'trials/back', 'giong/messenger', 'giong/speak', 'horse/iron', 'horse/forge', 'horse/rice', 'defend/soldiers', 'defend/staffs', 'defend/boss', 'farewell/go', 'exam/exam', 'home/calling'];
 // plays: [[grade, seed]] (K is grade 0).
@@ -17,9 +18,18 @@ export function wholeEra(plays, { mistakes = false } = {}) {
       // The law of the finger at each turn of the play (#199): a tap on the middle of a thing chooses it.
       const wrong = new Set();
       const onTurn = ({ session }) => { for (const t of wrongTaps(session)) wrong.add(`${t.id} gives ${t.got.replace(/[\d.]+/g, '#')} at ${t.screen}, turn ${t.turn}`); };
-      const r = await playEra({ grade, seed, mistakes, ...(mistakes ? { turns: MOST * 2 } : {}), onTurn, log: (x) => lines.push(x) });
+      // The law of the line (#202): a line that names a thing says it while the child sees the thing.
+      const unshown = new Set();
+      let eye = null;
+      let seenBy = null;
+      const hear = (e, session) => {
+        if (seenBy !== session) [seenBy, eye] = [session, createEye(session, { found: (why) => unshown.add(why) })];
+        eye.hear(e);
+      };
+      const r = await playEra({ hear, onStep: () => eye?.step(), grade, seed, mistakes, ...(mistakes ? { turns: MOST * 2 } : {}), onTurn, log: (x) => lines.push(x) });
       assert.ok(r.ok, `stopped: ${lines.slice(-6).join('\n')}`);
       assert.deepEqual([...wrong], [], 'each thing that the child is asked to touch takes the finger');
+      assert.deepEqual([...unshown], [], 'each thing that a line names is on the screen');
       const goals = r.parts.map((p) => p.goal);
       // A child who does not pass goes to the teacher, and then back to the messenger (#198).
       const path = mistakes ? PATH.toSpliced(PATH.indexOf('exam/exam') + 1, 0, 'exam/practice', 'exam/again') : PATH;

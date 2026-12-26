@@ -175,6 +175,13 @@ export function animate(a, input) {
     lift = Math.sin(a.time * 2) * 0.3;
   } else if (a.kind === 'fish') {
     rot.tail = [0, Math.sin(a.time * (moving ? 14 : 5)) * 0.5, 0];
+  } else if (a.kind === 'jumpers') {
+    // Each fish goes up out of the water, over, and down again, one after another.
+    for (let i = 0; i < 3; i++) rot[`jump${i}`] = [0, 0, 2.6 - (((a.time / 1.5 + 1 - i / 3) % 1) * 5.2)];
+  } else if (a.kind === 'still' && input.want === 'nod') {
+    // The iron horse moves its head down and up (#202).
+    a.nod = (a.nod ?? 0) + dt;
+    rot.head = [Math.sin(Math.min(1, a.nod / 1.2) * Math.PI * 2) * 0.35 + 0.1, Math.sin(a.nod * 5) * 0.12, 0];
   } else if (a.kind === 'serpent') {
     for (let i = 0; i < 5; i++) rot[`seg${i}`] = [0, Math.sin(a.time * 2 - i * 0.8) * 0.25, 0];
     rot.head = [Math.sin(a.time * 1.5) * 0.1, Math.sin(a.time * 2 + 0.8) * 0.2, 0];

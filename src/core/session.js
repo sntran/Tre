@@ -72,6 +72,7 @@ import { playExample, stopExample } from './examples.js';
 import { endScript } from './world/systems/mentor.js';
 import { namesOf } from './naming.js';
 import { createFolk } from './folk-session.js';
+import { createShown } from './shown.js';
 import { createRiddles } from './riddles.js';
 import { createPuzzles } from './puzzles.js';
 import { nearHero as talksNear } from './lines.js';
@@ -276,6 +277,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       practiceEnd(practice.person);
       return true;
     },
+  });
+  // Sóng in the river, the ore on its rock, and the iron horse at the forge (#202).
+  const shown202 = createShown({
+    profile, emit, world: () => state, env: () => env, hero: () => hero(), view: () => viewAz,
+    command: (c) => worldCommand(state, c), goTo: (p) => goTo(p, null, null, p, { exact: true }), screen: () => screen,
+    calm: () => !raidOn() && !legend && !growing && !workKey() && !taskHere() && !puzzles.here() && !holdingPlank(),
+    inSight: (p) => onScreen(p, hero().position) && !covered(p),
   });
   // The folk riddles of the evening and the trick questions of the children (#103,
   // docs/RIDDLES.md): optional, and nothing in the story waits for them.
@@ -623,7 +631,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const smith = personOf('smith');
     if (!steed) return;
     emit({ type: 'sound', sound: 'clatter' });
-    emit({ type: 'workView', key: 'steed', points: [{ ...steed.position }, ...(smith ? [{ ...smith.position }] : []), ...(hero() ? [{ ...hero().position }] : [])], sight: [{ ...steed.position }] });
+    const s = steed.position;
+    emit({ type: 'workView', key: 'steed', points: [...STEED_ENDS.map(([d, up]) => ({ ...s, x: s.x + Math.sin(s.facing) * d, y: (s.y ?? 0) + up, z: s.z + Math.cos(s.facing) * d })), ...(smith ? [{ ...smith.position }] : []), ...(hero() ? [{ ...hero().position }] : [])], sight: [{ ...steed.position }] });
   }
   // Gióng grows in front of the child at the end of the rice; then the talk of the legend.
   function startGrow(then) {
@@ -867,7 +876,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // hero walks or rides.
     // While the hero stands still, Gióng rides out of the way instead (#158).
     const moving = !still || Boolean(hero()?.riding);
-    const bigs = h ? state.entities.filter((e) => ((moving && (e.id === 'npc:giong-hero' || e.id === 'mount:giong-hero')) || /^steed:/.test(e.id)) && e.position && !e.hidden && Math.hypot(e.position.x - h.x, e.position.z - h.z) <= SIGHT_NEAR).map((e) => ({ id: e.id, position: e.position, size: FIGURES.rider })) : [];
+    const bigs = h ? state.entities.filter((e) => ((moving && (e.id === 'npc:giong-hero' || e.id === 'mount:giong-hero')) || e.id === 'steed:raid') && e.position && !e.hidden && Math.hypot(e.position.x - h.x, e.position.z - h.z) <= SIGHT_NEAR).map((e) => ({ id: e.id, position: e.position, size: FIGURES.rider })) : [];
     const pale = bigs.length ? [...seeThrough(bigs, [{ ...h, heights: HERO_HEIGHTS }], viewAz, VIEW.elevation, (f) => f.size.r)] : [];
     if (!pts.length && !still) {
       seeIds = new Set(pale);
@@ -907,7 +916,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const inScene = (f) => (getEntity(state, f.id)?.schedule?.scene?.until ?? 0) > state.tick;
     // The person of a riddle steps aside also next to the hero (#190: the hero was an outline behind
     // the traveler at the boat: "Where am I?").
-    const others = figs.filter((f) => !RIDER_IDS.has(f.id) && f.id !== 'npc:giong-boy' && f.id !== 'hero' && f.id !== taskPerson && f.id !== chosen?.id && (!nextTo(f) || f.id === 'pz:traveler') && !animalNear(f) && !inScene(f) && !getEntity(state, f.id)?.follow);
+    // The iron horse that waits stands still (#202), and so does Sóng in the river.
+    const others = figs.filter((f) => !RIDER_IDS.has(f.id) && f.id !== 'steed:giong' && f.id !== 'friend:song' && f.id !== 'npc:giong-boy' && f.id !== 'hero' && f.id !== taskPerson && f.id !== chosen?.id && (!nextTo(f) || f.id === 'pz:traveler') && !animalNear(f) && !inScene(f) && !getEntity(state, f.id)?.follow);
     for (const id of seeThrough(others, guard, viewAz, VIEW.elevation, (f) => f.size.r)) {
       const e = getEntity(state, id);
       // An enemy of a raid keeps its place on the road (the count is its place), and it never
@@ -1075,7 +1085,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The end of the story (#198, titleScene in src/core/legend.js): after the last test, all come to the
   // messenger, and he ties his yellow band around the head of the hero, who keeps it. Then one card
   // ends the story, and the child wakes at home. It comes at the first calm moment after the test, also
-  // when the child closed the game before it.
+  // when the child closed the game before it: before any press, and before the talk of the teacher (a press
+  // in the half second before it opened that talk, and the talk ended the story with no band).
   const TITLE_PEOPLE = ['grandma', 'teacher', 'healer', 'smith', 'fisher', 'woodcutter', 'elder'];
   const TITLE_CLEAR = 14; // half blocks around the hero of the scene
   function wearBand() {
@@ -1119,7 +1130,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   function stepTitle() {
     const f = profile.flags;
-    if (!f['exam.era1.passed'] || f['chapter1.end'] || practice || screen || busy || legend || pending.length || raidOn() || state.tick % 15) return;
+    if (!f['exam.era1.passed'] || f['chapter1.end'] || practice || screen || busy || legend || pending.length || raidOn()) return;
     const messenger = getEntity(state, 'npc:messenger');
     const near = messenger && !messenger.hidden ? messenger.position : hero().position;
     const spots = (mid) => {
@@ -1354,7 +1365,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       addEntity(state, { id: ring, noteRing: { until: state.tick + NOTE_RING / STEP }, position: { ...animal.position }, look: 'mentor-mark' });
     }
     for (const e of entriesOfKey(data.notebook, key)) {
-      cards.push({ ev: { type: 'notebook', id: e.id, titleKey: e.titleKey, look: e.look ?? null, kind: e.kind, ...(from ? { from } : {}) }, say: e.say ?? null, tick: state.tick, see, point });
+      cards.push({ ev: { type: 'notebook', id: e.id, titleKey: e.titleKey, look: e.look ?? null, kind: e.kind, ...(from ? { from } : {}) }, say: e.say ?? null, tick: state.tick, see: see ?? (e.see ? [e.see] : null), point });
     }
   }
   const NOTE_SAY = 30; // half blocks: the person who says the line of a print
@@ -2026,6 +2037,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const s = screen;
     screen = null;
     emit({ type: 'close', screen: s.screen });
+    if (s.runner) shown202.lineEnd();
     if (s.named) showNames(s, null, []);
     runPending();
   }
@@ -2155,8 +2167,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     const line = levelLine(view.speaker, view.textKey);
     openScreen(d, { id: d.id, mark: view.mark, speaker: view.speaker, mood: view.mood ?? 'calm', textKey: line.key, params: { ...trialWords(view.speaker), ...view.params }, choices: view.choices.map((c) => c.textKey), choiceIcons: view.choices.map((c) => c.icon ?? null), calling: view.calling, word: line.word ?? view.word, faces: view.faces, ...(view.marks ? { marks: true } : {}) });
+    const names = line.names ?? view.names ?? [];
+    shown202.line(view.speaker, names.map((n) => n.id ?? n));
     showNames(d, view.speaker, line.names ?? view.names);
   }
+  const STEED_ENDS = [[-3, 0], [-3, 4], [5, 0], [6.5, 6]]; // half blocks: [along the horse, up]
   // The two ends of a place: the ends of a gap of the bridge, or the middles of the short sides of
   // a rect.
   function endsOf(e) {
@@ -2213,6 +2228,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (!r) {
         const len = Number(/^(?:piece|stem)-(\d+)$/.exec(e.look ?? '')?.[1] ?? 0);
         const f = e.position.facing ?? 0;
+        // The iron horse: from the tail to the head, and up to the ears (#202: the head was under the top bar).
+        if (e.look === 'iron-steed') return STEED_ENDS.map(([d, up]) => ({ ...e.position, x: e.position.x + Math.sin(f) * d, y: (e.position.y ?? 0) + up, z: e.position.z + Math.cos(f) * d }));
         const ends = [{ ...e.position }, ...(len ? [{ ...e.position, x: e.position.x + Math.sin(f) * len, z: e.position.z + Math.cos(f) * len }] : [])];
         return ends.flatMap((p) => [[0, 0], [NAME_PAD, 0], [-NAME_PAD, 0], [0, NAME_PAD], [0, -NAME_PAD]].map(([dx, dz]) => ({ ...p, x: p.x + dx, z: p.z + dz })));
       }
@@ -2223,6 +2240,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const signs = places.flatMap((z) => query(state, 'position').filter((x) => x.id.startsWith('sign:') && x.id.endsWith(`:${z.zone.id}`)).map((x) => x.id));
     emit({
       type: 'names',
+      things: d.namedIds,
       ids: [...named.filter((n) => !n.e.zone && n.act !== 'seq').map((n) => n.e.id), ...signs],
       spots: places.map((e) => spotOf(e.zone)),
       bobs: named.filter((n) => n.act === 'bob').map((n) => n.e.id),
@@ -2233,8 +2251,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // One line of text (a sign, a ferry, a thing that the hero found, a note with a seal, a line of
   // a person in a raid).
-  function say(textKey, params = {}, mark = null, speaker = 'narrator') {
-    queue(() => openScreen({ screen: 'say' }, { speaker, textKey, params, ...(mark ? { mark } : {}) }));
+  // names: the ids of the things that the line names: they glow, and the view shows them (#202).
+  function say(textKey, params = {}, mark = null, speaker = 'narrator', names = []) {
+    queue(() => {
+      const s = { screen: 'say' };
+      openScreen(s, { speaker, textKey, params, ...(mark ? { mark } : {}) });
+      if (names.length) showNames(s, null, names.map((id) => ({ id })));
+    });
   }
   // A screen of a story effect ({ open: 'worldmap' }, Văn Miếu, a trial).
   function openCommand(c) {
@@ -3359,12 +3382,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     if (a.pickup || a.set) {
-      // No number in the text: the things fly from the hero to their counter in the HUD.
+      // No number in the text: the things fly from their place to their counter in the HUD: the lump of
+      // ore flies off its rock (#202: "I did not see any stone, only the voice said it").
       const { changes } = applyEffects(profile, [{ give: a.pickup, set: a.set }]);
+      const rock = getEntity(state, shown202.oreId(zone.id));
       emit({ type: 'sound', sound: 'pickup' });
       save('pickup');
-      if (Object.keys(changes.items).length) emit({ type: 'gift', from: 'hero', give: changes.items, delay: 0 });
-      say(a.textKey);
+      if (Object.keys(changes.items).length) emit({ type: 'gift', from: rock ? rock.id : 'hero', give: changes.items, delay: 0, ...(rock ? { look: 'ore-lump' } : {}) });
+      found = { key: a.textKey, t: 0, names: [shown202.oreId(zone.id)] };
       return;
     }
     // During the riddle of the ferry the eye says a line of the riddle, never to wade (#182: "Hãy lội
@@ -3374,12 +3399,25 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     if (a.textKey) {
-      say(textOfAction(a));
+      say(textOfAction(a), {}, null, 'narrator', getEntity(state, shown202.oreId(zone.id)) ? [shown202.oreId(zone.id)] : []);
       looked.set(textOfAction(a), today());
     }
     if (a.open) queue(() => openCommand({ open: a.open }));
   }
   const WADE_KEYS = /river|wade|ford|shallow/i;
+  // The line of a find comes when its thing is on its way to the counter, and never in the middle of the
+  // words of a person (#202: at the ferry the line of the ore came between the lines of the boatman).
+  const FIND_WAIT = 0.5; // seconds
+  let found = null; // { key, t (seconds) }
+  function stepFind() {
+    if (!found) return;
+    found.t += STEP;
+    const talks = talker && talker.id !== 'npc:hero' && (state.tick - talker.tick) * STEP < TALK_HOLD;
+    if (found.t < FIND_WAIT || talks || screen || busy || legend || raidOn()) return;
+    const { key, names } = found;
+    found = null;
+    say(key, {}, null, 'narrator', names);
+  }
 
   // A talk that starts a trial far from the place of its work (#125: the healer talked at the well,
   // and her beds and baskets lay behind a house while she named them): the person says one line and
@@ -6457,6 +6495,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // Nghé: get on its back (only when nothing else is in reach), never in a task or a folk game
       // (a press in the middle of the rope must not put the hero on Nghé, #44).
       const nghe = query(state, 'follow', 'position').find((e) => e.follow?.target === 'hero' && !e.hidden);
+      // The iron horse at the forge: the child sits on it for a moment (#202).
+      if (!raidOn() && !taskOn() && shown202.mayOn()) add({ act: 'sit', icon: 'ride-horse', target: 'steed:giong', at: getEntity(state, 'steed:giong').position, rank: 5.5, run: () => shown202.sit() }, REACH + 4);
       if (nghe && !hero().riding && !raidOn() && !taskOn()) add({ act: 'ride', icon: 'ride', target: nghe.id, at: nghe.position, rank: 6, run: () => worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id }) }, REACH + 2);
       if (!out.some((c) => !WORKLESS.has(c.act)) && !far.length) for (const c of laterFin) add(c, REACH + 3);
       return out;
@@ -7245,7 +7285,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const giong = personOf('giong-hero');
     const smith = getEntity(state, 'npc:smith');
     const who = near(giong) ? giong.id : near(smith) ? smith.id : 'hero';
-    emit({ type: 'open', screen: 'callout', id: who, textKey: 'steed.name', params: {} });
+    // The iron rings, the horse moves its head, and the hero walks to its side (#202).
+    if (steed.id === 'steed:giong') {
+      if (h.sits) return true;
+      shown202.nod();
+      const q = shown202.beside();
+      if (q && distHb(h.position, q) > 1.5 && !taskOn()) goTo(q, null, null, q, { exact: true });
+    }
+    emit({ type: 'open', screen: 'callout', id: who, textKey: who === 'npc:smith' ? 'steed.smith' : 'steed.name', params: {} });
     emit({ type: 'pulse', id: steed.id });
     return true;
   }
@@ -7267,6 +7314,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // An animal of the land answers a tap (#150: "The doggy didn't do anything when I tapped, my
     // buffalo said moo instead."): the dog barks and wags its tail, a chicken clucks, a duck quacks;
     // it hops, and turns to the hero.
+    if (target.animal === 'friend:song') return shown202.tapSong();
     if (target.animal) {
       const a = getEntity(state, target.animal);
       if (a?.position) {
@@ -8574,6 +8622,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepScene();
     stepGrow();
     stepSteed();
+    shown202.step(triggers.list);
+    stepFind();
     stepRider();
     stepMounts();
     stepCheer();

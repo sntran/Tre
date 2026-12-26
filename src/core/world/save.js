@@ -7,7 +7,7 @@ import { createWorldState, addEntity } from './state.js';
 import { hashSeed } from '../rng.js';
 import { CLOCK } from './clock.js';
 
-export const TRANSIENT = Object.freeze(['route', 'intent', 'rush', 'gallop']);
+export const TRANSIENT = Object.freeze(['route', 'intent', 'rush', 'gallop', 'sits', 'nod']);
 
 // The world part of a new profile (map: the map of the start region on the plane).
 export function newWorldSave(profileSeed, map = 'giong') {

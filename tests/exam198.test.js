@@ -218,6 +218,28 @@ test('the end is one scene: all come to the messenger, he names the hero and tie
   validate(JSON.parse(JSON.stringify(session.profile)));
 });
 
+// A child who presses the big button right after the last test: the talk of the teacher does not come
+// before the end of the story, and does not take its place.
+test('a press in the first moment after the last test does not take the end of the story away', async () => {
+  const { session, events, run } = await theEnd();
+  delete session.profile.flags['exam.era1.passed'];
+  run(1);
+  const teacher = getEntity(session.state, 'npc:teacher');
+  Object.assign(getEntity(session.state, 'hero').position, { x: teacher.position.x + 2, y: teacher.position.y, z: teacher.position.z });
+  run(0.5);
+  session.profile.flags['exam.era1.passed'] = true;
+  const from = events.length;
+  for (let i = 0; i < 5; i++) {
+    session.command({ type: 'hands', id: session.action()?.id });
+    session.command({ type: 'tap', target: { person: 'npc:teacher' } });
+    run(0.1);
+  }
+  assert.ok(session.legend(), 'the scene started');
+  assert.ok(!events.slice(from).some((x) => /teacher\.home/.test(x.textKey ?? '')), 'the teacher waits');
+  assert.ok(run(40, () => session.screen === 'chapter'), 'the card');
+  assert.ok(session.profile.hero.band && session.profile.flags['chapter1.end'], 'the band and the end');
+});
+
 test('a child who taps again and again still sees each moment of the scene', async () => {
   const { session, events, run } = await theEnd({ grade: 5 });
   assert.ok(run(3, () => Boolean(session.legend())));

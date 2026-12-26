@@ -147,6 +147,7 @@
         "n1": {
           "speaker": "fisher",
           "textKey": "dlg.fisher.trial.done.n1",
+          "names": ["fish:fisher"],
           "calling": "fisher",
           "mood": "happy",
           "next": "who"

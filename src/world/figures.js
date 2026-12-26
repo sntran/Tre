@@ -207,9 +207,41 @@ export function duck(coat) {
   return { kind: 'float', parts, scale: 0.6, height: 1.2, shadow: 0 };
 }
 
-// A thuồng luồng of the river: a long body of segments, a head with a fin. look: { scale, belly }:
+// Sóng, the young thuồng luồng who stays with the child (#202): the head and the neck are high over the
+// water, two humps of the back and the tip of the tail come out behind, and the face is glad.
+const SONG_WATER = 2.1; // the surface of the river over the feet of the figure
+function youngSerpent(look) {
+  const w = SONG_WATER;
+  const parts = [
+    P('seg0', [1.5, 1.5, 1.6], 'indigo', [0, w - 0.1, 0]),
+    P('seg1', [1.3, 1.4, 1.5], 'indigoPale', [0, w + 0.05, -2.2]),
+    P('seg2', [1.1, 1.2, 1.3], 'indigo', [0, w - 0.1, -4.2]),
+    P('seg3', [0.6, 1.5, 0.6], 'indigoPale', [0, w + 0.3, -5.8]),
+    P('seg4', [0.4, 0.9, 1.2], 'vermilion', [0, w + 1, -6.1]),
+    P('hump', [0.35, 0.6, 0.8], 'vermilion', [0, w + 1, -2.2]),
+    P('neck', [1.15, 2.4, 1.15], 'indigo', [0, w + 1.1, 0.7]),
+    P('throat', [0.85, 2.2, 0.2], look.belly ?? 'yellowPale', [0, w + 1, 1.32]),
+    P('head', [0.01, 0.01, 0.01], null, [0, w + 2.3, 0.8]),
+    P('skull', [1.9, 1.5, 2], 'indigo', [0, 0.4, 0.35], { parent: 'head' }),
+    P('jaw', [1.7, 0.45, 1.8], look.belly ?? 'yellowPale', [0, -0.4, 0.45], { parent: 'head' }),
+    P('smile', [1.1, 0.14, 0.06], 'ink', [0, -0.12, 1.37], { parent: 'head', mark: true }),
+    P('fin', [0.3, 1, 1.3], 'vermilion', [0, 1.5, -0.1], { parent: 'head' }),
+    P('earL', [0.7, 0.5, 0.3], 'vermilion', [-1.2, 0.7, -0.2], { parent: 'head' }),
+    P('earR', [0.7, 0.5, 0.3], 'vermilion', [1.2, 0.7, -0.2], { parent: 'head' }),
+  ];
+  for (const s of [-1, 1]) {
+    parts.push(P(`eye${s > 0 ? 'R' : 'L'}`, [0.55, 0.62, 0.06], 'paper', [s * 0.52, 0.55, 1.36], { parent: 'head', mark: true }));
+    parts.push(P(`pupil${s > 0 ? 'R' : 'L'}`, [0.28, 0.38, 0.06], 'ink', [s * 0.48, 0.5, 1.41], { parent: 'head', mark: true }));
+    parts.push(P(`side${s > 0 ? 'R' : 'L'}`, [0.06, 0.5, 0.5], 'paper', [s * 0.97, 0.55, 0.75], { parent: 'head', mark: true }));
+    parts.push(P(`look${s > 0 ? 'R' : 'L'}`, [0.06, 0.32, 0.28], 'ink', [s * 1.02, 0.5, 0.85], { parent: 'head', mark: true }));
+  }
+  return { kind: 'serpent', parts, scale: look.scale ?? 0.6, height: w + 4.2, shadow: 0 };
+}
+
+// A thuồng luồng of the river: a long body of segments, a head with a fin. look: { scale, belly, friend }:
 // Sóng, the friend of the water, is a small one with a pale belly.
 export function serpent(look = {}) {
+  if (look.friend) return youngSerpent(look);
   const parts = [];
   for (let i = 0; i < 5; i++) parts.push(P(`seg${i}`, [1.4 - i * 0.15, 1.2 - i * 0.12, 1.3], i % 2 ? 'indigoPale' : 'indigo', [0, 1.1, -i * 1.25]));
   if (look.belly) for (let i = 0; i < 5; i++) parts.push(P(`belly${i}`, [1.2 - i * 0.15, 0.3, 1.2], look.belly, [0, 0.55 - i * 0.06, -i * 1.25]));
@@ -981,6 +1013,16 @@ export function workThing(look) {
     // A coil of straw rope.
     case 'band': return still([P('coil', [0.9, 0.3, 0.9], 'ochre', [0, 0.15, 0]), P('hole', [0.4, 0.32, 0.4], 'wood', [0, 0.16, 0]), P('end', [0.2, 0.2, 0.6], 'ochre', [0.5, 0.1, 0.4])], 0.35);
     // A lump of iron ore; red hot in the forge.
+    // The ore on its rock (#202): a dark rock, and on it a lump with red and orange spots. bare: the rock
+    // after the child took the lump; lump: the lump that flies to its counter.
+    case 'ore-rock': return still([
+      ...(look.lump ? [] : [P('rock', [3, 1.3, 2.6], 'ash', [0, 0.65, 0]), P('rock2', [1.6, 0.9, 1.6], 'ash', [-1.7, 0.45, 0.8]), P('rock3', [1.2, 0.7, 1.3], 'ashLight', [1.6, 0.35, -0.9])]),
+      ...(look.bare ? [] : [
+        P('lump', [1.8, 1.4, 1.6], 'wood', [0.1, 1.95, 0]),
+        P('spotA', [0.6, 0.55, 1.7], 'vermilion', [-0.3, 2.1, 0]), P('spotB', [1.9, 0.5, 0.5], 'ochre', [0.1, 1.75, 0.35]), P('spotC', [0.6, 1.5, 0.6], 'vermilion', [0.55, 1.97, -0.3]),
+        P('spotD', [0.5, 0.5, 1.7], 'yellow', [0.6, 2.2, 0]), P('spotE', [1.9, 0.4, 0.5], 'vermilion', [0.1, 2.3, -0.35]),
+      ]),
+    ], look.bare ? 1.3 : 2.7, 1.6);
     case 'ore': return still([P('lump', [0.8, 0.55, 0.7], look.hot ? 'vermilion' : 'ash', [0, 0.28, 0]), P('grain', [0.4, 0.3, 0.4], look.hot ? 'yellow' : 'ink', [0.15, 0.5, 0.1]), P('chip', [0.3, 0.25, 0.3], look.hot ? 'vermilionPale' : 'ashLight', [-0.3, 0.15, -0.2])], 0.7);
     // The hearth of the iron horse (#126): a low clay hearth with a grate on top for the lumps, and a
     // fire mouth on each long side, so that the fire shows from each turn of the view.
@@ -1094,17 +1136,26 @@ export function workThing(look) {
         P('chest', sz(0.74, 0.6, 0.36), 'ash', at(0, 1.42, 1.08)),
         P('neck1', sz(0.5, 0.62, 0.46), 'ash', at(0, 1.92, 1.2)),
         P('neck2', sz(0.44, 0.6, 0.42), 'ash', at(0, 2.38, 1.42)),
-        P('head', sz(0.42, 0.4, 0.86), 'ash', at(0, 2.66, 1.86)),
-        P('muzzle', sz(0.36, 0.3, 0.3), 'ink', at(0, 2.56, 2.36)),
-        P('eyeL', sz(0.04, 0.1, 0.1), 'ink', at(-0.22, 2.74, 1.86), { mark: true }),
-        P('eyeR', sz(0.04, 0.1, 0.1), 'ink', at(0.22, 2.74, 1.86), { mark: true }),
-        P('earL', sz(0.11, 0.32, 0.12), 'ash', at(-0.13, 3.02, 1.56)),
-        P('earR', sz(0.11, 0.32, 0.12), 'ash', at(0.13, 3.02, 1.56)),
+        // The head turns at the top of the neck (a nod, #202).
+        P('head', [0.01, 0.01, 0.01], null, at(0, 2.6, 1.5)),
+        P('skull', sz(0.42, 0.4, 0.86), 'ash', at(0, 0.06, 0.36), { parent: 'head' }),
+        P('muzzle', sz(0.36, 0.3, 0.3), 'ink', at(0, -0.04, 0.86), { parent: 'head' }),
+        P('eyeL', sz(0.04, 0.1, 0.1), 'ink', at(-0.22, 0.14, 0.36), { mark: true, parent: 'head' }),
+        P('eyeR', sz(0.04, 0.1, 0.1), 'ink', at(0.22, 0.14, 0.36), { mark: true, parent: 'head' }),
+        P('earL', sz(0.11, 0.32, 0.12), 'ash', at(-0.13, 0.42, 0.06), { parent: 'head' }),
+        P('earR', sz(0.11, 0.32, 0.12), 'ash', at(0.13, 0.42, 0.06), { parent: 'head' }),
         P('mane', sz(0.14, 0.72, 0.36), 'ink', at(0, 2.3, 1.18)),
         P('edgeL', sz(0.04, 0.06, 1.9), 'ashLight', at(-0.43, 1.05, 0), { mark: true }),
         P('edgeR', sz(0.04, 0.06, 1.9), 'ashLight', at(0.43, 1.05, 0), { mark: true }),
         P('tailTop', sz(0.18, 0.2, 0.3), 'ink', at(0, 1.6, -1.05)),
         P('tail', sz(0.16, 0.9, 0.2), 'ink', at(0, 1.1, -1.18)),
+        // The picture of the notebook (#202: "Ngựa sắt, roi sắt, áo giáp sắt" showed the smith): the
+        // whip stands beside the horse, and the armor stands on a pole.
+        ...(look.gear ? [
+          P('whip', [0.6, 6, 0.6], 'ashLight', [0, 3.6, 8]), P('grip', [0.8, 1.5, 0.8], 'vermilion', [0, 0.75, 8]), P('whipTop', [0.8, 0.7, 0.8], 'ink', [0, 6.9, 8]),
+          P('armorPole', [0.4, 2, 0.4], 'wood', [0, 1, -6]), P('armor', [1.4, 3, 2.6], 'ashLight', [0, 3.4, -6]), P('armorNeck', [1.1, 0.5, 1.1], 'ink', [0, 5.1, -6]),
+          P('armorBelt', [1.6, 0.5, 2.8], 'vermilion', [0, 2.4, -6]), P('armorL', [1.5, 1.3, 1], 'ash', [0, 4.2, -7.7]), P('armorR', [1.5, 1.3, 1], 'ash', [0, 4.2, -4.3]),
+        ] : []),
       ], STEED_SEAT + 1.4 * k);
     }
     // A stake of the fish trap, half in the water.
@@ -1171,14 +1222,26 @@ export function workThing(look) {
     // Fish in the trap, or fish that swim out through a space and away into the river. They jump at the top of the water
     // (FISH_JUMP over the bed of the line, where the ducks swim), light on the dark water, so that
     // the child sees the catch and the escape (#48).
+    // Three big fish jump over the water, one after another (#202: "I don't see fish, only white
+    // sticks"): each fish turns around a point under the water, in an arc along the row. They have a
+    // blue back, a pale belly, a red tail and fin, and an eye.
     case 'fish-trap': {
       const parts = [];
       for (let i = 0; i < 3; i++) {
-        const y = FISH_JUMP + (i % 2) * 0.35;
-        const z = look.in ? 0.4 * i : 1 + 1.2 * i;
-        parts.push(P(`fish${i}`, [0.45, 0.4, 1.1], 'paper', [(i - 1) * 1.2, y, z]), P(`tail${i}`, [0.5, 0.35, 0.35], 'ashLight', [(i - 1) * 1.2, y, z - 0.7]));
+        const z = look.in ? 0.9 * (i - 1) : 1 + 1.2 * i;
+        const to = { parent: `jump${i}` };
+        parts.push(
+          P(`jump${i}`, [0.01, 0.01, 0.01], null, [(i - 1) * 3, FISH_JUMP - 1.4, z]),
+          P(`back${i}`, [1.9, 0.5, 0.75], 'indigo', [0, 2.75, 0], to),
+          P(`belly${i}`, [1.7, 0.45, 0.65], 'paper', [0, 2.35, 0], to),
+          P(`nose${i}`, [0.5, 0.6, 0.6], 'indigoPale', [1.1, 2.55, 0], to),
+          P(`eyeN${i}`, [0.2, 0.2, 0.86], 'ink', [0.95, 2.75, 0], { ...to, mark: true }),
+          P(`tailT${i}`, [0.5, 0.6, 0.2], 'vermilion', [-1.25, 2.95, 0], to),
+          P(`tailB${i}`, [0.5, 0.6, 0.2], 'vermilion', [-1.25, 2.3, 0], to),
+          P(`fin${i}`, [0.7, 0.4, 0.15], 'vermilion', [0, 3.15, 0], to),
+        );
       }
-      return still(parts, FISH_JUMP + 0.6);
+      return { kind: 'jumpers', parts, scale: 1, height: FISH_JUMP + 1, shadow: 0 };
     }
     // A bunch of healing leaves. Each kind has its own shape, so that a child tells them apart also
     // in a dim light (#48): mugwort (ngải) tall and thin, grey-green; perilla (tía tô) wide and
@@ -1503,6 +1566,16 @@ export function raidThing(look) {
     case 'bamboo': {
       if (look.hole) return still([P('hole', [2.2, 0.1, 2.2], 'wood', [0, 0.05, 0]), P('earthA', [0.8, 0.4, 0.7], 'wood', [1.4, 0.2, 0.5]), P('earthB', [0.6, 0.35, 0.8], 'ochre', [-1.3, 0.18, -0.6]), P('earthC', [0.7, 0.3, 0.5], 'wood', [0.2, 0.15, 1.4])], 0.5);
       if (look.pulled) return still([P('hole', [1.6, 0.1, 1.6], 'wood', [0, 0.05, 0]), P('stem', [0.6, 0.6, 7], 'green', [0, 0.3, 3.5]), P('leaves', [1.4, 0.6, 1.6], 'greenPale', [0, 0.4, 7.2])], 0.7);
+      // The golden bamboo of Sóc Sơn (#202): four stems with joints, and leaves on the way up.
+      if (look.gold) {
+        const gold = [[-0.9, 7.4, 0.3], [0, 9, -0.3], [0.8, 8.2, 0.5], [0.3, 6, 1.1]].flatMap(([x, h, z], i) => [
+          P(`stem${i}`, [0.42, h, 0.42], i % 2 ? 'yellow' : 'yellowPale', [x, h / 2, z]),
+          ...[0.22, 0.44, 0.66].map((k, n) => P(`joint${i}${n}`, [0.54, 0.16, 0.54], 'ochre', [x, h * k, z])),
+          P(`top${i}`, [1.5, 0.7, 1.3], i % 2 ? 'greenPale' : 'yellowPale', [x + (i % 2 ? 0.4 : -0.4), h - 0.3, z]),
+          P(`leaf${i}`, [1.2, 0.35, 0.7], 'greenPale', [x + (i % 2 ? 0.7 : -0.7), h * 0.72, z + 0.2]),
+        ]);
+        return still(gold, 9);
+      }
       const parts = [];
       for (let i = 0; i < 3; i++) parts.push(P(`stem${i}`, [0.5, 7 + i, 0.5], i === 1 ? 'green' : 'greenDeep', [(i - 1) * 0.6, (7 + i) / 2, (i % 2) * 0.4]));
       parts.push(P('leaves', [2.4, 1.2, 2.4], 'greenPale', [0, 8, 0.2]));
