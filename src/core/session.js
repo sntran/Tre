@@ -6625,6 +6625,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The target of the action button now (docs/TASKS.md): the thing in reach in front of the hero
   // that the button can act on, the target of the last tap first. On Nghé, the only target is
   // the way down. null: the button is dim.
+  let wayTalk = null; // the person of the way with whom the child talks from the back of Nghé
   function action() {
     const h = hero();
     if (screen || busy || h.fall || growing || legend) return null;
@@ -6638,8 +6639,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (sleepNow() && !tappedPerson()) return { act: 'sleep', icon: 'mat', target: 'hero', run: () => { getOff(); delete hero().riding; sleep(); } };
       // On Nghé, next to a person who can talk, or the enemies of an encounter (#66): the button
       // shows the talk, and one press gets the hero down and opens the talk (#60).
-      // A person of the way says the clue by herself: on a long way only a tap on her makes the button her talk.
-      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter' || (p.kind === 'way' && (chosen?.id === p.entity || !longStory()))).map((p) => p.entity));
+      // A person of the way says the clue by herself: on a long way only a tap on her makes the button her
+      // talk, until the child goes on.
+      if (walking() || pushing()) wayTalk = null;
+      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter' || (p.kind === 'way' && (chosen?.id === p.entity || wayTalk === p.entity || !longStory()))).map((p) => p.entity));
       // The children of a folk game too: the button joins the game (#114).
       // Gióng who rides with the hero is no talk of the button (#180: on Nghé beside Gióng, the button
       // was almost always his talk, and a press got the hero down): a tap on him talks.
@@ -6652,7 +6655,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // world comes only after it (#66: the hero stayed on the calf at the scouts).
       if (talk) return { ...talk, run: () => {
         // She talks with a person of the way from the back of Nghé.
-        if (!String(talk.target).startsWith('way:')) {
+        if (String(talk.target).startsWith('way:')) wayTalk = talk.target;
+        else {
           rideBack = { t: 0, talked: true };
           delete hero().riding;
         }

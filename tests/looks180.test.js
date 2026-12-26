@@ -77,7 +77,8 @@ test('Gióng in front of the hero who rides Nghé draws pale: the hero is never 
   assert.ok(pale, 'Gióng draws pale');
 });
 
-test('on Nghé beside Gióng, the button stays the get off; a tap on Gióng gives his talk', async () => {
+// On a long way the button is the gallop since #201 (it was the get off): never the talk of Gióng.
+test('on Nghé beside Gióng, the button stays the ride; a tap on Gióng gives his talk', async () => {
   const h = await play('way-trau-son');
   h.run(2);
   const hero = getEntity(h.session.state, 'hero');
@@ -88,7 +89,7 @@ test('on Nghé beside Gióng, the button stays the get off; a tap on Gióng give
   Object.assign(g.position, { x: hero.position.x + 2, z: hero.position.z });
   h.session.step();
   h.session.events();
-  assert.equal(h.session.action()?.act, 'ride-off', `the button: ${h.session.action()?.act}`);
+  assert.equal(h.session.action()?.act, 'gallop', `the button: ${h.session.action()?.act}`);
   h.session.command({ type: 'tap', target: { person: g.id } });
   h.session.step();
   h.session.events();
