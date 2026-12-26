@@ -987,6 +987,8 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .mat-owner .star-face canvas { width: 44px !important; height: 44px !important; }
 /* The bubbles of the lines over the stars, and the stick over both (#53). */
 .world-marks > .world-bubble { z-index: 2; }
+/* The star of the story takes the finger, also where no place is free for a bubble beside it (#201). */
+.world-marks > .world-star.main, .world-marks > .edge-arrow.main { z-index: 3; }
 .world-marks > .stick { z-index: 3; }
 /* The map of the village (issue 139): the faces of the people, the stars, and the hero on the ground. */
 .village-map { width: min(360px, calc(100vw - 24px)); }

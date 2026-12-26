@@ -333,6 +333,19 @@ export function bird() {
   return { kind: 'flyer', parts, scale: 0.7, height: 0.5, shadow: 0 };
 }
 
+// A white egret (con cò trắng) that flies along a long way (#201): a long neck, legs behind, and wide wings.
+export function egret() {
+  const parts = [
+    P('trunk', [0.6, 0.5, 1.3], 'paper', [0, 0, 0]),
+    P('neck', [0.25, 0.3, 0.7], 'paper', [0, 0.2, 0.9]),
+    P('beak', [0.15, 0.15, 0.5], 'yellow', [0, 0.25, 1.4]),
+    P('legs', [0.2, 0.12, 0.9], 'ink', [0, -0.05, -1]),
+    P('wingL', [1.7, 0.12, 0.8], 'paper', [-1.1, 0.15, 0], { pivotTop: false }),
+    P('wingR', [1.7, 0.12, 0.8], 'paper', [1.1, 0.15, 0], { pivotTop: false }),
+  ];
+  return { kind: 'flyer', parts, scale: 0.9, height: 0.6, shadow: 0 };
+}
+
 // The lantern of a house: dark by day; at night, when the family is in, the lamp is lit and the
 // door is dark. The figure stands at the door.
 export function lantern(lit = false) {
@@ -1553,6 +1566,7 @@ export function figureOf(look, detail = 'fine') {
   if (look.kind === 'cart') return cart();
   if (look.kind === 'ferry') return ferryBoat();
   if (look.kind === 'bird') return bird();
+  if (look.kind === 'egret') return egret();
   if (look.kind === 'lantern') return lantern(Boolean(look.lit));
   if (look.kind === 'duckling') return duckling();
   if (look.kind === 'frog') return frog();

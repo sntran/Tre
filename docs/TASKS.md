@@ -911,3 +911,12 @@ The long plays in the browser found more, and each has a test:
 - **The same rule at the other counts:** after a line that says "enough", the button is the next step: the basket of bà lang ("Giỏ đủ rồi"), the ducks ("Đủ … con rồi"), the stones of the cart, and the buckets of the flood.
 - **The show of the smith** (`forgeScene` in `src/core/legend.js`): while he says how iron becomes steel, the child sees it. A dark bar lies in the high fire and glows red, he hits it with sparks and it bends, and in the water it hisses with steam.
 - **The fisher:** when the row is full and he says so, a press takes no stake more, until the row changes or the water comes.
+
+## The ride on Nghé (#201)
+
+- **A press never gets the child off on a long way.** While a long way of the story is open (more than 180 cells), the big button makes Nghé moo and run faster for 2 seconds. A tap on Nghé changes the button to "get off" for 6 seconds. In the village, away from a long way, the button gets the child off as before.
+- **Back on Nghé after a talk.** A child who was on Nghé before a talk is on Nghé after it, when no work starts there. The child talks with a person of the way from the back of Nghé.
+- **The stick gets the same help as the star.** After a push of 3 seconds toward the star, Nghé comes, the lines come, and she gallops (a little slower than with the star). A push to the side turns her.
+- **Around a thing.** The hero slides around a tree, a rock, or a post that is less than 3 blocks wide. On a long way, a push against a house or a pond finds the way around it (`stepDetour` in `src/core/session.js`).
+- **Something answers every 16 seconds:** a white egret goes up and flies beside the hero, Gióng says a line when he rides near, the hero is glad of the ride, and near the end a line names the place.
+- **The times** (`tests/ride201.test.js`, the same at K and at grade 2): from the east gate to Trâu Sơn in 33 seconds with the star and 35 seconds with the stick, and to Sóc Sơn in 27 seconds and 70 seconds. The longest silence is 16 seconds and the longest stop is 1 second.

@@ -1233,3 +1233,10 @@ These lines are new or changed since the section above. I have not checked them 
 - `dlg.smith.forge.fire`: Nhưng trong lửa thật nóng, sắt đỏ rực lên.
 - `dlg.smith.forge.soft`: Sắt mềm ra, và bác uốn được nó.
 - `dlg.smith.forge.water`: Rồi bác nhúng thép nóng vào nước. Xèo! Hơi nước bay lên, và thép cứng lại.
+
+### The ride on Nghé (#201)
+
+- `way.ride.egret`: Nhìn kìa, một con cò trắng bay cùng mình!
+- `way.ride.giong1`: Phi nhanh lên nào, {name}! Mình phi cùng bạn đây!
+- `way.ride.giong2`: Gió mát quá, {name} nhỉ?
+- `way.walk.go`: Đi tiếp nào! Ngôi sao ở phía trước.

@@ -183,7 +183,14 @@ export function placeBubble(head, w, h, { screen, hero = null, controls = [], st
     const sides = (star.x0 + star.x1) / 2 > head.x ? [left, right, under] : [right, left, under];
     const fits = (c) => c.x0 >= margin && c.x1 <= screen.w - margin && c.y0 >= top + margin && c.y1 <= bottom - margin;
     const free = (c) => fits(c) && !stars.some((o) => overlaps(c, o)) && !(hero && overlaps(c, hero)) && !controls.some((o) => overlaps(c, o));
-    const other = sides.find(free);
+    // No side is free (#201: the wide clue of a person of the way lay over the star at the edge, and the taps
+    // on the star hit the bubble): beside the star, or over it.
+    const covered = stars.filter((o) => overlaps(b, o));
+    const x1 = Math.min(...covered.map((o) => o.x0)) - gap;
+    const y1 = Math.min(...covered.map((o) => o.y0)) - gap;
+    const beside = { ...b, x0: x1 - w, x1 };
+    const higher = { ...b, y0: y1 - h, y1 };
+    const other = [...sides, beside, higher].find((c) => free(c) && !(corner && overlaps(c, corner)));
     if (other) b = other;
   }
   const busy = away ? null : work.find((o) => overlaps(b, o));

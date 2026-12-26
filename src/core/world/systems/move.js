@@ -11,7 +11,7 @@
 export const WRITES = ['position', 'motion', 'jump', 'fall', 'events'];
 
 import { query, getEntity } from '../state.js';
-import { stepBody, moveCircle, MOVE } from '../move.js';
+import { stepBody, moveCircle, collides, MOVE } from '../move.js';
 import { arcAt } from '../jump.js';
 
 export const RIDE_SPEED = 1.35; // the speed factor on the back of Nghé
@@ -19,6 +19,9 @@ export const RIDE_SPEED = 1.35; // the speed factor on the back of Nghé
 // and the night came on the way): while the rest of the route is longer than GALLOP_FROM.
 export const GALLOP = 4.4; // the speed factor of a long ride
 const GALLOP_FROM = 80; // half blocks of the route that is left (a long ride, not a walk in the village)
+// On a long way with the stick (#201), Nghé runs too, a little slower, so that the child can steer her.
+export const STICK_GALLOP = 3;
+export const RUSH = 1.25; // the speed factor of the two seconds after a press on the big button (#201)
 const STRIDE = 2.4; // half blocks between two steps
 const MIST_SLOW = 0.6; // the most that the mist takes from the speed
 
@@ -35,6 +38,28 @@ function longRoute(e) {
     a = q;
   }
   return false;
+}
+
+// The stick pushes against a tree, a rock, or a post (#201: a push of eight seconds against a see-through
+// tree moved the hero three half blocks): the walker goes around it. A thing wider than AROUND.wide is a
+// wall: the walker slides along it, as before. Cells and seconds.
+export const AROUND = Object.freeze({ wide: 3, after: 0.1, slow: 0.35, most: 1.5, ahead: [0.5, 1] });
+const free = (x, y, near, solids) => !collides(x, y, MOVE.radius, near.isBlocked) && !solids.some((s) => (s.solid.rect
+  ? x * 2 > s.solid.rect.x0 - 1 && x * 2 < s.solid.rect.x1 + 1 && y * 2 > s.solid.rect.z0 - 1 && y * 2 < s.solid.rect.z1 + 1
+  : Math.hypot(s.position.x / 2 - x, s.position.z / 2 - y) < s.solid.r / 2 + 0.05));
+// Is the way ahead free from a place, in a direction?
+const ahead = (x, y, d, near, solids) => AROUND.ahead.every((k) => free(x + d.x * k, y + d.y * k, near, solids));
+// The side of the shorter way around the thing in front: 1 or -1, or 0 for a wall.
+export function sideOf(x, y, d, near, solids = []) {
+  const shut = { 1: false, [-1]: false };
+  for (let k = 0.5; k <= AROUND.wide; k += 0.5) {
+    for (const side of [1, -1]) {
+      const q = { x: x - d.y * side * k, y: y + d.x * side * k };
+      shut[side] ||= !free(q.x, q.y, near, solids);
+      if (!shut[side] && ahead(q.x, q.y, d, near, solids)) return side;
+    }
+  }
+  return 0;
 }
 
 // The speed factor of the thing in the hands (1 for a light thing or empty hands).
@@ -57,9 +82,17 @@ export function move(world, dt, rng, env) {
     // The helpers work in map cells: one cell is 2 half blocks.
     // In the mist of the land of a later era the walk is slow, slower the deeper it goes.
     const mist = Math.min(MIST_SLOW, (env.mistAt?.(p.x / 2, p.z / 2) ?? 0) * 0.15);
-    const ride = e.riding ? (longRoute(e) ? GALLOP : RIDE_SPEED) : 1;
+    if (e.rush > 0) e.rush = Math.max(0, e.rush - dt);
+    const ride = e.riding ? (longRoute(e) ? GALLOP : e.gallop ? STICK_GALLOP : RIDE_SPEED) * (e.rush > 0 ? RUSH : 1) : 1;
     const body = { x: p.x / 2, y: p.z / 2, vx: m.vx / 2, vy: m.vz / 2, facing: p.facing, speedFactor: ride * paceOf(world, e) * (1 - mist) };
-    stepBody(body, i ? { dx: i.dx, dy: i.dz, strength: i.strength, run: i.run } : { dx: 0, dy: 0, strength: 0 }, dt, env.near(body.x, body.y));
+    // The way around a thing (AROUND), only for a push of the stick: a route has its own way.
+    const push = i && !e.route && e.control && (i.strength ?? 1) > 0.3 && Math.hypot(i.dx, i.dz) > 0 ? { x: i.dx / Math.hypot(i.dx, i.dz), y: i.dz / Math.hypot(i.dx, i.dz) } : null;
+    const block = push ? solids.filter((s) => s !== e && !s.hidden && !(e.riding && s.pushable) && s.id !== e.riding && Math.hypot(s.position.x - p.x, s.position.z - p.z) < 12) : [];
+    if (!push) delete m.around;
+    if (m.around && ((m.around.t += dt) > AROUND.most || ahead(body.x, body.y, push, env.near(body.x, body.y), block))) delete m.around;
+    const from = { x: body.x, y: body.y };
+    const go = m.around ? { dx: push.x * 0.2 - push.y * m.around.side, dy: push.y * 0.2 + push.x * m.around.side } : { dx: i?.dx, dy: i?.dz };
+    stepBody(body, i ? { ...go, strength: i.strength, run: i.run } : { dx: 0, dy: 0, strength: 0 }, dt, env.near(body.x, body.y));
     for (const s of solids) {
       // A hidden thing (the rice cakes of Tết on another day) is not there: it does not block (#54).
       if (s === e || s.hidden || (e.riding && s.pushable)) continue;
@@ -77,6 +110,15 @@ export function move(world, dt, rng, env) {
       body.x = out.x;
       body.y = out.y;
     }
+    if (push && !m.around) {
+      const on = ((body.x - from.x) * push.x + (body.y - from.y) * push.y) / Math.max(1e-6, MOVE.walk * (i.strength ?? 1) * dt);
+      m.block = on < AROUND.slow && body.speedFactor > 0.3 ? (m.block ?? 0) + dt : 0;
+      if (m.block > AROUND.after) {
+        const side = sideOf(body.x, body.y, push, env.near(body.x, body.y), block);
+        if (side) m.around = { side, t: 0 };
+        m.block = 0;
+      }
+    } else if (!push) m.block = 0;
     p.x = body.x * 2;
     p.z = body.y * 2;
     p.facing = body.facing;

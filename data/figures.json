@@ -521,6 +521,9 @@
     "bird": {
       "kind": "bird"
     },
+    "egret": {
+      "kind": "egret"
+    },
     "lantern": {
       "kind": "lantern"
     },

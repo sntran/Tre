@@ -39,6 +39,7 @@ import { findPath, pathNextTo, createPlaneTileMap, footprint } from './tilemap.j
 import { check } from './conditions.js';
 import { createTriggers } from './triggers.js';
 import { currentGoal, doneSteps, restOf } from './quests.js';
+import { storyStars } from './stars.js';
 import { timeOfDay } from './world/clock.js';
 import { addXp, questSteps } from './growth.js';
 import { noteSeen, entriesOfKey, skillPrint } from './notebook.js';
@@ -723,6 +724,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     return null;
   }
+  const RIDER_FAST = 30; // half blocks per second
   function stepRider() {
     const g = personOf('giong-hero');
     const h = hero();
@@ -734,7 +736,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     g.chunk = chunkOf(Math.floor(hc.x), Math.floor(hc.y));
     const f = h.position.facing ?? 0;
     const d = Math.hypot(g.position.x - h.position.x, g.position.z - h.position.z);
-    if (state.tick % 15 !== 0 && d <= RIDER.jump && !riderBlocks) return;
+    // Beside a gallop he looks where the hero is ten times a second (#201: half a second is 20 blocks).
+    const hs = h.motion?.speed ?? 0;
+    const every = hs > RIDER_FAST ? 3 : 15;
+    if (state.tick % every !== 0 && d <= RIDER.jump && !riderBlocks) return;
     // He stops for a talk (#163).
     if ((g.talkStop ?? 0) > state.tick) return;
     // At the share: his place behind his mat, on foot.
@@ -757,9 +762,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const clump = by ? null : staffsWait();
     const lead = by || clump ? null : leadPoint();
     const ahead = lead ? Math.hypot(lead.x * 2 - h.position.x, lead.y * 2 - h.position.z) : 0;
-    // Ahead of the hero by the walk of half a second more (the spot changes each half second).
-    const hs = h.motion?.speed ?? 0;
-    const k = lead ? Math.min(LEGEND.ahead + hs * 0.5, Math.max(0, ahead - 2)) / (ahead || 1) : 0;
+    // Ahead of the hero by the walk until the next look.
+    const more = hs * every * STEP;
+    const k = lead ? Math.min(LEGEND.ahead + more, Math.max(0, ahead - 2)) / (ahead || 1) : 0;
     // Behind the hero is up the screen (away from the camera): there he never hides the hero, and
     // the screen of a phone held upright is tall, not wide. When the hero walks up the screen, he
     // rides at the side of the hero, on the side where he is.
@@ -796,14 +801,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // walk of the hero).
     const onWay = (q) => !lead || ((q.x - h.position.x) * (lead.x * 2 - h.position.x) + (q.z - h.position.z) * (lead.y * 2 - h.position.z)) / ((Math.hypot(q.x - h.position.x, q.z - h.position.z) * ahead) || 1) > 0.8;
     const spot = ((lead || open(want)) && clear(want) ? want : null)
-      ?? clearSpot(ringSpots(by ?? h.position, lead ? RIDER.radii.filter((r) => r >= LEGEND.ahead + hs * 0.5) : RIDER.radii).map((q) => ({ ...q, y: gy(q) })), size, pts, viewAz, VIEW.elevation, (q) => open(q) && onWay(q), want)
+      ?? clearSpot(ringSpots(by ?? h.position, lead ? RIDER.radii.filter((r) => r >= LEGEND.ahead + more) : RIDER.radii).map((q) => ({ ...q, y: gy(q) })), size, pts, viewAz, VIEW.elevation, (q) => open(q) && onWay(q), want)
       ?? want;
     // Out of the view of a phone (a narrow lane, a sharp turn), or far: he comes to the spot at
     // once, as Nghé does. Not while he leads: a jump ahead stood in the walk of the hero.
     const hp = h.position;
     const mid = { x: g.position.x / 2, y: g.position.y / 2 + 1, z: g.position.z / 2 };
     const seen = inView({ x0: mid.x, x1: mid.x, y0: mid.y, y1: mid.y, z0: mid.z, z1: mid.z }, { x: hp.x / 2, y: hp.y / 2, z: hp.z / 2 }, { az: viewAz, size: RIDER_VIEW });
-    g.unseen = seen ? 0 : (g.unseen ?? 0) + 0.5;
+    g.unseen = seen ? 0 : (g.unseen ?? 0) + every * STEP;
     if (d > RIDER.jump || (g.unseen > 0 && !by && !lead)) {
       Object.assign(g.position, pointAt(spot, f));
       g.unseen = 0;
@@ -5096,7 +5101,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (tries === PERSON_FOLLOW) pendingPress = null;
     const p = personNow(person);
     const way = pathBeside(pathMap(), heroFrom(), p);
-    const go = (cb) => (way ? walkPath(way, null, cb, { x: p.x, y: p.y, d: 2.2 }) : walkToThing(p, cb));
+    // A walk that hits something on the way plans again from there (#201: the hero stood still at the
+    // corner of a house until the next tap).
+    const again = tries > 0 ? () => meetPerson(person, tries - 1, star) : null;
+    const go = (cb) => (way ? walkPath(way, null, cb, { x: p.x, y: p.y, d: 2.2 }, again) : walkToThing(p, cb));
     go(() => {
       const now = personNow(person);
       if (tries > 0 && Math.hypot(now.x - heroCell().x, now.y - heroCell().y) > PERSON_NEAR) return meetPerson(person, tries - 1, star);
@@ -6449,7 +6457,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // Nghé: get on its back (only when nothing else is in reach), never in a task or a folk game
       // (a press in the middle of the rope must not put the hero on Nghé, #44).
       const nghe = query(state, 'follow', 'position').find((e) => e.follow?.target === 'hero' && !e.hidden);
-      if (nghe && !raidOn() && !taskOn()) add({ act: 'ride', icon: 'ride', target: nghe.id, at: nghe.position, rank: 6, run: () => worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id }) }, REACH + 2);
+      if (nghe && !hero().riding && !raidOn() && !taskOn()) add({ act: 'ride', icon: 'ride', target: nghe.id, at: nghe.position, rank: 6, run: () => worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id }) }, REACH + 2);
       if (!out.some((c) => !WORKLESS.has(c.act)) && !far.length) for (const c of laterFin) add(c, REACH + 3);
       return out;
     }
@@ -6630,19 +6638,34 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (sleepNow() && !tappedPerson()) return { act: 'sleep', icon: 'mat', target: 'hero', run: () => { getOff(); delete hero().riding; sleep(); } };
       // On Nghé, next to a person who can talk, or the enemies of an encounter (#66): the button
       // shows the talk, and one press gets the hero down and opens the talk (#60).
-      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter' || p.kind === 'way').map((p) => p.entity));
+      // A person of the way says the clue by herself: on a long way only a tap on her makes the button her talk.
+      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter' || (p.kind === 'way' && (chosen?.id === p.entity || !longStory()))).map((p) => p.entity));
       // The children of a folk game too: the button joins the game (#114).
       // Gióng who rides with the hero is no talk of the button (#180: on Nghé beside Gióng, the button
       // was almost always his talk, and a press got the hero down): a tap on him talks.
       const giong = profile.flags['giong.place'] === 'follow' ? personOf('giong-hero')?.id : null;
       if (giong) people.delete(giong);
       if (giong && chosen?.id === giong) people.add(giong);
-      const talk = candidates().find((c) => ((c.act === 'talk' || c.act === 'raid') && people.has(c.target)) || (c.act === 'play' && getEntity(state, c.target)?.folkChild));
+      // On the run of a long way, a press never stops her for a person at the side of the road (#201).
+      const talk = onTheRun() ? null : candidates().find((c) => ((c.act === 'talk' || c.act === 'raid') && people.has(c.target)) || (c.act === 'play' && getEntity(state, c.target)?.folkChild));
       // The hero gets down at once: the world waits while the talk is open, and a command of the
       // world comes only after it (#66: the hero stayed on the calf at the scouts).
-      if (talk) return { ...talk, run: () => { delete hero().riding; talk.run(); } };
+      if (talk) return { ...talk, run: () => {
+        // She talks with a person of the way from the back of Nghé.
+        if (!String(talk.target).startsWith('way:')) {
+          rideBack = { t: 0, talked: true };
+          delete hero().riding;
+        }
+        talk.run();
+      } };
+      // On a long way the button never gets the child off (#201: a child who presses again and again was
+      // on foot eight times): Nghé moos and runs faster. A tap on her changes the button to "get off".
+      if (longStory() && !(offAsked && state.tick < offAsked)) return { act: 'gallop', icon: 'ride', target: h.riding, run: rush };
       return { act: 'ride-off', icon: 'ride-off', target: h.riding, run: getOff };
     }
+    // On the run of a long way the button is the ride (#196, #201), not the talk of each person at the side
+    // of the road; Nghé comes up to the child for it.
+    if (onTheRun() && (starWalk() || pushing()) && ngheNear()) return { act: 'ride', icon: 'ride', target: 'friend:nghe', run: climb };
     let list = candidates();
     // While bà lang lays out or counts the basket, the button shows no put and no take of her work
     // (#152: a press put a bunch into the basket between "hai" and "ba", and she counted again): it
@@ -6835,7 +6858,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     let deferred = false;
     // During the walk to a tapped thing: the act on it at the end of the walk (also when it is in
     // reach on the way: the act comes when the hero stands).
-    if (chosen && walking()) {
+    // On the run of a long way, the ride stays on the button (#201).
+    if (chosen && walking() && a?.act !== 'gallop' && !(a?.act === 'ride' && onTheRun())) {
       if (!ofTap(a)) a = actAtEnd();
       deferred = Boolean(a);
     }
@@ -6894,7 +6918,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The button does not change under the finger (#184: "I pressed the buffalo button but I didn't
     // ride!"): for SETTLE seconds after a change that the child did not make, a press does the act
     // that the button showed before the change, while it is in reach; else nothing.
-    if (!b.child && !b.first && (state.tick - b.t) * STEP < SETTLE) {
+    // On the back of Nghé the old "ride" is no act any more (#201: she came by herself, and the press got
+    // the child off again).
+    if (!b.child && !b.first && b.a.act !== 'gallop' && (state.tick - b.t) * STEP < SETTLE) {
       if (byPerson(b)) return null;
       const old = btnAll[btnAll.indexOf(b) - 1];
       // The first press of a count of the slingshot always counts (#194: after the trap, the first of
@@ -7019,7 +7045,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
     }
     // The hero turns to the target of the act (a place behind the hero, #44).
-    if (a.at && a.act !== 'ride' && a.act !== 'ride-off') worldCommand(state, { type: 'face', id: 'hero', x: a.at.x, z: a.at.z });
+    if (a.at && !['ride', 'ride-off', 'gallop'].includes(a.act)) worldCommand(state, { type: 'face', id: 'hero', x: a.at.x, z: a.at.z });
     if (!a.go) {
       a.run();
       actTick = state.tick;
@@ -7362,7 +7388,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'tapfx', x: kid.position.x / 2, y: kid.position.z / 2, h: groundY(kid.position.x / 2, kid.position.z / 2) });
       // On Nghé, the hero gets off, and the child answers, as for a tap on a person (#114: a tap
       // on a child from Nghé did nothing).
-      if (hero().riding) worldCommand(state, { type: 'ride', id: 'hero' });
+      // From far away, the hero rides there first (#201).
+      if (hero().riding && distHb(kid.position, hero().position) <= FOLK_OFF) worldCommand(state, { type: 'ride', id: 'hero' });
       if (!riddles.child(kid.id.replace(/^npc:/, ''), kid.id)) folk.answer(kid.id);
       goTo(kid.position, null);
       return;
@@ -7499,8 +7526,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         emit({ type: 'actGlow' });
         return;
       }
+      // One more tap on the same star while the walk waits for the land: the wait goes on (#201: a child who
+      // tapped each half second stood still, because each tap started the wait again).
+      if (farWait && farGoal && Math.hypot(farGoal.x - hit.x, farGoal.y - hit.y) < STAR_PERSON) return;
       if (walkFar(who ? { ...hit, person: who } : hit)) {
-        startLongWay({ x: hit.x, y: hit.y });
+        // The star of a way stands first on the next person of the way: the way is as long as its end is far.
+        const end = storyGoal().goal;
+        startLongWay(end && farTo(end) > farTo(hit) ? end : { x: hit.x, y: hit.y });
         return;
       }
     }
@@ -7571,6 +7603,137 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const LAST_LEG = 5; // cells
   const WAY_STOP = 6; // seconds: a longer stop ends the way
   const WAY_NEAR = 220; // cells from the goal: the line names the place in front
+  const PUSH_START = 3; // seconds: a push of the stick this long toward a far goal starts the help too (#201)
+  const OFF_ASK = 6; // seconds: after a tap on Nghé, the button is "get off" for so long
+  const RUSH_FOR = 2; // seconds: she runs faster after a press
+  const RIDE_BACK = 0.8; // seconds after a talk
+  const FOLK_OFF = 16; // half blocks: the last steps to a child of a folk game are on foot
+  let rideBack = null; // the child was on Nghé before a talk: { t, talked }
+  let offAsked = null; // the tick until which the button is "get off"
+  let pushT = 0; // seconds of the push toward the goal
+  let farMark = { tick: -Infinity, star: null, goal: null };
+  // The star of the story, and the end of the way behind it (the star of a way stands first on the next
+  // person of the way). Map cells; null at the time of rest.
+  function storyGoal() {
+    if ((state.tick - farMark.tick) * STEP < 1) return farMark;
+    const of = (d) => {
+      const list = storyStars({ data: d, profile, state, session: api, mapData: map, groundY: () => 0, top: (id) => (getEntity(state, id) ? 3 : null) });
+      const m = list.find((q) => q.main) ?? list[0] ?? null;
+      return m && !m.rest ? { x: m.x, y: m.y } : null;
+    };
+    farMark = { tick: state.tick, star: of(data), goal: of({ ...data, clues: null }) };
+    return farMark;
+  }
+  const longStory = () => Boolean(longWay) || (!practice && !raidOn() && !taskOn() && farTo(storyGoal().goal ?? heroCell()) > LONG_WAY);
+  // She runs now, away from the end of the way.
+  const onTheRun = () => Boolean(longWay && (walking() || pushing()) && farTo(longWay.goal) > WAY_END);
+  // The push of the stick or of the keys (a tap walks with a route).
+  const pushing = () => {
+    const h = hero();
+    return Boolean(h?.intent && !h.route && (h.intent.strength ?? 1) > 0.3 && (h.intent.dx || h.intent.dz));
+  };
+  // Does the push go toward a goal (within 60 degrees)?
+  function toward(g) {
+    const i = hero().intent;
+    const c = heroCell();
+    const n = Math.hypot(i.dx, i.dz) * Math.hypot(g.x - c.x, g.y - c.y);
+    return n > 0 && (i.dx * (g.x - c.x) + i.dz * (g.y - c.y)) / n > 0.5;
+  }
+  function rush() {
+    const h = hero();
+    h.rush = RUSH_FOR;
+    worldCommand(state, { type: 'pet', id: h.riding });
+  }
+  // The stick gets the help of the long way too, after a push of PUSH_START seconds toward the goal.
+  function stepPush() {
+    const h = hero();
+    if (!h) return;
+    const go = !screen && !busy && pushing();
+    if (!go) {
+      delete h.gallop;
+      pushT = 0;
+      return;
+    }
+    const { star, goal } = storyGoal();
+    const far = [star, goal].find((g) => g && farTo(g) >= LONG_WAY);
+    if (star && (detour || toward(star))) pushT += STEP;
+    else pushT = Math.max(0, pushT - 2 * STEP);
+    if (pushT >= PUSH_START && far && !longWay && !practice && !taskOn()) startLongWay(far);
+    // The pace of the gallop, until a little before the star; a push to the side turns her, no more.
+    if (longWay && h.riding && star && !detour && farTo(star) > WAY_END * 2) h.gallop = true;
+    else delete h.gallop;
+  }
+  // The stick on a long way, against a house, a rampart, or a pond (#201: no stop of more than a second):
+  // Nghé knows the way around it, as long as the child pushes on toward the star.
+  const DETOUR = { after: 0.4, reach: 26, nodes: 6000, still: 0.05 }; // seconds, cells, cells of the search, cells in a step
+  let detour = null; // { points } (map cells)
+  let shut = { t: 0, x: 0, y: 0 };
+  function stepDetour() {
+    const { star } = storyGoal();
+    if (!longWay || !pushing() || !star || (!detour && !toward(star))) {
+      detour = null;
+      shut.t = 0;
+      return;
+    }
+    const c = { x: hero().position.x / 2, y: hero().position.z / 2 };
+    shut.t = Math.hypot(c.x - shut.x, c.y - shut.y) < DETOUR.still ? shut.t + STEP : 0;
+    shut.x = c.x;
+    shut.y = c.y;
+    if (shut.t > DETOUR.after) {
+      shut.t = 0;
+      const n = Math.hypot(star.x - c.x, star.y - c.y) || 1;
+      const k = Math.min(1, DETOUR.reach / n);
+      const way = findWay(heroFrom(), { x: Math.floor(c.x + (star.x - c.x) * k), y: Math.floor(c.y + (star.y - c.y) * k) }, { maxNodes: DETOUR.nodes, nearest: true });
+      detour = way?.length ? { points: way.map((q) => ({ x: q.x + 0.5, y: q.y + 0.5 })) } : null;
+    }
+    while (detour?.points.length && Math.hypot(detour.points[0].x - c.x, detour.points[0].y - c.y) < 0.6) detour.points.shift();
+    if (!detour?.points.length) detour = null;
+  }
+  // The push of the child, turned to the way around.
+  function steered(cmd) {
+    const { star } = storyGoal();
+    const c = hero().position;
+    if (!detour || !star || !cmd.strength) return cmd;
+    const n = Math.hypot(cmd.dx, cmd.dz) * Math.hypot(star.x * 2 - c.x, star.y * 2 - c.z);
+    if (!(n > 0) || (cmd.dx * (star.x * 2 - c.x) + cmd.dz * (star.y * 2 - c.z)) / n < 0.5) {
+      detour = null;
+      return cmd;
+    }
+    const q = detour.points[0];
+    const d = Math.hypot(q.x * 2 - c.x, q.y * 2 - c.z) || 1;
+    return { ...cmd, dx: (q.x * 2 - c.x) / d, dz: (q.y * 2 - c.z) / d, run: false };
+  }
+  const ngheNear = () => {
+    const nghe = getEntity(state, 'friend:nghe');
+    return Boolean(nghe?.follow && !nghe.hidden && farTo(longWay.goal) > LONG_WAY / 3 && distHb(nghe.position, hero().position) <= RIDE_FROM * 2);
+  };
+  // Behind a child who runs, she comes up to the child, and the child never jumps back.
+  function climb() {
+    const h = hero();
+    const nghe = getEntity(state, 'friend:nghe');
+    if (distHb(nghe.position, h.position) > REACH + 4) Object.assign(nghe.position, { x: h.position.x, z: h.position.z });
+    worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id });
+  }
+  // A child who was on Nghé before a talk is on Nghé after it, when no work starts there (#201: "I fell
+  // off Spike! I did not want to get off.").
+  function stepRideBack() {
+    if (!rideBack) return;
+    const h = hero();
+    if (screen || busy || legend) {
+      rideBack.talked = true;
+      rideBack.t = 0;
+      return;
+    }
+    rideBack.t += STEP;
+    if (h.riding || holding() || raidOn() || taskOn() || (!rideBack.talked && rideBack.t > 3)) {
+      rideBack = null;
+      return;
+    }
+    if (!rideBack.talked || rideBack.t < RIDE_BACK) return;
+    rideBack = null;
+    const nghe = getEntity(state, 'friend:nghe');
+    if (nghe?.follow && !nghe.hidden && !h.fall && !h.jump && distHb(nghe.position, h.position) <= RIDE_FROM) worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id });
+  }
   const WAY_PLACES = { 'trau-son': 'way.ride.trauson', 'soc-son': 'way.ride.socson', 'phu-dong': 'way.ride.phudong' };
   let longWay = null; // { goal, t (seconds with Nghé near and no press), line (seconds after the last line), near }
   const farTo = (g) => {
@@ -7610,36 +7773,92 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!longWay) return;
     const h = hero();
     // The way goes on over a short stop (the walk waits for the land, or the child taps the star again).
-    longWay.stop = walking() ? 0 : (longWay.stop ?? 0) + STEP;
+    const moves = walking() || pushing();
+    longWay.stop = moves ? 0 : (longWay.stop ?? 0) + STEP;
+    longWay.push = pushing();
     if (raidOn() || holding() || longWay.stop > WAY_STOP) {
       longWay = null;
       return;
     }
     if (screen || busy) return;
     if (!walking() && farTo(longWay.goal) < WAY_END) {
-      const waits = persons().some((p) => /^(npc|encounter):/.test(p.entity) && p.entity !== 'npc:giong-hero' && Math.hypot(p.x - longWay.goal.x, p.y - longWay.goal.y) < WAY_END);
-      if (h.riding && waits) worldCommand(state, { type: 'ride', id: 'hero' });
+      const waits = !longWay.push && persons().some((p) => /^(npc|encounter):/.test(p.entity) && p.entity !== 'npc:giong-hero' && Math.hypot(p.x - longWay.goal.x, p.y - longWay.goal.y) < WAY_END);
+      if (h.riding && waits) {
+        worldCommand(state, { type: 'ride', id: 'hero' });
+        rideBack = { t: 0, talked: false };
+      }
       longWay = null;
       return;
     }
     const nghe = getEntity(state, 'friend:nghe');
     if (!h.riding) {
       longWay.t += STEP;
-      if (longWay.t >= RIDE_SELF && nghe && !nghe.hidden && walking() && farTo(longWay.goal) > LONG_WAY / 3 && distHb(nghe.position, h.position) <= REACH + 4) worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id });
+      if (longWay.t >= RIDE_SELF && moves && ngheNear()) climb();
     } else longWay.t = -RIDE_SELF; // a child who gets off walks a little before she comes again
     longWay.line += STEP;
     if (longWay.line < WAY_LINE) return;
     longWay.line = 0;
     const place = !longWay.near && farTo(longWay.goal) < WAY_NEAR ? WAY_PLACES[placeOfCell(longWay.goal)] ?? null : null;
     if (place) longWay.near = true;
-    if (place || h.riding) emit({ type: 'open', screen: 'callout', id: 'hero', textKey: place ?? 'way.ride.go', params: {} });
+    if (place) emit({ type: 'open', screen: 'callout', id: 'hero', textKey: place, params: {} });
+    else alongWay();
+  }
+  // What answers on the way (#201), one after the other: an egret goes up and flies with the hero, Gióng
+  // says a line when he rides near, and the hero is glad of the ride.
+  const EGRET_FOR = 7; // seconds
+  const GIONG_NEAR = 40; // half blocks
+  let alongTurn = 0;
+  function alongWay() {
+    const h = hero();
+    const giong = profile.flags['giong.place'] === 'follow' ? personOf('giong-hero') : null;
+    const say = (id, textKey) => emit({ type: 'open', screen: 'callout', id, textKey, params: {} });
+    const turn = alongTurn++ % 3;
+    if (turn === 0 && (state.sky?.night ?? 0) < 0.3) {
+      if (getEntity(state, 'along:egret')) removeEntity(state, 'along:egret');
+      addEntity(state, { id: 'along:egret', look: 'egret', position: { ...h.position, facing: h.position.facing ?? 0 }, motion: { vx: 0, vz: 0, speed: 0 }, along: { t: 0 } });
+      stepEgret();
+      emit({ type: 'open', screen: 'callout', id: 'hero', textKey: 'way.ride.egret', params: {}, avoid: ['along:egret'] });
+    } else if (turn === 1 && giong && !giong.hidden && distHb(giong.position, h.position) <= GIONG_NEAR) say(giong.id, alongTurn % 2 ? 'way.ride.giong1' : 'way.ride.giong2');
+    else if (h.riding) say('hero', 'way.ride.go');
+    else say('hero', 'way.walk.go');
+  }
+  // The egret flies beside the hero on the screen, at the height of the hero, where no bubble and no arrow
+  // lies over it, and then goes up and away.
+  function stepEgret() {
+    const e = getEntity(state, 'along:egret');
+    if (!e) return;
+    const h = hero();
+    const a = e.along;
+    a.t += STEP;
+    if (a.t > EGRET_FOR || raidOn() || screen === 'dialogue') {
+      removeEntity(state, e.id);
+      return;
+    }
+    const f = h.position.facing ?? 0;
+    const up = Math.min(1, a.t / 1.2);
+    const off = Math.max(0, a.t - (EGRET_FOR - 1.5)) * 10;
+    // The side of the screen that the hero rides away from: the way in front stays open.
+    a.side ??= Math.sin(f) * Math.cos(viewAz) - Math.cos(f) * Math.sin(viewAz) > 0 ? -1 : 1;
+    const side = a.side * (3.6 + Math.sin(a.t * 1.5) * 0.4 + off);
+    const to = { x: h.position.x + Math.cos(viewAz) * side, y: h.position.y + 1 + up * 1.5 + off * 0.7, z: h.position.z - Math.sin(viewAz) * side };
+    const k = a.t <= STEP ? 1 : Math.min(1, STEP * 6);
+    // It keeps the pace of the hero, and takes a turn softly.
+    const last = a.hero ?? h.position;
+    e.position.x += h.position.x - last.x;
+    e.position.z += h.position.z - last.z;
+    a.hero = { x: h.position.x, z: h.position.z };
+    for (const axis of ['x', 'y', 'z']) e.position[axis] += (to[axis] - e.position[axis]) * k;
+    e.position.facing = f;
+    e.motion.speed = 8;
   }
   // The ferry that a far walk goes to: { final (the goal), at (the landing) }. A new tap on the same
   // goal keeps the way to that landing (#56: before, each new tap on the way along the bank turned
   // the walk back to the end of the sandbar, nearer to the star in a line). The ferry, or a tap on
   // another goal, ends it.
   let farPlan = null;
+  let farGoal = null; // the goal of the last far walk
   function walkFar(goal, final = goal, waits = 0) {
+    farGoal = { x: final.x, y: final.y };
     const from = heroFrom();
     const here = { x: from.x + 0.5, y: from.y + 0.5 };
     // A star on a person who was not there at the tap (the person of the way comes with the land,
@@ -8379,7 +8598,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepCoach();
     stepVerdicts();
     stepFarWait();
+    stepPush();
+    stepDetour();
     stepLongWay();
+    stepEgret();
+    stepRideBack();
     stepRoad();
     stepDrum();
     stepTitle();
@@ -8734,6 +8957,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A tap on Nghé (a pet, with a heart) chooses her: next to the hero, the button shows the
       // ride, also with other things in reach (#60; not in a task, a raid, or a folk game).
       if (type === 'pet' && cmd.id) {
+        if (hero()?.riding === cmd.id) offAsked = state.tick + Math.round(OFF_ASK / STEP);
         chosen = { id: cmd.id, along: null };
         riddles.tap(getEntity(state, cmd.id)?.position ?? null);
       }
@@ -8743,7 +8967,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         chosen = null;
         pendingPress = null;
       }
-      worldCommand(state, { id: 'hero', ...cmd });
+      worldCommand(state, { id: 'hero', ...(type === 'move' ? steered(cmd) : cmd) });
     }
   }
 
@@ -8761,7 +8985,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     });
   }
 
-  return {
+  const api = {
     start,
     startPlace,
     command,
@@ -8924,6 +9148,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The data of the game (for the stories: the looks of the portraits).
     get data() { return data; },
   };
+  return api;
 }
 
 // The minute of the next dawn after a minute of the game clock (the middle of the dawn of the day
