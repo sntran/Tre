@@ -149,22 +149,31 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // (#144). The bed at which the hero stands is in the view: the child takes the bunches there (#9: at
   // grade 3 the bed of the mugwort was cut at the edge of the phone).
   const BED_AT = 4; // half blocks
+  // The bed that she named last is in the view with all its bunches, while the hero is near it (#9: at
+  // grade 4 she said "Đây là luống ngải cứu", and from two sides of the view the bed was cut off at the
+  // edge of the phone, because the nearest bunch was of the bed next to it).
+  const BED_NAMED = 9; // half blocks
   function healerView(work) {
     const h = work?.key === 'trial-healer' ? hero()?.position : null;
     if (!h) return work;
     // Only the bunch next to the hero: with all bunches of the beds, the view of grade 4 was so far
     // that the herbs were very small.
     const far = (p) => Math.hypot(p.x - h.x, p.z - h.z);
-    const near = query(state, 'zone').filter((z) => /^bed-/.test(z.zone.id))
-      .flatMap((z) => z.zone.items.map((id) => getEntity(state, id)?.position).filter(Boolean))
-      .sort((a, b) => far(a) - far(b))[0];
+    const bunches = query(state, 'zone').filter((z) => /^bed-/.test(z.zone.id))
+      .flatMap((z) => z.zone.items.map((id) => getEntity(state, id)).filter((e) => e?.position))
+      .sort((a, b) => far(a.position) - far(b.position));
+    const near = bunches[0]?.position;
+    const kind = `herb-${String(herbSaid.key).split('.')[2]}`;
+    const named = bunches.filter((e) => e.item.kind === kind).map((e) => e.position);
+    const bed = named.length && far(named[0]) <= BED_NAMED ? named : [];
     // The leaves for the doses are in the view only while a dose lies on them or she lays one out: empty,
     // they make the view of grade 4 too far.
     const leaves = query(state, 'zone').filter((z) => /^leaf-/.test(z.zone.id) && z.zone.rect);
     const used = leaves.some((z) => z.zone.items.length) || getEntity(state, 'zone:trial-healer')?.zone.lay;
     const onLeaf = (p) => leaves.some(({ zone: { rect: r } }) => p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1);
     const points = used ? work.points : work.points.filter((p) => !onLeaf(p));
-    return { ...work, points: near && far(near) <= BED_AT ? [...points, { x: near.x, y: near.y, z: near.z }] : points };
+    const at = [...(near && far(near) <= BED_AT ? [near] : []), ...bed];
+    return { ...work, points: at.length ? [...points, ...at.map(({ x, y, z }) => ({ x, y, z }))] : points };
   }
   const arrivals = new Map(); // the token of a walk -> what to do at its end
   let nextToken = 1;
