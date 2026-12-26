@@ -2184,10 +2184,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const ANVIL_SIDE = 3; // half blocks from the anvil to the side
   const ANVIL_AWAY = 0.8; // half blocks away from the camera
   const ANVIL_FREE = 0.9; // half blocks between the hero and a thing there
+  const ANVIL_THING = 0.8; // half blocks: half the size of a thing that lies there (the gấc, a blade)
   function anvilStand(a) {
     const solids = [...query(state, 'solid', 'position').filter((e) => e.solid.rect && !e.hidden).map((e) => e.solid.rect), ...query(state, 'zone').filter((z) => z.zone.anvil === undefined && z.zone.rect && z.zone.rule !== 'trial').map((z) => z.zone.rect)];
+    // The things that lie by the anvil are not solid, but he does not stand on them (the gấc of grade 3).
+    const lying = query(state, 'look', 'position').filter((e) => !e.solid && !e.hidden && !e.person && /^(gac|blade|iron):/.test(e.id))
+      .map(({ position: q }) => ({ x0: q.x - ANVIL_THING, x1: q.x + ANVIL_THING, z0: q.z - ANVIL_THING, z1: q.z + ANVIL_THING }));
     const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2))
-      && solids.every((r) => p.x < r.x0 - ANVIL_FREE || p.x > r.x1 + ANVIL_FREE || p.z < r.z0 - ANVIL_FREE || p.z > r.z1 + ANVIL_FREE);
+      && [...solids, ...lying].every((r) => p.x < r.x0 - ANVIL_FREE || p.x > r.x1 + ANVIL_FREE || p.z < r.z0 - ANVIL_FREE || p.z > r.z1 + ANVIL_FREE);
     for (let d = ANVIL_SIDE; d <= ANVIL_SIDE + 1.5; d += 0.5) {
       for (const side of [1, -1]) {
         const p = { x: a.x + Math.cos(viewAz) * side * d - Math.sin(viewAz) * ANVIL_AWAY, z: a.z - Math.sin(viewAz) * side * d - Math.cos(viewAz) * ANVIL_AWAY };

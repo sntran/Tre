@@ -124,6 +124,11 @@ for (const grade of [0, 3]) {
     // Beside it on the screen, not behind it: there his feet show on the iron through the pale anvil.
     const across = ((p.x - a.x) - (p.z - a.z)) / Math.SQRT2;
     assert.ok(Math.abs(across) >= 2, `${across.toFixed(1)} half blocks to the side on the screen`);
+    // And not on a thing that lies there: the gấc that shows the color (grade 3), the blades.
+    for (const e of h.session.state.entities.filter((x) => /^(gac|blade):smith/.test(x.id) && !x.hidden)) {
+      const d = Math.hypot(p.x - e.position.x, p.z - e.position.z);
+      assert.ok(d >= 1.5, `${e.id} is ${d.toFixed(1)} half blocks from him`);
+    }
   });
 }
 
