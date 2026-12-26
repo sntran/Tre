@@ -145,6 +145,21 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   };
   // The work in view now (the last workView while a task, a folk game, or an example goes on).
   const workNow = () => (lastWork && (mentoring.activeKey() || folk.active() || String(lastWork.key).startsWith('example-') || (lastWork.key === 'puzzle' && puzzles.here())) ? lastWork : null);
+  // At the levels of the healer with a model, the view leaves the beds out, so that the model is big
+  // (#144). The bed at which the hero stands is in the view: the child takes the bunches there (#9: at
+  // grade 3 the bed of the mugwort was cut at the edge of the phone).
+  const BED_AT = 4; // half blocks
+  function atBed(work) {
+    const h = work?.key === 'trial-healer' ? hero()?.position : null;
+    if (!h) return work;
+    const bed = query(state, 'zone').find((z) => {
+      const r = /^bed-/.test(z.zone.id) ? z.zone.rect : null;
+      return r && Math.hypot(Math.max(r.x0 - h.x, 0, h.x - r.x1), Math.max(r.z0 - h.z, 0, h.z - r.z1)) <= BED_AT;
+    });
+    if (!bed) return work;
+    const { rect: r, y } = bed.zone;
+    return { ...work, points: [...work.points, { x: r.x0, y: y ?? h.y, z: r.z0 }, { x: r.x1, y: y ?? h.y, z: r.z1 }] };
+  }
   const arrivals = new Map(); // the token of a walk -> what to do at its end
   let nextToken = 1;
   let map = null;
@@ -8370,7 +8385,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return true;
     },
     // The work in view now (the last event workView while its task goes on), or null.
-    work: () => workNow(),
+    work: () => atBed(workNow()),
     // The figures that draw pale and see-through: they stand in front of the work (#147).
     seeThrough: () => seeIds,
     // The figures that show through what covers them as an outline: a post behind a soldier (#186).
