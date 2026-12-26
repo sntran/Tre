@@ -871,3 +871,13 @@ I played each open finding of the robot child again, and I looked at what the ch
 - **No progress at the fisher (`trial-fisher`): a limit of the robot.** The robot tapped the ring of the fisher again and again and never pressed there. Now it presses at the ring, and it brings the row to the float. With presses only, the stake does not go to the ring: this is the rule of #63 (a press never reads a number that the child must find), and the ring, the glow, and the line ask for the walk.
 - **The ferry again and again (`sameLine` at `event-flood` and `road-west`): fixed.** In the full riddle, a press on the first bank crossed with an empty boat, so the two lines of the next move came in turn with no end. The thing of the next move also lost its glow in the same second. Now such a press does not cross: the traveler says "Cháu chạm vào con chó, rồi bấm nút nhé." (`puzzle.ferry.tap`), and the dog glows until the child takes it. A tap on the boat still crosses with nothing.
 - **The cart at `road-west`: fixed.** With seven stones in a hole for six, the carter said "Hố cần thêm đá.": his answer to an old check came after his count. Now an answer comes only when the place did not change during the count. A put over the count says "Bảy hòn. Thừa rồi!" (`event.cart.put.over`, `event.flood.put.over`).
+
+### The long sweep on the last code of Era 1 (#9)
+
+I ran the long sweep again after #192 to #197: 880 plays, no error, no key in a text, and no lost press. I looked at each kind of finding:
+
+- **A work open for 120 commands (646), the same fail (16), the same line (14): limits of the robot.** It presses and taps with no count. The child of `tests/era-child.js` counts, and it ends each work of Era 1 at K and at grades 1 to 5.
+- **No progress at the duck farmer: a limit of the robot.** At the edge of her work it followed the stars of the village and went back to bà lang. The game draws no star at a work.
+- **No progress and no morning at the ferry: a limit of the robot.** It waited for a thing that glows, and it did not touch the dog or the sack that the voice names.
+- **A talk with no line (3): no silent press.** The fisher greets again with a wave, the button shakes when the way to him is closed, and bà lang speaks when she comes to her garden.
+- **Open: the fish pots behind the bank (`practice-dat-lo`).** At two of the four turns of the view, the bank hides the pots in the stream. The first view shows them. It is a practice in Xóm Ruộng, not a part of Era 1.
