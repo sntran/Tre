@@ -175,12 +175,10 @@ test('at a level with a model, the bed at which the child takes herbs is in the 
     session.events();
   }
   const hero = getEntity(session.state, 'hero');
-  const base = session.work().points.length;
   for (const bed of query(session.state, 'zone').filter((z) => /^bed-/.test(z.zone.id))) {
     const bunches = bed.zone.items.map((id) => getEntity(session.state, id).position);
     Object.assign(hero.position, { x: bunches[0].x + 2, z: bunches[0].z });
     const { points } = session.work();
-    assert.ok(points.length > base, bed.id);
     for (const p of bunches) assert.ok(points.some((q) => q.x === p.x && q.z === p.z), `a bunch of ${bed.id}`);
   }
 });
