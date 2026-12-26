@@ -33,6 +33,14 @@ test('the done talk of each trial names its calling, with the card of the callin
       assert.equal(view.calling, trial.calling, `${trial.id}: the card of its calling`);
       const name = text[callings.find((c) => c.id === trial.calling).nameKey];
       const line = text[view.textKey];
+      // The teacher praises the child first, and his next line names the calling, "Học trò" (#203).
+      if (trial.id === 'scholar') {
+        if (lang === 'vi') assert.ok(line.endsWith('Con đếm que giỏi lắm!'), line);
+        const who = def.nodes[def.nodes.n1.next];
+        assert.equal(who.calling, trial.calling, 'the card stays');
+        assert.ok(text[who.textKey].toLowerCase().includes(name.toLowerCase()), text[who.textKey]);
+        continue;
+      }
       assert.ok(line.includes(name), `${lang} ${trial.id}: the line names the calling`);
       // The last sentence names what the child did, and the word of the calling comes at its end.
       const last = line.split(/(?<=[.!?])\s+/).at(-1);

@@ -87,7 +87,7 @@ export function move(world, dt, rng, env) {
     const body = { x: p.x / 2, y: p.z / 2, vx: m.vx / 2, vy: m.vz / 2, facing: p.facing, speedFactor: ride * paceOf(world, e) * (1 - mist) };
     // The way around a thing (AROUND), only for a push of the stick: a route has its own way.
     const push = i && !e.route && e.control && (i.strength ?? 1) > 0.3 && Math.hypot(i.dx, i.dz) > 0 ? { x: i.dx / Math.hypot(i.dx, i.dz), y: i.dz / Math.hypot(i.dx, i.dz) } : null;
-    const block = push ? solids.filter((s) => s !== e && !s.hidden && !(e.riding && s.pushable) && s.id !== e.riding && Math.hypot(s.position.x - p.x, s.position.z - p.z) < 12) : [];
+    const block = push ? solids.filter((s) => s !== e && !s.hidden && !(e.riding && (s.pushable || s.passes)) && s.id !== e.riding && Math.hypot(s.position.x - p.x, s.position.z - p.z) < 12) : [];
     if (!push) delete m.around;
     if (m.around && ((m.around.t += dt) > AROUND.most || ahead(body.x, body.y, push, env.near(body.x, body.y), block))) delete m.around;
     const from = { x: body.x, y: body.y };
@@ -95,7 +95,7 @@ export function move(world, dt, rng, env) {
     stepBody(body, i ? { ...go, strength: i.strength, run: i.run } : { dx: 0, dy: 0, strength: 0 }, dt, env.near(body.x, body.y));
     for (const s of solids) {
       // A hidden thing (the rice cakes of Tết on another day) is not there: it does not block (#54).
-      if (s === e || s.hidden || (e.riding && s.pushable)) continue;
+      if (s === e || s.hidden || (e.riding && (s.pushable || s.passes))) continue;
       if (s.solid.rect) {
         pushOutOfRect(body, s.solid.rect, env);
         continue;

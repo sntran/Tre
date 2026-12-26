@@ -39,9 +39,12 @@ function open(p) {
   return Boolean(el) && !el.closest('button, .btn, .stick, .minimap, .dialogue-layer, .modal-layer') && (el.tagName === 'CANVAS' || !el.closest('.hud-bar'));
 }
 
+// The thing of a raid that a finger takes (the clump of bamboo).
+const raidThing = (raid) => (raid ? village().state().entities.find((e) => JSON.stringify(e.raidTap) === JSON.stringify(raid) && !e.hidden)?.id ?? null : null);
+
 function pointOf(target, point) {
   const v = village();
-  const id = target.person ?? target.thing ?? target.pet ?? null;
+  const id = target.person ?? target.thing ?? target.pet ?? raidThing(target.raid);
   const e = id ? getEntity(v.state(), id) : null;
   if (e?.position && (e.person || e.follow)) return v.pointOf(e.position.x / 2, e.position.z / 2, e.position.y / 2 + 0.8);
   // A place along a stem that lies on the ground (the cut of the woodcutter).
@@ -55,7 +58,7 @@ function hits(p, target) {
   const t = village().targetUnder(p.x, p.y);
   if (!t) return false;
   if (t.raid?.what === 'post' && String(target.thing).startsWith('post:')) return true;
-  if (target.person || target.thing || target.pet) return [t.person, t.thing, t.pet].includes(target.person ?? target.thing ?? target.pet);
+  if (target.person || target.thing || target.pet) return [t.person, t.thing, t.pet, t.animal].includes(target.person ?? target.thing ?? target.pet);
   return Boolean(t.ground) && Math.hypot(t.ground.x - target.ground.x, t.ground.y - target.ground.y) < 1.2;
 }
 const AROUND = [[0, 0], [0, -8], [8, 0], [-8, 0], [0, 8], [0, -18], [14, -10], [-14, -10], [18, 0], [-18, 0], [0, 16], [0, -28], [0, -40], [24, 12], [-24, 12]];
@@ -79,9 +82,12 @@ async function tapTarget(target, point) {
     const star = starAt(target.ground);
     if (star) return void await finger(star);
   }
+  let covered = 0;
   for (let k = 0; k < 24; k++) {
     if (loading()) return;
     const p = pointOf(target, point);
+    // An animal walks away: the child touches it only while it is on the screen.
+    if (String(target.thing).startsWith('life:') && !(p && AROUND.some(([dx, dy]) => open({ x: p.x + dx, y: p.y + dy })))) return;
     if (!p) return void note(`no place on the screen for ${JSON.stringify(target).slice(0, 90)}`);
     const spots = AROUND.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).filter(open);
     if (spots.length) {
@@ -103,12 +109,17 @@ async function tapTarget(target, point) {
     const h = getEntity(village().state(), 'hero').position;
     const a = village().pointOf(h.x / 2, h.z / 2);
     let t = 1;
-    const at = (q) => ({ x: a.x + (p.x - a.x) * q, y: a.y + (p.y - a.y) * q });
+    // The next tries go a little to each side: a thing on the way (a basket) can take the finger.
+    const side = [0, 60, -60, 110, -110][k % 5];
+    const at = (q) => ({ x: a.x + (p.x - a.x) * q, y: a.y + (p.y - a.y) * q + side });
     while (t > 0.02 && !(open(at(t)) && at(t).y > 170 && at(t).y < window.innerHeight - 190)) t -= 0.02;
     if (t <= 0.04) {
       note(`${target.person ?? target.thing ?? 'the ground'} is under a button`);
       await tapEl(find('.turn-btn')[0] ?? find('button[aria-label*="Xoay"]')[0], 'the turn of the view');
       await sleep(900);
+      // Four turns of the view, and a button still covers it: the child does another thing.
+      covered += 1;
+      if (covered > 4) return;
     } else {
       await finger(at(t));
       await sleep(1600);
@@ -179,7 +190,13 @@ async function read(shot, slips) {
     }
     if (talk) {
       const choices = find('.choices button', talk);
-      if (choices.length) await tapEl(choices[0], 'a choice');
+      if (choices.length) {
+        // The child who makes mistakes takes the last choice the first time.
+        const key = choices.map((b) => b.textContent).join('|');
+        const last = slips.choices && !slips.choices.has(key);
+        slips.choices?.add(key);
+        await tapEl(last ? choices.at(-1) : choices[0], 'a choice');
+      }
       else {
         const box = middle(talk.querySelector('.dialogue') ?? talk);
         const r = (talk.querySelector('.dialogue') ?? talk).getBoundingClientRect();
@@ -195,8 +212,9 @@ async function read(shot, slips) {
 }
 
 // wrong: how many answers of the first last test are wrong; the practice then has one wrong answer too.
-export async function start({ turns = 400, wrong = 0 } = {}) {
-  const slips = { exam: wrong, practice: wrong ? 1 : 0 };
+// mistakes: the mistakes of tests/era-slips.js at each work too.
+export async function start({ turns = 400, wrong = 0, mistakes = false } = {}) {
+  const slips = { exam: wrong, practice: wrong ? 1 : 0, choices: mistakes ? new Set() : null };
   const events = [];
   const said = [];
   let bound = null;
@@ -268,7 +286,7 @@ export async function start({ turns = 400, wrong = 0 } = {}) {
   };
   const t0 = performance.now();
   const out = await eraChild({
-    io, data: window.tre.data, events, said, turns,
+    io, data: window.tre.data, events, said, turns, mistakes,
     log: (x) => window.__log(`${((performance.now() - t0) / 1000).toFixed(0)} ${x}`),
     onPart: ({ goal, text }) => window.__part(goal, text),
     onTurn: async ({ turn }) => {
@@ -276,5 +294,5 @@ export async function start({ turns = 400, wrong = 0 } = {}) {
     },
   });
   await shot('the-end');
-  return { ok: out.ok, parts: out.parts, notes, errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
+  return { ok: out.ok, parts: out.parts, notes, slips: out.slips ?? [], errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
 }

@@ -1,6 +1,6 @@
 // The smaller problems of the play test of #78 (#81): a place with no way out, a thing of a done
 // task, a tap on a face during its line or a folk game, the print of the task where the child earned
-// a skill, the card on the screen, the Nho sinh, the iron of the smith, "Sổ tay" once, no number of
+// a skill, the card on the screen, the pupil, the iron of the smith, "Sổ tay" once, no number of
 // a chapter, and the time of a press.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,12 +98,12 @@ test('the print of a skill fits the task where the child earned it first', () =>
   }
 });
 
-test('the cards and the words: the card fits the screen, Nho sinh says who they were, the smith gives iron, "Sổ tay" is said once, and the map has no number of a chapter', () => {
+test('the cards and the words: the card fits the screen, the pupil says who they are, the smith gives iron, "Sổ tay" is said once, and the map has no number of a chapter', () => {
   const css = source('styles/main.css');
   assert.match(css, /\.print-card \{ left: 12px; right: 12px; width: fit-content;[^}]*transform: none; \}/);
   const done = load('data/dialogue/village.json').dialogues.find((d) => d.id === 'teacher.trial.done');
   assert.equal(done.nodes.n1.next, 'who');
-  assert.equal(vi[done.nodes.who.textKey], 'Nho sinh là học trò ngày xưa.');
+  assert.equal(vi[done.nodes.who.textKey], 'Học trò là người đi học với thầy.');
   assert.equal(load('data/callings.json').callings.find((c) => c.id === 'scholar').whoKey, 'calling.scholar.who');
   const trials = load('data/trials.json').trials;
   assert.deepEqual(trials.find((t) => t.id === 'smith').reward, { iron: 2 });

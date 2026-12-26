@@ -938,3 +938,16 @@ The long plays in the browser found more, and each has a test:
 ## The end of the story comes before any press (#198)
 
 The child who makes mistakes pressed the big button in the first half second after the last test. That press opened the talk of the teacher, and the talk ended the story with no scene and no band. Now the scene starts at once, and the teacher waits for it (`stepTitle` in `src/core/session.js`).
+
+## The small things of the first release (#203)
+
+- **The glow of a work ends with the work.** A thing that a help made glow kept its red circle after the thanks. Now the glow goes at the end of each work and each raid. The law of `tools/robot/named.mjs` finds a glow that stays, and the child of the whole era checks it at each step.
+- **The other language:** when the line is not on the screen any more, its voice does not come back over the next line (`otherOnce` in `src/ui/dialogue.js`).
+- **The person of a talk is in sight.** A post, a bamboo, or a tree in front of the person who talks, or whom the button talks to, draws see-through, as a roof did (`stepHeroWindow` in `src/ui/village.js`).
+- **The goal at Trâu Sơn:** "Cùng Gióng đánh giặc Ân.", and after the whip breaks "Tìm một cây tre thật chắc cho Gióng." (`workGoal` in `src/core/session.js`).
+- **The teacher says "con"** in the lines that all the mentors share (`addressLines` in `data/world/mentors.json`).
+- **Figures from grade 3:** the text on the screen shows a number of a line as figures, and the voice reads the words (`figures` in `src/core/i18n.js`, `setFigures` in `src/ui/i18n.js`).
+- **"Trời tối dần":** the light goes to dusk in 2.5 seconds with the line (`startDusk` in `src/core/session.js`).
+- **Lò cò:** see `docs/FOLKGAMES.md`.
+- **Found by the browser play with mistakes and by the law of the line:** next to bà lang, the press that takes an extra bunch out goes to the basket first (`takeAct` in `src/core/session.js`), because the basket was off the screen of the phone. "Đây là luống ngải cứu." comes when the bed is near the hero (`nameBed`). On a long way Gióng is never in the way of Nghé (`passes`): his horse pushed her off the road, and she stopped five times on one way. The line of the place in front ("Núi Sóc ở phía trước rồi!") comes when the place is near.
+- **The plays in the browser** take `--mistakes` now (`tools/era/play.mjs`): the mistakes of `tests/era-slips.js` at each work, with a finger.

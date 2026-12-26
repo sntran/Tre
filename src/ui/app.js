@@ -1,5 +1,5 @@
 // The app: load the data, keep the current profile, switch scenes, and save.
-import { setLanguage as loadLanguage, t, useSeenGloss, seenGlossList, setGlobalParams, setChosenNames } from './i18n.js';
+import { setLanguage as loadLanguage, t, useSeenGloss, seenGlossList, setGlobalParams, setChosenNames, setFigures } from './i18n.js';
 import { chosenGlossNames, startLanguage } from '../core/profile.js';
 import { nearOf } from '../core/viewband.js';
 import { nearView, setNearView } from '../world/view.js';
@@ -248,6 +248,7 @@ export async function startApp(root) {
       // A small child (baby Gióng) calls the hero "anh" or "chị", by the hero (#163).
       setGlobalParams({ name: profile.hero.name, older: { key: `address.older.${profile.hero.gender === 'girl' ? 'girl' : 'boy'}` } });
       setChosenNames(chosenGlossNames(profile, data.friends.friends));
+      setFigures(profile.grade ?? 1);
       useSeenGloss(profile.seenGloss);
       const code = startLanguage(profile, ctx.langChosen);
       ctx.langChosen = null;

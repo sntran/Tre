@@ -93,7 +93,7 @@ function makeFolk(az = Math.PI / 4) {
     seed: () => 1, emit: () => {}, callout: (k, params, id) => said.push({ key: k, params, id }), command: (c) => {
       if (c.type === 'place') Object.assign(getEntity(world, c.id).position, { x: c.x, z: c.z });
     }, goTo: (p) => Object.assign(getEntity(world, 'hero').position, { x: p.x, z: p.z }), skill: () => {},
-    feastOn: () => false, practice: () => null, busy: () => false, day: () => 0, view: () => az,
+    feastOn: () => false, practice: () => null, busy: () => false, day: () => 0, prize: () => false, view: () => az,
   });
   folk.mapStart();
   const run = (sec) => { for (let i = 0; i < sec / DT; i++) folk.tick(DT); };

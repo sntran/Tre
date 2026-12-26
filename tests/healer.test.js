@@ -194,3 +194,30 @@ test('after the child takes the extra bunch out and the basket is right, the hea
   run(session, 1);
   assert.equal(session.action()?.act, 'give');
 });
+
+test('the take of an extra bunch is at the basket: a press next to bà lang walks there first (#203)', async () => {
+  const session = await afterTalk(0);
+  putFrom(session, 'ngai', 7);
+  putFrom(session, 'tiato', 5);
+  putFrom(session, 'rauma', 5);
+  const lines = linesOf(session, 'npc:healer');
+  const hero = getEntity(session.state, 'hero').position;
+  const healer = getEntity(session.state, 'npc:healer').position;
+  Object.assign(hero, { x: healer.x - 2, z: healer.z - 4 });
+  run(session, 0.3);
+  send(session, { type: 'tap', target: { person: 'npc:healer' } });
+  send(session, { type: 'hands' });
+  run(session, 80, () => lines.some((l) => l.key.startsWith('healer.take.ask')));
+  Object.assign(hero, { x: healer.x - 2, z: healer.z - 4 });
+  run(session, 10, () => session.action()?.act === 'take');
+  run(session, 1.2);
+  assert.equal(session.action()?.act, 'take');
+  const basket = getEntity(session.state, 'basket:healer').position;
+  const far = () => Math.hypot(hero.x - basket.x, hero.z - basket.z);
+  assert.ok(far() > 9, `the hero is far from the basket: ${far()}`);
+  const n = inBasket(session, 'ngai');
+  send(session, { type: 'hands', id: session.action().id });
+  run(session, 8, () => inBasket(session, 'ngai') < n);
+  assert.equal(inBasket(session, 'ngai'), n - 1, 'one press takes one bunch out');
+  assert.ok(far() <= 9, `the hero is at the basket: ${far()}`);
+});

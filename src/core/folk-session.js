@@ -37,6 +37,9 @@ const VIEW_SLOPE = 0.5; // the slope of the view over the ground (src/world/view
 const FEET_CLEAR = 1; // half blocks between the body of a child and the edge of a square
 const KID_APART = 2.6; // half blocks between two children who stand aside
 const SHOW_SHARD = 3; // seconds of the line that shows the shard, before the first call
+const ASK_TIME = 15; // seconds that the button stays the next game after the ask
+const PRIZE_LINE = 3; // seconds of the line of the prize, before the ask to play again
+const STEP_LINE = 2.5; // seconds from the line of the first square to the line of the step
 const JOIN_TIME = 3.5; // seconds of the line of the start, before the next line
 // The lines that name the start line, and those that name the shard (#114).
 const START_WORDS = new Set(['loco.join']);
@@ -51,6 +54,7 @@ export function createFolk(deps) {
   let now = 0;
   let geo = null; // { loco: court frame, rope: rope frame }
   let game = null;
+  let askedUntil = -Infinity; // the time when the ask to play again ends
   let inviteAt = { loco: 0, rope: 0 };
   let n = 0; // the games of this session (for the seeds)
   const world = () => deps.world();
@@ -160,20 +164,26 @@ export function createFolk(deps) {
       // The children always say where to start (#99), also on a court that does not start at 1.
       walkToStart();
       if (plan.start !== 1) {
+        const g = game;
         say('loco.start', { n: num(plan.start) });
+        // A court with a step says it (#203: a court by fours showed only the 4).
+        const steps = plan.step > 1 ? STEP_LINE : 0;
+        if (steps) later(steps, () => { if (game === g) say('loco.step', { n: num(plan.step) }); });
         // The first square has its number in chalk, and the child points at it (#139: "Eleven what?"),
         // also when the hero is at the start already.
-        const g = game;
-        later(2.5, () => {
+        later(steps + 2.5, () => {
           if (game !== g) return;
           const sq = getEntity(world(), 'folk:court')?.folkCourt.squares[0];
           const kid = getEntity(world(), 'npc:loco-child');
           if (kid && sq) kid.gesture = { act: 'point', x: sq.x, z: sq.z, t: 3 };
           say('loco.first', { n: num(plan.start) });
         });
-        later(5.5, () => { if (game?.kind === 'loco' && game.phase === 'walk') say('loco.join', {}); });
-      } else say('loco.join', {});
-      game.joinAt = now;
+        later(steps + 5.5, () => { if (game === g && game.phase === 'walk') say('loco.join', {}); });
+        game.joinAt = now + steps;
+      } else {
+        say('loco.join', {});
+        game.joinAt = now;
+      }
     } else {
       showRope(true);
       const skill = skillOf(def.rope.levels);
@@ -526,19 +536,17 @@ export function createFolk(deps) {
     }
     otherTurn();
   }
-  // A good round: there and back, with the shard.
+  // There and back with the shard is a full game with its prize (#203: two children left at "two more
+  // turns"). Then the children ask to play again, and the button is the start of the next game.
   function roundDone() {
     deps.skill({ type: 'skill', skill: game.skill, level: game.level, task: 'folk-loco', id: 'hero', correct: true, solved: true, efficient: true, first: false, mashing: false, evidence: true, parts: game.hops.landed.map((i) => game.court[i].value), target: game.court.length });
     game.rounds += 1;
     deps.emit({ type: 'round', game: 'loco', rounds: game.rounds });
-    if (game.rounds >= def.loCo.rounds) return endSet('loco.done');
-    say('loco.good', {});
-    // How many rounds are left (#132: "How many turns are there?").
-    const left = def.loCo.rounds - game.rounds;
-    later(1.2, () => { if (game?.kind === 'loco') say(left === 1 ? 'loco.left.one' : 'loco.left', { n: num(left) }); });
-    game.retry = false;
-    later(3, walkToStart);
-    game.phase = 'wait';
+    if (deps.practice() === 'loco') return endSet('loco.good');
+    const first = deps.prize('loco', 'npc:loco-child', def.loCo.prize, hero().position);
+    endSet(first ? 'loco.prize' : 'loco.good');
+    askedUntil = now + PRIZE_LINE + ASK_TIME;
+    later(PRIZE_LINE, () => { if (!game) say('loco.again', {}); });
   }
   // The turn of another child, in view and short (#114: "I didn't see their turn"): the child
   // throws the shard to a near square at the start line and hops up the court over it, then the
@@ -766,7 +774,9 @@ export function createFolk(deps) {
       for (const kind of ['loco', 'rope']) {
         if (!geo[kind] || (kind === 'rope' && !ropeOn())) continue;
         const kid = getEntity(world(), kind === 'loco' ? 'npc:loco-child' : 'npc:rope-child');
-        if (kid) add({ act: 'play', icon: 'talk', target: kid.id, at: kid.position, rank: 1, run: () => join(kind) }, reach + 3);
+        // After "Chơi nữa không?" the button is the next game for a while (#203: it was the ride).
+        const asked = kind === 'loco' && now < askedUntil;
+        if (kid) add({ act: 'play', icon: 'talk', target: kid.id, at: kid.position, rank: asked ? -1 : 1, run: () => join(kind) }, asked ? INVITE : reach + 3);
       }
       return;
     }

@@ -59,7 +59,7 @@ export function route(world, dt) {
 // of a task (a trough, a heap)?
 function underPerson(world, e, q) {
   return query(world, 'solid', 'position').some((s) => {
-    if (s === e || s.hidden) return false;
+    if (s === e || s.hidden || (e.riding && s.passes)) return false;
     const b = s.solid.rect;
     if (b) return q.x > b.x0 - 0.8 && q.x < b.x1 + 0.8 && q.z > b.z0 - 0.8 && q.z < b.z1 + 0.8;
     return Math.hypot(s.position.x - q.x, s.position.z - q.z) < s.solid.r + 0.8;
@@ -77,7 +77,7 @@ function around(world, e, dx, dz, next) {
     // A box of a thing of a task does not walk: the route goes to its edge. A thing that stands
     // still (a pot, a cart) is in the path of the walk already: no step around it, which in a
     // narrow way pushes the walker into a wall (#53).
-    if (s === e || s.hidden || s.solid.rect) continue;
+    if (s === e || s.hidden || s.solid.rect || (e.riding && s.passes)) continue;
     if (!s.person && !((s.motion?.speed ?? 0) > 0.05)) continue;
     const sx = s.position.x - p.x;
     const sz = s.position.z - p.z;

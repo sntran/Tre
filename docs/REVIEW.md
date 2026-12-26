@@ -575,8 +575,8 @@ The note of the week (`docs/LEARNLOG.md`, "The weekly note") is now a few senten
 
 - **The fisher names each thing of the task while it glows:** `dlg.fisher.trial.n1` ("Giúp chú bắt cá ở sông nhé."), then `dlg.fisher.trial.n2` ("Đây là cái đăng: một hàng cọc trong sông. Chú cắm hai cọc đầu rồi."), `dlg.fisher.trial.n3` ("Lát nữa thủy triều lên: nước sông dâng cao."), and `dlg.fisher.trial.n4` ("Cháu cắm tiếp cọc tới cái phao đỏ này, đừng để khe nào rộng hơn khe của chú."). While a line shows, the fisher points at its thing, the thing glows, and the view shows it above the talk box.
 - **Please check:** "cái đăng" for the fish trap of stakes, and "thủy triều lên" for a river near the sea.
-- **The name of a calling comes after what the child did, with the card of the calling over the talk box:** `dlg.teacher.trial.done.n1` ("… Con đếm que giỏi như các Nho sinh ngày xưa."), `dlg.smith.trial.done.n1` ("… Cháu nhúng sắt khéo như một Thợ rèn."), `dlg.fisher.trial.done.n1` ("… Cháu cắm cọc giỏi như một Ngư dân."), `dlg.healer.trial.done.n1` ("… Cháu chọn lá giỏi như một Thầy thuốc."), and `dlg.woodcutter.trial.done.n1` ("… Em chặt tre giỏi như một Tiều phu.").
-- **Please check:** "nhúng sắt" for the quench, and "giỏi như các Nho sinh ngày xưa" (the old line said "Người thích con số và chữ nghĩa gọi là Nho sinh.").
+- **The name of a calling comes after what the child did, with the card of the calling over the talk box:** `dlg.teacher.trial.done.n1` ("… Con đếm que giỏi lắm!"), `dlg.smith.trial.done.n1` ("… Cháu nhúng sắt khéo như một Thợ rèn."), `dlg.fisher.trial.done.n1` ("… Cháu cắm cọc giỏi như một Ngư dân."), `dlg.healer.trial.done.n1` ("… Cháu chọn lá giỏi như một Thầy thuốc."), and `dlg.woodcutter.trial.done.n1` ("… Em chặt tre giỏi như một Tiều phu.").
+- **Please check:** "nhúng sắt" for the quench.
 - **A tap on a star says where it goes, in the voice of the hero:** `star.go.person` ("Đi tìm {who}.", for example "Đi tìm bà lang.", with the name of the person in small letters) and `star.go.place` ("Đi tới chỗ ngôi sao.", for a star on a place or a thing). Each star shows the small face of its person in its disc, and the star of the next step of the story is bigger than the others.
 - **The counters say what they are:** a tap on a counter says `count.say` ("{name}, {n}.", for example "Gạo, mười ba.") or `count.none` ("{name}, chưa có.", for example "Sắt, chưa có."). The basket opens and says `basket.title` ("Giỏ của nhà").
 
@@ -694,7 +694,6 @@ The note of the week (`docs/LEARNLOG.md`, "The weekly note") is now a few senten
 ## The smaller problems of the play test of #78 (#81)
 
 - **The notebook is said one time:** `note.first` ("Sổ tay của cháu đây. Mỗi khi gặp một điều mới, cháu có thêm một tranh.", in the voice of grandma) at the first card; then each card says `note.newName` ("Tranh mới: {name}.").
-- **Who the Nho sinh were:** `dlg.teacher.trial.done.who` and `calling.scholar.who` ("Nho sinh là học trò ngày xưa.").
 - **The print of the task where the child earned the skill:** `print.math.add.20.trial-woodcutter` "Bó tre", `.folk-loco` "Lò cò", `.trial-healer` "Giỏ lá", `.bridge` "Cầu tre"; `print.math.count.120.trial-healer` "Bó ngải cứu", `.trial-horse` "Quặng nung".
 - **The iron of the smith:** the smith gives 2 iron and the woodcutter 3 bamboo, in place of rice. The iron horse still needs 6 iron, so the child still finds the lumps of ore; the pips of that step start at the iron that the child has.
 - **The map:** the number of a chapter is gone (`world.chapter`); the card of a region shows the name of its era ("Thời Hùng Vương").
@@ -1247,3 +1246,15 @@ These lines are new or changed since the section above. I have not checked them 
 - `steed.sit`: Oa, ngựa sắt cao quá!
 - `map.gold`: Tre vàng óng! Lửa của ngựa sắt làm tre vàng.
 - `ducks.many`: Con nào cũng no rồi. Cuối máng còn thừa cám, để dành cho gà nhé.
+
+### The small things (#203)
+
+- `quest.defend.fight`: Cùng Gióng đánh giặc Ân.
+- `quest.defend.bamboo`: Tìm một cây tre thật chắc cho Gióng.
+- `dlg.teacher.trial.n3.share`: … Que thừa thì con bỏ vào hộp.
+- The lines of all the mentors, from the teacher (`.con`): Giờ đến lượt con. / Con xem trước đã nhé. / Lần sau có việc lớn hơn cho con. / Con thử trước đã, để xem nào. / Hôm trước … là con làm được.
+- `loco.step`: Mỗi ô thêm {n} nhé.
+- `loco.prize`: Vui quá! Bọn mình tặng bạn quả trứng này.
+- `loco.again`: Chơi nữa không?
+- "Nhà làng" in the place of "đình": `dlg.woodcutter.staffs.n2`, `share.rest`, `gift.thanks.elder`, `exam.place.dinh`, `hamlet.point.drum`, `dlg.giong.farewell.drum`.
+- `calling.scholar.name`: Học trò. `calling.scholar.who`: Học trò là người đi học với thầy. `dlg.teacher.trial.done.n1`: … Con đếm que giỏi lắm!

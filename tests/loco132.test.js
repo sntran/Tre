@@ -1,8 +1,9 @@
 // The hopscotch for the youngest children (#132): a court between 1 to 10 and the forties, a child
-// who walks away leaves the game, quick presses wait for the hop, the rounds that are left, and the
+// who walks away leaves the game, quick presses wait for the hop, one full turn is a game with its prize (#203), and the
 // shard picked up with a line of what happened.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { squareAt } from '../src/core/folkgames.js';
 import { createFolk } from '../src/core/folk-session.js';
 import { createWorldState, addEntity, getEntity } from '../src/core/world/state.js';
 import { load } from './helpers.js';
@@ -11,18 +12,20 @@ const data = load('data/world/folkgames.json');
 const vi = load('i18n/vi.json');
 const DT = 1 / 30;
 
-function makeFolk({ level = 1, grade = 0 } = {}) {
+function makeFolk({ level = 1, grade = 0, practice = null, first = true, skill = null } = {}) {
+  const prizes = [];
   const world = createWorldState({ seed: 1 });
   addEntity(world, { id: 'hero', position: { x: -6, y: 0, z: 0, facing: 0 } });
   const said = [];
   const events = [];
   const folk = createFolk({
     data, profile: { grade }, world: () => world, env: () => ({ places: { hopscotch: { x: 0, z: 0 }, 'hopscotch-to': { x: 10, z: 0 } }, groundY: () => 0 }),
-    learner: () => ({ levelFor: () => level, unlocked: () => true, isMastered: () => false }),
+    learner: () => ({ levelFor: () => level, unlocked: (id) => !skill || id === skill, isMastered: () => false }),
     seed: () => 1, emit: (e) => events.push(e), callout: (k, params, id) => said.push({ key: k, params, id }), command: (c) => {
       if (c.type === 'place') Object.assign(getEntity(world, c.id).position, { x: c.x, z: c.z });
     }, goTo: (p) => Object.assign(getEntity(world, 'hero').position, { x: p.x, z: p.z }), skill: () => {},
-    feastOn: () => false, practice: () => null, busy: () => false, day: () => 0, view: () => Math.PI / 4,
+    feastOn: () => false, practice: () => practice, busy: () => false, day: () => 0, view: () => Math.PI / 4,
+    prize: (...a) => { prizes.push(a); return first; }, setDone: () => false,
   });
   folk.mapStart();
   const run = (sec) => { for (let i = 0; i < sec / DT; i++) folk.tick(DT); };
@@ -31,7 +34,7 @@ function makeFolk({ level = 1, grade = 0 } = {}) {
     folk.candidates((x) => { a = x; }, 3);
     return a;
   };
-  return { world, folk, said, events, run, act, hero: () => getEntity(world, 'hero') };
+  return { world, folk, said, events, prizes, run, act, hero: () => getEntity(world, 'hero') };
 }
 function atStart(opts) {
   const t = makeFolk(opts);
@@ -101,8 +104,51 @@ test('at grade 3 a quick press is still a press on the line', () => {
   assert.ok(presses.at(-1).events.includes('line'), JSON.stringify(presses));
 });
 
-test('after each round a child says how many rounds are left, and the line of the shard says what happened', () => {
-  assert.equal(vi['loco.left.one'], 'Còn một lượt nữa là xong.');
+// Play one full turn: the throw to the called square, and the hops there and back over the shard.
+function fullTurn(t) {
+  const square = t.events.filter((e) => e.type === 'folkCall').at(-1).square;
+  const act = t.act();
+  assert.equal(act?.act, 'throw');
+  act.run();
+  t.run(data.loCo.rate * (square + 0.5));
+  act.release();
+  t.run(2);
+  assert.equal(t.folk.stateOf()?.phase, 'hop', 'the throw is in');
+  for (let i = 0; i < 60 && t.folk.stateOf(); i++) {
+    const { hops, court } = t.folk.stateOf();
+    t.folk.jumpUp(hops && squareAt({ court }, hops.pos + 1) === hops.shard ? 0.5 : 0.1);
+    t.run(0.7);
+  }
+}
+
+test('one full turn is a full game with its prize, and then the children ask to play again (#203)', () => {
+  const t = atStart();
+  fullTurn(t);
+  assert.equal(t.folk.stateOf(), null, 'the game is over after one turn there and back');
+  assert.equal(t.prizes.length, 1);
+  assert.deepEqual(t.prizes[0][2], data.loCo.prize);
+  t.run(5);
+  const keys = t.said.map((l) => l.key);
+  assert.deepEqual(keys.slice(-2), ['loco.prize', 'loco.again']);
+  assert.equal(vi['loco.again'], 'Chơi nữa không?');
+  assert.ok(!Object.keys(vi).some((k) => k.startsWith('loco.left')), 'no line of the turns that are left');
+  assert.equal(t.act()?.act, 'play', 'the button is the next game');
+  assert.ok(t.folk.join('loco'), 'the next game starts at once');
+});
+
+test('a court with a step says the step at the start (#203: "Mỗi ô thêm bốn nhé.")', () => {
+  const folk = makeFolk({ level: 2, grade: 3, skill: 'math.mul.10' });
+  assert.ok(folk.folk.join('loco'));
+  folk.run(11);
+  const step = folk.said.find((l) => l.key === 'loco.step');
+  const { court } = folk.folk.stateOf();
+  assert.equal(court[1] - court[0], 4);
+  assert.deepEqual(step.params, { n: { key: 'num.4' } });
+  assert.ok(folk.said.indexOf(step) < folk.said.findIndex((l) => l.key.startsWith('loco.call')), 'before the first call');
+  assert.equal(vi['loco.step'], 'Mỗi ô thêm {n} nhé.');
+});
+
+test('the line of the shard says what happened', () => {
   assert.equal(vi['loco.pick'], 'Nhặt được mảnh sành rồi! Giờ nhảy qua ô đó.');
   assert.ok(!/nhặt (nó|mảnh sành) lên/i.test(vi['loco.pick']), 'no act that has no button');
 });

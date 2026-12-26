@@ -3,8 +3,9 @@
 // the child of tests/era-child.js; the hands are tools/era/hands.js. It takes one to three hours in a
 // browser with no graphics card.
 //   node tools/era/play.mjs [--grade 1] [--size 390x844] [--out folder] [--base URL] [--three file]
-//     [--turns 400] [--wrong 0] [--from save.json | --story name] [--every 1]
-// --wrong: so many wrong answers at the first last test (#198). --from: a save of an earlier play (out/saves), to look at one part again.
+//     [--turns 400] [--wrong 0] [--mistakes] [--from save.json | --story name] [--every 1]
+// --wrong: so many wrong answers at the first last test (#198). --mistakes: the mistakes of
+// tests/era-slips.js at each work too (#203). --from: a save of an earlier play (out/saves), to look at one part again.
 // --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
 // not come or when the game has an error.
@@ -117,7 +118,7 @@ await page.waitForFunction(() => window.tre.activeVillage, null, { timeout: 1200
 await page.waitForTimeout(2000);
 let result = null;
 try {
-  result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)), wrong: Number(opt('--wrong', 0)) });
+  result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)), wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes') });
 } catch (e) {
   problems.push(`the play stopped: ${e.message.slice(0, 600)}`);
   await shot('stopped');

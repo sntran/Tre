@@ -24,7 +24,7 @@ import { placeStar, arrowBox, spreadArrow, placeBubble, placeClear, starBox, edg
 import { practiceStart, activityOf } from '../core/practice.js';
 import { createTerrain, columnTop, CHUNK } from '../world/terrain.js';
 import { WATER_KINDS } from '../world/chunks.js';
-import { workBoxes, workTurn, stillTurn, BUILDINGS, heroCovered, heroWindow } from '../world/fade.js';
+import { workBoxes, workTurn, stillTurn, BUILDINGS, heroCovered, coveredPart, heroWindow, WINDOW_WAIT } from '../world/fade.js';
 import { createTurns, createStill, stickAngle } from '../world/turns.js';
 import { taskPools } from '../world/light.js';
 import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, mmOf } from '../world/view.js';
@@ -1217,19 +1217,21 @@ export async function mountVillage(ctx, params = {}) {
   let heroWin = { t: 0, open: false };
   let talkWin = { t: 0, open: false };
   let winTick = 0;
+  const TALK_COVER = 0.12; // the part of the body of the person of a talk that a thing can cover
   function stepHeroWindow(heroAt, dt) {
     winTick += dt;
     if (winTick < 0.2) return;
-    const objects = terrain.objects
-      .filter((o) => !o.gone && BUILDINGS.has(o.kind) && Math.abs(o.x + o.w / 2 - heroAt.x) < STILL_NEAR && Math.abs(o.y + o.h / 2 - heroAt.z) < STILL_NEAR)
-      .map((o) => ({ b: terrain.boxOf(o), building: true, hits: (x, y, z) => terrain.hits(o.who, x, y, z) }));
-    heroWin = heroWindow(heroWin, heroCovered(objects, heroAt, view.angle, VIEW.elevation), winTick);
+    const near = terrain.objects.filter((o) => !o.gone && Math.abs(o.x + o.w / 2 - heroAt.x) < STILL_NEAR && Math.abs(o.y + o.h / 2 - heroAt.z) < STILL_NEAR);
+    const solid = (o) => ({ b: terrain.boxOf(o), building: true, hits: (x, y, z) => terrain.hits(o.who, x, y, z) });
+    heroWin = heroWindow(heroWin, heroCovered(near.filter((o) => BUILDINGS.has(o.kind)).map(solid), heroAt, view.angle, VIEW.elevation), winTick);
+    // The person who talks, or whom the button talks to, is never behind a thing: a post and a bamboo
+    // count too (#203: a post covered the teacher at the first meeting). In an open talk box, at once.
     const who = talkPerson();
-    talkWin = heroWindow(talkWin, Boolean(who) && heroCovered(objects, who, view.angle, VIEW.elevation), winTick);
+    talkWin = heroWindow(talkWin, Boolean(who) && coveredPart(near.map(solid), who, view.angle, VIEW.elevation) >= TALK_COVER, box ? winTick + WINDOW_WAIT : winTick);
     winTick = 0;
   }
   // The person of the talk in the box now (as it is drawn), or the person of the last bubble for a
-  // moment, or null. The speaker "giong" is the boy or the hero.
+  // moment, or the person whom the button talks to, or null. The speaker "giong" is the boy or the hero.
   let bubbleTalker = null;
   const BUBBLE_TALK = 4000; // milliseconds
   function talkPerson() {
@@ -1240,7 +1242,7 @@ export async function mountVillage(ctx, params = {}) {
       }
     }
     if (bubbleTalker && performance.now() - bubbleTalker.t < BUBBLE_TALK) return figures.placeOf(bubbleTalker.id);
-    return null;
+    return actNow?.act === 'talk' ? figures.placeOf(actNow.target) : null;
   }
   // The points of a whole body for the window (#158: the window opened around the hero, and only a
   // sleeve of bà lang showed): the feet, the middle, and the head.

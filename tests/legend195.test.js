@@ -28,10 +28,11 @@ function onScreen(q, view, [width, height]) {
 }
 
 // Play a story, and note each step of each scene.
-async function watch(name, steps = (s) => s) {
+async function watch(name, steps = (s) => s, hour = null) {
   const raw = load(`tests/stories/${name}.json`);
   const seen = [];
   const events = [];
+  const lights = [];
   let session = null;
   await runHeadless({ ...raw, steps: steps(raw.steps) }, {
     onSession: (s) => {
@@ -41,15 +42,17 @@ async function watch(name, steps = (s) => s) {
         if (ev.type !== 'legendLine' && !['legend', 'whipcrack', 'uproot', 'bamboohit'].includes(ev.type)) return;
       });
       const step = s.step.bind(s);
+      if (hour !== null) s.state.clock.minutes = Math.floor(s.state.clock.minutes / 1440) * 1440 + hour * 60;
       s.step = (...a) => {
         const r = step(...a);
         const l = s.legend();
+        lights.push({ line: s.screen ? events.filter((e) => e.type === 'open' && e.textKey).at(-1)?.textKey : null, night: s.state.sky?.night ?? 0 });
         if (l) seen.push({ id: l.id, t: l.t, line: l.line, view: l.view, action: s.action(), screen: s.screen, cast: Object.fromEntries(['farewell:giong', 'companion:raid', 'legend:half', 'bamboo:raid', 'legend:cloud:1'].map((id) => [id, getEntity(s.state, id)]).filter(([, e]) => e).map(([id, e]) => [id, { ...e.position, carry: e.carry ?? null, look: e.look }])) });
         return r;
       };
     },
   });
-  return { session, seen, events };
+  return { session, seen, events, lights };
 }
 const at = (events, type, key = null) => events.findIndex((e) => e.type === type && (key === null || e.textKey === key || e.id === key));
 
@@ -94,7 +97,7 @@ test('the whip breaks and falls in two pieces with its line, and the bamboo come
 });
 
 test('the farewell: he rides up the slope with its line, the clouds close with their line, and the flag, the card, and the goal come after', async () => {
-  const w = await watch('farewell');
+  const w = await watch('farewell', (x) => { const i = x.findLastIndex((y) => y.read); return [...x.slice(0, i), { wait: 2 }, ...x.slice(i)]; }, 10);
   laws(w);
   const { events, seen } = w;
   const g = (s) => s.cast['farewell:giong'];
@@ -109,6 +112,10 @@ test('the farewell: he rides up the slope with its line, the clouds close with t
   // The child wakes at home, and the drum of the village hall comes there (#196).
   const home = at(events, 'open', 'dlg.giong.farewell.home');
   assert.ok(home > end && events.findIndex((e) => e.type === 'wakeHome') > home);
+  // "Trời tối dần": the light goes to dusk with the line, also while the box is open (#203).
+  const dusk = w.lights.filter((s) => s.line === 'dlg.giong.farewell.home').map((s) => s.night);
+  assert.ok(dusk[0] < 0.2 && dusk.at(-1) > 0.6, `the light: ${dusk[0]} to ${dusk.at(-1)}`);
+  assert.ok(dusk.every((n, i) => i === 0 || n >= dusk[i - 1]), 'it only gets darker');
   assert.ok(at(events, 'open', 'dlg.giong.farewell.drum') > home);
   for (const id of SCENE_IDS) assert.equal(getEntity(w.session.state, id) ?? null, null, id);
 });

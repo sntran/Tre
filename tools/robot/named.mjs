@@ -38,6 +38,10 @@ export const THINGS = {
   'plant.event.heron': ids('plant-event:heron'),
   'mentor.nghe.bridge.guess': one(like(/^guess:/)),
   'map.gold': one(like(/^find:gold/)),
+  'healer.take.ask': ids('basket:healer'),
+  'healer.take.ask.one': ids('basket:healer'),
+  'healer.take.out': ids('basket:healer'),
+  'healer.take.out.one': ids('basket:healer'),
   'healer.bed.ngai': ids('zone:bed-ngai'),
   'healer.bed.tiato': ids('zone:bed-tiato'),
   'healer.bed.rauma': ids('zone:bed-rauma'),
@@ -64,6 +68,8 @@ export const PAPER = /^(q|why|hint)\./;
 // What the screen shows: the frame of the last line with names, as src/ui/village.js does.
 export function createEye(session, { found, saw = () => {} }) {
   let talk = null; // the points of the things that the open line names (blocks)
+  let glow = []; // the ids that glow, and for how many steps after the end of their work
+  let glowFor = 0;
   let line = null; // { key, ids, box (is the talk box open), t, why }
   const half = (p) => ({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 });
   const hero = () => getEntity(session.state, 'hero');
@@ -130,8 +136,18 @@ export function createEye(session, { found, saw = () => {} }) {
     if (line?.why) found(line.why);
     line = null;
   }
+  // A thing still glows after its work ended (#203: the red circle around the rods of the teacher).
+  const over = (id) => {
+    const e = getEntity(session.state, id);
+    const task = e?.zone?.task ?? e?.item?.task;
+    return Boolean(task && getEntity(session.state, `zone:${task}`)?.zone.done);
+  };
   return {
     hear(e) {
+      if (e.type === 'cue' || e.type === 'names') {
+        glow = e.type === 'cue' ? e.ids : e.things ?? [];
+        glowFor = 0;
+      }
       if (e.type === 'names') {
         talk = e.points.length ? e.points.map(half) : null;
         const named = e.things ?? [];
@@ -143,6 +159,9 @@ export function createEye(session, { found, saw = () => {} }) {
       } else if (e.type === 'close') end();
     },
     step() {
+      const old = session.screen ? null : glow.find(over);
+      glowFor = old ? glowFor + 1 : 0;
+      if (glowFor === 30) found(`${old} glows after the work ended`);
       if (!line) return;
       line.t += 1;
       if (line.t % 5 === 0 && line.ids.length) look();

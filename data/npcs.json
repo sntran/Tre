@@ -95,6 +95,7 @@
     "teacher": {
       "greet": "grown",
       "voice": "man",
+      "address": "con",
       "talk": [
         {
           "when": {

@@ -138,11 +138,11 @@ export function otherOnce(ctx, el, key, params, voice) {
   let shown = false;
   const back = () => {
     if (!spoken || !shown) return;
-    if (el.isConnected) {
-      el.textContent = original;
-      el.removeAttribute('lang');
-    }
     delete el.dataset.other;
+    // The line is not on the screen any more: its voice does not come back over the next line (#203).
+    if (!el.isConnected) return;
+    el.textContent = original;
+    el.removeAttribute('lang');
     speak(key, params, { force: true, voice });
   };
   setTimeout(() => {

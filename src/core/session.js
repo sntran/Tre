@@ -40,7 +40,7 @@ import { check } from './conditions.js';
 import { createTriggers } from './triggers.js';
 import { currentGoal, doneSteps, restOf } from './quests.js';
 import { storyStars } from './stars.js';
-import { timeOfDay } from './world/clock.js';
+import { timeOfDay, DAY_MINUTES } from './world/clock.js';
 import { addXp, questSteps } from './growth.js';
 import { noteSeen, entriesOfKey, skillPrint } from './notebook.js';
 import { offOf, weekOf } from './learnlog.js';
@@ -56,7 +56,7 @@ import { addHero, addFriend, syncPeople, addLifeGroups, addLanterns, addZones, a
 import { placeBySchedule, atWork } from './world/systems/schedule.js';
 import { CHUNK, chunkOf, chunkKey } from '../world/terrain.js';
 import { ground } from './world/systems/ground.js';
-import { rainOf, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
+import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint } from './world/zones.js';
 import { setupTrial, clearTrial, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, DESK_COLORS, marksFor, backHome } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
@@ -276,6 +276,21 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (practice?.task !== game) return false;
       practiceEnd(practice.person);
       return true;
+    },
+    // The prize of a full game (#203): the leaves, the growth, and a gift at the first game of the day.
+    prize: (game, id, gift, at) => {
+      grow('round');
+      emit({ type: 'cheer', by: id, at: fullPoint(at, env.groundY), end: true, trial: `folk-${game}` });
+      const p = (profile.folk ??= {});
+      const first = p.prize !== today();
+      if (first) {
+        p.prize = today();
+        applyEffects(profile, [{ give: gift }]);
+        emit({ type: 'gift', from: id, give: gift, delay: 0.3 });
+        emit({ type: 'hud' });
+      }
+      save('folk');
+      return first;
     },
   });
   // Sóng in the river, the ore on its rock, and the iron horse at the forge (#202).
@@ -748,6 +763,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Beside a gallop he looks where the hero is ten times a second (#201: half a second is 20 blocks).
     const hs = h.motion?.speed ?? 0;
     const every = hs > RIDER_FAST ? 3 : 15;
+    // On a ride he is never in the way of Nghé: she passes close beside him (#201: his horse pushed her off
+    // the road, and the ride to the crossroads took three seconds more).
+    if (longWay && h.riding) g.passes = true;
+    else delete g.passes;
     if (state.tick % every !== 0 && d <= RIDER.jump && !riderBlocks) return;
     // He stops for a talk (#163).
     if ((g.talkStop ?? 0) > state.tick) return;
@@ -1259,6 +1278,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The night, and the morning at the house of the hero. home: the view makes the land there, as it
   // does at the start of the game.
   function goHome() {
+    dusk = null;
     const nghe = getEntity(state, 'friend:nghe');
     const from = state.clock.minutes;
     delete hero().riding;
@@ -1292,12 +1312,34 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'sound', sound: 'drum' });
     say('dlg.giong.farewell.drum');
   }
+  // The light goes to dusk with the line "Trời tối dần" (#203: the line came in full daylight). The clock
+  // goes on in a few seconds, also while the talk box is open.
+  const DUSK_TIME = 2.5; // seconds
+  const DUSK_LIGHT = 0.8; // the part of the way from the start of the dusk to the night
+  let dusk = null; // { from, to, t }
+  function startDusk() {
+    const day = env.day ?? DEFAULT_DAY;
+    const hour = (state.clock.minutes % DAY_MINUTES) / 60;
+    const end = day.dusk[0] + (day.dusk[1] - day.dusk[0]) * DUSK_LIGHT;
+    if (hour < day.dawn[1] || hour >= end) return;
+    // The hours of the day before the dusk have the same light, so the dusk starts at once.
+    const from = state.clock.minutes + Math.max(0, day.dusk[0] - hour) * 60;
+    dusk = { from, to: state.clock.minutes + (end - hour) * 60, t: 0 };
+  }
+  function stepDusk() {
+    if (!dusk) return;
+    dusk.t = Math.min(DUSK_TIME, dusk.t + STEP);
+    state.clock.minutes = dusk.from + (dusk.to - dusk.from) * (dusk.t / DUSK_TIME);
+    if (state.sky) state.sky.night = nightAt((state.clock.minutes % DAY_MINUTES) / 60, env.day ?? DEFAULT_DAY);
+    if (dusk.t >= DUSK_TIME) dusk = null;
+  }
   // The farewell of Gióng (#51, #195): the flag, the print of the notebook, the new goal, and the drum
   // of the village hall come after the clouds are gone.
   function startFarewell() {
     const g = query(state, 'person').find((e) => e.person.ref === 'giong-sky');
     const done = () => {
       clearScene();
+      startDusk();
       applyEffects(profile, [{ set: 'giong.farewell' }]);
       save('farewell');
       refreshPeople();
@@ -5148,7 +5190,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (tries > 0 && Math.hypot(now.x - heroCell().x, now.y - heroCell().y) > PERSON_NEAR) return meetPerson(person, tries - 1, star);
       worldCommand(state, { type: 'face', id: 'hero', x: now.x * 2, z: now.y * 2 });
       const e = getEntity(state, person.entity);
-      if (e && star) emit({ type: 'workView', key: `meet-${person.entity}`, points: [{ ...e.position }, { ...hero().position }], sight: [{ ...e.position }] });
+      // In the open work of the person, the view stays the view of the work (#203: after a tap on the star of
+      // bà lang, the first bed was off the screen of the phone while she named it).
+      const work = mentoring.activeKey() && lastWork?.key === mentoring.activeKey();
+      if (e && star && !work) emit({ type: 'workView', key: `meet-${person.entity}`, points: [{ ...e.position }, { ...hero().position }], sight: [{ ...e.position }] });
     });
   }
   function walkToPerson(id) {
@@ -5359,7 +5404,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // had two rules, and a press did nothing). One rule: giveReady.
     // After a count with extra bunches, the press takes one extra bunch out (#160), not the give.
     // Until the extra is out (or the child puts a bunch again), no give (#160).
-    if (key === 'trial-healer' && open('healer') && extraLeft() && !open('healer').zone.putSince) return takeNow() && basketNear() ? { act: 'take', icon: 'hand-pick', run: takeExtra } : null;
+    if (key === 'trial-healer' && open('healer') && extraLeft() && !open('healer').zone.putSince) return takeNow() && basketNear() ? takeAct() : null;
     if (key === 'trial-healer' && open('healer') && giveReady(state, hero().position)) return { act: 'give', icon: 'basket', run: () => work('healer', 'give') };
     // The knife when the marks are enough for the pieces of the level (#118: after one mark the
     // button was the knife, and a girl of grade 5 cut with one mark two times); a tap on the
@@ -5495,6 +5540,25 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The same line comes at most HERB_RUN times in a row before a try (#63: a press takes the same
   // kind again with no limit, and the healer said "Bó rau má đây." at each of many presses).
   const HERB_RUN = 3;
+  // "Đây là luống ngải cứu." comes when the bed is near the hero (#203: from the place of bà lang, the first
+  // bed was off the screen of the phone while she named it): at once, or on the walk to it.
+  const BED_NEAR = 9; // half blocks
+  let bedSoon = null; // the bunch of the bed that the hero walks to
+  function nameBed(thing) {
+    bedSoon = null;
+    if (distHb(hero().position, thing.position) <= BED_NEAR) sayHerb('bed', thing.item.kind);
+    else bedSoon = { id: thing.id, kind: thing.item.kind, zone: thing.item.zone, wait: 0 };
+  }
+  function stepBed() {
+    if (!bedSoon) return;
+    const e = getEntity(state, bedSoon.id);
+    bedSoon.wait = walking() ? 0 : bedSoon.wait + STEP;
+    if (!e?.position || e.item?.zone !== bedSoon.zone || bedSoon.wait > 0.5) bedSoon = null;
+    else if (distHb(hero().position, e.position) <= BED_NEAR) {
+      sayHerb('bed', bedSoon.kind);
+      bedSoon = null;
+    }
+  }
   let herbSaid = { key: null, n: 0 };
   let herbCounts = 0; // the counts of a kind that she said in a row
   const HERB_COUNTS = 3;
@@ -5532,6 +5596,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // the goal bar says the share; the next goal of the story comes after it.
     const share = trialZone('share');
     if (share && !share.zone.done) return 'quest.share';
+    // The raid at Trâu Sơn, and the bamboo after the whip breaks (#203).
+    if (bambooNow()) return 'quest.defend.bamboo';
+    if (raidEnt()?.raid?.id === 'boss' && !raidEnt().raid.result) return 'quest.defend.fight';
     return trialDef('horse')?.goals?.[horsePart()] ?? null;
   }
   // While the bar is on the anvil, Nghé stands behind the anvil, on the side away from the camera
@@ -5865,11 +5932,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // After a put of the child since her count, the child tries again: the take waits for the next
   // count.
   const takeNow = () => Boolean(!holding() && extraKind() && !trialZone('healer')?.zone.putSince && !(chosen && /^(herb-|zone:bed-)/.test(chosen.id ?? '') && getEntity(state, chosen.id)?.item?.zone !== 'basket'));
-  // The hero is at the basket, or next to bà lang at her beds (the rule of the give, giveReady).
-  function basketNear() {
+  function basketBeside() {
     const b = getEntity(state, 'basket:healer');
-    return Boolean(b && distHb(hero().position, b.position) <= REACH + 4) || giveReady(state, hero().position);
+    return Boolean(b && distHb(hero().position, b.position) <= REACH + 4);
   }
+  // The hero is at the basket, or next to bà lang at her beds (the rule of the give, giveReady).
+  const basketNear = () => basketBeside() || giveReady(state, hero().position);
+  // Next to bà lang, the press goes to the basket first: the child sees the bunch that comes out (#203: on
+  // the phone the basket was off the screen, or behind bà lang, and the line said "one bunch out").
+  const takeAct = () => ({ act: 'take', icon: 'hand-pick', target: 'basket:healer', ...(basketBeside() ? { run: takeExtra } : { go: true, run: () => goWork({ act: 'take', target: 'zone:basket', at: zoneOf('basket').position }) }) });
   function takeExtra() {
     const k = extraKind();
     const z = zoneOf('basket')?.zone;
@@ -6249,7 +6320,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The take of an extra bunch at the basket of bà lang (#160).
       const basket = open('healer') && takeNow() ? getEntity(state, 'basket:healer') : null;
       // At the basket, or next to bà lang at her beds, as the give.
-      if (basket && basketNear()) add({ act: 'take', icon: 'hand-pick', target: basket.id, keys: [basket.id, 'zone:basket'], at: hero().position, rank: -6, work: true, run: takeExtra }, REACH);
+      if (basket && basketNear()) add({ ...takeAct(), keys: [basket.id, 'zone:basket'], at: hero().position, rank: -6, work: true }, REACH);
       const hearth = zoneOf('hearth');
       const bellows = query(state, 'item', 'position').find((e) => e.item.kind === 'bellows' && !e.hidden);
       // The blow comes after a tap on the bellows or the hearth (#172: after one lump the button was
@@ -7415,7 +7486,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         return;
       }
       // A tap on a bed of the healer: she says the name of its herb (#61).
-      if (thing?.item?.kind?.startsWith('herb-') && zoneOf(thing.item.zone)?.zone.rule === 'heap') sayHerb('bed', thing.item.kind);
+      if (thing?.item?.kind?.startsWith('herb-') && zoneOf(thing.item.zone)?.zone.rule === 'heap') nameBed(thing);
       if (thing?.item) tapThing(thing, target.along ?? null);
       return;
     }
@@ -7649,6 +7720,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const RIDE_SELF = 5; // seconds
   const RIDE_FROM = 12; // half blocks: farther than this, Nghé comes up from behind the hero
   const WAY_LINE = 16; // seconds
+  const WAY_AFTER = 5; // seconds: the last line is over
   // Cells from the goal: the hero gets off Nghé there when a person waits, and the button is the talk.
   // At a stop of the way (a crossroads) no one waits, and the hero stays on her back for the next part.
   const WAY_END = 12;
@@ -7848,9 +7920,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (longWay.t >= RIDE_SELF && moves && ngheNear()) climb();
     } else longWay.t = -RIDE_SELF; // a child who gets off walks a little before she comes again
     longWay.line += STEP;
-    if (longWay.line < WAY_LINE) return;
-    longWay.line = 0;
+    // The line of the place in front comes when the place is near, and waits only for the end of the last line.
     const place = !longWay.near && farTo(longWay.goal) < WAY_NEAR ? WAY_PLACES[placeOfCell(longWay.goal)] ?? null : null;
+    if (longWay.line < (place ? WAY_AFTER : WAY_LINE)) return;
+    longWay.line = 0;
     if (place) longWay.near = true;
     if (place) emit({ type: 'open', screen: 'callout', id: 'hero', textKey: place, params: {} });
     else alongWay();
@@ -8373,6 +8446,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (ev.type === 'long') mentoring.long(ev);
     // The things that a help makes glow until the child takes one (the shorter planks, #85).
     if (ev.type === 'glowThings') glowing = [...ev.ids];
+    // The glow ends with the work (#203: the red circle stayed around the rods after the thanks).
+    if ((ev.type === 'trial' && ev.done) || (ev.type === 'end' && ev.id === 'raid')) glowing = [];
     if (ev.type === 'stuck') bridgeStuck(ev);
     if (ev.type === 'snap' || ev.type === 'stem') woodCut(ev);
     if (ev.id === 'zone:trial-staffs' && (ev.type === 'slash' || ev.type === 'stem')) staffWord(ev);
@@ -8657,8 +8732,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepLongWay();
     stepEgret();
     stepRideBack();
+    stepBed();
     stepRoad();
     stepDrum();
+    stepDusk();
     stepTitle();
     stepRaidLines();
     stepPose();

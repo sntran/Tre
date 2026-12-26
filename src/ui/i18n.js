@@ -65,9 +65,18 @@ export function has(key) {
   return active.has(key);
 }
 
+// From grade 3, the text on the screen shows a number as figures, and the voice reads the words (#203:
+// "một phẩy hai mươi tám bó lớn" showed only words). Before grade 3, the text has the words too.
+export const FIGURES_FROM = 3;
+let figures = false;
+export function setFigures(grade) {
+  figures = grade >= FIGURES_FROM;
+}
+const shown = (key, params) => active.t(key, { ...globals, ...(params ?? {}) }, { figures });
+
 // Text with glossary marks. In English, the first mark also shows the meaning.
 export function tg(key, params) {
-  return active.gloss(t(key, params), seenGloss, chosenNames);
+  return active.gloss(shown(key, params), seenGloss, chosenNames);
 }
 
 // Names that the player chose for friends, by glossary id (for example { nghecalf: 'Mít' }).
@@ -78,7 +87,7 @@ export function setChosenNames(names) {
 
 // Short text with the glossary names only, with no meaning (for example for the quest bar).
 export function tn(key, params) {
-  return active.plain(t(key, params), chosenNames);
+  return active.plain(shown(key, params), chosenNames);
 }
 
 // One line in the other language (#82): the language of the game stays. The names stay as they
@@ -92,7 +101,7 @@ function otherOf() {
 }
 // The text of a line in the other language, with the names only (for the box and the bubbles).
 export function tOther(key, params) {
-  return otherLine(active, otherOf(), key, { ...globals, ...(params ?? {}) }, chosenNames);
+  return otherLine(active, otherOf(), key, { ...globals, ...(params ?? {}) }, chosenNames, false, figures);
 }
 // The text of a line in the other language, for the voice.
 export function sayOther(key, params) {

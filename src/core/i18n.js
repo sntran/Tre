@@ -43,9 +43,18 @@ export function capitalize(text) {
 // mixed two languages); the names stay as they are (plain, with the names that the child chose).
 // The words of a count, said one by one while a person counts, have no line in the other language
 // (the view gives them no button). forVoice: the text for the voice (<key>.say).
-export function otherLine(game, other, key, params = {}, names = null, forVoice = false) {
+export function otherLine(game, other, key, params = {}, names = null, forVoice = false, figures = false) {
   const sayKey = `${key}.say`;
-  return other.plain(other.t(forVoice && other.has(sayKey) ? sayKey : key, params ?? {}), names);
+  return other.plain(other.t(forVoice && other.has(sayKey) ? sayKey : key, params ?? {}, { figures: figures && !forVoice }), names);
+}
+
+// The number of a parameter that is a word (num.7, or the words of a decimal), or null (#203).
+function figureOf(v) {
+  const digits = (x) => /^num\.(\d+)$/.exec(x?.key ?? '')?.[1];
+  if (digits(v)) return Number(digits(v));
+  if (!['decimal.words', 'decimal.small'].includes(v.key)) return null;
+  const [a, b] = [digits(v.params?.a), digits(v.params?.b)];
+  return a && b ? { a, b: b.padStart(2, '0') } : null;
 }
 
 export function createI18n(dict, lang, fallback = null) {
@@ -61,16 +70,22 @@ export function createI18n(dict, lang, fallback = null) {
     return null;
   }
 
-  function value(v) {
+  function value(v, figures = false) {
     if (v === null || v === undefined) return '';
     if (typeof v === 'number') return formatNumber(v, lang);
     // A list: "3, 4 và 5" ("3, 4, and 5" has no comma before "and" here: "3, 4 and 5").
     if (Array.isArray(v)) {
-      const items = v.map(value);
+      const items = v.map((x) => value(x, figures));
       if (items.length < 2) return items.join('');
       return `${items.slice(0, -1).join(raw('ui.list.sep') ?? ', ')}${raw('ui.list.and') ?? ' & '}${items[items.length - 1]}`;
     }
-    if (typeof v === 'object' && typeof v.key === 'string') return translate(v.key, v.params, true);
+    if (typeof v === 'object' && typeof v.key === 'string') {
+      const n = figures ? figureOf(v) : null;
+      if (typeof n === 'number') return formatNumber(n, lang);
+      if (n) return `${n.a}${lang === 'vi' ? ',' : '.'}${n.b}`;
+      // A fraction keeps its words ("một phần ba").
+      return translate(v.key, v.params, true, figures && !v.key.startsWith('frac.'));
+    }
     return String(v);
   }
 
@@ -85,8 +100,10 @@ export function createI18n(dict, lang, fallback = null) {
   // A text in a parameter of another text (inner) is not a sentence: a parameter at its start
   // gets no capital, and the outer text says if it starts a sentence ("Thành không phẩy mười một.",
   // not "Thành Không phẩy mười một.", #101).
-  const t = (key, params) => translate(key, params, false);
-  function translate(key, params, inner) {
+  // figures (#203): a number that is a word in the parameters shows as figures ("1,28"). The voice reads
+  // the words, so its text never has them.
+  const t = (key, params, { figures = false } = {}) => translate(key, params, false, figures);
+  function translate(key, params, inner, figures) {
     params = params ?? {};
     const one = params.n === 1 && Object.prototype.hasOwnProperty.call(dict, `${key}.one`) ? dict[`${key}.one`] : null;
     const marked = one || raw(key);
@@ -94,7 +111,7 @@ export function createI18n(dict, lang, fallback = null) {
     const text = speakWay(marked, speech);
     return text.replace(PARAM, (all, name, offset) => {
       if (!Object.prototype.hasOwnProperty.call(params, name)) return all;
-      const v = value(params[name]);
+      const v = value(params[name], figures);
       if (startsSentence(text, offset) && !(inner && !text.slice(0, offset).trim())) return capitalize(v);
       // In the middle of an English sentence, a name with an article has a small article: "Nam
       // likes the drum dance most", not "The drum dance" (#42).

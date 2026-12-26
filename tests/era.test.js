@@ -68,6 +68,8 @@ test('the bamboo of the general: the clump glows, the big button takes it, and G
   h.run(0.5);
   assert.equal(h.session.action()?.target, 'bamboo:raid');
   assert.ok(h.events.some((e) => e.type === 'glowSeq' && e.ids.includes('bamboo:raid')), 'the clump glows');
+  // The goal follows the story (#203).
+  assert.equal(h.session.workGoal(), 'quest.defend.bamboo');
   h.run(12);
   assert.ok(h.events.some((e) => e.textKey === 'raid.bamboo.again'), 'Gióng calls again');
   h.session.command({ type: 'hands', id: h.session.action().id });

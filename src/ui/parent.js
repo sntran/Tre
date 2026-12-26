@@ -18,7 +18,7 @@ import { currentRollups, weekOf } from '../core/learnlog.js';
 import { weeklyNote, actSentences, checkSentence } from '../core/weekly.js';
 import { namesOf } from '../core/naming.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
-import { t, lang } from './i18n.js';
+import { t, lang, setFigures } from './i18n.js';
 import { formatNumber } from '../core/i18n.js';
 import { practiceLinks } from '../core/practice.js';
 import { C } from '../render/palette.js';
@@ -483,6 +483,7 @@ async function parentArea(ctx, opts = {}) {
         }),
         selectField(t('parent.grade'), gradeIds(data.game.grades).map((g) => [g, capital(t(gradeName(g, data.game.grades).key, gradeName(g, data.game.grades).params))]), p.grade, (v) => {
           p.grade = Number(v);
+          setFigures(p.grade);
           ctx.makeLearner();
           save();
         }),
