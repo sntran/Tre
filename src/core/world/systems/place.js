@@ -35,7 +35,7 @@ import { query, getEntity, addEntity, removeEntity } from '../state.js';
 import { DAY_MINUTES } from '../clock.js';
 import { faceOf } from '../move.js';
 import {
-  REACH, canPut, canTake, spanSlot, packPile, judge, skillEvents, sizesOf, sum, openRound, openGap, reachOf, oldDeck, nearestPoint, countTime, PILE_REACH,
+  REACH, putReach, canPut, canTake, spanSlot, packPile, judge, skillEvents, sizesOf, sum, openRound, openGap, reachOf, oldDeck, nearestPoint, countTime, PILE_REACH,
 } from '../zones.js';
 import { isMashing } from '../../learnlog.js';
 import { putWork, canTakeWork, toHeap, freeSlot, takeOut, thingSound, walkFrom, gatherHand } from './work.js';
@@ -206,7 +206,7 @@ function put(world, e, zoneEnt, env, dt, at = null) {
     // #54), or near the point of the tap on a line of stakes or on the road.
     const slot = zone.rule === 'spots' ? zone.slots[freeSlot(world, zone, at)] : null;
     const target = zone.rule === 'line' && at ? { x: at.x, z: zone.z } : zone.rule === 'road' && at ? at : slot ?? nearestPoint(zoneEnt, e.position);
-    if (dist(e.position, target) > REACH + 2) return say(world, 'far', e.id);
+    if (dist(e.position, target) > putReach(zone)) return say(world, 'far', e.id);
     release(e, thing);
     const done = zone.task === 'raid' ? putRaid(world, e, zone, thing, at, env) : putWork(world, e, zone, thing, at, env);
     if (done && zone.task === 'raid') say(world, 'put', e.id, { item: thing.id, zone: zone.id, sound: 'plank-down' });

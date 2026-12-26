@@ -21,6 +21,10 @@
 import { getEntity } from './state.js';
 
 export const REACH = 5; // half blocks: how near the hero must be to pick up or put down
+// How near the hero must be to put a thing on a place of a task. The heap of the rods is next to the mat
+// of the teacher: from each end of the heap, one press takes a rod and puts it on the mat (#9: at the
+// far end the press only took the tenth rod, and the next tap on the heap put it back, without an end).
+export const putReach = (zone) => REACH + (zone.rule === 'bundle' ? 4 : 2);
 export const PILE_REACH = 4; // half blocks: a pile is long and deep, and the hands reach this much farther there
 // The floor of the basket of the healer over the ground (half blocks): the basket is a woven giỏ
 // on the ground (#89; on a low stand in #64, it looked like a table). The figure

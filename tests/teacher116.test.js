@@ -181,3 +181,35 @@ test('a press at the heap takes one rod for each desk, and a press at a desk dea
   for (let i = 0; i < h.plan.k; i++) assert.equal(h.sum(`desk-${i}`), before[i] + 1, `desk ${i}`);
   assert.ok(h.said.filter((k) => k === 'num.1').length >= h.plan.k, h.said.join(' '));
 });
+
+for (const grade of [0, 1, 2]) {
+  test(`grade ${grade}: at the far end of the heap, one press takes a rod and puts it on the mat, to the last rod of the tie (#9)`, async () => {
+    let session = null;
+    const failures = await runHeadless({ ...s0, profile: { ...s0.profile, grade }, steps: [...s0.steps.slice(0, first), { until: { event: 'call', with: { key: 'mentor.first.you' } }, max: 60 }] }, { onSession: (x) => { session = x; } });
+    assert.deepEqual(failures, []);
+    const run = (sec) => {
+      for (let i = 0; i < sec / STEP; i++) {
+        if (session.screen) session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : 'close' });
+        session.step();
+        session.events();
+      }
+    };
+    const E = (id) => getEntity(session.state, id);
+    const mat = () => E('zone:mat').zone;
+    const ten = mat().need ?? E('zone:trial-scholar').zone.plan?.bundle ?? 10;
+    const before = mat().items.length;
+    for (let n = before + 1; n < ten; n++) {
+      // The hero stands at the end of the heap that is far from the mat.
+      const rods = E('zone:rods').zone.items.map(E);
+      const far = rods.reduce((a, b) => (b.position.x < a.position.x ? b : a));
+      Object.assign(E('hero').position, { x: far.position.x - 1, z: Math.min(...rods.map((r) => r.position.z)) - 1.2 });
+      delete E('hero').route;
+      session.command({ type: 'tap', target: { thing: far.id } });
+      run(0.4);
+      session.command({ type: 'hands', id: session.action()?.id });
+      run(1.2);
+      assert.equal(E('hero').hands?.holds ?? null, null, `rod ${n}: no rod stays in the hands`);
+      assert.equal(mat().items.length, n, `rod ${n} is on the mat`);
+    }
+  });
+}
