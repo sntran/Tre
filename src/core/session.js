@@ -8497,6 +8497,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     puzzleHere: () => puzzles.here(),
     // The last tap: the id of its target (an entity), or null (#47).
     chosen: () => chosen?.id ?? null,
+    // The person of the open work (an entity id), or null: a tap on this person asks for help (#9).
+    helper: () => mentoring.personOf(mentoring.activeKey()),
     // The place of a task that a tap at a map point (cells) chooses: its id, or null.
     taskPlace: (x, y) => workZoneAt(x * 2, y * 2)?.id ?? null,
     // All that the action button can act on now, with the distance of each (for tests and the

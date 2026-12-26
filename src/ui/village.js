@@ -929,6 +929,7 @@ export async function mountVillage(ctx, params = {}) {
       placeAt: (x, y, pad) => session.taskPlaceAt(x, y, pad),
       line: () => session.line(),
       openThing: (e) => session.openThing(e.id),
+      helper: session.helper(),
       nearTake: (e) => session.nearTake(e.id),
       openSpanAt: (x, y) => session.openSpanAt(x, y),
       carrying: Boolean(session.carried()),

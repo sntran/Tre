@@ -235,6 +235,7 @@ function heapThingNear(things, hit) {
 //   nearTake(e): the place of the thing is a heap of the work, and a tap next to the thing chooses
 //   it with empty hands (optional);
 //   openSpanAt(x, y): the map point is on the gap of an open bridge (optional);
+//   helper: the id of the person of the open work, or null (optional);
 //   carrying: a thing is in the hands of the hero; raidAt(p): the target of a raid (optional).
 // The order: a plank outline, a target of a raid, a thing of the hamlet; then a thing, but a place
 // of a task wins over a thing that only touches the finger with its margin (#47), and the body of
@@ -292,7 +293,10 @@ export function tapTarget(p, w) {
     // tap is for the person (#70: the healer stood on her bed of rau má, and each tap on her chose
     // the bed, so the child could not give the basket).
     // A thing of a puzzle is the work there: it keeps the tap (#104: the healer stood at the jar).
-    const body = String(thing.e.item.kind).startsWith('pz') ? null : figureUnder(p, w.cam, (w.persons ?? []).filter((q) => !String(q.id).startsWith('encounter:')), PERSON_PAD_AT_PLACE);
+    // A stem of the open staffs keeps the tap too, but not from the woodcutter, who helps there (#9: the
+    // mother walked past the last stem, each tap on it chose her, and the knife went from the button).
+    const stem = thing.e.item.kind === 'culm' && taskThing;
+    const body = String(thing.e.item.kind).startsWith('pz') ? null : figureUnder(p, w.cam, (w.persons ?? []).filter((q) => !String(q.id).startsWith('encounter:') && (!stem || q.id === w.helper)), PERSON_PAD_AT_PLACE);
     const q = thing.e.position;
     if (body && w.cam.nearness(body.x, body.y, body.z) >= w.cam.nearness(q.x / 2, q.y / 2, q.z / 2) - BODY_DEPTH) return { person: body.id };
     return thing.e.item.fixed ? { thing: thing.e.id, along: thing.along } : { thing: thing.e.id };
@@ -375,6 +379,7 @@ export function sessionScreen(session, cam) {
     placeAt: (x, y, pad) => session.taskPlaceAt(x, y, pad),
     line: () => session.line(),
     openThing: (e) => session.openThing(e.id),
+    helper: session.helper(),
     nearTake: (e) => session.nearTake(e.id),
     openSpanAt: (x, y) => session.openSpanAt(x, y),
     carrying: Boolean(session.carried()),
