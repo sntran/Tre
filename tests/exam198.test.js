@@ -1,5 +1,6 @@
 // The last test and the end of the story (#198): questions of the grade of the child, a pass mark for
 // each grade from the simulation, a short practice in place of "chưa qua", and one scene in the village.
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRng } from '../src/core/rng.js';
@@ -253,4 +254,19 @@ test('the next morning the five helpers stand in a row by the teacher: a tap say
     run(0.5);
   }
   assert.ok(session.profile.flags['chapter1.home'], 'the teacher says the last lines');
+});
+
+// At night the scene started again and again (#198): the event of a person who goes home had the name of
+// the event that starts the village again for a child who wakes at home (#196).
+test('only the session starts the village again: no system of the world sends an event with that name', () => {
+  const dir = new URL('../src/', import.meta.url);
+  const files = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js'));
+  const text = Object.fromEntries(files.map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]));
+  const village = text['ui/village.js'];
+  const starts = village.split(/\n      case '/).slice(1).filter((c) => /ctx\.go\('village'/.test(c.split('\n        return;')[0])).map((c) => c.slice(0, c.indexOf("'")));
+  assert.ok(starts.includes('wakeHome') && starts.includes('goBack'), starts.join(' '));
+  for (const type of starts) {
+    const from = files.filter((f) => text[f].includes(`type: '${type}'`));
+    assert.deepEqual(from, ['core/session.js'], type);
+  }
 });

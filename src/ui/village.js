@@ -1947,7 +1947,7 @@ export async function mountVillage(ctx, params = {}) {
       case 'lose':
         for (const [item, n] of Object.entries(ev.take)) for (let i = 0; i < n; i++) flyFromCounter(ev.to, item, i * 0.15);
         return;
-      case 'home':
+      case 'wakeHome':
         // The child wakes at home (#196): the scene starts again at the place that the session saved.
         fade.classList.add('on');
         setTimeout(() => { if (alive) ctx.go('village', { arrive: true }); }, 400);

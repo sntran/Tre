@@ -1212,7 +1212,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'sleep', from, to: state.clock.minutes });
     refreshPeople();
     save('home');
-    emit({ type: 'home', x: map.spawn.x, y: map.spawn.y });
+    emit({ type: 'wakeHome', x: map.spawn.x, y: map.spawn.y });
   }
   // The drum of the village hall: the messenger of the king is back, for the test of the era (#134).
   // It comes one time, in the village, after the farewell, at a calm moment.

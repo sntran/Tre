@@ -708,8 +708,8 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 /* The end of a chapter: the parts of the story that the child did, each with a check. */
 .chapter-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .chapter-list li { display: flex; align-items: center; gap: 10px; padding: 2px 8px; border-left: 6px solid transparent; }
-/* The line that the voice reads (#198). */
-.chapter-list li.lit { background: var(--yellow-pale, #f6e3a5); border-left-color: var(--vermilion); }
+/* The line that the voice reads. */
+.chapter-list li.lit { background: var(--yellow-pale); border-left-color: var(--vermilion); }
 .chapter-list .portrait-img, .chapter-print { flex: none; }
 .chapter-print { display: flex; align-items: center; width: 52px; }
 .chapter-print .portrait-img { border: var(--thin); background: var(--paper); }

@@ -108,7 +108,7 @@ test('the farewell: he rides up the slope with its line, the clouds close with t
   assert.ok(card === -1 || card > end, 'the card comes after the scene');
   // The child wakes at home, and the drum of the village hall comes there (#196).
   const home = at(events, 'open', 'dlg.giong.farewell.home');
-  assert.ok(home > end && events.findIndex((e) => e.type === 'home') > home);
+  assert.ok(home > end && events.findIndex((e) => e.type === 'wakeHome') > home);
   assert.ok(at(events, 'open', 'dlg.giong.farewell.drum') > home);
   for (const id of SCENE_IDS) assert.equal(getEntity(w.session.state, id) ?? null, null, id);
 });
