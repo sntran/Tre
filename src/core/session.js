@@ -149,13 +149,22 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // (#144). The bed at which the hero stands is in the view: the child takes the bunches there (#9: at
   // grade 3 the bed of the mugwort was cut at the edge of the phone).
   const BED_AT = 4; // half blocks
-  function atBed(work) {
+  function healerView(work) {
     const h = work?.key === 'trial-healer' ? hero()?.position : null;
     if (!h) return work;
-    const bunches = query(state, 'zone').filter((z) => /^bed-/.test(z.zone.id))
-      .map((z) => z.zone.items.map((id) => getEntity(state, id)?.position).filter(Boolean).map((p) => ({ x: p.x, y: p.y, z: p.z })))
-      .filter((bed) => bed.some((p) => Math.hypot(p.x - h.x, p.z - h.z) <= BED_AT)).flat();
-    return bunches.length ? { ...work, points: [...work.points, ...bunches] } : work;
+    // Only the bunch next to the hero: with all bunches of the beds, the view of grade 4 was so far
+    // that the herbs were very small.
+    const far = (p) => Math.hypot(p.x - h.x, p.z - h.z);
+    const near = query(state, 'zone').filter((z) => /^bed-/.test(z.zone.id))
+      .flatMap((z) => z.zone.items.map((id) => getEntity(state, id)?.position).filter(Boolean))
+      .sort((a, b) => far(a) - far(b))[0];
+    // The leaves for the doses are in the view only while a dose lies on them or she lays one out: empty,
+    // they make the view of grade 4 too far.
+    const leaves = query(state, 'zone').filter((z) => /^leaf-/.test(z.zone.id) && z.zone.rect);
+    const used = leaves.some((z) => z.zone.items.length) || getEntity(state, 'zone:trial-healer')?.zone.lay;
+    const onLeaf = (p) => leaves.some(({ zone: { rect: r } }) => p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1);
+    const points = used ? work.points : work.points.filter((p) => !onLeaf(p));
+    return { ...work, points: near && far(near) <= BED_AT ? [...points, { x: near.x, y: near.y, z: near.z }] : points };
   }
   const arrivals = new Map(); // the token of a walk -> what to do at its end
   let nextToken = 1;
@@ -8383,7 +8392,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return true;
     },
     // The work in view now (the last event workView while its task goes on), or null.
-    work: () => atBed(workNow()),
+    work: () => healerView(workNow()),
     // The figures that draw pale and see-through: they stand in front of the work (#147).
     seeThrough: () => seeIds,
     // The figures that show through what covers them as an outline: a post behind a soldier (#186).

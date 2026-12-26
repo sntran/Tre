@@ -165,7 +165,7 @@ test('at 390 × 844, while a line names a packet, the view of the work shows a p
   assert.ok(w >= 60, `a pack is ${w.toFixed(0)} points`);
 });
 
-test('at a level with a model, the bed at which the child takes herbs is in the view with the model and the basket (#9)', async () => {
+test('at a level with a model, the bunch next to the child is in the view with the model and the basket (#9)', async () => {
   let session = null;
   const failures = await runHeadless({ ...load('tests/stories/healer-grade4.json'), steps: load('tests/stories/healer-grade4.json').steps.slice(0, 4) }, { onSession: (x) => { session = x; } });
   assert.deepEqual(failures.map((f) => f.message), []);
@@ -177,8 +177,8 @@ test('at a level with a model, the bed at which the child takes herbs is in the 
   const hero = getEntity(session.state, 'hero');
   for (const bed of query(session.state, 'zone').filter((z) => /^bed-/.test(z.zone.id))) {
     const bunches = bed.zone.items.map((id) => getEntity(session.state, id).position);
-    Object.assign(hero.position, { x: bunches[0].x + 2, z: bunches[0].z });
+    Object.assign(hero.position, { x: bunches[0].x + 0.2, z: bunches[0].z });
     const { points } = session.work();
-    for (const p of bunches) assert.ok(points.some((q) => q.x === p.x && q.z === p.z), `a bunch of ${bed.id}`);
+    assert.ok(points.some((q) => q.x === bunches[0].x && q.z === bunches[0].z), `a bunch of ${bed.id}`);
   }
 });
