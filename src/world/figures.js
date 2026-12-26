@@ -927,7 +927,9 @@ export function workThing(look) {
     // table of the teacher.
     case 'rod-bigbundle': return still([P('rods', [1.6, 1.4, 1.6], 'yellow', [0, 0.7, 0]), P('ends', [1.5, 1.3, 1.62], 'ochre', [0, 0.7, 0]), P('band1', [1.7, 1.5, 0.25], 'vermilion', [0, 0.7, -0.4]), P('band2', [1.7, 1.5, 0.25], 'vermilion', [0, 0.7, 0.4])], 1.5);
     case 'rod-box': return still([P('floor', [2.2, 0.1, 2.2], 'wood', [0, 0.05, 0]), P('wallN', [2.2, 0.6, 0.15], 'wood', [0, 0.3, -1.05]), P('wallS', [2.2, 0.35, 0.15], 'wood', [0, 0.18, 1.05]), P('wallW', [0.15, 0.6, 2.2], 'wood', [-1.05, 0.3, 0]), P('wallE', [0.15, 0.6, 2.2], 'wood', [1.05, 0.3, 0])], 0.6);
-    case 'rod-table': return still([P('top', [2.6, 0.15, 2.6], 'wood', [0, 0.05, 0]), P('rim', [2.7, 0.1, 0.15], 'ochre', [0, 0.1, -1.25])], 0.2);
+    // The table of the teacher at grade 5 (TABLE in src/core/world/systems/work.js): a line between the
+    // big bundles, the bundles, and the rods.
+    case 'rod-table': return still([P('top', [4.8, 0.15, 6.6], 'wood', [0, 0.05, 0]), P('rim', [4.9, 0.1, 0.15], 'ochre', [0, 0.1, -3.25]), P('line1', [4.6, 0.04, 0.1], 'ochre', [0, 0.14, -1.4]), P('line2', [4.6, 0.04, 0.1], 'ochre', [0, 0.14, 1.9])], 0.2);
     case 'rod-bundle': return still([P('rods', [0.8, 0.8, 1.5], 'yellow', [0, 0.4, 0]), P('ends', [0.7, 0.7, 1.52], 'ochre', [0, 0.4, 0]), P('band', [0.9, 0.9, 0.3], 'vermilion', [0, 0.4, 0])], 0.9);
     // A reed mat on the ground.
     case 'mat': {

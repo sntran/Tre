@@ -221,6 +221,38 @@ test('grade 5: ten bundles tie into a big bundle; the table makes the number, an
   assert.ok(z('trial-scholar').done, heard.join(' '));
 });
 
+test('grade 5: the hero never stands on the table or in front of it, and each thing there has its own place (#9)', async () => {
+  const { session } = await play(5);
+  const h = hands(session);
+  const t = getEntity(session.state, 'zone:table').zone;
+  const hero = getEntity(session.state, 'hero');
+  const clear = (when) => {
+    const { x, z } = { x: hero.position.x - t.x, z: hero.position.z - t.z };
+    const on = hero.position.x > t.rect.x0 && hero.position.x < t.rect.x1 && hero.position.z > t.rect.z0 && hero.position.z < t.rect.z1;
+    const half = (t.rect.x1 - t.rect.x0 + t.rect.z1 - t.rect.z0) / 2 / Math.SQRT2;
+    assert.ok(!on && (x + z <= 0 || Math.abs(x - z) / Math.SQRT2 >= half), `${when}: ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  };
+  h.run(2);
+  delete hero.route;
+  // In front of the middle of the table, as the first view sees it; then on it.
+  for (const at of [{ x: t.rect.x1 + 0.5, z: t.rect.z1 + 0.5 }, { x: t.x + 0.2, z: t.z }]) {
+    Object.assign(hero.position, at);
+    h.run(4);
+    clear('after a stop');
+  }
+  // From there, the bundles and the rods go to the table with taps and presses.
+  for (let i = 0; i < 7; i++) assert.ok(h.move('rods', 'rodbundle', 'table'), `bundle ${i}`);
+  for (let i = 0; i < 2; i++) assert.ok(h.move('rods', 'rod', 'table'), `rod ${i}`);
+  clear('after the puts');
+  const SIZE = { rodbundle: [0.8, 1.5], rod: [0.25, 1.1] };
+  const things = t.items.map((id) => getEntity(session.state, id)).map((e) => ({ id: e.id, p: e.position, s: SIZE[e.item.kind] }));
+  assert.equal(things.length, 9);
+  for (const a of things) {
+    assert.ok(a.p.x - a.s[0] / 2 >= t.rect.x0 && a.p.x + a.s[0] / 2 <= t.rect.x1 && a.p.z - a.s[1] / 2 >= t.rect.z0 && a.p.z + a.s[1] / 2 <= t.rect.z1, `${a.id} is on the table`);
+    for (const b of things) if (a !== b) assert.ok(Math.abs(a.p.x - b.p.x) >= (a.s[0] + b.s[0]) / 2 || Math.abs(a.p.z - b.p.z) >= (a.s[1] + b.s[1]) / 2, `${a.id} and ${b.id} are apart`);
+  }
+});
+
 // #192: a tie too many is the usual mistake of the prediction. The teacher counts the bundles and
 // the ties that are left, then he says thanks, and the trial is done.
 for (const over of [1, 2]) {

@@ -217,13 +217,12 @@ export function setupTrial(world, def, level, env, opts = {}) {
     // a trip is short (#107: 66 rods were 12 long trips), each with a mat of its own color, so that
     // the child knows each desk after a turn of the view; and the box of the teacher by the heap
     // (grade 4); the table of the teacher (grade 5).
-    const west = rods.zone.x - 3.2;
     if (plan.form === 'share') {
       const box = { x: rods.zone.x + 2, y: m.y, z: m.z + 3.2 };
       deskSpots(rods.zone, plan.k, env, [rect(m, 7.5, 3), { x0: box.x - 1.4, x1: box.x + 1.4, z0: box.z - 1.4, z1: box.z + 1.4 }]).forEach((p, i) => addDesk(world, `desk-${i}`, { x: p.x, y: m.y, z: p.z }, ['rod', 'rodbundle'], owner, `share-mat-${DESK_COLORS[i % DESK_COLORS.length]}`));
       addDesk(world, 'box', box, ['rod', 'rodbundle'], owner, 'rod-box');
     } else if (plan.form === 'decimal') {
-      addDesk(world, 'table', { x: west, y: m.y, z: m.z + 1.2 }, ['rod', 'rodbundle', 'bigbundle'], owner, 'rod-table');
+      addDesk(world, 'table', { x: rods.zone.x - TABLE.wide / 2 - 1, y: m.y, z: rods.zone.z }, ['rod', 'rodbundle', 'bigbundle'], owner, 'rod-table', { x: TABLE.wide / 2, z: TABLE.deep / 2 });
     }
     // For grade 1 and below (level 0), the mat shows the places of a frame of ten; for the grades
     // above it fades, as the representation fades inside a skill (#69). Equal bundles of g (grade 3)
@@ -763,12 +762,35 @@ export function deskSpots(heap, k, env, avoid = []) {
   for (const p of spots) if (out.length < k && !out.includes(p)) out.push(p);
   return out.slice(0, k);
 }
-function addDesk(world, id, at, accepts, owner, look) {
-  addEntity(world, { id: `zone:${id}`, keep: true, zone: { id, task: owner, rule: 'desk', accepts, items: [], x: at.x, y: at.y, z: at.z, rect: { x0: at.x - 1.2, x1: at.x + 1.2, z0: at.z - 1.2, z1: at.z + 1.2 } }, position: { x: at.x, y: at.y, z: at.z + 1.8, facing: 0 } });
+function addDesk(world, id, at, accepts, owner, look, half = { x: 1.2, z: 1.2 }) {
+  addEntity(world, { id: `zone:${id}`, keep: true, zone: { id, task: owner, rule: 'desk', accepts, items: [], x: at.x, y: at.y, z: at.z, rect: { x0: at.x - half.x, x1: at.x + half.x, z0: at.z - half.z, z1: at.z + half.z } }, position: { x: at.x, y: at.y, z: at.z + half.z + 0.6, facing: 0 } });
   addEntity(world, { id: `${look}:scholar:${id}`, keep: true, position: { x: at.x, y: at.y, z: at.z, facing: 0 }, look });
 }
-// The things on a desk: the big bundles and the bundles in a row, and the rods in rows of five.
+// The table of grade 5 has a row for each kind, so that a child sees each thing and the parts of the
+// number (#9: the things lay half inside each other, and nine bundles went over the edge into the
+// heap): the big bundles at the back, the bundles in two rows of five, and the rods in front.
+export const TABLE = { wide: 4.8, deep: 6.6 }; // half blocks
+const TABLE_ROWS = { 100: { z: -2.3, x: -1.4, step: 1.8 }, 10: { z: -0.55, x: -1.8, step: 0.9 }, 1: { z: 2.55, x: -2.05, step: 0.45 } };
+const TENS_DEEP = 1.6; // half blocks from a row of bundles to the next one
+function packTable(world, zone) {
+  const n = {};
+  for (const id of zone.items) {
+    const e = getEntity(world, id);
+    if (!e) continue;
+    const value = e.item.value ?? 1;
+    const row = TABLE_ROWS[value];
+    const i = n[value] ?? 0;
+    n[value] = i + 1;
+    const second = value === 10 && i >= 5 ? 1 : 0;
+    e.position = { x: zone.x + row.x + (i - second * 5) * row.step, y: zone.y + 0.1, z: zone.z + row.z + second * TENS_DEEP, facing: 0 };
+  }
+}
+// The things on a desk: the bundles in a row, and the rods in rows of five.
 function packDesk(world, zone) {
+  if (zone.id === 'table') {
+    packTable(world, zone);
+    return;
+  }
   const list = zone.items.map((id) => getEntity(world, id)).filter(Boolean).sort((a, b) => (b.item.value ?? 1) - (a.item.value ?? 1));
   let big = 0;
   let rod = 0;

@@ -1504,15 +1504,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const r = z.zone.rect;
       // The desks of the share stand close together near the heap: a step to a side of one desk
       // goes in front of the next one (#116: the hero walked to a desk and then away from it).
-      if (!r || z.zone.task !== key || z.zone.rule === 'line' || z.zone.rule === 'span' || z.zone.rule === 'desk' || !z.zone.stand) continue;
-      const st = z.zone.stand;
+      const table = z.zone.id === 'table';
+      if (!r || z.zone.task !== key || z.zone.rule === 'line' || z.zone.rule === 'span' || (z.zone.rule === 'desk' && !table) || !(z.zone.stand || table)) continue;
+      const st = z.zone.stand ?? z.position;
       if (st.x > r.x0 && st.x < r.x1 && st.z > r.z0 && st.z < r.z1) continue;
       // The distance from the edge of the place nearest to the camera, toward the camera.
       const mid = { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
       const front = (Math.abs(cx) * (r.x1 - r.x0) + Math.abs(cz) * (r.z1 - r.z0)) / 2;
       const along = (h.position.x - mid.x) * cx + (h.position.z - mid.z) * cz - front;
       if (along > FRONT_NEAR) continue;
-      const to = besideWork(h.position, r, z.zone.task);
+      const to = table ? besideTable(h.position, r, z.zone.task) : besideWork(h.position, r, z.zone.task);
       if (to === h.position) continue;
       worldCommand(state, { type: 'walk', id: 'hero', points: [to], token: null, near: null });
       frontDone = `${to.x.toFixed(1)},${to.z.toFixed(1)},${viewAz.toFixed(2)}`;
@@ -2178,6 +2179,30 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     return stand;
   }
+  // The table of the teacher (grade 5): the hero stands around it, near the heap, and never between it
+  // and the camera or on it. In front, he covered half of the bundles and the rods that the child
+  // counts there (#9). From there he reaches the heap and the table with no walk.
+  function besideTable(stand, r, task) {
+    const cx = Math.sin(viewAz);
+    const cz = Math.cos(viewAz);
+    const mid = { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
+    const half = (Math.abs(cz) * (r.x1 - r.x0) + Math.abs(cx) * (r.z1 - r.z0)) / 2;
+    const free = (p) => {
+      if (p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1) return false;
+      const side = (p.x - mid.x) * cz - (p.z - mid.z) * cx;
+      return (p.x - mid.x) * cx + (p.z - mid.z) * cz <= 0 || Math.abs(side) >= half + SIDE_OUT / 2;
+    };
+    if (free(stand)) return stand;
+    const heap = query(state, 'zone').find((z) => z.zone.task === task && z.zone.rule === 'heap');
+    const things = (heap?.zone.items ?? []).map((id) => getEntity(state, id)?.position).filter(Boolean);
+    const xs = [r.x0 - SIDE_OUT, mid.x, r.x1 + SIDE_OUT];
+    const zs = [r.z0 - SIDE_OUT, mid.z, r.z1 + SIDE_OUT];
+    const spots = xs.flatMap((x) => zs.map((z) => ({ x, z })))
+      .filter((p) => free(p) && tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && things.every((q) => distHb(p, q) > 1) && wayBack(p, task));
+    if (!spots.length) return besideWork(stand, r, task);
+    const to = heap?.position ?? stand;
+    return spots.reduce((a, b) => (distHb(b, to) < distHb(a, to) ? b : a));
+  }
   // The stand point at the anvil (half blocks): beside it on the screen, as the view is now, and a
   // little away from the camera. In front, his body covered the iron (#70, #76); behind, his feet
   // showed on the red iron through the pale anvil (#197).
@@ -2391,6 +2416,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const r = wz.zone.rect;
     if (!r || wz.zone.rule === 'line' || wz.zone.rule === 'span') return st;
     if (st.x > r.x0 && st.x < r.x1 && st.z > r.z0 && st.z < r.z1) return st;
+    if (wz.zone.id === 'table') return besideTable(st, r, wz.zone.task);
     return besideWork(st, r, wz.zone.task);
   };
   // The point of a place nearest to p (half blocks): in its rect, or its point.
