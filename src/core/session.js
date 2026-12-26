@@ -5057,7 +5057,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const h = hero().position;
     // The mats of the teacher at grades 4 and 5 take a thing only by a put at the mat (#101): a
     // bundle can go to a desk or to the table too.
-    return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone) && !matWaits(z.zone) && distHb(h, nearestPoint(z, h)) <= REACH + 2) ?? null;
+    return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone, thing) && !matWaits(z.zone) && distHb(h, nearestPoint(z, h)) <= REACH + 2) ?? null;
   }
   // The tasks where the child put a thing, and the last thing that the child took from a heap
   // ({ task, kind }).
@@ -5606,7 +5606,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function roomFor(e) {
     return query(state, 'zone').some((z) => {
       const zone = z.zone;
-      if (zone.task !== e.item.task || ['heap', 'pile'].includes(zone.rule) || !canPut(zone, e) || !hasRoom(zone) || matWaits(zone)) return false;
+      if (zone.task !== e.item.task || ['heap', 'pile'].includes(zone.rule) || !canPut(zone, e) || !hasRoom(zone, e) || matWaits(zone)) return false;
       // The line has room while it has a free point (#76: after a wrong row with a stake at the
       // float, a press at the pile never took the stake that closes the space).
       if (zone.rule === 'line') {
@@ -6091,7 +6091,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const row = query(state, 'item').filter((e) => e.item.zone === zone.id && !e.item.held && e.item.slot != null).map((e) => e.item.slot);
       return allowedSlots(row, zone.length, zone.space).length > 0;
     };
-    const takes = (z) => canPut(z.zone, held) && hasRoom(z.zone) && !matWaits(z.zone) && !['heap', 'pile', 'road'].includes(z.zone.rule) && !doneTask(z.zone.task) && (z.zone.rule !== 'line' || lineRoom(z.zone));
+    const takes = (z) => canPut(z.zone, held) && hasRoom(z.zone, held) && !matWaits(z.zone) && !['heap', 'pile', 'road'].includes(z.zone.rule) && !doneTask(z.zone.task) && (z.zone.rule !== 'line' || lineRoom(z.zone));
     // A thing of a done task (taken before #81) goes back to its heap with a press too.
     // A lump in the hands while the iron glows on the anvil (#140: "The big button is gray everywhere
     // I go."): no place takes it, and the press puts it back on the pile, at each place of the forge.
@@ -6100,7 +6100,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     for (const z of query(state, 'zone')) {
       const zone = z.zone;
       if (oreBack && zone.rule !== 'heap') continue;
-      if (!canPut(zone, held) || !hasRoom(zone) || matWaits(zone)) continue;
+      if (!canPut(zone, held) || !hasRoom(zone, held) || matWaits(zone)) continue;
       // A place of a done task is never a target (#54: the forge of the smith and the hearth of the
       // iron horse are at the same place), but a thing of the task goes back to its own heap.
       if (zone.rule !== 'heap' && doneTask(zone.task)) continue;

@@ -995,8 +995,10 @@ export function giveReady(world, at) {
 
 // Has a place of a task room for one more thing now? The mat of the teacher takes MAT_MAX rods
 // (#68: the button showed the put on a full mat, and the press did nothing).
-export function hasRoom(zone) {
-  if (zone.rule === 'bundle') return zone.items.length < MAT_MAX;
+// thing: the thing in the hands. A bundle opens into ten rods on the mat of grade 4, so it needs room for
+// all of them next to the rods that are left (at most 4 rods for 5 desks).
+export function hasRoom(zone, thing = null) {
+  if (zone.rule === 'bundle') return zone.items.length + (zone.untie && thing?.item?.kind === 'rodbundle' ? 10 : 1) <= MAT_MAX;
   // The boat of the fisher takes stakes only at the bank (#102).
   if (zone.rule === 'boat') return !zone.away;
   // The trough of the smith takes a pail only when its water is warm (#102).
@@ -1037,10 +1039,11 @@ export function putWork(world, e, zone, thing, at, env) {
     zone.items.push(thing.id);
     packHeap(world, zone);
   } else if (zone.rule === 'bundle') {
-    if (zone.items.length >= MAT_MAX) return false;
-    // Grade 4 (#101): a bundle on the mat of the teacher opens into ten rods (one bundle at a time).
+    if (!hasRoom(zone, thing)) return false;
+    // Grade 4 (#101): a bundle on the mat of the teacher opens into ten rods, next to the rods that are
+    // left from the bundle before it (#9: with one rod left, the mat took no bundle, and the button
+    // showed the put: a child with 83 rods for 3 desks could not end the task).
     if (zone.untie && thing.item.kind === 'rodbundle') {
-      if (zone.items.length) return false;
       removeEntity(world, thing.id);
       const tz2 = tz;
       for (let i = 0; i < 10; i++) {

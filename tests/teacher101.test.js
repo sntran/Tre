@@ -154,6 +154,24 @@ test('grade 4: the bundles and rods are shared among the desks, a bundle opens o
   assert.ok(getEntity(session.state, 'zone:trial-scholar').zone.done, `done: ${heard.join(' ')}`);
 });
 
+test('grade 4: a bundle opens on the mat next to a rod that is left there, and a mat with no room for ten rods is not on the button (#9)', async () => {
+  const { session } = await play(4);
+  const h = hands(session);
+  const mat = () => getEntity(session.state, 'zone:mat').zone.items;
+  assert.ok(h.move('rods', 'rod', 'mat'), 'one rod on the mat');
+  const left = mat().length;
+  assert.ok(left >= 1 && left <= 4, `${left} rods on the mat`);
+  assert.ok(h.move('rods', 'rodbundle', 'mat'), 'the bundle leaves the hands');
+  assert.equal(mat().length, left + 10);
+  // Now the mat has no room: a bundle in the hands goes to another place, and never to the mat.
+  h.tapAt(getEntity(session.state, 'zone:rods').zone.items.find((id) => /bundle/.test(id)));
+  h.press();
+  h.run(2);
+  assert.match(getEntity(session.state, 'hero').hands.holds ?? '', /bundle/);
+  h.tapAt('zone:mat');
+  assert.notEqual(session.action()?.target, 'zone:mat');
+});
+
 test('grade 4: desks that are not equal: the teacher counts each desk and says so', async () => {
   const { session } = await play(4);
   const h = hands(session);
