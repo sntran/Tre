@@ -1123,3 +1123,47 @@ These lines are new or changed since the section above. The key comes first, the
 - `star.rest.soldier1` and the others: "chúng" for the soldiers. A softer word is "họ", which Gióng uses in `dlg.giong.rest.n1`.
 - `raid.bamboo.again`: Gióng says "bạn" to the child, as in his other lines.
 - `healer.dose.done`: two uses of "thang" in one line.
+
+## The new lines of #192 to #197
+
+These lines are new or changed since the section above. I have not checked them with a teacher or with a reader from the north.
+
+### The legend
+
+- `dlg.bamboo.found.n1`: Gióng nhổ bụi tre bên đường. (Before: "Gióng nhổ bụi tre bên đường. Cây tre dẻo dai, không gãy!")
+- `dlg.bamboo.found.n2`: Cây tre dẻo dai, không gãy!
+- `dlg.giong.farewell.turn`: Gióng quay ngựa sắt.
+- `dlg.giong.farewell.up`: Gióng phi lên đỉnh núi.
+- `dlg.giong.farewell.cloud`: Mây kéo xuống, và em không còn thấy Gióng nữa.
+- `dlg.giong.farewell.home`: Trời tối dần. [[nghecalf]] đưa {name} về nhà ngủ.
+- `chapter.end.title`: Hết truyện: Thánh Gióng (Before: "Hết chương {n}: Thánh Gióng")
+
+### The raids and the share
+
+- `raid.won.boss`: Xong rồi! Quân giặc chạy rồi.
+- `raid.won.cross`: Xong rồi! Ngã tư an toàn rồi.
+- `share.choose`: Cháu chạm vào một chiếu nhé.
+- `raid.miss.short.at`: Cháu đếm tới {n}: {ball} rơi ở cột {n}, trước {who}. Cột của {who} là cột {m}. (Before: "Cháu đếm tới {n}: {ball} rơi ở cột {n}, trước {who}. Cột của {who} xa hơn.")
+- `raid.miss.long.at`: Cháu đếm tới {n}: {ball} bay tới cột {n}, qua {who}. Cột của {who} là cột {m}. (Before: "Cháu đếm tới {n}: {ball} bay tới cột {n}, qua {who}. Cột của {who} gần hơn.")
+
+### The rides on Nghé
+
+- `way.ride.come`: [[nghecalf]] đến rồi! Lên lưng [[nghecalf]] nào!
+- `way.ride.go`: [[nghecalf]] phi nhanh như gió!
+- `way.ride.trauson`: Núi Trâu Sơn ở phía trước rồi!
+- `way.ride.socson`: Núi Sóc ở phía trước rồi!
+- `way.ride.phudong`: Sắp về tới làng Phù Đổng rồi!
+
+### The small events and the ferry
+
+- `event.cart.others`: Bác đánh xe đang chờ cháu đấy.
+- `event.flood.others`: Cô nông dân đang chờ cháu đấy.
+- `event.market.others`: Cô bán hàng đang chờ cháu đấy.
+- `event.duck.others`: Cô nuôi vịt đang chờ cháu đấy.
+- `puzzle.ferry.how`: Cháu chạm vào một thứ, rồi bấm nút lớn để đưa nó lên đò. Rồi bấm nút có hình con đò để qua sông. (Before: "Cháu đứng cạnh một thứ, rồi bấm nút lớn để đưa nó lên đò. Rồi bấm nút có hình con đò để qua sông.")
+
+**Please check first:**
+
+- `dlg.giong.farewell.turn`, `.up`, and `.cloud`: one short line for each picture of the farewell. The old text said all in one card.
+- `raid.miss.short.at`: the word "cột" comes four times in one line.
+- `way.ride.come`: the name of the calf comes two times, so that a child knows who comes.
