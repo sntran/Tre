@@ -25,6 +25,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     permissions:
+      contents: read # the newest commit of main
       pages: write
       id-token: write
     concurrency:
@@ -34,8 +35,22 @@ jobs:
       name: github-pages
       url: ${{ steps.second.outputs.page_url || steps.first.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      # The tests of two pushes close together can end in the other order. Only the newest commit of main
+      # goes live: an older one stops here, and its job stays green. The jobs of the group run one after
+      # the other, so the check stays true until the end of the job.
+      - name: Is this the newest commit of main?
+        id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "main: $head, this commit: $GITHUB_SHA"
+          if [ "$head" = "$GITHUB_SHA" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
+          else echo "A newer commit is on main. This one does not go live."; echo "yes=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.newest.outputs.yes == 'true'
+        uses: actions/checkout@v4
       - name: Copy only the game files
+        if: steps.newest.outputs.yes == 'true'
         run: |
           mkdir _site
           cp index.html diary.html manifest.webmanifest sw.js LICENSE _site/
@@ -49,16 +64,20 @@ jobs:
           mkdir _site/content
           cp content/LICENSE _site/content/
           find _site -name '*.md' -not -path '_site/docs/devlog/*' -delete
-      - uses: actions/configure-pages@v5
+      - if: steps.newest.outputs.yes == 'true'
+        uses: actions/configure-pages@v5
       # A new name for each try of the job: two packages with one name stop the deploy.
-      - uses: actions/upload-pages-artifact@v4
+      - if: steps.newest.outputs.yes == 'true'
+        uses: actions/upload-pages-artifact@v4
         with:
           name: github-pages-${{ github.run_attempt }}
           path: _site
       # GitHub can list a new package some seconds late, and then the deploy does not find it. So it
       # waits first, and it tries one more time after a longer wait.
-      - run: sleep 20
+      - if: steps.newest.outputs.yes == 'true'
+        run: sleep 20
       - id: first
+        if: steps.newest.outputs.yes == 'true'
         continue-on-error: true
         uses: actions/deploy-pages@v4
         with:
