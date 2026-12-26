@@ -1373,7 +1373,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The part of the way from the anvil to the hero that goes toward the camera.
     const toward = dx * Math.sin(viewAz) + dz * Math.cos(viewAz);
     // Also a hero on the anvil itself steps to its side (#188).
-    if (Math.hypot(dx, dz) > ANVIL_NEAR || (toward <= 0.5 && !on)) {
+    // Right behind it, his feet show on the iron through the pale anvil (#197).
+    const across = dx * Math.cos(viewAz) - dz * Math.sin(viewAz);
+    const behind = toward < 0 && toward > -ANVIL_SIDE - 0.5 && Math.abs(across) < ANVIL_SIDE / 2;
+    if (Math.hypot(dx, dz) > ANVIL_NEAR || (toward <= 0.5 && !on && !behind)) {
       anvilStill = 0;
       return;
     }
@@ -2175,10 +2178,24 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     return stand;
   }
-  const ANVIL_SIDE = 1.3; // cells from the anvil: where the hero stands at the work of the smith
-  // The stand point at the anvil (half blocks): on the side away from the camera, as the view is on
-  // the screen (#70, #76: the body of the hero covered the iron).
-  const anvilStand = (a) => ({ x: a.x - Math.sin(viewAz) * ANVIL_SIDE * 2, z: a.z - Math.cos(viewAz) * ANVIL_SIDE * 2 });
+  // The stand point at the anvil (half blocks): beside it on the screen, as the view is now, and a
+  // little away from the camera. In front, his body covered the iron (#70, #76); behind, his feet
+  // showed on the red iron through the pale anvil (#197).
+  const ANVIL_SIDE = 3; // half blocks from the anvil to the side
+  const ANVIL_AWAY = 0.8; // half blocks away from the camera
+  const ANVIL_FREE = 0.9; // half blocks between the hero and a thing there
+  function anvilStand(a) {
+    const solids = [...query(state, 'solid', 'position').filter((e) => e.solid.rect && !e.hidden).map((e) => e.solid.rect), ...query(state, 'zone').filter((z) => z.zone.anvil === undefined && z.zone.rect && z.zone.rule !== 'trial').map((z) => z.zone.rect)];
+    const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2))
+      && solids.every((r) => p.x < r.x0 - ANVIL_FREE || p.x > r.x1 + ANVIL_FREE || p.z < r.z0 - ANVIL_FREE || p.z > r.z1 + ANVIL_FREE);
+    for (let d = ANVIL_SIDE; d <= ANVIL_SIDE + 1.5; d += 0.5) {
+      for (const side of [1, -1]) {
+        const p = { x: a.x + Math.cos(viewAz) * side * d - Math.sin(viewAz) * ANVIL_AWAY, z: a.z - Math.sin(viewAz) * side * d - Math.cos(viewAz) * ANVIL_AWAY };
+        if (free(p)) return p;
+      }
+    }
+    return { x: a.x - Math.sin(viewAz) * ANVIL_SIDE, z: a.z - Math.cos(viewAz) * ANVIL_SIDE };
+  }
   // Start a trial: its things lie at their places on this map, at the level of the grade. The
   // trial of a practice starts again and again (at the level of the practice), with new things.
   function startTrial(id) {

@@ -121,6 +121,9 @@ for (const grade of [0, 3]) {
     h.run(1.5);
     const p = h.hero().position;
     assert.ok(Math.hypot(p.x - a.x, p.z - a.z) > 1.6, 'the hero is off the anvil');
+    // Beside it on the screen, not behind it: there his feet show on the iron through the pale anvil.
+    const across = ((p.x - a.x) - (p.z - a.z)) / Math.SQRT2;
+    assert.ok(Math.abs(across) >= 2, `${across.toFixed(1)} half blocks to the side on the screen`);
   });
 }
 
