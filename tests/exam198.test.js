@@ -231,7 +231,9 @@ test('the next morning the five helpers stand in a row by the teacher: a tap say
   assert.ok(row.every((x) => x && !x.hidden), 'all five are there');
   // To the teacher, and one line of what to do.
   session.command({ type: 'tap', target: { person: 'npc:teacher' } });
-  run(90, () => !e('hero').route);
+  run(90, () => session.screen === 'say');
+  assert.ok(events.some((x) => x.type === 'open' && x.textKey === 'calling.row'), 'the teacher says what the row is');
+  session.command({ type: 'next' });
   run(20);
   const places = row.map((x) => x.position);
   for (const [i, a] of places.entries()) for (const b of places.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3, 'side by side');

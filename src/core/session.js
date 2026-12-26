@@ -1130,7 +1130,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const others = state.entities.filter((e) => e.look && e.position && !e.hidden && !mine.has(e.id) && (e.person || e.schedule || e.animal || e.steer) && distHb(e.position, places.hero) < TITLE_CLEAR);
     for (const e of others) e.hidden = true;
     delete hero().riding;
-    startScene(titleScene({ places, hero: { ...hero().position }, messenger: { ...near }, ids, ground: groundHb }), () => {
+    // Nobody walks through a house on the straight way to the place: such a person comes from nearer.
+    const wayTo = (a, b) => {
+      const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z));
+      for (let i = n; i > 0; i--) {
+        const p = { x: b.x + ((a.x - b.x) * i) / n, z: b.z + ((a.z - b.z) * i) / n };
+        let free = true;
+        for (let k = i; k > 0 && free; k--) free = tileMap.walkable(Math.floor((b.x + ((a.x - b.x) * k) / n) / 2), Math.floor((b.z + ((a.z - b.z) * k) / n) / 2));
+        if (free) return { ...a, ...p };
+      }
+      return { ...a, x: b.x, z: b.z };
+    };
+    places.from = places.from.map((a, i) => wayTo(a, places.people[i]));
+    if (places.ngheFrom) places.ngheFrom = wayTo(places.ngheFrom, places.nghe);
+    startScene(titleScene({ places, hero: wayTo({ ...hero().position }, places.hero), messenger: wayTo({ ...near }, places.messenger), ids, ground: groundHb }), () => {
       clearScene();
       for (const e of others) delete e.hidden;
       for (const id of ['hero', ids.messenger, ids.nghe, ...ids.people]) {
@@ -7250,8 +7263,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'tapfx', x: person.x, y: person.y, h: groundY(person.x, person.y) });
       // A child of the village sometimes asks a trick question (#103).
       if (person.ref) riddles.child(person.ref, person.entity);
-      // In the row of the helpers a tap on a person is the question to that person (#198).
-      if (person.kind === 'npc' && callingOpen() && callingOf(person.ref)) callingSay(person.ref);
+      // In the row of the helpers a tap on a person is the question to that person (#198); before the
+      // first one, the hero goes there and the teacher says what the row is.
+      if (person.kind === 'npc' && callingOpen() && callingOf(person.ref)) {
+        if (!call?.asked) return atPerson(person.ref, () => callingMeet(person.ref));
+        callingSay(person.ref);
+      }
       // A press while the hero walks to the person (or to the enemies of an encounter) comes at the
       // end of the walk, as at a place of a task (#50: a child presses at once).
       meetPerson(person);
