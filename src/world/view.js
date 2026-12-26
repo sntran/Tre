@@ -9,6 +9,23 @@
 // as Link in the Zelda games with a view from above; the far view comes with a pinch.
 export const VIEW = Object.freeze({ elevation: Math.atan(0.5), zooms: [18, 40], lag: 4 });
 
+// The view follows the hero with an ease, so it is behind him by his speed / lag. At a walk that is
+// about one block. On Nghé at the gallop it was five blocks, and a phone shows four blocks to each side:
+// the hero rode out of the picture (#196). So the view goes with the hero for all the speed over
+// CALM_SPEED, and eases only for the rest.
+const CALM_SPEED = 5; // blocks a second
+const JUMP_SPEED = 60; // blocks a second: a faster change is another place, and not a ride
+// The next focus of the view (x, z), from the place of the hero in the last picture and now.
+export function followFocus(focus, last, now, dt, ease = Math.min(1, dt * VIEW.lag)) {
+  const dx = now.x - (last?.x ?? now.x);
+  const dz = now.z - (last?.z ?? now.z);
+  const speed = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
+  const share = speed > CALM_SPEED && speed < JUMP_SPEED ? 1 - CALM_SPEED / speed : 0;
+  const x = focus.x + dx * share;
+  const z = focus.z + dz * share;
+  return { x: x + (now.x - x) * ease, z: z + (now.z - z) * ease };
+}
+
 // The size on the glass (#83): the zooms are for a phone of 390 × 844 points (about 64 × 138 mm).
 // On another screen the view shows the world at the same size on the glass, so that the hero is
 // about 11 mm high on a small phone and on an iPad too (not huge there). The millimeters of a

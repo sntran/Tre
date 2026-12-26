@@ -15,7 +15,7 @@ import { C } from './palette.js';
 import { night } from './figure3d.js';
 import { rendererFor } from './gl.js';
 import { inFront, hidesHero, stepFade, stippleOf, fadeFor, toCamera, BUILDINGS, FADE_HOLES, FADE_OUTLINE, SIGHT_R, SIGHT_MAX } from '../world/fade.js';
-import { VIEW, viewSize } from '../world/view.js';
+import { VIEW, viewSize, followFocus } from '../world/view.js';
 
 export function hasWebGL() {
   try {
@@ -1134,7 +1134,8 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
     // follows (in a raid or at work, a point between the hero and the work); seen: the hero, for the
     // fade of the things in front of the hero (#55: the roof of the forge over the hero at the wall),
     // or a list of points (the hero first).
-    render(dt, hero, t, sky = null, ambient = null, seen = hero) {
+    // walks: the view follows the hero himself or herself, so it keeps up with a ride (followFocus).
+    render(dt, hero, t, sky = null, ambient = null, seen = hero, walks = false) {
       uniforms.uTime.value = t;
       if (ambient) {
         uniforms.uGust.value.set(ambient.gusts.paddy, ambient.gusts.hedge, ambient.gusts.tree);
@@ -1152,9 +1153,11 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       }
       // While the view turns, it turns around the hero, so that the hero stays in the middle.
       const k = turning ? 1 : Math.min(1, dt * VIEW.lag);
-      focus.x += (hero.x - focus.x) * k;
+      const next = followFocus(focus, walks ? state.last : null, hero, dt, k);
+      state.last = walks ? { x: hero.x, z: hero.z } : null;
+      focus.x = next.x;
       focus.y += (hero.y + 1.5 - focus.y) * k;
-      focus.z += (hero.z - focus.z) * k;
+      focus.z = next.z;
       place();
       update(hero.x, hero.z);
       updateFades(seen, dt);

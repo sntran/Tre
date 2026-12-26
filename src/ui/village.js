@@ -2763,7 +2763,7 @@ export async function mountVillage(ctx, params = {}) {
     const lead = workFrame(heroAt);
     if (!lead) view.setScale(1);
     stepHeroWindow(heroAt, dt);
-    view.render(dt, lead ?? raidView.focus(heroAt), time, { ...state.sky, puddles }, ambient, seenPoints(heroAt));
+    view.render(dt, lead ?? raidView.focus(heroAt), time, { ...state.sky, puddles }, ambient, seenPoints(heroAt), !lead);
     drawSky();
     raidView.draw(dt, w, hh);
     drawMarks(dt);
