@@ -338,7 +338,10 @@ export function stepRaid(raid, dt, ctx = {}) {
   tickGate(raid, dt, out);
   tickHelpers(raid, dt, out);
   tickCharge(raid, dt, ctx, out);
-  for (const e of raid.enemies) tickEnemy(raid, e, dt, ctx, out);
+  for (const e of raid.enemies) {
+    if (e.anchor == null) trackPost(raid, e, dt);
+    tickEnemy(raid, e, dt, ctx, out);
+  }
   tickStones(raid, dt, out);
   for (const m of raid.marks) m.t -= dt;
   raid.marks = raid.marks.filter((m) => m.t > 0);
@@ -384,11 +387,32 @@ export function anchorAll(raid) {
   const live = raid.enemies.filter((e) => alive(e) && e.state !== 'stunned');
   const best = (e, posts) => posts.reduce((a, d) => (a === null || off(e, d) < off(e, a) ? d : a), null);
   const all = [...free];
-  for (const e of live) e.anchor = null;
+  for (const e of live) {
+    e.anchor = null;
+    trackPost(raid, e, 0);
+    e.seen = { ...e.near };
+  }
   for (const e of live.sort((a, b) => off(a, best(a, all)) - off(b, best(b, all)))) {
     e.anchor = best(e, [...free]) ?? best(e, all);
     free.delete(e.anchor);
   }
+}
+// A child looks, counts the post of the soldier, and presses a moment later: he can pass the middle
+// to the next post in that time (#194: a count after a look of 1.5 seconds hit only 73 to 87 times in
+// 100). So the post where he was up to LOOK seconds before the first press is right too: at the shot
+// he steps back to it, when no enemy stands at the count.
+const LOOK = 2.5; // seconds
+function trackPost(raid, e, dt) {
+  const d = raid.posts.reduce((a, q) => (a === null || Math.abs(q.d - along(raid, e)) < Math.abs(a - along(raid, e)) ? q.d : a), null);
+  e.near ??= { d, was: null, t: 0 };
+  if (e.near.d !== d) e.near = { d, was: e.near.d, t: 0 };
+  else e.near.t += dt;
+}
+function stepBack(raid, count) {
+  const live = raid.enemies.filter((e) => alive(e) && e.state !== 'stunned' && e.anchor != null);
+  if (live.some((e) => e.anchor === count)) return;
+  const e = live.find((x) => x.seen?.was === count && x.seen.t <= LOOK);
+  if (e) e.anchor = count;
 }
 export function freeAnchors(raid) {
   for (const e of raid.enemies) {
@@ -887,6 +911,7 @@ export function shoot(raid, count, unit = 1, demo = false) {
     return [{ type: 'shoot', id: s.id, count: flight.count, sound: 'sling', demo: true }];
   }
   raid.reload = raid.sling.reload;
+  if (raid.aimHold && unit > 1) stepBack(raid, flight.count);
   // The first shot of the raid carries the prediction; a pull with no tap on a post skips it.
   const first = raid.shots === 0;
   raid.shots += 1;

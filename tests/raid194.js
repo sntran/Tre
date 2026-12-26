@@ -1,6 +1,7 @@
 // The measure of the counts of a raid (#194), for tests/raid194*.test.js.
 // A right count always hits (#194). The measure: at a random moment of a raid, a child counts the post
-// nearest to an enemy at the first press, and presses that many times, at a fast and at a slow pace.
+// nearest to an enemy, and presses that many times: a fast child at once, and a slow child after a look of
+// LOOK seconds (the enemy can walk past the middle to the next post in that time).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
@@ -54,7 +55,8 @@ export async function raidAt(name, { grade, seed, later }) {
 const onRoad = (r) => r.enemies.filter((e) => ['walk', 'wait', 'back', 'sit'].includes(e.state));
 
 // The hits of `counts` right counts at one pace, over as many raids as they need.
-async function measure(name, { grade, later, pace, counts }) {
+const LOOK = Number(process.env.RAID_LOOK ?? 1.5); // seconds from the look of a slow child to the first press
+async function measure(name, { grade, later, pace, look, counts }) {
   let hits = 0;
   let tries = 0;
   const missed = [];
@@ -72,6 +74,7 @@ async function measure(name, { grade, later, pace, counts }) {
       const n = r.posts.findIndex((q) => q.d === postOf(r, foe)) + 1;
       const where = along(r, foe).toFixed(1);
       const from = h.events.length;
+      h.run(look);
       for (let i = 0; i < n; i++) {
         h.press();
         h.run(pace);
@@ -88,12 +91,12 @@ async function measure(name, { grade, later, pace, counts }) {
 
 const COUNTS = Number(process.env.RAID_COUNTS ?? 50);
 export function measureTest(name) {
-  test(`${name}: the nearest post at the first press hits at least 97 of 100 counts, at K to grade 3, in the first and the later raids, at a fast and a slow pace`, async () => {
+  test(`${name}: the nearest post at the look of the child hits at least 97 of 100 counts, at K to grade 3, in the first and the later raids, at a fast and a slow pace`, async () => {
     for (const grade of [0, 1, 2, 3]) {
       const row = { hits: 0, tries: 0, missed: [] };
       for (const later of [false, true]) {
-        for (const pace of [0.3, 1.2]) {
-          const m = await measure(name, { grade, later, pace, counts: COUNTS });
+        for (const [pace, look] of [[0.3, 0], [1.2, LOOK]]) {
+          const m = await measure(name, { grade, later, pace, look, counts: COUNTS });
           if (process.env.RAID_COUNTS) console.log(`${name} grade ${grade} ${later ? 'later' : 'first'} ${pace}: ${m.hits}/${m.tries}`);
           row.hits += m.hits;
           row.tries += m.tries;

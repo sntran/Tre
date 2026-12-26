@@ -357,6 +357,7 @@ After a cut that is not right, the pieces lie side by side, and the woodcutter c
 **Posts that change.** In a raid where the enemies stop, each enemy stops at all the posts but one. The post that it skips comes from the seed of the raid and is not the post that the enemy before it skipped, so that each throw is a new count.
 
 A story step `count` presses the button as many times as the bands of the post nearest to the enemy (`tests/stories/raid-first-sling.json`), because the posts where an enemy stops change with the seed.
+- **The look and the press (#194).** A child looks at a soldier, counts the posts to him, and presses a moment later. In that moment he can walk past the middle to the next post. So the post where he was up to 2.5 seconds before the first press is right too: at the shot he steps back to it, when no enemy stands at the count (`stepBack` in `src/core/world/raids.js`). The measure in `tests/raid194.js` has a fast child (no wait) and a slow child (a look of 1.5 seconds and 1.2 seconds between the presses).
 
 ### The stem of each length has a look (#123)
 
