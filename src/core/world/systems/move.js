@@ -114,7 +114,9 @@ export function move(world, dt, rng, env) {
       const on = ((body.x - from.x) * push.x + (body.y - from.y) * push.y) / Math.max(1e-6, MOVE.walk * (i.strength ?? 1) * dt);
       m.block = on < AROUND.slow && body.speedFactor > 0.3 ? (m.block ?? 0) + dt : 0;
       if (m.block > AROUND.after) {
-        const side = sideOf(body.x, body.y, push, env.near(body.x, body.y), block);
+        // On foot, a thing that Nghé can push (the cart) stops the hero: the child must find Nghé.
+        const cart = block.some((s) => s.pushable && !free(body.x + push.x * 0.5, body.y + push.y * 0.5, env.near(body.x, body.y), [s]));
+        const side = cart ? 0 : sideOf(body.x, body.y, push, env.near(body.x, body.y), block);
         if (side) m.around = { side, t: 0 };
         m.block = 0;
       }
