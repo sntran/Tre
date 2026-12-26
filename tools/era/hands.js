@@ -54,6 +54,7 @@ function pointOf(target, point) {
 function hits(p, target) {
   const t = village().targetUnder(p.x, p.y);
   if (!t) return false;
+  if (t.raid?.what === 'post' && String(target.thing).startsWith('post:')) return true;
   if (target.person || target.thing || target.pet) return [t.person, t.thing, t.pet].includes(target.person ?? target.thing ?? target.pet);
   return Boolean(t.ground) && Math.hypot(t.ground.x - target.ground.x, t.ground.y - target.ground.y) < 1.2;
 }

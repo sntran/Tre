@@ -2125,7 +2125,10 @@ export async function mountVillage(ctx, params = {}) {
     // npc.giong-sky.name."): its name key.
     const name = by ? namesOf(data, mapData.region)[by] ?? { key: data.npcs?.npcs?.[by]?.nameKey ?? `npc.${by}.name` } : null;
     const who = name ? t(name.key, name.params) : '';
-    const params = { who: who.charAt(0).toLocaleLowerCase(lang()) + who.slice(1), ...(m.name ? { thing: { key: m.name } } : {}) };
+    // A role starts with a small letter in the line ("Đi tìm cụ già làng."), and a name of one's own
+    // does not ("Đi tìm Gióng.").
+    const own = /^npc\.(giong|song|nghe|loco-child|rope-child)/.test(name?.key ?? '');
+    const params = { who: own ? who : who.charAt(0).toLocaleLowerCase(lang()) + who.slice(1), ...(m.name ? { thing: { key: m.name } } : {}) };
     // A person with the name of a role (the smith) gets an article in English (#67: "Go and find the
     // smith."); a person with a name of the region does not.
     const role = name?.key === `npc.${by}.name`;

@@ -20,6 +20,7 @@ const LEAVE = 40; // half blocks: farther than this soon after a miss, the hero 
 const LEAVE_TIME = 15; // seconds after a miss
 const COUNT_PACE = 0.9; // seconds between two counted parts (counting pace)
 const FIRST_DELAY = 0.5; // seconds after the start of a task: the person shows the first step
+const VIEW_FAR = 24; // half blocks: a hero farther than this from the place of a task keeps the view
 const WORK_NEAR = 24; // half blocks: a person this near the place of a task stands at the work
 const AWAY = 40; // half blocks: a person farther than this from the place of a task is not there (#51)
 const PERSON_WAIT = 60; // seconds: the first show of a task waits this long for its person to come
@@ -299,7 +300,10 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     if (key !== 'bridge') {
       const points = workPoints(key);
       const person = taskOf(key)?.person?.position;
-      emit({ type: 'workView', key, points, sight: person && points.includes(person) ? [person] : [], person: taskOf(key)?.person?.id ?? null });
+      // A child who walked away keeps the view around the hero: the hero and the work do not fit on a
+      // phone together.
+      const h = getEntity(world(), 'hero')?.position;
+      if (!h || points.some((q) => dist(q, h) <= VIEW_FAR)) emit({ type: 'workView', key, points, sight: person && points.includes(person) ? [person] : [], person: taskOf(key)?.person?.id ?? null });
     }
     const st = newMentor(key);
     st.round = round;

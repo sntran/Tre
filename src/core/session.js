@@ -4068,7 +4068,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // do with the extra one").
       if (p.loot % def.who.length) emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: 'share.rest.rule', params: {}, happened: true });
       emit({ type: 'glowSeq', ids: mats.map((m) => m.id) });
-      if (mats.length) emit({ type: 'workView', key: 'share', points: [...mats, ...by].map((e) => ({ ...e.position })), sight: mats.map((m) => ({ ...m.position })) });
+      // The sacks of the pile are in the view too (#196): on a phone, the half of them was cut at the edge.
+      const pile = query(state, 'item').filter((e) => e.id.startsWith('sack:share:') && !e.hidden);
+      if (mats.length) emit({ type: 'workView', key: 'share', points: [...mats, ...by, ...pile].map((e) => ({ ...e.position })), sight: mats.map((m) => ({ ...m.position })) });
     });
     emit({ type: 'hud' });
   }
@@ -5398,6 +5400,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!who || who.hidden) return;
     emit({ type: 'open', screen: 'callout', id: who.id, textKey: n === need ? `${key}.enough` : n > need ? `${key}.over` : key, params: { n: { key: `num.${Math.min(150, n)}` } } });
   }
+  const DUCK_AGAIN = 12; // s
   function duckCount(ev) {
     const z = zoneOf(ev.zone);
     const it = getEntity(state, ev.item)?.item;
@@ -5414,6 +5417,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const r = z.zone.rect;
     const y = z.zone.y ?? hero().position.y;
     if (r) emit({ type: 'workView', key: 'duck-pen', points: [{ x: r.x0, y, z: r.z0 }, { x: r.x1, y, z: r.z1 }, { ...hero().position }], sight: [{ x: (r.x0 + r.x1) / 2, y, z: (r.z0 + r.z1) / 2 }] });
+    // A duck at the edge steps out and in again: the count that she just said is not said again.
+    const said = z.zone.duckSaid;
+    z.zone.duckSaid = { n, tick: state.tick };
+    if (said?.n === n && state.tick - said.tick < DUCK_AGAIN / STEP) return;
     emit({ type: 'open', screen: 'callout', id: farmer.id, textKey: left ? oneKey('event.duck.count', n) : 'event.duck.all', params: { n: { key: `num.${Math.min(150, n)}` }, m: { key: `num.${Math.min(150, left)}` } } });
   }
   // The take is the act of the button: an extra bunch to take out, empty hands at the basket, and
@@ -6197,7 +6204,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (sleepNow() && !tappedPerson()) return { act: 'sleep', icon: 'mat', target: 'hero', run: () => { getOff(); delete hero().riding; sleep(); } };
       // On Nghé, next to a person who can talk, or the enemies of an encounter (#66): the button
       // shows the talk, and one press gets the hero down and opens the talk (#60).
-      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter').map((p) => p.entity));
+      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter' || p.kind === 'way').map((p) => p.entity));
       // The children of a folk game too: the button joins the game (#114).
       // Gióng who rides with the hero is no talk of the button (#180: on Nghé beside Gióng, the button
       // was almost always his talk, and a press got the hero down): a tap on him talks.
