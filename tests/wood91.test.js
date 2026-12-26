@@ -143,3 +143,31 @@ test('a child of grade K gets the halving on a short stem after two cuts that ar
     }
   }
 });
+
+// A child who took a mark off pressed the button, and got the same mark again at the feet of the
+// hero, again and again (#203).
+test('after a tap that takes a mark off, a press does not make the same mark again: the woodcutter says how to choose, and a tap on another ring goes on', async () => {
+  const session = await atStem();
+  const stem = getEntity(session.state, 'stem:woodcutter');
+  const hero = getEntity(session.state, 'hero');
+  Object.assign(hero.position, { x: stem.position.x + 3, z: stem.position.z + 2.5 });
+  delete hero.route;
+  run(session, 0.5);
+  send(session, { type: 'hands' });
+  run(session, 2);
+  assert.deepEqual(marks(session), [3], 'the press marks the ring at the feet');
+  send(session, { type: 'tap', target: { thing: stem.id, along: 3 } });
+  run(session, 1);
+  assert.deepEqual(marks(session), [], 'the tap takes the mark off');
+  session.command({ type: 'hands' });
+  const said = session.events().filter((e) => e.type === 'open').map((e) => e.textKey);
+  run(session, 1);
+  assert.deepEqual(marks(session), [], 'the press does not make the same mark again');
+  assert.ok(said.includes('woodcutter.tap'), `he says how to choose: ${said}`);
+  send(session, { type: 'tap', target: { thing: stem.id, along: 4 } });
+  run(session, 6, () => !hero.route);
+  run(session, 0.5);
+  send(session, { type: 'hands' });
+  run(session, 1);
+  assert.deepEqual(marks(session), [4], 'a tap on another ring and a press make the new mark');
+});

@@ -902,6 +902,7 @@ The long plays in the browser found more, and each has a test:
 `tests/era-slips.js` is a child who counts wrong, gives wrong answers, presses one time too many, presses the big button again and again, and taps the thing that the voice names. `tests/era-slips-*.test.js` play the whole era with this child at K and at grades 1 to 5. She does not pass the first last test, and she comes to the end of the story too.
 
 - She found that one press more next to the messenger after a miss started the second test at once, with no practice. Now the messenger sends the child to the teacher first.
+- In the browser she found two more faults. After a tap that took a mark off the bamboo, the next press made the same mark again at her feet, again and again. Now the woodcutter says how to choose another ring. After a tap on the star of a person, the camera stayed at the person, and the work went off the phone. Now the view of an open task stays.
 
 ## The forge: "đủ rồi" means that the button goes on (#200)
 

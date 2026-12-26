@@ -136,10 +136,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // Every event goes to the queue of the view and to the listeners (the runner of a story).
   // The last work in view (the event workView): the camera of a story tap leads toward it.
   let lastWork = null;
+  const taskViews = new Map(); // the view of the work of each trial, for a child who comes back to it (#203)
   // The person who talks now (#158): the speaker of the last line, for a few seconds.
   let talker = null;
   const emit = (ev) => {
     if (ev.type === 'workView') lastWork = ev;
+    if (ev.type === 'workView' && ev.key?.startsWith('trial-')) taskViews.set(ev.key, ev);
     if (ev.type === 'open' && (ev.speaker || ev.id)) {
       const id = ev.id && /^(npc|way|event|pz|friend|encounter):/.test(ev.id) ? ev.id : ev.speaker && !['narrator', 'hero'].includes(ev.speaker) ? `npc:${ev.speaker}` : null;
       if (id) talker = { id, tick: state?.tick ?? 0 };
@@ -5192,8 +5194,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const e = getEntity(state, person.entity);
       // In the open work of the person, the view stays the view of the work (#203: after a tap on the star of
       // bà lang, the first bed was off the screen of the phone while she named it).
-      const work = mentoring.activeKey() && lastWork?.key === mentoring.activeKey();
-      if (e && star && !work) emit({ type: 'workView', key: `meet-${person.entity}`, points: [{ ...e.position }, { ...hero().position }], sight: [{ ...e.position }] });
+      const own = `trial-${person.entity.replace(/^npc:/, '')}`;
+      const open = getEntity(state, `zone:${own}`)?.zone;
+      const work = open && !open.done ? taskViews.get(own) : null;
+      if (e && star && work) emit({ ...work });
+      else if (e && star) emit({ type: 'workView', key: `meet-${person.entity}`, points: [{ ...e.position }, { ...hero().position }], sight: [{ ...e.position }] });
     });
   }
   function walkToPerson(id) {
@@ -5318,7 +5323,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A tap on a mark takes it off at once (#80: no child found that a tap and a press take a mark
       // off).
       const wood = trialZone('woodcutter');
-      if (along !== null && wood?.zone.marks.includes(Math.round(along)) && !wood.zone.cut) return work('woodcutter', 'mark', { at: Math.round(along) });
+      if (along !== null && wood?.zone.marks.includes(Math.round(along)) && !wood.zone.cut) {
+        markOff = { at: Math.round(along), x: hero().position.x };
+        return work('woodcutter', 'mark', { at: Math.round(along) });
+      }
+      markOff = null;
       const p = { x: thing.position.x + (along ?? thing.item.size / 2), z: thing.position.z };
       return goTo(p, thing.id, along === null ? null : Math.round(along), besideStem(thing, p), { exact: true });
     }
@@ -6399,14 +6408,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // the knife, not a second mark at the feet (#91: a child of five pressed two times fast
         // after a tap, and got two marks).
         const feet = Math.round(hp.x - s.x);
+        if (markOff && Math.abs(hp.x - markOff.x) > 1) markOff = null;
+        const rubbed = tapped === null && markOff?.at === at;
         const run = () => {
+          // The child chooses another ring: the woodcutter says how.
+          if (rubbed) return emit({ type: 'open', screen: 'callout', id: 'npc:woodcutter', textKey: 'woodcutter.tap', params: {} });
           work('woodcutter', 'mark', { at });
           markTick = state.tick;
           if (!marked && tapped !== null && tapped !== feet) goTo(point, null, null, { x: point.x, z: hp.z }, { exact: true });
         };
         // Before the first mark, the ghost is a see-through band of chalk on the stem (#109: the
         // chalk went to the end of the stem, and the child did not know that the place was a choice).
-        const ghost = marked ? null : wood.zone.marks.length ? { look: 'chalk', x: point.x, y: s.y + 0.6, z: point.z, bright: true } : { look: 'chalk-band', x: point.x, y: s.y, z: point.z, bright: true, see: true };
+        const ghost = marked || rubbed ? null : wood.zone.marks.length ? { look: 'chalk', x: point.x, y: s.y + 0.6, z: point.z, bright: true } : { look: 'chalk-band', x: point.x, y: s.y, z: point.z, bright: true, see: true };
         if (!(marked && tapped === null)) add({ act: marked ? 'unmark' : 'mark', icon: marked ? 'clear' : 'chalk', target: stem.id, at: point, rank: 0, work: !marked, ghost, run }, REACH + 2);
       }
       // The hands: pick up a thing (on a span, only its last plank); take one back from a place.
@@ -6901,6 +6914,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // nothing (#91: the second of two fast presses made a second mark, or cut at once).
   const MARK_AGAIN = 1; // seconds
   let markTick = -Infinity;
+  // The mark that a tap took off, until a tap on another ring or a step of the hero (#203: the next press made
+  // the same mark again at the feet of the hero, again and again).
+  let markOff = null;
   let tapTick = -Infinity;
   // The hero walks (a route; or a walk command that the world takes in its next step), or a far
   // walk waits for the land or for a person on the way.
