@@ -882,3 +882,9 @@ I ran the long sweep again after #192 to #197: 880 plays, no error, no key in a 
 - **A talk with no line (3): no silent press.** The fisher greets again with a wave, the button shakes when the way to him is closed, and bà lang speaks when she comes to her garden.
 - **A line before its button at the woodcutter (1): a real fault, now fixed.** The child went to the herbs of bà lang, and the woodcutter still said "Em giữ nút lớn". A tap on a thing of one work now stops the help of the work next to it.
 - **Open: the fish pots behind the bank (`practice-dat-lo`).** At two of the four turns of the view, the bank hides the pots in the stream. The first view shows them. It is a practice in Xóm Ruộng, not a part of Era 1.
+
+The long plays in the browser found more, and each has a test:
+
+- **One press puts a bunch or a lump from each side of the heap** (`putReach` in `src/core/world/zones.js`). So the child hears more counts in a row: after three, bà lang also says the whole basket when it holds more than one kind ("Một bó rau má, ba bó tía tô.").
+- **The bed that bà lang names is in the view** with all its bunches (`healerView`), and the view goes back to the trays of rice 3 seconds after Gióng grows (`stepRiceView`).
+- **A tap on a stem of the open staffs finds the stem** when a person walks past in front of it. The woodcutter keeps the taps on his body (`helper` in `src/world/hit.js`).

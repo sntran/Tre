@@ -1,5 +1,5 @@
 // The counts of bà lang when the child presses again and again (#9). Each press puts a bunch, and she says
-// the count of its kind; the fourth line in a row is the count of the whole basket.
+// the count of its kind; after three counts in a row, she also says the whole basket.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
@@ -25,14 +25,19 @@ test('after three counts in a row, she says what is in the basket, with the righ
   };
   run(45);
   const items = () => getEntity(session.state, 'zone:basket').zone.items.map((id) => getEntity(session.state, id).item.kind.slice(5));
-  const herb = session.state.entities.find((e) => /^bed-/.test(e.item?.zone ?? '')).id;
-  session.command({ type: 'tap', target: { thing: herb } });
-  run(4);
-  said.length = 0;
-  for (let n = 0; n < 12 && !said.some((e) => e.textKey === 'healer.count.all'); n++) {
+  // A bunch of one kind, then a tap on another kind and presses only.
+  const bunch = (kind) => session.state.entities.find((e) => e.item?.kind === kind && /^bed-/.test(e.item.zone ?? '') && !e.item.held).id;
+  const press = () => {
     session.command({ type: 'hands', id: session.action()?.id });
     run(1.5);
+  };
+  for (const kind of ['herb-rauma', 'herb-tiato']) {
+    session.command({ type: 'tap', target: { thing: bunch(kind) } });
+    run(4);
+    press();
   }
+  while (said.length > 1) said.shift(); // the count of the first bunch of the second kind
+  for (let n = 0; n < 12 && !said.some((e) => e.textKey === 'healer.count.all'); n++) press();
   assert.ok(items().length >= 4, `${items().length} bunches in the basket`);
   const all = said.findIndex((e) => e.textKey === 'healer.count.all');
   assert.equal(all, 3, said.map((e) => e.textKey).join(', '));
