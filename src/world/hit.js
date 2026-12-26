@@ -139,6 +139,16 @@ export function figureUnder(p, cam, figs, pad, r = 0.7) {
   return best?.f ?? null;
 }
 
+// The post of the road under a finger with a trap in the hands: the post whose middle is nearest to the
+// finger, before the flag of a villager beside it (#9: at the crossroads the flag stands between two
+// posts, and each tap on the third post called a villager). boxes: [{ id, x0, x1, y0, y1 }] on the
+// screen. Return the id, or null.
+export function postUnder(p, boxes, pad = 12) {
+  const far = (b) => Math.hypot((b.x0 + b.x1) / 2 - p.x, (b.y0 + b.y1) / 2 - p.y);
+  const list = boxes.filter((b) => inBox(p, b, pad));
+  return list.length ? list.reduce((a, b) => (far(b) < far(a) ? b : a)).id : null;
+}
+
 // The row of plank outlines of the prediction at the bridge under a screen point (#90: each row lies
 // beside the gap, len half blocks along +z from its position).
 export function guessUnder(p, cam, guesses) {

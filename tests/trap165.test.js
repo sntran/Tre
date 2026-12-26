@@ -9,6 +9,7 @@ import { STEP } from './restless.js';
 import { load } from './helpers.js';
 import { getEntity, query } from '../src/core/world/state.js';
 import { along } from '../src/core/world/raids.js';
+import { postUnder } from '../src/world/hit.js';
 
 const vi = load('i18n/vi.json');
 const en = load('i18n/en.json');
@@ -124,3 +125,12 @@ for (const early of ['a press on the way', 'a press before the tap']) {
     });
   }
 }
+
+test('with a trap in the hands, the finger finds the nearest post, also where the flag of a villager stands (#9)', () => {
+  const box = (id, x, y) => ({ id, x0: x - 8, x1: x + 8, y0: y - 14, y1: y + 14 });
+  const posts = [box('post:1', 100, 300), box('post:2', 120, 330), box('post:3', 140, 360)];
+  assert.equal(postUnder({ x: 140, y: 360 }, posts), 'post:3');
+  assert.equal(postUnder({ x: 128, y: 344 }, posts), 'post:2');
+  assert.equal(postUnder({ x: 134, y: 348 }, posts), 'post:3');
+  assert.equal(postUnder({ x: 240, y: 360 }, posts), null);
+});
