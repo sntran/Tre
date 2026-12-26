@@ -115,6 +115,18 @@
         {
           "when": {
             "flags": [
+              "exam.practice"
+            ],
+            "notFlags": [
+              "exam.practiced",
+              "exam.era1.passed"
+            ]
+          },
+          "dialogue": "teacher.exam"
+        },
+        {
+          "when": {
+            "flags": [
               "exam.era1.passed"
             ],
             "notFlags": [
@@ -466,12 +478,20 @@
               "giong.farewell"
             ],
             "notFlags": [
-              "exam.era1.passed"
+              "chapter1.end"
             ]
           }
         ]
       },
       "talk": [
+        {
+          "when": {
+            "flags": [
+              "exam.practice"
+            ]
+          },
+          "dialogue": "messenger.again"
+        },
         {
           "when": {
             "flags": [

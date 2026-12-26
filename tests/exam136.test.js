@@ -144,7 +144,6 @@ test('the calling card has the line of the task of the mentor at the grade of th
   assert.equal(vi.t(scholar.lines[levelFor(trials, 4)]), 'Học với thầy giáo: chia que đều cho các bàn.');
   assert.equal(vi.t(scholar.lines[levelFor(trials, 1)]), 'Học với thầy giáo: đếm que và bó thành chục.');
   assert.equal(vi.t(callings.find((c) => c.id === 'smith').guideKey), 'Người thầy: bác thợ rèn');
-  // The line before the choice ties it to the people of the trials, and the note says "cháu".
-  assert.equal(vi.t('exam.messenger.who'), 'Cháu đã giúp năm người tài trong làng. Cháu muốn học với ai?');
-  assert.ok(!/\bem\b/.test(vi.t('exam.messenger.calling.note')));
+  // In the row of the helpers (#198), each person says one line before the choice and one after it.
+  for (const c of callings) for (const i of [vi, en]) assert.ok(i.has(`calling.${c.id}.say`) && i.has(`calling.${c.id}.yes`), c.id);
 });

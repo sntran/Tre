@@ -734,6 +734,7 @@
     "iron-steed": {
       "kind": "steed"
     },
+    "head-band": { "kind": "head-band" },
     "cloud": {
       "kind": "cloud"
     },

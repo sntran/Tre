@@ -117,11 +117,15 @@ async function tapTarget(target, point) {
   note(`the hero did not come to ${JSON.stringify(target).slice(0, 90)}`);
 }
 
-// The answer of a question of the messenger, as a child who knows it.
-async function answer() {
+// The answer of a question, as a child who knows it, or as a child who makes a mistake (the next number,
+// the next choice).
+async function answer(right = true) {
   const p = window.tre.activeProblem;
-  if (p.kind === 'choice') return tapEl(find('.choice-grid button')[p.answer], 'the choice');
-  for (const k of String(p.answer)) {
+  if (p.kind === 'choice') {
+    const list = find('.choice-grid button');
+    return tapEl(list[right ? p.answer : (p.answer + 1) % list.length], 'the choice');
+  }
+  for (const k of String(right ? p.answer : Math.round(Number(p.answer) || 0) + 1)) {
     await tapEl(find('.numpad button').find((b) => (k === '.' ? /^[.,]$/ : new RegExp(`^${k}$`)).test(b.textContent.trim())), `the key ${k}`);
     await sleep(150);
   }
@@ -129,7 +133,7 @@ async function answer() {
 }
 
 // Read each box, card, and screen that is open, with taps.
-async function read(shot) {
+async function read(shot, slips) {
   let asked = null;
   for (let n = 0; n < 200; n++) {
     if (loading()) {
@@ -146,16 +150,26 @@ async function read(shot) {
         else if (window.tre.activeProblem !== asked) {
           asked = window.tre.activeProblem;
           await shot(`exam-${asked.skill}`);
-          await answer();
+          const wrong = slips.exam > 0;
+          if (wrong) slips.exam -= 1;
+          await answer(!wrong);
         }
         await sleep(900);
         continue;
       }
+      // The practice with the teacher: after a wrong answer a hint comes, and the question stays.
+      if (modal.querySelector('.quiz') && find('.choice-grid button:not([disabled]), .numpad button:not([disabled])', modal).length) {
+        const wrong = slips.practice > 0;
+        if (wrong) slips.practice -= 1;
+        await shot(`practice-${window.tre.activeProblem.skill}-${wrong ? 'wrong' : 'right'}`);
+        await answer(!wrong);
+        await sleep(1500);
+        await shot('practice-after');
+        continue;
+      }
       const names = find('.name-choices button', modal);
-      const cards = find('.calling-grid .calling-card', modal);
-      await shot(names.length ? 'name-of-the-calf' : cards.length ? 'calling' : modal.querySelector('.chapter-end') ? 'chapter-end' : 'screen');
+      await shot(names.length ? 'name-of-the-calf' : modal.querySelector('.chapter-end') ? 'chapter-end' : 'screen');
       if (names.length) await tapEl(names[1], 'a name');
-      if (cards.length) await tapEl(cards[0], 'a calling');
       await sleep(500);
       const ok = find('.btn.big.red', modal).at(-1) ?? find('.btn.red', modal).at(-1) ?? find('button', modal)[0];
       if (!ok) note('a screen with no button');
@@ -180,7 +194,9 @@ async function read(shot) {
   note(`a box does not close: ${village()?.session.screen}`);
 }
 
-export async function start({ turns = 400 } = {}) {
+// wrong: how many answers of the first last test are wrong; the practice then has one wrong answer too.
+export async function start({ turns = 400, wrong = 0 } = {}) {
+  const slips = { exam: wrong, practice: wrong ? 1 : 0 };
   const events = [];
   const said = [];
   let bound = null;
@@ -204,7 +220,7 @@ export async function start({ turns = 400 } = {}) {
     },
     data: window.tre.data,
     onStep: () => {},
-    read: () => read(shot),
+    read: () => read(shot, slips),
     async advance(seconds, until = null) {
       const t0 = performance.now();
       let ticks = 0;
@@ -245,7 +261,7 @@ export async function start({ turns = 400 } = {}) {
         for (let i = 0; cmd.on && i < 150 && find('.act-btn')[0]?.classList.contains('dim'); i++) await sleep(200);
         const p = middle(find('.act-btn')[0]);
         await window.__touch(cmd.on ? 'touchStart' : 'touchEnd', p.x, p.y);
-      } else if (cmd.type === 'next' || cmd.type === 'choose') await read(shot);
+      } else if (cmd.type === 'next' || cmd.type === 'choose') await read(shot, slips);
       else throw new Error(`the child has no finger for ${cmd.type}`);
       await sleep(30);
     },

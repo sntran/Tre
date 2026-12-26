@@ -4,7 +4,8 @@
 // from chapter 7 (the Lý), Văn Miếu, the Temple of Literature, with the stone stele of the doctors on
 // the turtle and the board at the gate (the scene "vanmieu").
 import { doorOf } from '../core/session.js';
-import { examLadder, createExam, skillsToPractice, examSkills, strengths, placedGrade } from '../core/exam.js';
+import { examLadder, createExam, skillsToPractice, examSkills, strengths, placedGrade, eraExam, againExam, practiceSkill, missExam } from '../core/exam.js';
+import { helpPictureOf } from '../core/generators.js';
 import { examinerOf, vanMieuOf, lineOf } from '../core/examiners.js';
 import { gradeBase } from '../core/rating.js';
 import { gradeIds } from '../core/grades.js';
@@ -13,9 +14,9 @@ import { createSeen } from '../core/fresh.js';
 import { checkAnswer } from '../core/solver.js';
 import { giveTitle, eraComplete, setFlag } from '../core/profile.js';
 import { registerScene, registerModal } from './registry.js';
-import { h, button, wait } from './dom.js';
+import { h, img, button, wait } from './dom.js';
 import { t, tg, has } from './i18n.js';
-import { speak } from './speak.js';
+import { speak, whenQuiet } from './speak.js';
 import { portrait } from './dialogue.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
 import { renderQuestion, feedbackLine, answerText, textOf } from './question.js';
@@ -35,15 +36,20 @@ function ladderFor(ctx, kind) {
   return examLadder(skills, ctx.data.learning.rating);
 }
 
-// Run an adaptive exam. Return the result with "passed".
+// Run an adaptive exam. Return the result with "passed". The exam of Era 1 has the questions and the
+// pass mark of the grade of the child (#198). After a test that did not pass, again
+// is the skill to practice: the short test after the practice with
+// the teacher, a few questions of that skill only, each with the picture that helps; it always passes.
 function runExam(ctx, kind, ex) {
+  const again = kind === 'era1' && ctx.profile.flags['exam.practice'] ? practiceSkill(ctx.profile) : null;
   const def = ctx.data.titles.exams[kind];
-  const ladder = ladderFor(ctx, kind);
   const cfg = ctx.data.learning;
+  const era = kind === 'era1' ? eraExam(ctx.graph, cfg.exam.era1, ctx.profile.grade, cfg.rating) : null;
+  const ladder = era?.ladder ?? ladderFor(ctx, kind);
   // The placement exam starts near the grade of the player. The Era 1 exam starts easy.
   const start = kind === 'placement' ? gradeBase(ctx.profile.grade, cfg.rating) + cfg.exam.placement.startOffset : null;
-  const exam = createExam({ ladder, settings: cfg.exam.subject, rng: ctx.rng, scale: cfg.rating.scale, start });
-  const max = cfg.exam.subject.max;
+  const exam = again ? againExam({ ladder, skill: again, count: cfg.exam.era1.again }) : createExam({ ladder, settings: cfg.exam.subject, rng: ctx.rng, scale: cfg.rating.scale, start });
+  const max = again ? cfg.exam.era1.again : cfg.exam.subject.max;
   return new Promise((resolve) => {
     const layer = h('div', { class: 'modal-layer' });
     const panel = h('div', { class: 'panel quiz exam' });
@@ -53,7 +59,7 @@ function runExam(ctx, kind, ex) {
     const feedback = feedbackLine();
     // The rule and the line of the button "not learned yet" show on the first question only (#136).
     const rule = h('div', { class: 'exam-rule' }, [
-      h('p', { text: t(lineOf(ex, 'rule'), { max }) }),
+      h('p', { text: t(lineOf(ex, again ? 'rule.again' : 'rule'), again ? { n: { key: `num.${max}` } } : { max }) }),
       h('p', { text: t(lineOf(ex, 'skip.tell')) }),
     ]);
     // The title of the exam, the place, and the examiner (the messenger at the village hall in Era 1).
@@ -74,8 +80,9 @@ function runExam(ctx, kind, ex) {
     const ask = () => {
       const item = exam.next();
       // The exam item sets the skill and the level. Do not show the same question twice.
-      const make = () => ctx.learner.problem(item.skill, { level: item.level, exam: true });
+      const make = () => ctx.learner.problem(item.skill, { level: item.level, exam: true, params: era?.params[item.skill] });
       const problem = seen.fresh([make], 40) ?? make();
+      if (again) problem.visual = helpPictureOf(problem);
       ctx.activeProblem = problem;
       [...dots.children].forEach((d, i) => d.classList.toggle('done', i < exam.count));
       dots.setAttribute('aria-label', t('exam.question', { n: exam.count + 1 }));
@@ -120,7 +127,7 @@ function runExam(ctx, kind, ex) {
           layer.remove();
           const result = exam.result();
           result.practice = skillsToPractice(result, ladder);
-          result.passed = kind === 'era1' ? result.ability >= ctx.data.learning.exam.era1.pass : true;
+          result.passed = era && !again ? result.ability >= era.pass : true;
           result.ladder = ladder;
           resolve(result);
         } else {
@@ -177,62 +184,86 @@ async function afterExam(ctx, kind, result, ex) {
     setFlag(profile, def.flag);
     if (eraComplete(profile, title.era, title.id)) setFlag(profile, `vvst.era${title.era}`);
     await ctx.save('exam');
+    // In Era 1 the end is a scene in the village (#198): the session plays it when this screen
+    // closes (titleScene in src/core/legend.js), and the calling comes the next morning.
+    if (title.print) return;
     ctx.bus.emit('sound', 'win');
     await showMessage(ctx, { speaker: ex.speaker, title: t(title.nameKey), textKey: lineOf(ex, 'passed'), params: { title: { key: title.nameKey } } });
-    if (title.print) await showMessage(ctx, { textKey: lineOf(ex, 'print'), look: data.figures.figures[ex.speaker] ?? null });
-    else await showMessage(ctx, { textKey: 'exam.stele', look: ctx.data.figures.views.stele });
+    await showMessage(ctx, { textKey: 'exam.stele', look: ctx.data.figures.views.stele });
     if (profile.flags[`vvst.era${title.era}`]) await showMessage(ctx, { textKey: 'exam.vanvo', art: 'title/bamboo-section' });
   } else {
+    // Not passed (#198): one thing that went well and one thing to practice, never a list. The star
+    // goes to the teacher for a short practice of that thing (the quest exam of data/quests.json).
+    const { good, skill } = missExam(profile, result);
     await ctx.save('exam');
-    const names = result.practice.map((id) => t(`skill.${id}`)).join(t('ui.list.sep'));
-    await showMessage(ctx, { speaker: ex.speaker, textKey: lineOf(ex, 'not.yet'), params: { skills: names } });
+    await showMessage(ctx, { speaker: ex.speaker, lines: [
+      good ? { key: lineOf(ex, 'good'), params: { skill: { key: `exam.do.${good}` } } } : { key: lineOf(ex, 'tried') },
+      { key: lineOf(ex, 'practice'), params: { skill: { key: `exam.do.${skill}` } } },
+      { key: lineOf(ex, 'practice.go') },
+    ] });
     return;
   }
-  // After the first exam, the player chooses a calling.
-  // The question is the title of the screen of the cards (#143: "Cháu muốn học với ai?" came with
-  // only "Đồng ý").
-  if (!profile.calling) await chooseCalling(ctx, false, ex, lineOf(ex, 'who'));
-  // The title of the era ends the chapter: a short page of what the child did, and the way home.
-  if (kind === 'era1' && !profile.flags['chapter1.end']) {
-    await chapterEnd(ctx, data.titles.titles.find((x) => x.id === def.title));
-    setFlag(profile, 'chapter1.end');
-    await ctx.save('exam');
-  }
+  // After the first exam at Văn Miếu, the player chooses a calling. In Era 1 the choice is in the
+  // world, the morning after the title (#198, the row of the helpers in src/core/session.js).
+  if (!profile.calling && ex.lines === 'exam') await chooseCalling(ctx, false, ex, lineOf(ex, 'who'));
 }
 
-// The end of chapter one (#51): what the child did in the story, one line for each part, and the
-// next goal (the teacher at home, with a star).
-function chapterEnd(ctx, title) {
-  const f = ctx.profile.flags;
-  const trials = ctx.data.trials.trials.filter((x) => x.npc && x.calling).every((x) => f[x.flag]);
+// The end of the story (#51, #198): one card. Each line has a small picture, the voice reads the lines
+// one after the other, and the line that it reads is lit. The print of the notebook and the new section
+// of the bamboo are on it too. The button works at any time.
+const LINE_WAIT = 1500; // milliseconds: a line stays lit this long when no voice reads it
+function chapterEnd(ctx) {
+  const { data, profile } = ctx;
+  const f = profile.flags;
+  const looks = data.figures.figures;
+  const title = data.titles.titles.find((x) => x.id === data.titles.exams.era1.title);
+  const trials = data.trials.trials.filter((x) => x.npc && x.calling).every((x) => f[x.flag]);
+  const pic = (look, framing = 'full') => portraitCanvas(ctx, look, { framing, size: 52 });
   const lines = [
-    [trials, 'chapter.end.trials'],
-    [f['horse.forged'], 'chapter.end.horse'],
-    [f['era1.boss.won'], 'chapter.end.raids'],
-    [f['giong.farewell'], 'chapter.end.farewell'],
-    [true, 'chapter.end.exam'],
+    [trials, 'chapter.end.trials', () => pic(looks.healer, 'bust')],
+    [f['horse.forged'], 'chapter.end.horse', () => pic(looks['iron-steed'])],
+    [f['era1.boss.won'], 'chapter.end.raids', () => pic(looks['giong-hero'], 'bust')],
+    [f['giong.farewell'], 'chapter.end.farewell', () => h('span', { class: 'chapter-ride' }, [pic(looks['iron-steed']), portraitCanvas(ctx, looks['giong-sky'], { framing: 'bust', size: 32 })])],
+    [true, 'chapter.end.exam', () => pic(heroLookOf(ctx), 'bust')],
+    [true, 'chapter.end.print', () => h('span', { class: 'chapter-print' }, [portraitCanvas(ctx, looks.messenger, { framing: 'bust', size: 32 }), img('title/bamboo-section', '', '')])],
+    [true, 'chapter.end.next', () => pic(looks.teacher, 'bust')],
   ].filter(([done]) => done);
   const params = { title: { key: title.nameKey } };
-  // The card names the story, with no number (#197): this is the first story of the release, and a
-  // child asked where chapters 1 and 2 are.
   return new Promise((resolve) => {
+    let open = true;
     const layer = h('div', { class: 'modal-layer' });
-    const close = () => { layer.remove(); resolve(); };
+    const close = () => {
+      open = false;
+      layer.remove();
+      resolve();
+    };
+    const rows = lines.map(([, key, art]) => h('li', { dataset: { key } }, [art(), h('span', { text: tg(key, params) })]));
     layer.append(h('div', { class: 'panel chapter-end', style: { width: 'min(640px, 100%)' } }, [
       h('div', { class: 'panel-head' }, [h('h2', { text: t('chapter.end.title') })]),
-      h('ul', { class: 'chapter-list' }, lines.map(([, key]) => h('li', { text: tg(key, params) }))),
-      h('p', { class: 'prompt', text: tg('chapter.end.next') }),
+      h('ul', { class: 'chapter-list' }, rows),
       h('div', { class: 'row main-actions' }, [button(t('ui.ok'), close, { cls: 'btn big red' })]),
     ]));
     ctx.ui.append(layer);
-    speak('chapter.end.title');
+    const read = async () => {
+      speak('chapter.end.title');
+      await whenQuiet(8000);
+      for (const [i, [, key]] of lines.entries()) {
+        if (!open) return;
+        rows.forEach((x, n) => x.classList.toggle('lit', n === i));
+        rows[i].scrollIntoView?.({ block: 'nearest' });
+        speak(key, params);
+        await Promise.all([wait(LINE_WAIT), whenQuiet(12000)]);
+      }
+      rows.forEach((x) => x.classList.remove('lit'));
+    };
+    read();
   });
 }
+registerModal('chapter', (ctx) => chapterEnd(ctx));
 
-function chooseCalling(ctx, change, ex = vanMieuOf(ctx.data), askKey = null) {
+function chooseCalling(ctx, change, ex, askKey = null) {
   const { profile, data } = ctx;
-  // The note says "cháu" after the messenger, and "em" at Văn Miếu (#136).
-  const noteKey = change ? 'calling.change.note' : ex.lines === 'exam' ? 'calling.note' : lineOf(ex, 'calling.note');
+  const noteKey = change ? 'calling.change.note' : 'calling.note';
   return new Promise((resolve) => {
     const layer = h('div', { class: 'modal-layer' });
     let picked = profile.calling;
@@ -247,7 +278,7 @@ function chooseCalling(ctx, change, ex = vanMieuOf(ctx.data), askKey = null) {
       // The child's own hero with the tool of the calling, not the mentor (#136: "Is that supposed
       // to be me? I'm a girl with long hair.").
       const tool = data.figures.figures[c.look]?.item;
-      await showMessage(ctx, { speaker: ex.speaker, textKey: ex.lines === 'exam' ? 'calling.chosen' : lineOf(ex, 'calling'), params: { calling: { key: c.nameKey } }, looks: [withTool(c), ...(tool ? [{ kind: 'tool', item: tool }] : [])] });
+      await showMessage(ctx, { speaker: ex.speaker, textKey: 'calling.chosen', params: { calling: { key: c.nameKey } }, looks: [withTool(c), ...(tool ? [{ kind: 'tool', item: tool }] : [])] });
       resolve();
     }, { cls: 'btn big red', disabled: !picked });
     const hero = heroLookOf(ctx);

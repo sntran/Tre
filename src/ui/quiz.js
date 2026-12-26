@@ -13,6 +13,7 @@ import { feedbackFor } from '../core/learner.js';
 import { createSeen, otherLevels } from '../core/fresh.js';
 
 // opts: { title, speaker, count (null = no end), pips (a pip for each question of the count),
+//         most (no more than this many questions, with the new tries after a wrong one),
 //         stoppable (a stop button also with a count),
 //         next(): problem, similar(problem): problem,
 //         alternatives(): [makers] (other ways to make a problem, for example other skills of a trial),
@@ -44,6 +45,7 @@ export function runQuiz(ctx, opts) {
 
     let correct = 0;
     let asked = 0;
+    let shown = 0;
     let closed = false;
     let current = null;
     let problem = null;
@@ -74,6 +76,7 @@ export function runQuiz(ctx, opts) {
         return;
       }
       problem = p;
+      shown += 1;
       // The current problem, for automatic tests of the whole game.
       ctx.activeProblem = p;
       mistakes = 0;
@@ -145,7 +148,7 @@ export function runQuiz(ctx, opts) {
         asked += 1;
         await wait(explain ? 4000 : 2600);
         if (closed) return;
-        if (opts.count && asked >= opts.count) {
+        if ((opts.count && asked >= opts.count) || (opts.most && shown >= opts.most)) {
           finish(false);
           return;
         }
@@ -155,7 +158,7 @@ export function runQuiz(ctx, opts) {
     }
 
     function next() {
-      if (opts.count && asked >= opts.count) {
+      if ((opts.count && asked >= opts.count) || (opts.most && shown >= opts.most)) {
         finish(false);
         return;
       }

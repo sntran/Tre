@@ -250,6 +250,23 @@
       }
     },
     {
+      "id": "teacher.exam",
+      "start": "n1",
+      "nodes": {
+        "n1": {
+          "speaker": "teacher",
+          "textKey": "dlg.teacher.exam.n1",
+          "mood": "happy",
+          "effects": [
+            {
+              "open": "practice",
+              "kind": "exam"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "teacher.home",
       "start": "n1",
       "nodes": {

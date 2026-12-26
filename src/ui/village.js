@@ -1296,17 +1296,17 @@ export async function mountVillage(ctx, params = {}) {
       legendBox = null;
     }
   }
-  function legendSay(key) {
+  function legendSay(key, speaker = null) {
     if (!legendBox) return;
     legendBox.hidden = false;
-    legendBox.replaceChildren(h('div', { class: 'legend-caption' }, [h('span', { class: 'mark mark-legend', text: t('mark.legend') }), h('p', { class: 'line narrator', text: tn(key, {}) })]));
-    voiceQueue.offer({ id: 'legend', key, params: {}, voice: lineVoice(null), kind: 'line' }, speaking() || Boolean(spoken), performance.now() / 1000);
+    legendBox.replaceChildren(h('div', { class: 'legend-caption' }, [speaker ? h('strong', { text: t(`npc.${speaker}.name`) }) : h('span', { class: 'mark mark-legend', text: t('mark.legend') }), h('p', { class: speaker ? 'line' : 'line narrator', text: tn(key, {}) })]));
+    voiceQueue.offer({ id: 'legend', key, params: {}, voice: lineVoice(speaker), kind: 'line' }, speaking() || Boolean(spoken), performance.now() / 1000);
   }
   // The frame of a scene: all its points (the head of each figure too), as big as they can.
   function legendFrame(scene) {
     const nearH = viewSize(size.width, size.height, 0).h;
     const pts = scene.view.map((p) => ({ x: p.x / 2, y: p.y / 2 - (p.top ? 1.5 : 0), z: p.z / 2 }));
-    const f = frameWork(pts, { az: view.angle, width: size.width, height: size.height, safe: LEGEND_SAFE, min: nearH * FRAME_CLOSE, max: viewSize(size.width, size.height, VIEW.zooms.length - 1).h * 1.3, lift: 1.5 });
+    const f = frameWork(pts, { az: view.angle, width: size.width, height: size.height, safe: LEGEND_SAFE, min: nearH * (scene.close ?? FRAME_CLOSE), max: viewSize(size.width, size.height, VIEW.zooms.length - 1).h * 1.3, lift: 1.5 });
     view.setScale(f.h / viewSize(size.width, size.height, view.state.level).h);
     return f.focus;
   }
@@ -2006,7 +2006,13 @@ export async function mountVillage(ctx, params = {}) {
       return;
     }
     if (ev.type === 'legendLine') {
-      legendSay(ev.textKey);
+      legendSay(ev.textKey, ev.speaker);
+      return;
+    }
+    // The hero has the yellow band now (#198): the figure and the face of the corner get it.
+    if (ev.type === 'heroBand') {
+      figures.forget('hero');
+      heroFace.querySelector('.mini-portrait')?.replaceChildren(portraitCanvas(ctx, heroLookOf(ctx), { size: 44 }));
       return;
     }
     // The moments of a scene of the legend (#195): the whip breaks, the clump comes out, the blow.
@@ -2590,7 +2596,7 @@ export async function mountVillage(ctx, params = {}) {
     // In a scene of the legend, Gióng is in the light (#195: at night the child saw only a dark shape
     // go up).
     if (session.legend()) {
-      const g = figures.placeOf(['farewell:giong', 'companion:raid'].find((id) => getEntity(state, id)) ?? '');
+      const g = figures.placeOf(['farewell:giong', 'companion:raid', 'hero'].find((id) => getEntity(state, id)) ?? '');
       const c = g && view.project(g.x, g.y + 1, g.z);
       const e = g && view.project(g.x, g.y + 4.5, g.z);
       if (g && Number.isFinite(c.x) && Number.isFinite(c.y)) out.push({ x: c.x, y: c.y, r: Math.max(40, Math.hypot(e.x - c.x, e.y - c.y)), clear: 0.9, flat: 0.5 });

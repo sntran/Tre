@@ -39,5 +39,5 @@ test('after the test of the messenger, the goal is the teacher at home: the star
   const goal = currentGoal(quests, { flags, grade: 2, inventory: {}, calling: null });
   assert.equal(goal?.quest.id, 'home');
   assert.equal(goal.step.target, 'teacher');
-  assert.equal(currentGoal(quests, { flags: { ...flags, 'chapter1.home': true }, grade: 2, inventory: {}, calling: null }), null);
+  assert.equal(currentGoal(quests, { flags: { ...flags, 'calling.chosen': true, 'chapter1.home': true }, grade: 2, inventory: {}, calling: null }), null);
 });

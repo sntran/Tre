@@ -4,7 +4,8 @@
 // (src/core/session.js) puts the cast of each moment into the world, and the view (src/ui/village.js)
 // frames the points and shows the line, with no bar, card, arrow, or button.
 //
-// A scene: { id, time (seconds), lines: [{ t, key }], marks: [{ t, type, ... }] (the events of the
+// A scene: { id, time (seconds), lines: [{ t, key, speaker (none: the narrator) }], steps (the times
+// that a tap goes to; none: a tap ends the scene), marks: [{ t, type, ... }] (the events of the
 // moments), at(t) }. at(t) gives { cast: { id: fields of an entity }, gone: [ids], view: [points] }.
 // Units: half blocks for places; a point of the view is { x, y, z, top (true: the top of a figure) }. The view holds
 // all of them, and each figure gives its feet and the top of its head or of the thing in its hands.
@@ -251,5 +252,81 @@ export function farewellScene({ giong, hero, top, giongId, ground, seat, look, i
   };
 }
 
+// The end of the story (#198): the drum sounds, the people of the village and Nghé come to the
+// messenger, he names the hero, he ties a yellow band like his own around the head of the hero, and
+// all of them cheer. The hero stands in the middle and looks at the camera.
+// The places on the screen, from the hero: right (across the screen) and back (away from the camera),
+// in half blocks. The people stand behind the hero in rows of two, three, and two, each between two
+// people of the row in front, so that each face shows and all fit on a phone.
+const TITLE_SPOTS = [[-2, 3.6], [2, 3.6], [-4.2, 7], [0, 7], [4.2, 7], [-2.1, 10.4], [2.1, 10.4]];
+const TITLE_MESSENGER = [3.4, 0];
+const TITLE_NGHE = [-4.2, 0.4];
+const TITLE_FROM = 13; // half blocks: from here the people walk in
+// The places of the scene around a middle for the camera angle az: each must be free ground.
+export function titlePlaces(mid, az) {
+  const right = { x: Math.cos(az), z: -Math.sin(az) };
+  const back = { x: -Math.sin(az), z: -Math.cos(az) };
+  const at = ([r, b]) => ({ x: mid.x + right.x * r + back.x * b, z: mid.z + right.z * r + back.z * b });
+  const people = TITLE_SPOTS.map(at);
+  // They come from both sides of the screen.
+  const from = TITLE_SPOTS.map(([r, b]) => at([r + (r > 0 ? 1 : -1) * TITLE_FROM, b]));
+  return { hero: { x: mid.x, z: mid.z }, messenger: at(TITLE_MESSENGER), close: at([1.9, 0.5]), nghe: at(TITLE_NGHE), ngheFrom: at([TITLE_NGHE[0] - TITLE_FROM, TITLE_NGHE[1]]), people, from, camera: Math.atan2(-back.x, -back.z) };
+}
+// ctx: { places (titlePlaces), hero, messenger (positions now), ids: { messenger, nghe, people: [ids] }, ground }.
+export function titleScene({ places, hero, messenger, ids, ground }) {
+  const NAME = 4.4; // he names the hero
+  const TIE = 8; // the line of the band
+  const ON = 10; // the band is on the head of the hero
+  const JOY = 11.8; // the people cheer
+  const time = 16;
+  const stand = (p, facing) => ({ position: { x: p.x, y: ground(p.x, p.z), z: p.z, facing }, motion: { speed: 0, vx: 0, vz: 0 }, act: undefined, carry: undefined, hidden: false });
+  const walk = (a, b, t, t0, t1, facing) => {
+    const k = part(t, t0, t1);
+    const p = { x: mix(a.x, b.x, k), z: mix(a.z, b.z, k) };
+    const way = Math.hypot(b.x - a.x, b.z - a.z);
+    const on = k > 0 && k < 1 && way > 0.3;
+    return { ...stand(p, k < 1 && way > 0.3 ? face(a, b) : turn(face(a, b), facing, way > 0.3 ? part(t, t1, t1 + 0.4) : 1)), motion: { speed: on ? way / (t1 - t0) : 0, vx: 0, vz: 0 } };
+  };
+  // The jumps of joy: two jumps and a wave, again and again, each person a little later.
+  const joy = (t, i) => {
+    const s = t - JOY - i * 0.13;
+    return s > 0 ? { t: s % 2, hops: 2, wave: true, hop: 0.5 } : undefined;
+  };
+  return {
+    id: 'title',
+    time,
+    // On a wide screen the view comes closer than in the other scenes: these are faces.
+    close: 0.55,
+    steps: [NAME, TIE, JOY],
+    lines: [{ t: 0.2, key: 'title.scene.drum' }, { t: NAME, key: 'title.scene.name', speaker: 'messenger' }, { t: TIE, key: 'title.scene.band' }, { t: JOY, key: 'title.scene.joy' }],
+    marks: [{ t: 0.1, type: 'sound', sound: 'drum' }, { t: 1, type: 'sound', sound: 'drum' }, { t: 1.9, type: 'sound', sound: 'drum' }, { t: ON, type: 'heroBand', sound: 'win' }, { t: JOY, type: 'sound', sound: 'win' }],
+    at(t) {
+      const cam = places.camera;
+      const cast = {};
+      // A jump of joy with the band, and then with all the people.
+      const jump = t > ON && t < ON + 0.5 ? { t: t - ON, hops: 1, wave: false, hop: 0.5 } : undefined;
+      cast.hero = { ...walk(hero, places.hero, t, 0, 1.6, cam), riding: undefined, cheer: joy(t, 0) ?? jump };
+      // He stands beside the hero, comes close for the band, and goes back.
+      const near = t < TIE ? 0 : t < ON + 0.6 ? ease(part(t, TIE, TIE + 0.7)) : 1 - ease(part(t, ON + 0.6, ON + 1.4));
+      const spot = { x: mix(places.messenger.x, places.close.x, near), z: mix(places.messenger.z, places.close.z, near) };
+      const toHero = turn(face(places.messenger, places.hero), cam, 0.35);
+      const m = t < 2 ? walk(messenger, places.messenger, t, 0, 1.6, toHero) : stand(spot, near > 0 ? face(spot, places.hero) : toHero);
+      const lift = ease(part(t, TIE + 0.6, TIE + 1.3)) * (1 - ease(part(t, ON + 0.3, ON + 0.8)));
+      cast[ids.messenger] = { ...m, cheer: joy(t, 1), carry: t > TIE - 0.6 && t < ON ? 'head-band' : undefined, arm: lift > 0 ? { right: mix(-0.6, -2.1, lift), both: true, tool: 0 } : undefined };
+      ids.people.forEach((id, i) => {
+        const p = places.people[i];
+        cast[id] = { ...walk(places.from[i], p, t, 0.2 + i * 0.12, 3.2 + i * 0.12, turn(face(p, places.hero), cam, 0.5)), lie: undefined, cheer: joy(t, i + 2) };
+      });
+      if (ids.nghe) cast[ids.nghe] = { ...walk(places.ngheFrom, places.nghe, t, 0.2, 3, turn(face(places.nghe, places.hero), cam, 0.6)), hop: t > JOY ? { t: 0 } : undefined };
+      // The view: all of them; the hero and the messenger close while he names the hero and ties the
+      // band; and all of them again.
+      const at = (p) => ({ x: p.x, y: ground(p.x, p.z), z: p.z });
+      const two = [...feetAndTop(at(places.hero), MAN_TOP), ...feetAndTop(at(places.messenger), MAN_TOP + 1), ...feetAndTop(at(places.nghe), 3)];
+      const all = [...two, ...places.people.flatMap((p) => feetAndTop(at(p), MAN_TOP + 1))];
+      return { cast, gone: [], view: t > NAME - 0.4 && t < JOY - 0.4 ? two : all };
+    },
+  };
+}
+
 // The ids that a scene adds to the world, and that go away at its end or with the raid.
-export const SCENE_IDS = [...GUARDS, 'legend:half', 'legend:cloud:1', 'legend:cloud:2', 'legend:cloud:3', 'legend:cloud:4', 'legend:cloud:5', 'farewell:steed', 'farewell:giong'];
+export const SCENE_IDS = [...GUARDS, 'legend:half', 'title:messenger', 'title:teacher', 'title:grandma', 'title:healer', 'title:smith', 'title:fisher', 'title:woodcutter', 'title:elder', 'legend:cloud:1', 'legend:cloud:2', 'legend:cloud:3', 'legend:cloud:4', 'legend:cloud:5', 'farewell:steed', 'farewell:giong'];

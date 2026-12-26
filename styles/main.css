@@ -707,7 +707,16 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .calling-words { display: flex; flex-direction: column; gap: 2px; }
 /* The end of a chapter: the parts of the story that the child did, each with a check. */
 .chapter-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.chapter-list li::before { content: '✓ '; color: var(--vermilion); font-weight: 700; }
+.chapter-list li { display: flex; align-items: center; gap: 10px; padding: 2px 8px; border-left: 6px solid transparent; }
+/* The line that the voice reads (#198). */
+.chapter-list li.lit { background: var(--yellow-pale, #f6e3a5); border-left-color: var(--vermilion); }
+.chapter-list .portrait-img, .chapter-print { flex: none; }
+.chapter-print { display: flex; align-items: center; width: 52px; }
+.chapter-print .portrait-img { border: var(--thin); background: var(--paper); }
+.chapter-print img { width: 20px; height: 44px; object-fit: cover; }
+.chapter-ride { flex: none; position: relative; width: 52px; height: 56px; }
+.chapter-ride .portrait-img { position: absolute; left: 0; bottom: 0; }
+.chapter-ride .portrait-img:last-child { left: 9px; bottom: auto; top: 0; }
 .calling-card strong { font-family: var(--display); font-size: var(--text-big); }
 .calling-card small { font-size: var(--text-small); }
 /* The card of a calling over the talk box, when a line names the calling (#62). */

@@ -346,6 +346,8 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
   const until = (list, key, id) => list.filter((fl) => fl[key] === id).reduce((m, fl) => Math.max(m, fl.start + fl.steps), -1);
 
   return {
+    // The look of a figure changed under the same key (the band of the hero, #198): build it again.
+    forget(id) { figures.delete(id); },
     // After each step of the world: note the new place of each entity, and add or remove figures.
     sync(world) {
       const seen = new Set();

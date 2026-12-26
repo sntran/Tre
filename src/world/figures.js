@@ -40,6 +40,8 @@ export function heroLook(hero, options) {
     topKind: g.topKind,
     hair: pick(options.hairs, hero.hair),
     face: pick(options.faces, hero.face),
+    // The yellow band of the messenger, from the end of the story of Thánh Gióng (#198).
+    ...(hero.band ? { hat: 'band', band: 'yellow' } : {}),
   };
 }
 
@@ -135,7 +137,7 @@ export function person(look) {
     parts.push(P('beard', [1.1, 1.1, 0.45], c, [0, -headH / 2 - 0.3, headD / 2 - 0.1], onHead), P('beardSides', [headW + 0.16, 0.9, 0.9], c, [0, -headH / 2 + 0.3, 0.3], onHead));
   }
   if (look.hat === 'non') parts.push(P('hat', [3.6, 0.4, 3.6], 'yellowPale', [0, capTop - 0.15, 0], onHead), P('hatTop', [1.4, 0.4, 1.4], 'yellowPale', [0, capTop + 0.2, 0], onHead));
-  if (look.hat === 'band') parts.push(P('band', [headW + 0.2, 0.3, headD + 0.2], look.sash ?? 'vermilion', [0, 0.4, 0], onHead));
+  if (look.hat === 'band') parts.push(P('band', [headW + 0.2, 0.3, headD + 0.2], look.band ?? look.sash ?? 'vermilion', [0, 0.4, 0], onHead));
   if (look.hat === 'khan') parts.push(P('khan', [headW + 0.3, 0.8, headD + 0.3], look.khan ?? 'indigo', [0, capTop - 0.35, 0], onHead));
   if (look.hat === 'helmet' || look.hat === 'plume') {
     parts.push(P('helmet', [headW + 0.35, 1.1, headD + 0.35], 'ash', [0, headH / 2, 0], onHead));
@@ -1447,6 +1449,8 @@ export function raidThing(look) {
     case 'post-line': return still([-1.6, -0.8, 0, 0.8, 1.6].map((x, i) => P(`stone${i}`, [0.55, 0.14, 0.4], i % 2 ? 'ash' : 'paperDeep', [x, 0.07, 0])), 0.14);
     case 'spot': return still([P('pole', [0.2, 2.6, 0.2], 'wood', [0, 1.3, 0]), P('flag', [0.1, 0.8, 1.1], 'yellowPale', [0, 2.2, 0.55]), P('base', [0.8, 0.15, 0.8], 'ochre', [0, 0.07, 0])], 2.6);
     // The cloud that comes down over Gióng at his farewell (#51): round puffs of light paper.
+    // The head band of the messenger, in his hands (#198).
+    case 'head-band': return { ...still([P('front', [2.4, 0.5, 0.3], 'yellow', [0, 0.4, 1]), P('backSide', [2.4, 0.5, 0.3], 'yellow', [0, 0.4, -1]), P('left', [0.3, 0.5, 2], 'yellow', [-1.05, 0.4, 0]), P('right', [0.3, 0.5, 2], 'yellow', [1.05, 0.4, 0]), P('end', [0.4, 1, 0.3], 'ochre', [0.6, 0, -1.2])], 0.7), hold: 'front' };
     case 'cloud': return still([
       P('mid', [7, 3, 5], 'diep', [0, 1.5, 0]),
       P('left', [4, 2.4, 4], 'diep', [-4.4, 1.1, 0.4]),

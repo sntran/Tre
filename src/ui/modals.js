@@ -7,7 +7,9 @@ import { portraitCanvas } from './portraits.js';
 import { speak, speakText } from './speak.js';
 import { voiceOf } from '../core/voices.js';
 import { t, setChosenNames } from './i18n.js';
-import { setFriendName, chosenGlossNames } from '../core/profile.js';
+import { setFriendName, chosenGlossNames, setFlag } from '../core/profile.js';
+import { eraExam, practiceSkill } from '../core/exam.js';
+import { helpPictureOf } from '../core/generators.js';
 
 function similar(ctx) {
   return (p) => ctx.learner.problem(p.skill, { level: p.level });
@@ -16,7 +18,24 @@ function similar(ctx) {
 // Practice with the teacher: no health loss. A round has PRACTICE_ROUND questions, with a pip for
 // each, and the teacher says a line at the end (#112: the practice never ended).
 export const PRACTICE_ROUND = 8;
-registerModal('practice', async (ctx) => {
+registerModal('practice', async (ctx, cmd = {}) => {
+  // The short practice of one thing after the last test (#198), with the picture that helps. It is done
+  // also when the child stops it: it never closes the way back to the messenger.
+  if (cmd.kind === 'exam') {
+    const cfg = ctx.data.learning.exam.era1;
+    const { ladder, params } = eraExam(ctx.graph, cfg, ctx.profile.grade, ctx.data.learning.rating);
+    const skill = practiceSkill(ctx.profile) ?? ladder[0].skill;
+    const make = () => {
+      const p = ctx.learner.problem(skill, { level: 1, exam: true, params: params[skill] });
+      p.visual = helpPictureOf(p);
+      return p;
+    };
+    await runQuiz(ctx, { title: t('practice.title'), speaker: 'teacher', count: cfg.practice, most: cfg.mostPractice, pips: true, stoppable: true, next: make, similar: make });
+    setFlag(ctx.profile, 'exam.practiced');
+    await ctx.save('practice');
+    await showMessage(ctx, { title: t('practice.title'), textKey: 'practice.exam.end', speaker: 'teacher' });
+    return;
+  }
   const skillId = await chooseSkill(ctx);
   if (skillId === undefined) return;
   const out = await runQuiz(ctx, {

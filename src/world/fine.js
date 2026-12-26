@@ -310,7 +310,7 @@ export function personFine(look) {
     for (const s of [-1, 1]) parts.push(P(`string${s > 0 ? 'R' : 'L'}`, [0.25, 3.5, 0.25], 'paperDeep', [s * 4.65, hairTop - 1, 0.5], { ...onHead, pivotTop: true, hang: 'hang' }));
     top = hairTop + 0.8;
   }
-  if (look.hat === 'band') parts.push(P('band', [9, 1, 9], look.sash ?? 'vermilion', [0, 1.8, 0], onHead));
+  if (look.hat === 'band') parts.push(P('band', [9, 1, 9], look.band ?? look.sash ?? 'vermilion', [0, 1.8, 0], onHead));
   // A khăn vấn: the dark cloth that an old woman of the north winds around her head over the hair
   // (#145: bà lang with short grey hair looked like a grandpa). It is a round roll, a ring with no
   // top, so that the grey hair shows inside it and the bun shows under it at the back; one side is

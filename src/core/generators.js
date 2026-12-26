@@ -622,6 +622,36 @@ export function explainNewOf(problem) {
   }
 }
 
+// The picture that helps before the answer (#198: the questions after the practice with the teacher
+// come "with the picture that helps"): the things to count, never the answer in figures. A question
+// that has a picture keeps it. Return a picture of src/ui/visuals.js, or null.
+export function helpPictureOf(problem) {
+  if (problem.visual) return problem.visual;
+  const e = problem.expr;
+  const row = (items) => ({ type: 'row', items: items.map(String) });
+  const deal = (n, k) => ({ type: 'dots', groups: [...groupsOf(Math.floor(n / k), k), ...(n % k ? [n % k] : [])] });
+  switch (e.op) {
+    case 'next': return row([e.n - 1, e.n, '?']);
+    case 'prev': return row(['?', e.n, e.n + 1]);
+    case 'plus10': return row([e.n, '+10', '?']);
+    case 'max': case 'min': return Math.max(...e.values) <= 20 ? { type: 'dots', groups: e.values } : null;
+    case 'add': return e.a + e.b <= 20 && e.b > 0 && e.a > 0 ? { type: 'dots', groups: [e.a, e.b] } : null;
+    case 'sub': return e.a <= 20 ? { type: 'dots', groups: [e.a], crossed: e.b } : null;
+    // One thing to each friend, again and again: a group for each round.
+    case 'share': return deal(e.n, e.k);
+    case 'div': return e.a <= 50 ? deal(e.a, e.b) : null;
+    case 'mul': {
+      const [a, b] = e.a >= e.b ? [e.a, e.b] : [e.b, e.a];
+      if (a <= 10) return { type: 'dots', groups: groupsOf(b, a) };
+      const [big, rest] = split(a);
+      return rest ? row([`${big} × ${b}`, '+', `${rest} × ${b}`]) : null;
+    }
+    case 'digit': return row(e.n >= 100 ? [Math.floor(e.n / 100) * 100, Math.floor((e.n % 100) / 10) * 10, e.n % 10] : [Math.floor(e.n / 10) * 10, e.n % 10]);
+    case 'fracUnlike': return { type: 'fractions', values: [[e.a, e.d1, e.D / e.d1], [e.b, e.d2, e.D / e.d2]] };
+    default: return null;
+  }
+}
+
 // The part of a skill that a question asks, for a skill of two parts (add or sub, area or
 // perimeter), or null (#143: the result names only what the test asked).
 function whatOf(problem) {

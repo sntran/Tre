@@ -87,10 +87,9 @@ test('grade 3: the Five Trials, the drum, the messenger at the village hall, the
   assert.ok(h.lines.includes('dlg.messenger.call.test'), h.lines.join(', '));
   assert.equal(h.screens.find((x) => x.screen === 'exam')?.cmd?.kind, 'placement');
   assert.ok(!h.lines.includes('dlg.messenger.call.n4'), 'Gióng speaks after the exam');
-  // The exam screen (src/ui/vanmieu.js) does the exam and the choice of a calling; here, as it does.
+  // The exam screen (src/ui/vanmieu.js) does the exam; here, as it does.
   assert.equal(examinerOf({ titles, world }, session.profile).speaker, 'messenger');
   session.profile.flags['placement.done'] = true;
-  session.profile.calling = 'smith';
   session.command({ type: 'closed' });
   h.run(10);
   const tested = h.lines.indexOf('dlg.messenger.call.tested');
@@ -149,7 +148,7 @@ test('grade 1: after the farewell of Gióng, the drum, the messenger at the vill
   const print = notebook.entries.find((e) => e.id === 'legend:talent');
   assert.ok(print && print.look === 'messenger' && isMet(print.met, session.profile), JSON.stringify(print));
   // The lines of the messenger at the exam say "cháu", and the title.
-  assert.match(vi['exam.messenger.passed'], /người tài của làng Phù Đổng/);
+  assert.match(vi['title.scene.name'], /người tài của làng Phù Đổng/);
   assert.deepEqual(said(h), []);
 });
 

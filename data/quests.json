@@ -287,6 +287,28 @@
      "id": "exam",
      "goalKey": "quest.exam.go",
      "done": {
+      "any": [
+       { "flags": ["exam.era1.passed"] },
+       { "flags": ["exam.practice"] }
+      ]
+     },
+     "target": "messenger"
+    },
+    {
+     "id": "practice",
+     "goalKey": "quest.exam.practice",
+     "done": {
+      "any": [
+       { "flags": ["exam.era1.passed"] },
+       { "flags": ["exam.practiced"] }
+      ]
+     },
+     "target": "teacher"
+    },
+    {
+     "id": "again",
+     "goalKey": "quest.exam.again",
+     "done": {
       "flags": [
        "exam.era1.passed"
       ]
@@ -305,6 +327,17 @@
    },
    "steps": [
     {
+     "id": "calling",
+     "goalKey": "quest.home.calling",
+     "done": {
+      "flags": [
+       "calling.chosen"
+      ]
+     },
+     "target": "teacher",
+     "gather": { "at": "teacher", "people": ["smith", "healer", "teacher", "fisher", "woodcutter"], "row": true }
+    },
+    {
      "id": "teacher",
      "goalKey": "quest.home.teacher",
      "done": {
@@ -312,7 +345,8 @@
        "chapter1.home"
       ]
      },
-     "target": "teacher"
+     "target": "teacher",
+     "gather": { "at": "teacher", "people": ["smith", "healer", "teacher", "fisher", "woodcutter"], "row": true }
     }
    ]
   }

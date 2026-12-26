@@ -1167,3 +1167,52 @@ These lines are new or changed since the section above. I have not checked them 
 - `dlg.giong.farewell.turn`, `.up`, and `.cloud`: one short line for each picture of the farewell. The old text said all in one card.
 - `raid.miss.short.at`: the word "cột" comes four times in one line.
 - `way.ride.come`: the name of the calf comes two times, so that a child knows who comes.
+
+## The new lines of #198 to #203
+
+### The last test and the end of the story (#198)
+
+- `chapter.end.next`: Sáng mai, em đến chỗ thầy giáo nhé. Năm người tài chờ em ở đó.
+- `quest.exam.practice`: Luyện với thầy giáo một chút.
+- `quest.exam.again`: Quay lại gặp sứ giả của nhà vua.
+- `quest.home.calling`: Gặp năm người tài ở chỗ thầy giáo.
+- `title.scene.drum`: Tùng! Tùng! Tùng! Cả làng kéo đến.
+- `title.scene.name`: Cháu là người tài của làng Phù Đổng!
+- `title.scene.band`: Sứ giả buộc lên đầu em dải khăn vàng, giống khăn của sứ giả.
+- `title.scene.joy`: Cả làng reo mừng!
+- `exam.messenger.rule.again`: Ta hỏi cháu {n} câu thôi. Có hình giúp cháu đấy.
+- `exam.messenger.good`: Ta thấy cháu biết {skill} rồi đấy!
+- `exam.messenger.tried`: Cháu đã cố gắng làm hết bài. Ta khen cháu!
+- `exam.messenger.practice`: Giờ cháu luyện thêm {skill} nhé.
+- `exam.messenger.practice.go`: Cháu đến chỗ thầy giáo, rồi quay lại đây với ta.
+- `practice.exam.end`: Con chịu khó luyện lắm! Giờ con quay lại gặp sứ giả nhé.
+- `calling.row`: Năm người tài đang chờ con. Con chạm vào người con muốn học cùng nhé.
+- `calling.scholar.say`: Con học với thầy nhé! Thầy trò mình đếm que, chia que.
+- `calling.smith.say`: Cháu học với bác nhé! Bác cháu mình nung sắt cho đỏ.
+- `calling.fisher.say`: Cháu học với chú nhé! Chú cháu mình xem nước lên, nước xuống.
+- `calling.healer.say`: Cháu học với bà nhé! Bà cháu mình hái lá thuốc cho đủ.
+- `calling.woodcutter.say`: Em học với anh nhé! Anh em mình đo tre, chặt tre cho đều.
+- `calling.scholar.yes`: Hay quá! Từ nay con là học trò của thầy.
+- `calling.smith.yes`: Hay quá! Từ nay cháu rèn sắt với bác.
+- `calling.fisher.yes`: Hay quá! Từ nay cháu đi sông với chú.
+- `calling.healer.yes`: Hay quá! Từ nay cháu hái lá thuốc với bà.
+- `calling.woodcutter.yes`: Hay quá! Từ nay em lên rừng với anh.
+- `chapter.end.print`: Sổ tay của em có bức tranh này, và cây tre lớn thêm một đốt.
+- `exam.do.math.count.120`: đếm số
+- `exam.do.math.shapes`: nhận ra các hình
+- `exam.do.math.share.equal`: chia đều
+- `exam.do.math.compare.100`: so sánh hai số
+- `exam.do.math.add.10`: làm tính cộng
+- `exam.do.math.add.20`: làm tính cộng
+- `exam.do.math.sub.10`: làm tính trừ
+- `exam.do.math.sub.20`: làm tính trừ
+- `exam.do.math.place.1000`: tìm hàng trăm, hàng chục, hàng đơn vị
+- `exam.do.math.mul.10`: làm tính nhân
+- `exam.do.math.div.10`: làm tính chia
+- `exam.do.math.frac.unit`: so sánh phân số
+- `exam.do.math.mul.multi`: nhân số lớn
+- `exam.do.math.frac.equiv`: tìm hai phân số bằng nhau
+- `exam.do.math.decimal`: tính với số thập phân
+- `exam.do.math.frac.unlike`: cộng phân số
+- `dlg.teacher.exam.n1`: Sứ giả nhờ thầy giúp con. Thầy trò mình luyện ba câu thôi nhé.
+- `dlg.messenger.again.n1`: Cháu quay lại rồi! Ta chỉ hỏi thêm ba câu nữa thôi.

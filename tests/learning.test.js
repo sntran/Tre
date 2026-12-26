@@ -357,16 +357,6 @@ test('the exam finds the ability of a simulated player', () => {
   }
 });
 
-test('the Era 1 exam: a strong player passes and a weak player does not', () => {
-  const pass = cfg.exam.era1.pass;
-  const strong = runExam(era1Ladder, () => true).result;
-  assert.ok(strong.ability >= pass);
-  const weak = runExam(era1Ladder, () => false).result;
-  assert.ok(weak.ability < pass);
-  const practice = skillsToPractice(weak, era1Ladder);
-  assert.ok(practice.length > 0);
-});
-
 test('the exam ability is the maximum likelihood value of all answers', () => {
   // One correct and one wrong answer at the same rating: the ability is that rating.
   assert.equal(maxLikelihood([{ rating: 1000, correct: true }, { rating: 1000, correct: false }], 600, 1400), 1000);
@@ -432,22 +422,6 @@ test('the placement exam starts near the grade of the player', () => {
     const error = results.reduce((sum, r) => sum + Math.abs(r - truth), 0) / results.length;
     assert.ok(error < 150, `mean error ${Math.round(error)} at ${truth}`);
   }
-});
-
-test('the Era 1 pass mark comes from the simulation: about half pass at the pass ability', () => {
-  const era1 = cfg.exam.era1;
-  const results = simulateExams({ ladder: era1Ladder, settings, ability: era1.passAbility, runs: era1.simulationRuns, seed: era1.simulationSeed, rngOf: createRng });
-  const median = results[Math.floor(results.length / 2)];
-  assert.equal(era1.pass, median, 'copy the median to exam.era1.pass in learning.json');
-  const passRate = (ability) => {
-    const r = simulateExams({ ladder: era1Ladder, settings, ability, runs: 1000, seed: 'check', rngOf: createRng });
-    return r.filter((a) => a >= era1.pass).length / r.length;
-  };
-  // Expected (from 1000 runs): about 50% at the pass ability, about 80% at +100, about 20% at -100.
-  const atPass = passRate(era1.passAbility);
-  assert.ok(atPass >= 0.45 && atPass <= 0.55, `pass rate ${atPass} at the pass ability`);
-  assert.ok(passRate(era1.passAbility + 100) >= 0.7);
-  assert.ok(passRate(era1.passAbility - 100) <= 0.3);
 });
 
 test('a quiz never shows the same question twice: another skill, then another level', () => {

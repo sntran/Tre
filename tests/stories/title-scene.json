@@ -1,0 +1,22 @@
+{
+  "name": "title-scene",
+  "about": {
+    "vi": "Cảnh cuối của truyện (#198): cả làng kéo đến, sứ giả gọi An là người tài và buộc lên đầu An dải khăn vàng như của sứ giả; rồi một thẻ khép truyện, và sáng hôm sau năm người tài đứng thành hàng ở chỗ thầy giáo.",
+    "en": "The end of the story (#198): the whole village comes, the messenger names An a person of talent and ties his yellow band around the head of An; then one card closes the story, and the next morning the five helpers stand in a row at the place of the teacher."
+  },
+  "profile": {"name": "An", "grade": 0, "lang": "vi", "seed": 7, "flags": {"intro.seen": true, "prologue.started": true, "prologue.done": true, "trial.scholar.done": true, "trial.smith.done": true, "trial.fisher.done": true, "trial.healer.done": true, "trial.woodcutter.done": true, "giong.farewell": true, "giong.messenger": true, "giong.spoke": true, "horse.iron": true, "horse.forged": true, "giong.grown": true, "soldier1.won": true, "soldier2.won": true, "boss.staffs": true, "era1.boss.won": true, "river.calmed": true, "scouts.won": true, "farewell.drum": true, "exam.era1.passed": true}},
+  "clock": 600,
+  "at": ["phu-dong", 36, 28],
+  "steps": [
+    {"until": {"event": "legendLine", "with": {"textKey": "title.scene.joy"}, "timeout": 30}},
+    {"until": {"event": "open", "with": {"screen": "chapter"}, "timeout": 20}},
+    {"expect": [{"flag": "chapter1.end"}]},
+    {"do": {"type": "closed"}},
+    {"wait": 1},
+    {"press": {"entity": "npc:teacher"}},
+    {"until": {"event": "open", "with": {"textKey": "calling.row"}, "timeout": 60}},
+    {"read": true},
+    {"do": {"type": "tap", "target": {"person": "npc:healer"}}},
+    {"until": {"event": "open", "with": {"textKey": "calling.healer.say"}, "timeout": 10}}
+  ]
+}

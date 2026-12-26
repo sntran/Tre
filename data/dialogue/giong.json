@@ -55,6 +55,14 @@
    "mark": "legend"
   },
   {
+   "id": "messenger.again",
+   "start": "n1",
+   "nodes": {
+    "n1": { "speaker": "messenger", "textKey": "dlg.messenger.again.n1", "mood": "happy", "effects": [{ "open": "exam", "kind": "era1" }] }
+   },
+   "mark": "legend"
+  },
+  {
    "id": "giong.speaks",
    "scene": { "up": "giong-boy", "beside": "mother" },
    "start": "n1",

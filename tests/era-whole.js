@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playEra } from './era.js';
 
-const PATH = ['trials/meet', 'trials/five', 'trials/back', 'giong/messenger', 'giong/speak', 'horse/iron', 'horse/forge', 'horse/rice', 'defend/soldiers', 'defend/staffs', 'defend/boss', 'farewell/go', 'exam/exam', 'home/teacher'];
+const PATH = ['trials/meet', 'trials/five', 'trials/back', 'giong/messenger', 'giong/speak', 'horse/iron', 'horse/forge', 'horse/rice', 'defend/soldiers', 'defend/staffs', 'defend/boss', 'farewell/go', 'exam/exam', 'home/calling'];
 // plays: [[grade, seed]] (K is grade 0).
 export function wholeEra(plays) {
   for (const [grade, seed] of plays) {
@@ -14,7 +14,10 @@ export function wholeEra(plays) {
       assert.ok(r.ok, `stopped: ${lines.slice(-6).join('\n')}`);
       const goals = r.parts.map((p) => p.goal);
       assert.deepEqual(goals.filter((g) => PATH.includes(g)), PATH);
-      assert.ok(r.session.profile.titles.length >= 1, 'the title');
+      const p = r.session.profile;
+      assert.ok(p.titles.length >= 1, 'the title');
+      // The band of the messenger, the end of the story, and the helper of the row (#198).
+      assert.ok(p.hero.band && p.flags['chapter1.end'] && p.calling, 'the end of the story');
     });
   }
 }

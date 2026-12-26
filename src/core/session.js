@@ -78,7 +78,7 @@ import { createHamlet } from './hamlet-session.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
-import { whipScene, bambooScene, farewellScene, SCENE_IDS, SKIP_AFTER } from './legend.js';
+import { whipScene, bambooScene, farewellScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
 import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
@@ -127,6 +127,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const out = [];
   const listeners = new Set();
   let opening = []; // the events of the last start
+  // A save from before the scene of the end (#198): a story that is over stays over.
+  if (profile.flags?.['exam.era1.passed'] && (profile.flags['chapter1.home'] || profile.calling)) profile.flags['chapter1.end'] = true;
   let starting = false;
   // Every event goes to the queue of the view and to the listeners (the runner of a story).
   // The last work in view (the event workView): the camera of a story tap leads toward it.
@@ -972,7 +974,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     chosen = null;
     const r = raidEnt()?.raid;
     if (r) r.scene = true;
-    legend = { scene, t: 0, line: null, said: 0, marked: 0, end };
+    legend = { scene, t: 0, line: null, said: 0, marked: 0, from: 0, end };
     emit({ type: 'legend', id: scene.id, on: true });
     showScene();
   }
@@ -992,14 +994,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     legend.t = Math.min(legend.scene.time, legend.t + STEP);
     const { scene, t } = legend;
     while (legend.said < scene.lines.length && scene.lines[legend.said].t <= t) {
-      legend.line = scene.lines[legend.said].key;
+      const { key, speaker = null } = scene.lines[legend.said];
+      legend.line = key;
       legend.said += 1;
-      emit({ type: 'legendLine', id: scene.id, textKey: legend.line });
+      emit({ type: 'legendLine', id: scene.id, textKey: key, speaker });
     }
     while (legend.marked < scene.marks.length && scene.marks[legend.marked].t <= t) {
       const { t: at, ...mark } = scene.marks[legend.marked];
       legend.marked += 1;
-      emit({ ...mark, scene: scene.id });
+      if (mark.type === 'heroBand') wearBand();
+      else emit({ ...mark, scene: scene.id });
+      if (mark.type === 'heroBand') emit({ type: 'sound', sound: mark.sound });
     }
     showScene();
     if (t >= scene.time) endScene();
@@ -1014,6 +1019,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'legend', id: scene.id, on: false });
     end?.();
     runPending();
+  }
+  // A tap in a scene: the next moment of the scene (steps), or its end. The taps come one by one, so
+  // that a child who presses again and again still sees each moment of the end of the story (#198).
+  function skipScene() {
+    if (legend.t - legend.from < SKIP_AFTER) return;
+    const next = legend.scene.steps?.find((s) => s > legend.t);
+    if (next === undefined) endScene();
+    else {
+      legend.t = next;
+      legend.from = next;
+    }
   }
   // The things of a scene go away (the end of the raid, or the end of the farewell).
   function clearScene() {
@@ -1050,6 +1066,136 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       order({ act: 'bamboo' });
     });
   }
+  // The end of the story (#198, titleScene in src/core/legend.js): after the last test, all come to the
+  // messenger, and he ties his yellow band around the head of the hero, who keeps it. Then one card
+  // ends the story, and the child wakes at home. It comes at the first calm moment after the test, also
+  // when the child closed the game before it.
+  const TITLE_PEOPLE = ['grandma', 'teacher', 'healer', 'smith', 'fisher', 'woodcutter', 'elder'];
+  const TITLE_CLEAR = 14; // half blocks around the hero of the scene
+  function wearBand() {
+    if (profile.hero.band) return;
+    profile.hero.band = true;
+    emit({ type: 'heroBand', id: 'hero' });
+  }
+  // A free and level place near a point (half blocks) for a group: shape(mid) gives its points, and no
+  // house or tree stands in front of them for the camera (the group stood in a house that faded away).
+  // The nearest one, or the point itself.
+  const OPEN_FAR = 32; // half blocks: how far a group goes for an open place
+  const OPEN_WIDE = 7; // half blocks: the group, from its middle to its side
+  const OPEN_FRONT = 24; // half blocks: a house nearer than this in front of a person covers the person
+  function openPlace(near, shape) {
+    const right = { x: Math.cos(viewAz), z: -Math.sin(viewAz) };
+    const down = { x: Math.sin(viewAz), z: Math.cos(viewAz) };
+    const cells = (OPEN_FAR * 1.5 + OPEN_FRONT) / 2;
+    const tall = map.objectsNear(near.x / 2 - cells, near.z / 2 - cells, near.x / 2 + cells, near.z / 2 + cells)
+      .filter((o) => Math.max(o.w ?? 1, o.h ?? 1) > 2 || /tree|banana|bamboo/.test(String(o.kind ?? o.id ?? '')))
+      .map((o) => ({ x: o.x * 2 + (o.w ?? 1), z: o.y * 2 + (o.h ?? 1), r: (o.w ?? 1) + (o.h ?? 1) }));
+    const covered = (mid) => tall.some((o) => {
+      const r = Math.abs((o.x - mid.x) * right.x + (o.z - mid.z) * right.z);
+      const d = (o.x - mid.x) * down.x + (o.z - mid.z) * down.z;
+      return r < OPEN_WIDE + o.r * 0.7 && d > 0 && d < OPEN_FRONT + o.r * 0.7;
+    });
+    const cell = (p) => [Math.floor(p.x / 2), Math.floor(p.z / 2)];
+    const rects = workRects(state);
+    const works = (p) => rects.some((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1);
+    let best = null;
+    for (let dx = -OPEN_FAR; dx <= OPEN_FAR; dx += 2) {
+      for (let dz = -OPEN_FAR; dz <= OPEN_FAR; dz += 2) {
+        const mid = { x: near.x + dx, z: near.z + dz };
+        const d = Math.hypot(dx, dz);
+        if (best && d >= best.d) continue;
+        if (covered(mid)) continue;
+        const h = tileMap.heightAt(...cell(mid));
+        if (shape(mid).every((p) => tileMap.walkable(...cell(p)) && tileMap.heightAt(...cell(p)) === h && !works(p))) best = { mid, d };
+      }
+    }
+    return best?.mid ?? { x: near.x, z: near.z };
+  }
+  function stepTitle() {
+    const f = profile.flags;
+    if (!f['exam.era1.passed'] || f['chapter1.end'] || practice || screen || busy || legend || pending.length || raidOn() || state.tick % 15) return;
+    const messenger = getEntity(state, 'npc:messenger');
+    const near = messenger && !messenger.hidden ? messenger.position : hero().position;
+    const spots = (mid) => {
+      const p = titlePlaces(mid, viewAz);
+      return [p.hero, p.messenger, p.nghe, ...p.people];
+    };
+    const places = titlePlaces(openPlace(near, spots), viewAz);
+    // A person who is far away in the village has no figure in the world: one comes for the scene.
+    const idOf = (ref) => (getEntity(state, `npc:${ref}`) ? `npc:${ref}` : `title:${ref}`);
+    for (const ref of ['messenger', ...TITLE_PEOPLE]) if (idOf(ref) === `title:${ref}`) addEntity(state, { id: `title:${ref}`, look: ref, position: { ...near, facing: 0 } });
+    const ids = { messenger: idOf('messenger'), nghe: getEntity(state, 'friend:nghe')?.id ?? null, people: TITLE_PEOPLE.map(idOf) };
+    // Nobody else stands in the group (a farmer on her way stood in front of Nghé).
+    const mine = new Set(['hero', ids.messenger, ids.nghe, ...ids.people]);
+    const others = state.entities.filter((e) => e.look && e.position && !e.hidden && !mine.has(e.id) && (e.person || e.schedule || e.animal || e.steer) && distHb(e.position, places.hero) < TITLE_CLEAR);
+    for (const e of others) e.hidden = true;
+    delete hero().riding;
+    startScene(titleScene({ places, hero: { ...hero().position }, messenger: { ...near }, ids, ground: groundHb }), () => {
+      clearScene();
+      for (const e of others) delete e.hidden;
+      for (const id of ['hero', ids.messenger, ids.nghe, ...ids.people]) {
+        const e = id && getEntity(state, id);
+        if (!e) continue;
+        for (const k of ['cheer', 'arm', 'carry', 'act', 'hop', 'riding', 'lie']) delete e[k];
+      }
+      wearBand();
+      profile.flags['chapter1.end'] = true;
+      save('title');
+      openScreen({ screen: 'chapter' }, { cmd: { open: 'chapter' } });
+      queue(goHome);
+    });
+  }
+
+  // The choice of a calling (#198): the morning after the title, the five helpers stand in a row by
+  // the teacher. A tap on one of them (or a talk) and the person says what the child learns there;
+  // the big button chooses that person.
+  const callingOf = (ref) => data.callings?.callings.find((c) => c.person === ref) ?? null;
+  const callingOpen = () => Boolean(profile.flags['chapter1.end'] && !profile.flags['calling.chosen'] && !practice);
+  const CALL_READ = 1.2; // seconds: the line comes before the choice on the button
+  const CALL_NEAR = 16; // half blocks
+  let call = null; // { asked, id (a calling), tick }
+  function callingSay(ref) {
+    const c = callingOf(ref);
+    if (!c) return;
+    call = { asked: true, id: c.id, tick: state.tick };
+    const e = getEntity(state, `npc:${ref}`);
+    if (e) e.cheer = { t: 0, hops: 1, wave: false, hop: CHEER.hop };
+    emit({ type: 'open', screen: 'callout', id: `npc:${ref}`, textKey: `calling.${c.id}.say`, params: {} });
+  }
+  function callingMeet(ref) {
+    if (call?.asked) return callingSay(ref);
+    call = { asked: true, id: null, tick: state.tick };
+    return openScreen({ screen: 'say' }, { speaker: 'teacher', textKey: 'calling.row', params: {} });
+  }
+  function callingAct() {
+    if (!call?.id || !callingOpen() || (state.tick - call.tick) * STEP < CALL_READ) return null;
+    const ref = data.callings.callings.find((c) => c.id === call.id).person;
+    const e = getEntity(state, `npc:${ref}`);
+    if (!e || e.hidden || distHb(e.position, hero().position) > CALL_NEAR) return null;
+    return { act: 'calling', icon: 'heart', target: e.id, run: () => chooseCalling(ref) };
+  }
+  // The view of the row: all five helpers and the hero, while the hero is near them.
+  function callingView() {
+    if (!callingOpen()) return null;
+    const row = data.callings.callings.map((c) => getEntity(state, `npc:${c.person}`)).filter((e) => e && !e.hidden && distHb(e.position, hero().position) < CALL_NEAR + 6);
+    return row.length < 3 ? null : { key: 'calling', person: null, points: row.flatMap((e) => [{ ...e.position }, { ...e.position, y: e.position.y + 5 }]) };
+  }
+  function chooseCalling(ref) {
+    const c = callingOf(ref);
+    call = null;
+    delete hero().riding;
+    profile.calling = c.id;
+    profile.flags['calling.chosen'] = true;
+    save('calling');
+    for (const id of ['hero', ...data.callings.callings.map((x) => `npc:${x.person}`)]) {
+      const e = getEntity(state, id);
+      if (e) e.cheer = { t: 0, hops: 2, wave: true, hop: CHEER.hop };
+    }
+    emit({ type: 'sound', sound: 'win' });
+    say(`calling.${c.id}.yes`, {}, null, ref);
+    talk('teacher.home', 'teacher');
+  }
+
   // The night, and the morning at the house of the hero. home: the view makes the land there, as it
   // does at the start of the game.
   function goHome() {
@@ -1697,7 +1843,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Only the people of the live chunks are in the world.
     // Gióng rides with the hero after "Có!" (#142: on the long road he was gone): he is there
     // wherever the hero is.
-    const rides = (kind, item) => kind === 'npc' && item.id === 'giong-hero' && Boolean(profile.flags['giong.follow']);
+    // The helpers of the row by the teacher come from the whole village (#198).
+    const rides = (kind, item) => kind === 'npc' && ((item.id === 'giong-hero' && Boolean(profile.flags['giong.follow'])) || (callingOpen() && Boolean(callingOf(item.id))));
     // The next group of the enemy waits out of the view while a raid or its share goes on (#197: "a
     // soldier stays on the road" after the raid of the soldiers).
     const later = (kind, item) => kind === 'encounter' && calmRoad() && item.raid !== getEntity(state, 'raid')?.raid?.id;
@@ -3283,6 +3430,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     log('action', { kind: 'talk' });
     worldCommand(state, { type: 'face', id: 'hero', x: at.x * 2, z: at.y * 2 });
     if (who.kind === 'npc' || who.kind === 'way') haltFor(at.entity ?? (who.kind === 'way' ? `way:${who.id}` : `npc:${who.id}`));
+    if (who.kind === 'npc' && callingOpen() && callingOf(who.id)) {
+      callingMeet(who.id);
+      return;
+    }
     if (who.kind === 'npc') {
       // The child starts a station while the greeting of the place goes on: the greeting ends at
       // once, with its marks, and only the person of the station talks (#38).
@@ -6345,6 +6496,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const h = hero();
     if (screen || busy || h.fall || growing || legend) return null;
     if (raidOn()) return raidAction();
+    const chooses = callingAct();
+    if (chooses) return chooses;
     const getOff = () => worldCommand(state, { type: 'ride', id: 'hero' });
     if (h.riding) {
       // At night the sleep comes first, also on Nghé (#164: the button was the get off): the hero
@@ -7097,6 +7250,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'tapfx', x: person.x, y: person.y, h: groundY(person.x, person.y) });
       // A child of the village sometimes asks a trick question (#103).
       if (person.ref) riddles.child(person.ref, person.entity);
+      // In the row of the helpers a tap on a person is the question to that person (#198).
+      if (person.kind === 'npc' && callingOpen() && callingOf(person.ref)) callingSay(person.ref);
       // A press while the hero walks to the person (or to the enemies of an encounter) comes at the
       // end of the walk, as at a place of a task (#50: a child presses at once).
       meetPerson(person);
@@ -7721,7 +7876,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const words = GREETS[group];
     const t = state.tick * STEP;
     const last = greeted.get(ev.id);
-    if (!words || busy || practice || quietForWork(ev.id)) {
+    // A person of the row of the helpers says only the line of the choice (#198).
+    const inRow = callingOpen() && callingOf(getEntity(state, ev.id)?.person?.ref);
+    if (!words || busy || practice || inRow || quietForWork(ev.id)) {
       ev.sound = null;
       return;
     }
@@ -7948,9 +8105,28 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // in view while the person speaks; after the step they go back to their days.
   const GATHER_R = 6; // half blocks from the person of the gathering
   // now: the people stand at their spots at once (the scene of a talk).
+  // row: they stand side by side for the camera on open ground near that person, and they are there at
+  // once (#198: the five helpers in the morning after the title).
+  const ROW_GAP = 3.6; // half blocks between two people of a row
+  const ROW_SEEN = 28; // half blocks: nearer than this, the child sees the row, and nobody jumps to it
+  let rowOf = null; // { key, spots }
+  function rowSpots(gather, center) {
+    const key = `${gather.at}:${gather.people.join()}`;
+    if (rowOf?.key === key) return rowOf.spots;
+    const right = { x: Math.cos(viewAz), z: -Math.sin(viewAz) };
+    const down = { x: Math.sin(viewAz), z: Math.cos(viewAz) };
+    const n = gather.people.length;
+    const shape = (mid) => Array.from({ length: n }, (_, i) => ({ x: mid.x + right.x * (i - (n - 1) / 2) * ROW_GAP, z: mid.z + right.z * (i - (n - 1) / 2) * ROW_GAP }));
+    const front = (mid) => [2.5, 5, 8].map((d) => ({ x: mid.x + down.x * d, z: mid.z + down.z * d }));
+    rowOf = { key, spots: shape(openPlace(center, (mid) => [...shape(mid), ...front(mid)])) };
+    return rowOf.spots;
+  }
   function gatherFor(gather, { now = false } = {}) {
     const center = gather ? getEntity(state, `npc:${gather.at}`)?.position : null;
     const people = gather?.people ?? [];
+    const row = gather?.row && center ? rowSpots(gather, center) : null;
+    if (row) now = true;
+    else rowOf = null;
     for (const p of persons()) {
       if (p.kind !== 'npc') continue;
       const e = getEntity(state, p.entity);
@@ -7959,7 +8135,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (center && i >= 0 && !e.gathered) {
         // A free spot on an arc in front of the person.
         const a0 = (center.facing ?? 0) - Math.PI / 2;
-        let spot = null;
+        let spot = row?.[i] ?? null;
         for (let k = 0; k < 6 && !spot; k++) {
           const a = a0 + ((i + 0.5 + k * 0.37) / people.length) * Math.PI;
           const q = { x: center.x + Math.sin(a) * GATHER_R, z: center.z + Math.cos(a) * GATHER_R };
@@ -7970,9 +8146,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         e.schedule.spot = spot;
         e.schedule.hold = true;
       }
-      if (now && center && i >= 0 && e.gathered && !e.hidden) {
+      if (row && i >= 0) delete e.hidden;
+      if (now && center && i >= 0 && e.gathered && !e.hidden && !(row && (distHb(e.position, row[i]) < 2 || distHb(hero().position, row[i]) < ROW_SEEN))) {
         const q = e.schedule.spot;
-        Object.assign(e.position, { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: Math.atan2(center.x - q.x, center.z - q.z) });
+        Object.assign(e.position, { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: row ? viewAz : Math.atan2(center.x - q.x, center.z - q.z) });
         delete e.route;
       }
       if ((!center || i < 0) && e.gathered) {
@@ -8061,6 +8238,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepLongWay();
     stepRoad();
     stepDrum();
+    stepTitle();
     stepRaidLines();
     stepPose();
     for (const fn of later.splice(0)) fn();
@@ -8284,10 +8462,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (tapped && screen?.screen === 'dialogue' && screen.namedIds?.includes(tapped) && !screen.runner.view()?.choices?.length) {
       showLine(screen, screen.runner.next(null));
     }
-    // A scene of the legend (#195): a tap ends it, after a moment (the taps of the press before it do
-    // nothing), and no other command goes to the world.
+    // A scene of the legend (#195): a tap ends it or goes to its next moment, after a moment (the taps
+    // of the press before it do nothing), and no other command goes to the world.
     if (legend) {
-      if (['tap', 'skip', 'next', 'hands', 'jump'].includes(type) && legend.t >= SKIP_AFTER) endScene();
+      if (['tap', 'skip', 'next', 'hands', 'jump'].includes(type)) skipScene();
       return;
     }
     if (type === 'next' || type === 'choose') {
@@ -8500,14 +8678,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return true;
     },
     // The work in view now (the last event workView while its task goes on), or null.
-    work: () => healerView(workNow()),
+    work: () => healerView(workNow()) ?? callingView(),
     // The figures that draw pale and see-through: they stand in front of the work (#147).
     seeThrough: () => seeIds,
     // The figures that show through what covers them as an outline: a post behind a soldier (#186).
     showThrough: () => throughIds,
     // A riddle goes on near the hero (for the robot child, tools/robot).
     // The scene of the legend now (#195), or null: { id, t, line (the key of the line), view (points) }.
-    legend: () => (legend ? { id: legend.scene.id, t: legend.t, line: legend.line, view: legend.view } : null),
+    // The helper that the child asks in the row of the calling (#198), or null.
+    calling: () => (callingOpen() ? call : null),
+    legend: () => (legend ? { id: legend.scene.id, t: legend.t, line: legend.line, view: legend.view, close: legend.scene.close ?? null } : null),
     trapCount: () => trapPull?.posts ?? 0, // the presses of the count of the trap now (for the robot child)
     puzzleHere: () => puzzles.here(),
     // The last tap: the id of its target (an entity), or null (#47).

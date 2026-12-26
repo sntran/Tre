@@ -42,6 +42,32 @@ export function examSkills(graph, examDef, titles) {
   return graph.filter((s) => s.subject === examDef.subject && (!title || s.era === title.era));
 }
 
+// The test at the end of an era, for the grade of the child (#198): the questions are of the grade of
+// the child and of the grade below it, and the pass mark is set for each grade. cfg: exam.era1 of
+// data/config/learning.json. sets: the questions, each { skill, params (its own numbers, or none: the
+// first level of the skill), rating (its own rating, or none) }; grades: { set, pass }. A grade with
+// no entry takes the nearest one. Return { ladder, params (the numbers by skill), pass, grade }.
+export function eraExam(graph, cfg, grade, ratingCfg) {
+  const ids = Object.keys(cfg.grades).map(Number).sort((a, b) => a - b);
+  const g = Number.isFinite(Number(grade)) ? Number(grade) : 1;
+  const own = ids.reduce((a, b) => (Math.abs(b - g) < Math.abs(a - g) ? b : a));
+  const { set, pass } = cfg.grades[String(own)];
+  const list = cfg.sets[set];
+  const params = {};
+  const ladder = list.map((q) => {
+    const skill = graph.get(q.skill);
+    if (!skill) throw new Error(`Unknown skill ${q.skill}`);
+    if (q.params) params[q.skill] = q.params;
+    return { skill: skill.id, kind: kindOf(skill.id), level: 1, rating: q.rating ?? itemStartRating(skill, 1, ratingCfg) };
+  }).sort((a, b) => a.rating - b.rating || a.skill.localeCompare(b.skill));
+  return { ladder, params, pass, grade: own };
+}
+
+// The pass mark of a grade (#198): a child at the ability passes the first test in at least this
+// share of the tests. results: the sorted abilities of simulateExams. floor: the ability of a test with
+// no right answer (the lowest rating of the ladder less 200): such a test never passes.
+export const passMarkFor = (results, share, floor = -Infinity) => Math.max(floor + 1, results[Math.floor(results.length * (1 - share))]);
+
 // The maximum likelihood ability for answers [{ rating, correct }], in the range [lo, hi],
 // rounded to a whole number. With only correct answers, it is hi. With only wrong answers, it is lo.
 // The log likelihood has one top (it is concave), so a ternary search finds it.
@@ -176,7 +202,7 @@ export function skillsToPractice(result, ladder) {
 }
 
 // Run many exams with a simulated player of a known ability. Return the sorted results.
-// The game uses this to set a pass mark: at the pass ability, about half of the players pass.
+// The game uses this to set the pass marks (passMarkFor).
 export function simulateExams({ ladder, settings, ability, runs, seed = 'sim', scale = 400, start = null, rngOf }) {
   const out = [];
   for (let i = 0; i < runs; i++) {
@@ -229,3 +255,38 @@ export function placedGrade(ability, gradeIds, ratingCfg, top) {
   for (const grade of gradeIds) if (ability >= gradeBase(grade, ratingCfg)) g = grade;
   return g > top ? { grade: top, above: true } : { grade: g, above: false };
 }
+
+// A last test of Era 1 that the child did not pass (#198): the save keeps the one thing to practice, and
+// the quest goes to the teacher. The caller already put the test in profile.learning.exams. Return
+// { good (what went well, or null), skill (what to practice) }.
+export function missExam(profile, result) {
+  const { good, next } = strengths(result, result.ladder);
+  const skill = next ?? result.practice?.[0] ?? result.ladder[0].skill;
+  profile.learning.exams.at(-1).practice = skill;
+  profile.flags['exam.practice'] = true;
+  return { good, skill };
+}
+
+// The short test after the practice with the teacher (#198): "count" questions of one skill, with the
+// methods of createExam. It has no pass mark: the child did the practice and comes back.
+export function againExam({ ladder, skill, count }) {
+  const item = ladder.find((it) => it.skill === skill) ?? { skill, kind: kindOf(skill), level: 1, rating: ladder[0].rating };
+  const asked = [];
+  return {
+    next: () => (asked.length < count ? item : null),
+    answer(correct, { skipped = false, what = null } = {}) {
+      asked.push({ ...item, correct: correct && !skipped, skipped, what });
+      return { done: asked.length >= count, ability: item.rating };
+    },
+    result() {
+      const right = asked.filter((a) => a.correct).length;
+      return { ability: item.rating, asked: asked.length, correct: right, skipped: asked.filter((a) => a.skipped).length, mistakes: asked.length - right, perSkill: { [item.skill]: { asked: asked.length, correct: right } }, items: asked.map((a) => ({ ...a })) };
+    },
+    get done() { return asked.length >= count; },
+    get ability() { return item.rating; },
+    get count() { return asked.length; },
+  };
+}
+
+// The skill to practice after the last test that did not pass, or null.
+export const practiceSkill = (profile) => (profile.learning?.exams ?? []).findLast((x) => x.practice)?.practice ?? null;

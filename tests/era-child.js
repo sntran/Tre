@@ -62,8 +62,6 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     const title = data.titles.titles.find((x) => x.id === def.title);
     giveTitle(p, title.id, title.era, 0, { stele: !title.print });
     p.flags[def.flag] = true;
-    p.calling ??= data.callings.callings[0].id;
-    p.flags['chapter1.end'] = true;
   };
   // The ties of grade 3 are a prediction: this child takes one too many, the usual mistake (#192).
   let tied = false;
@@ -296,6 +294,15 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       if (E(`script:trial-${open}`)) await wait(3, () => !E(`script:trial-${open}`));
       // In the browser the time goes on in the wait: the task can end there.
       if (trial(open)) await works[open](trial(open));
+      continue;
+    }
+    // The row of the five helpers (#198): a tap on one of them, and the big button chooses.
+    if (goal === 'home/calling' && now().calling()?.asked) {
+      const c = data.callings.callings[Number(now().profile.grade ?? 0) % data.callings.callings.length];
+      if (now().calling().id !== c.id) await io.send({ type: 'tap', target: { person: `npc:${c.person}` } });
+      await wait(12, () => now().action()?.act === 'calling' && !hero().route);
+      await io.send({ type: 'hands', id: now().action()?.id ?? null });
+      await wait(1);
       continue;
     }
     // The star of the next step, and the button there.

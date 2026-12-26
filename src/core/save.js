@@ -372,6 +372,7 @@ export function validate(profile, { grades = null } = {}) {
   for (const key of ['skin', 'face', 'hair', 'clothes']) {
     if (profile.hero[key] !== undefined) int(profile.hero[key], `hero.${key}`, 1, 50);
   }
+  if (profile.hero.band !== undefined) bool(profile.hero.band, 'hero.band');
   // Grade
   if (!Number.isInteger(profile.grade)) fail('grade');
   if (grades && !isGrade(profile.grade, grades)) fail('grade');
@@ -681,6 +682,7 @@ function validateLearning(learning, v) {
       int(x.asked, 'exam.asked', 0, 1000);
       int(x.correct, 'exam.correct', 0, 1000);
       if (x.passed !== undefined) bool(x.passed, 'exam.passed');
+      if (x.practice !== undefined) str(x.practice, 'exam.practice');
     }
   }
   if (learning.recent !== undefined) {

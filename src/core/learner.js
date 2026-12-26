@@ -72,9 +72,11 @@ export function createLearner({ graph, config, learning, grade, rng, bank = [], 
     return chooseLevel(e.r, ratings, r);
   }
 
-  // Make a problem for a skill. opts: { level, cards, extraCards, exam (a question of an exam) }
+  // Make a problem for a skill. opts: { level, cards, extraCards, exam (a question of an exam),
+  // params (its own numbers in place of the numbers of the level, #198: K counts to 10) }
   function problem(id, opts = {}) {
-    const skill = graph.get(id);
+    const own = graph.get(id);
+    const skill = opts.params ? { ...own, exam: opts.params } : own;
     const level = opts.level ?? levelFor(id);
     if (opts.cards && hasCards(skill, level)) return generateShield(skill, level, rng, opts);
     // Questions from the parent editor come up for their skill, in their language, for any kind of skill.
@@ -83,7 +85,7 @@ export function createLearner({ graph, config, learning, grade, rng, bank = [], 
       const p = generate({ ...skill, generator: 'bank' }, 1, rng, { bank: parent, lang, recent: learning.recent });
       return { ...p, level };
     }
-    const p = generate(skill, level, rng, { bank, lang, recent: learning.recent, exam: Boolean(opts.exam) });
+    const p = generate(skill, level, rng, { bank, lang, recent: learning.recent, exam: Boolean(opts.exam || opts.params) });
     if (p.source) {
       learning.recent.push(p.source);
       if (learning.recent.length > RECENT) learning.recent.shift();
