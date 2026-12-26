@@ -5232,6 +5232,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // kind again with no limit, and the healer said "Bó rau má đây." at each of many presses).
   const HERB_RUN = 3;
   let herbSaid = { key: null, n: 0 };
+  let herbCounts = 0; // the counts of a kind that she said in a row
+  const HERB_COUNTS = 3;
   // The iron horse, one step at a time (#126: one line of the talk had four steps and two new
   // words). The talk says the goal and the first step; the line of the bellows comes after the first
   // lump in the hearth, and the line of the anvil with the fire. Each step points at its thing, and
@@ -5421,10 +5423,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const run = herbSaid.key === key ? herbSaid.n + 1 : 1;
     herbSaid = { key, n: run };
     if (what !== 'put' && run > HERB_RUN) return;
+    if (what !== 'put') herbCounts = 0;
     // A put says the count of that kind in the basket now (#160: the voice dropped lines when the
     // presses came fast, and a girl counted the lines: "Bảy bó ngải cứu." — a line that the voice
     // drops costs nothing, the next line has the right number).
     if (what === 'put') {
+      // After some counts in a row, she says the count of the whole basket (#9: now each press puts a
+      // bunch, and the child hears only counts; the whole basket is what the child compares with the
+      // recipe).
+      herbCounts += 1;
+      if (herbCounts > HERB_COUNTS && !healer.hidden) {
+        herbCounts = 0;
+        basketSay(true);
+        return;
+      }
       const n = basketCount(kind.slice(5));
       emit({ type: 'open', screen: 'callout', id: healer.id, textKey: oneKey('healer.count.kind', n), params: { n: { key: `num.${Math.min(150, n)}` }, herb: { key: `herb.name.${kind.slice(5)}` } } });
       return;
@@ -5436,12 +5448,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const oneKey = (key, n) => (n === 1 ? `${key}.one` : key);
   // The bunches of a kind in the basket of the healer now.
   const basketCount = (k) => (zoneOf('basket')?.zone.items ?? []).filter((id) => getEntity(state, id)?.item.kind === `herb-${k}`).length;
-  // A tap on the basket says the count of each kind (#160).
-  function basketSay() {
+  // A tap on the basket says the count of each kind (#160). inIt: only the kinds that are in the basket.
+  function basketSay(inIt = false) {
     const z = zoneOf('basket')?.zone;
     const healer = getEntity(state, 'npc:healer');
     if (!z || !healer || healer.hidden) return;
-    const list = z.kinds.map((k) => ({ key: oneKey('healer.count.one', basketCount(k)), params: { n: { key: `num.${Math.min(150, basketCount(k))}` }, herb: { key: `herb.name.${k}` } } }));
+    const list = z.kinds.filter((k) => !inIt || basketCount(k)).map((k) => ({ key: oneKey('healer.count.one', basketCount(k)), params: { n: { key: `num.${Math.min(150, basketCount(k))}` }, herb: { key: `herb.name.${k}` } } }));
     emit({ type: 'open', screen: 'callout', id: healer.id, textKey: 'healer.count.all', params: { list } });
   }
   // The child takes the extra out (#160: "Maybe I have to take the extra leaves out. How?"): with
@@ -7779,7 +7791,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The mentors read the commits (before the learner takes them), the plank too long, and the
     // actions of the hands.
     if (ev.type === 'skill') mentoring.skill(ev);
-    if (ev.type === 'skill') herbSaid = { key: null, n: 0 };
+    if (ev.type === 'skill') {
+      herbSaid = { key: null, n: 0 };
+      herbCounts = 0;
+    }
     // A try uses up the puts before it: a press finishes again only after a new put of the child
     // (#64: after a wrong tie, each press tied the same rods again, away from the heap).
     if (ev.type === 'skill' && ev.task) childPut.delete(ev.task);
