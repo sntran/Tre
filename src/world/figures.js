@@ -740,6 +740,11 @@ export function thingLook(key) {
   if (m) return { kind: 'iron', color: m[1] };
   m = /^bar-(0|dark|cherry|bent|bend30|spring|hard|straight)$/.exec(k);
   if (m) return { kind: 'iron', bare: true, ...({ bent: { arm: 1.6 }, bend30: { arm: 0.8 }, spring: { arm: 0.3 }, straight: { arm: 0 }, hard: { blade: true }, 0: { glow: 0 } }[m[1]] ?? { color: m[1] }) };
+  // The bar of the show of the smith (#200): gray, dark red, or red, and flat or bent, with no anvil.
+  m = /^forge-bar-(0|dark|cherry)-(0|30|60)$/.exec(k);
+  if (m) return { kind: 'forge-bar', color: m[1] === '0' ? null : m[1], deg: Number(m[2]) };
+  m = /^forge-fire-([01])$/.exec(k);
+  if (m) return { kind: 'forge-fire', phase: Number(m[1]) };
   if (k === 'anvil') return { kind: 'iron', anvilOnly: true };
   m = /^trough-steam-(\d)$/.exec(k);
   if (m) return { kind: 'trough', full: true, steam: Number(m[1]) };
@@ -978,6 +983,23 @@ export function workThing(look) {
       // The steam of warm water (#102): more puffs over the trough after each piece.
       for (let i = 0; i < (look.steam ?? 0); i++) parts.push(P(`steam${i}`, [0.7, 0.5 + i * 0.25, 0.7], 'paper', [0.8 + i * 0.8, 1.4 + i * 0.35, 1 + (i % 2 ? 0.3 : -0.3)]));
       return still(parts, 1 + (look.steam ?? 0) * 0.6);
+    }
+    // The high fire of the hearth: five flames, and a second picture for the flicker.
+    case 'forge-fire': return still([-1, -0.5, 0, 0.5, 1].flatMap((x, i) => {
+      const tall = (i + look.phase) % 2 ? 1.5 : 1;
+      return [P(`flame${i}`, [0.5, tall, 0.5], 'vermilion', [x, tall / 2, 0]), P(`core${i}`, [0.3, tall * 0.6, 0.3], 'yellow', [x, tall * 0.3, 0.15])];
+    }), 1.5);
+    case 'forge-bar': {
+      const [bar, glow] = look.color ? IRON_COLORS[look.color] : ['ash', null];
+      const a = (look.deg * Math.PI) / 180;
+      // One arm lies flat, and the other arm goes up at the angle of the bend, in small steps.
+      const arm = Array.from({ length: BENT_STEPS }, (_, i) => {
+        const d = (i + 0.5) * BENT_STEP;
+        return P(`up${i}`, [0.44, 0.34, BENT_STEP + 0.06], bar, [0, 0.17 + Math.sin(a) * d, Math.cos(a) * d]);
+      });
+      const parts = [P('flat', [0.44, 0.34, 1.3], bar, [0, 0.17, -0.6]), ...arm];
+      if (glow) parts.push(P('ember', [0.24, 0.04, 1.1], glow, [0, 0.36, -0.6]));
+      return still(parts, 0.4 + Math.sin(a) * BENT_STEPS * BENT_STEP);
     }
     // The iron bar on the anvil: cold, warm, or hot (bright red, with a glow on the anvil and
     // sparks, #70); bent; or a hard blade.

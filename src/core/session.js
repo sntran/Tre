@@ -33,6 +33,7 @@
 // raid starts or its things went away), and lose { to, take } (the goods that an enemy took fly
 // from the counter to it).
 import { ROW_SIDE, ROW_STEP } from './world/systems/place.js';
+import { lookOfKey } from '../world/figures.js';
 import { fracWord } from './fracword.js';
 import { findPath, pathNextTo, createPlaneTileMap, footprint } from './tilemap.js';
 import { check } from './conditions.js';
@@ -78,7 +79,7 @@ import { createHamlet } from './hamlet-session.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
-import { whipScene, bambooScene, farewellScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
+import { whipScene, bambooScene, farewellScene, forgeScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
 import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
@@ -1159,6 +1160,36 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     });
   }
 
+  // The show of the smith (#200, forgeScene in src/core/legend.js) at his anvil, his hearth, and his
+  // trough. The hero looks on from a free place in front, and nobody else stands in the way.
+  const SHOW_CLEAR = 9; // half blocks around the anvil, the hearth, and the trough
+  function startForgeShow(end) {
+    const smith = getEntity(state, 'npc:smith');
+    const [anvil, hearth, trough] = [['anvil:horse'], ['hearth:horse'], ['trough:smith', 'trough:horse']].map((ids) => ids.map((id) => getEntity(state, id)).find(Boolean)?.position);
+    if (!smith || smith.hidden || !anvil || !hearth || !trough) return end();
+    const middle = { x: trough.x + 1.6, z: trough.z + 1 };
+    const right = { x: Math.cos(viewAz), z: -Math.sin(viewAz) };
+    const front = { x: Math.sin(viewAz), z: Math.cos(viewAz) };
+    // On the right of the anvil on the screen, not in front of the things.
+    const watch = [[6, 1], [7, 0], [5, 3], [7, 3], [6, -2], [8, 1]].map(([r, f]) => ({ x: anvil.x + right.x * r + front.x * f, z: anvil.z + right.z * r + front.z * f }))
+      .find((p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2))) ?? { ...hero().position };
+    const near = (e) => [anvil, hearth, middle].some((p) => distHb(e.position, p) < SHOW_CLEAR);
+    const others = state.entities.filter((e) => e.look && e.position && !e.hidden && e.id !== 'hero' && e.id !== smith.id && (e.person || e.schedule || e.animal || e.steer || e.follow) && near(e));
+    for (const e of others) e.hidden = true;
+    delete hero().riding;
+    delete hero().route;
+    delete smith.route;
+    delete smith.gesture;
+    const from = { ...smith.position };
+    startScene(forgeScene({ anvil, hearth, trough: middle, smith: from, hero: { ...hero().position }, watch, camera: viewAz, smithId: smith.id, ground: groundHb }), () => {
+      clearScene();
+      for (const e of others) delete e.hidden;
+      for (const k of ['carry', 'arm']) delete smith[k];
+      Object.assign(smith.position, from);
+      end();
+    });
+  }
+
   // The choice of a calling (#198): the morning after the title, the five helpers stand in a row by
   // the teacher. A tap on one of them (or a talk) and the person says what the child learns there;
   // the big button chooses that person.
@@ -2143,13 +2174,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // A line with no names after a line with names ends the glow, and so does the end of the talk.
   const NAME_PAD = 2.5; // half blocks around a thing that a line names, in the frame
   function showNames(d, speaker, list = []) {
-    // The water of the last line goes back down, and its steam goes.
+    // The water of the last line goes back down.
     if (d.risen) {
       const water = getEntity(state, d.risen);
       if (water?.look === 'tide-1') water.look = 'tide-0';
       d.risen = null;
     }
-    if (getEntity(state, 'steam:talk')) removeEntity(state, 'steam:talk');
     const named = list.map((n) => ({ ...n, e: getEntity(state, n.id) })).filter((n) => n.e?.position);
     const things = named.map((n) => n.e);
     if (!things.length && !d.named) return;
@@ -2160,13 +2190,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (rise) {
       rise.e.look = 'tide-1';
       d.risen = rise.e.id;
-    }
-    // The act "steam": steam rises over the thing while the line says it (#170: "Xèo! Hơi nước bay
-    // lên", and no steam; words and the pictures that they name belong together, Mayer 2009).
-    const steam = named.find((n) => n.act === 'steam');
-    if (steam) {
-      addEntity(state, { id: 'steam:talk', position: { ...steam.e.position }, look: 'steam-puff' });
-      emit({ type: 'sound', sound: 'sizzle' });
     }
     const person = speaker ? getEntity(state, `npc:${speaker}`) : null;
     // A place with the act "ends": the person points at one end of it, and then at the other end
@@ -2213,6 +2236,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The farewell of Gióng: a short scene in the world, and no screen opens (#51).
     if (c.open === 'farewell') {
       startFarewell();
+      return;
+    }
+    // The smith shows what the fire does to iron (#200), and then he says the work.
+    if (c.open === 'forge-show') {
+      queue(() => startForgeShow(() => talk(c.id, 'smith')));
       return;
     }
     // A raid again from the elder (#93): the raid starts at its wall.
@@ -2594,6 +2622,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const wz = workZoneAt(hit.x * 2, hit.y * 2);
     if (!wz) return false;
     const z = wz.zone;
+    matFull(wz);
     // A tap on the place of a mat of the share says its count, as a tap on the mat does (#138).
     if (/^zone:share-/.test(wz.id) && !holding() && fetchForMat(wz.id)) return true;
     if (/^zone:share-/.test(wz.id) && !holding()) shareCount(wz.id);
@@ -5165,6 +5194,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (z.zone.rule === 'trial' && !z.zone.done && key !== of && !mentoring.showing(key)) mentoring.hush(key);
     }
   }
+  // A bundle in the hands and a tap on the mat of the teacher while rods still lie on it: the mat takes
+  // no bundle, and the teacher says what to do first (#199: the tap did nothing, and the press put the
+  // bundle back in the box).
+  function matFull(z) {
+    const held = holding() ? getEntity(state, holding()) : null;
+    const teacher = mentoring.personOf('trial-scholar');
+    if (z?.zone.id !== 'mat' || held?.item.kind !== 'rodbundle' || !teacher || !openTask(z.zone.task)) return;
+    if (canPut(z.zone, held) && !hasRoom(z.zone, held)) emit({ type: 'open', screen: 'callout', id: teacher, textKey: 'scholar.mat.full', params: {} });
+  }
   // A tap on a thing: the hero walks to it, and it is the target of the button.
   function tapThing(thing, along = null) {
     log('action', { kind: 'place' });
@@ -5303,6 +5341,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const tz = trialZone('fisher');
     return Boolean(tz && !tz.zone.done && tz.zone.plan && tz.zone.plan.form !== 'gaps' && !tz.zone.trip && tz.zone.tide?.phase === 'low' && zoneOf('boat')?.zone.items.length);
   }
+  // A tap on the boat that cannot go (#199: "I want the boat to GO."): the fisher says what comes
+  // first, and the hero walks to the pile. On its trip the boat takes no tap.
+  function boatWaits() {
+    const z = trialZone('fisher')?.zone;
+    if (!z || z.trip) return;
+    const say = (textKey) => emit({ type: 'open', screen: 'callout', id: 'npc:fisher', textKey, params: {} });
+    if (z.tide?.phase !== 'low') return say('fisher.tide.wait');
+    say('fisher.boat.empty');
+    const pile = zoneOf('stakes');
+    if (!pile || holding()) return;
+    emit({ type: 'glowThings', ids: pile.zone.items.slice(0, 1) });
+    goTo(pile.position, pile.id, null, standOf(pile));
+  }
   // The place of a one-press move (#61): the mat of the teacher or the basket of the healer that
   // takes the thing, when the hero stands in reach of it. Null: the press only picks.
   // The hearth of the iron horse too (#188: twelve presses for six lumps, a pick and a put each).
@@ -5323,6 +5374,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // of the work now, and the next press finishes the task (the tie, the give), until the child
   // puts or takes a thing.
   const readyFinish = new Set();
+  // The tasks where a line said that the count is enough ("Giỏ đủ rồi."): the big button is the next step
+  // (#200), until the child puts or takes a thing again.
+  const saidEnough = new Set();
   let lastPick = null;
   // The thing of the last one-move press: its pick says nothing, and its put says the put (#64:
   // "Bó ngải cứu đây." at each press, and the child did not know if a bunch went in or out).
@@ -5453,6 +5507,45 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function horseSay(key, params = {}) {
     const smith = getEntity(state, 'npc:smith');
     if (smith && !smith.hidden) emit({ type: 'open', screen: 'callout', id: smith.id, textKey: key, params });
+  }
+  // After the smith says that the iron is enough, the big button is the bellows and never one more lump
+  // (#200: "He said six but the button gives me seven. He does not say stop."). At K and grade 1 he says
+  // it at the last lump. From grade 2 the child finds the end of the count alone: when the child then
+  // stops, he asks, and the bellows light up; after he takes the extra lumps out, the button is the
+  // bellows too.
+  const ENOUGH_GRADE = 1; // up to this grade the smith says "Đủ rồi!"
+  const ENOUGH_ASK = 6; // seconds: a stop this long after the count is full
+  const EXTRA_LINE = 4; // seconds: the line of the count comes before the line of the bellows
+  let ironStop = { n: 0, t: 0 };
+  let ironLine = null; // { t, key }: the line of the smith that comes next
+  const saysEnough = () => Number(profile.grade ?? 1) <= ENOUGH_GRADE;
+  const blowNext = () => horsePart() === 'blow' && Boolean(trialZone('horse').zone.toBlow);
+  function ironEnough() {
+    trialZone('horse').zone.toBlow = true;
+    chosen = null;
+    glowing = ['bellows:horse'];
+    const smith = getEntity(state, 'npc:smith');
+    const at = getEntity(state, 'bellows:horse')?.position;
+    if (smith && at) smith.gesture = { act: 'point', x: at.x, z: at.z, t: 2.5 };
+    emit({ type: 'actGlow' });
+  }
+  function stepIron() {
+    if (!horseOpen() || screen || busy) return;
+    if (ironLine && (ironLine.t -= STEP) <= 0) {
+      const { key } = ironLine;
+      ironLine = null;
+      if (horsePart() === 'blow') {
+        horseSay(key);
+        ironEnough();
+      }
+    }
+    const n = zoneOf('hearth')?.zone.items.length ?? 0;
+    if (n !== ironStop.n) ironStop = { n, t: 0 };
+    else if (horsePart() !== 'blow' || blowNext() || saysEnough() || holding() || hero().route || idleT === 0) ironStop.t = 0;
+    else if ((ironStop.t += STEP) >= ENOUGH_ASK) {
+      horseSay('horse.enough.ask');
+      ironEnough();
+    }
   }
   function horseStep(step) {
     const smith = getEntity(state, 'npc:smith');
@@ -5709,6 +5802,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const farmer = ev2 && !ev2.hidden ? ev2 : query(state, 'person').find((p) => p.person.ref === 'farmer' && !p.hidden);
     if (!farmer || !need) return;
     const left = Math.max(0, need - n);
+    // All ducks are in: the big button is the next step, the count of the farmer (#200).
+    if (left === 0) readyFinish.add(z.zone.task);
     // The view holds the pen and the hero, near, so that the pen is not a few pixels (#163).
     const r = z.zone.rect;
     const y = z.zone.y ?? hero().position.y;
@@ -5742,6 +5837,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (healer && !healer.hidden && z.kinds.every((x) => basketCount(x) === (z.need[x] ?? 0))) {
       emit({ type: 'open', screen: 'callout', id: healer.id, textKey: 'mentor.healer.next', params: {} });
       readyFinish.add('trial-healer');
+      saidEnough.add('trial-healer');
       emit({ type: 'actGlow' });
     }
     emit({ type: 'hud' });
@@ -5915,6 +6011,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const z = getEntity(state, id)?.item?.zone;
     return z && /^share-/.test(z) ? `zone:${z}` : null;
   };
+  function equalWithout(held) {
+    const share = openTask('trial-share') ? trialZone('share') : null;
+    if (!share) return false;
+    const mats = share.zone.who.map((w) => zoneOf(`share-${w}`)?.zone.items.filter((id) => id !== held.id).length ?? 0);
+    return mats.every((n) => n === mats[0]) && (zoneOf('loot')?.zone.items.filter((id) => id !== held.id).length ?? 0) + 1 < mats.length;
+  }
   // The mat of the share that the hero faces: of the mats in reach, the one nearest to the line of
   // the look of the hero (#177).
   function facedMat(hp) {
@@ -6035,7 +6137,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         add({ ...base, ...fin, rank: -2, work: true }, REACH + 3);
         continue;
       }
-      if (fin && readyFinish.has(task) && (task !== 'trial-healer' || tapped)) {
+      if (fin && readyFinish.has(task) && (task !== 'trial-healer' || tapped || saidEnough.has(task))) {
         add({ ...base, ...fin, rank: -20, work: true }, REACH + 3);
         continue;
       }
@@ -6107,8 +6209,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The blow comes after a tap on the bellows or the hearth (#172: after one lump the button was
       // the bellows, and a girl of grade 5 blew with one lump): each carry has its next carry on the
       // button, and the try is a tap and a press.
+      const oreTapped = Boolean(chosen && (chosen.id === 'zone:horse-ore' || getEntity(state, chosen.id)?.item?.kind === 'ore'));
       const blowTapped = Boolean(chosen && [bellows?.id, hearth?.id, 'hearth:horse'].includes(chosen.id));
-      if (open('horse')?.zone.heat === null && hearth?.zone.items.length && blowTapped) add({ act: 'blow', icon: 'fire', target: bellows?.id ?? hearth.id, keys: [bellows?.id, hearth.id], at: bellows?.position ?? hearth.position, rank: 0, work: true, run: () => work('horse', 'blow') }, REACH + 3);
+      if (open('horse')?.zone.heat === null && hearth?.zone.items.length && (blowTapped || (blowNext() && !oreTapped))) add({ act: 'blow', icon: 'fire', target: bellows?.id ?? hearth.id, keys: [bellows?.id, hearth.id], at: bellows?.position ?? hearth.position, rank: 0, work: true, run: () => work('horse', 'blow') }, REACH + 3);
       const drum = hamlet.round('drum');
       if (drum && !drum.done) {
         for (const e of query(state, 'hamletTap', 'position')) if (e.hamletTap.act === 'drum') add({ act: 'drum', icon: 'drum', target: e.id, at: e.position, rank: 0, run: () => work('drum', 'tap', { which: e.hamletTap.which ?? 0 }) }, REACH + 1);
@@ -6241,7 +6344,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // While the iron glows on the anvil, a press gives nothing from the pile of the forge (#140: a
         // boy took a grey lump in place of the red iron): the press near the pile is the quench. Only a
         // tap on a lump or on the pile takes one, and then the press puts it back.
-        if (e.item.kind === 'ore' && horsePart() === 'quench' && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
+        if (e.item.kind === 'ore' && (horsePart() === 'quench' || blowNext()) && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
+        // The fisher said that the row has enough stakes ("Hàng đủ cọc rồi"): a press takes no more, and the
+        // water comes (#200: a press took a stake, and the next press put it back, again and again).
+        if (e.item.kind === 'stake' && trialZone('fisher')?.zone.full !== undefined && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
         // A thing of another owner (a brown duck of another farm) is the choice of the child: only a
         // tap on it takes it (#9: presses alone put a brown duck in the pen, and the farmer never
         // counted). A press takes a duck of the farmer.
@@ -6375,8 +6481,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A thing of a done task (taken before #81) goes back to its heap with a press too.
     // A lump in the hands while the iron glows on the anvil (#140: "The big button is gray everywhere
     // I go."): no place takes it, and the press puts it back on the pile, at each place of the forge.
-    const oreBack = held.item.kind === 'ore' && horsePart() === 'quench';
-    const noPlace = oreBack || (Boolean(held.item.home) && (openTask(held.item.task) || doneTask(held.item.task)) && !query(state, 'zone').some(takes));
+    // A lump in the hands after "Đủ rồi!" goes back too, if the child does not tap the hearth (#200).
+    const oreBack = held.item.kind === 'ore' && (horsePart() === 'quench' || (blowNext() && !['hearth:horse', 'zone:hearth'].includes(chosen?.id)));
+    // A sack that came from a mat, when all the mats are equal without it and the pile has too few for
+    // one more each: the press puts it back on the pile, as the voice says ("để lại trên đống nhé"). The
+    // pile can be empty, with nothing to tap (#199: a child of K could not end the share).
+    const sackBack = held.item.kind === 'sack' && equalWithout(held);
+    const noPlace = oreBack || sackBack || (Boolean(held.item.home) && (openTask(held.item.task) || doneTask(held.item.task)) && !query(state, 'zone').some(takes));
     for (const z of query(state, 'zone')) {
       const zone = z.zone;
       if (oreBack && zone.rule !== 'heap') continue;
@@ -6485,6 +6596,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // tap, to the mat that the hero faces.
         if (zone.rule === 'share') {
           const mat = shareMatOf(chosen?.id);
+          if (sackBack && !mat) continue;
           if (mat ? mat !== z.id : facedMat(hp) !== z.id) continue;
           add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, `mat:share-${zone.who}`, ...zone.items], at: nearIn(z, hp), work, rank: 0, ghost: { look: held.look, x: zone.x, y: zone.y, z: zone.z, facing: 0 }, run: () => put(null) }, REACH + 2);
           continue;
@@ -7183,6 +7295,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // stakes over the float go back to the pile after the boat goes).
       const onBoat = getEntity(state, target.thing)?.item?.zone === 'boat' && boatReady() && getEntity(state, 'boat:fisher');
       if (onBoat) return tap({ ...target, thing: 'boat:fisher' });
+      if (target.thing === 'boat:fisher' && !boatReady() && openTask('trial-fisher')) return boatWaits();
       // A tap on a bed of bà lang (the place, not a bunch on it) is a tap on a bunch of that bed: it
       // chooses the herb of that bed, and the button shows that herb (#189: the button showed tía tô
       // at the bed of rau má).
@@ -7351,6 +7464,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       starWalkAt = state.tick;
       // A tap on a face during a folk game ends the game, and the hero walks to that person (#81:
       // in the middle of the hopscotch, a tap on the face of the smith did nothing).
+      // The star of rest (#199: 15 taps on it did nothing, because the hero stood there already): a tap
+      // when the hero stands at it starts the sleep. From afar, the hero walks there.
+      const bed = !practice && !workHere() && restNow() ? restSpot() : null;
+      const atBed = bed && Math.hypot(bed.x - hit.x, bed.y - hit.y) < 1;
+      if (atBed && Math.hypot(hero().position.x - bed.x * 2, hero().position.z - bed.y * 2) <= REST_REACH) {
+        const held = holding() ? getEntity(state, holding()) : null;
+        if (held) putDownToSleep(held);
+        if (hero().riding) {
+          getOff();
+          delete hero().riding;
+        }
+        sleep();
+        return;
+      }
       const game = folk.active();
       if (game) {
         folk.stop();
@@ -7364,7 +7491,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const step = currentGoal(data.quests.quests, cond())?.step;
       const wanted = new Set([step?.target, ...(step?.targets ?? []).map((tg) => tg.npc)].filter(Boolean));
       const starFar = (q) => Math.hypot(q.x - hit.x, q.y - hit.y);
-      const who = persons().filter((q) => (q.kind === 'npc' || q.kind === 'way') && starFar(q) < STAR_PERSON)
+      const who = atBed ? null : persons().filter((q) => (q.kind === 'npc' || q.kind === 'way') && starFar(q) < STAR_PERSON)
         .sort((a, b) => Number(wanted.has(b.ref)) - Number(wanted.has(a.ref)) || starFar(a) - starFar(b))[0] ?? null;
       // A star at the hero (#172: a tap on the star of the ore beside the hero did nothing): the big
       // button glows, because the next step is a press.
@@ -7980,7 +8107,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (ev.id === 'zone:trial-staffs' && (ev.type === 'slash' || ev.type === 'stem')) staffWord(ev);
     if (ev.type === 'empty') emptyPile(ev);
     if (ev.type === 'more' && ev.task) log('stakes', { task: ev.task.replace(/^zone:/, ''), help: 'stakes', stakes: ev.n });
-    if ((ev.type === 'pick' && ev.id === 'hero') || ev.type === 'solid') glowing = [];
+    if ((ev.type === 'pick' && ev.id === 'hero') || ev.type === 'solid' || ev.type === 'fire') glowing = [];
     if (ev.type === 'solid') guessCheck(ev.id);
     mentoring.worldEvent(ev);
     if ((ev.type === 'solid' || ev.type === 'break') && ev.give) {
@@ -8283,7 +8410,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
             setCue(word === 'khe' ? ['stake:fisher:a', 'stake:fisher:b'] : query(state, 'item').filter((x) => x.item.zone === 'line').map((x) => x.id));
           }
         }
-        if (ev.type === 'put' && ev.id === 'hero' && ev.zone === 'hearth' && horseOpen() && !trialZone('horse').zone.toldBellows) {
+        if (ev.type === 'put' && ev.id === 'hero' && ev.zone === 'hearth' && horseOpen() && !saysEnough() && !trialZone('horse').zone.toldBellows) {
           trialZone('horse').zone.toldBellows = true;
           horseStep('bellows');
         }
@@ -8306,7 +8433,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (ev.type === 'put' && ev.id === 'hero' && ev.zone === 'hearth' && horseOpen()) {
         const n = zoneOf('hearth')?.zone.items.length ?? 0;
         const need = taskOf(trialDef('horse'), trialZone('horse').zone.level)?.ore ?? 0;
-        if (n > 0) horseSay(n === need ? 'horse.lump.enough' : 'horse.lump', { n: { key: `num.${Math.min(150, n)}` } });
+        const enough = n === need && saysEnough();
+        // The first time, the word of the bellows comes in the same bubble.
+        const fresh = enough && !profile.flags['word.ongbe'];
+        if (fresh) profile.flags['word.ongbe'] = true;
+        if (n > 0) horseSay(enough ? `horse.lump.enough${fresh ? '.word' : ''}` : 'horse.lump', { n: { key: `num.${Math.min(150, n)}` } });
+        if (enough) ironEnough();
+      }
+      // The smith took the extra lumps out: the next step is the bellows.
+      if (ev.type === 'roll' && ev.id === 'zone:hearth' && horseOpen()) {
+        trialZone('horse').zone.toBlow = true;
+        ironLine = { t: EXTRA_LINE, key: 'horse.blow' };
       }
       // The bar waits for the hero at the anvil: the smith calls, and the anvil glows (#188: the
       // child waited about 9 s at the bellows).
@@ -8370,14 +8507,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         continue;
       }
       // A new try ends the right work of the last one (#74).
-      if (['tie', 'snap', 'nope'].includes(ev.type)) readyFinish.clear();
+      if (['tie', 'snap', 'nope'].includes(ev.type)) { readyFinish.clear(); saidEnough.clear(); }
       if (ev.id !== 'hero') {
         worldEvent(ev);
         continue;
       }
       mentoring.worldEvent(ev);
       if (ev.type === 'mount') mountHop(ev);
-      if (['put', 'pick', 'take', 'drop'].includes(ev.type)) readyFinish.clear();
+      if (['put', 'pick', 'take', 'drop'].includes(ev.type)) { readyFinish.clear(); saidEnough.clear(); }
       // The tasks where the child put a thing (#54).
       if (ev.type === 'put' && ev.zone) {
         const task = zoneOf(ev.zone)?.zone.task;
@@ -8407,6 +8544,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     mentoring.tick();
     updateCue();
+    stepIron();
     planting.tick(STEP);
     hamlet.tick(STEP);
     folk.tick(STEP);
@@ -8657,6 +8795,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // given): a tap there comes before a person. With no pad: a tap there comes before a thing that
     // only touches the finger with its pad (src/world/hit.js, #47).
     taskPlaceAt: (x, y, pad = ZONE_PAD) => Boolean(workZoneAt(x * 2, y * 2, pad)),
+    taskPlaceIdAt: (x, y) => workZoneAt(x * 2, y * 2, 0)?.zone.id ?? null,
     // The row of the open task of the fisher: { x, y, z, length, space } (half blocks), or null.
     line: () => {
       const z = trialZone('fisher') && !trialZone('fisher').zone.done ? zoneOf('line')?.zone : null;
@@ -8711,6 +8850,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     chosen: () => chosen?.id ?? null,
     // The person of the open work (an entity id), or null: a tap on this person asks for help (#9).
     helper: () => mentoring.personOf(mentoring.activeKey()),
+    // The look of a key of the world, as the view draws it (the bodies of a tap, src/world/hit.js).
+    lookOf: (key) => lookOfKey(key, data.figures.figures, map.looks),
     // The place of a task that a tap at a map point (cells) chooses: its id, or null.
     taskPlace: (x, y) => workZoneAt(x * 2, y * 2)?.id ?? null,
     // All that the action button can act on now, with the distance of each (for tests and the

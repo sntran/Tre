@@ -943,7 +943,6 @@ These lines are new or changed since the section above. The key comes first, the
 
 - `steed.name`: Ngựa sắt của Gióng.
 - `horse.lump`: {n} miếng.
-- `horse.lump.enough`: {n} miếng. Đủ rồi!
 - `horse.come`: Cháu lại đây, đứng cạnh đe nhé.
 - `horse.red`: Đỏ rồi! Nhúng ngay!
 - `horse.step.wait`: Chờ sắt đỏ rực như quả gấc nhé.
@@ -1215,4 +1214,22 @@ These lines are new or changed since the section above. I have not checked them 
 - `exam.do.math.decimal`: tính với số thập phân
 - `exam.do.math.frac.unlike`: cộng phân số
 - `dlg.teacher.exam.n1`: Sứ giả nhờ thầy giúp con. Thầy trò mình luyện ba câu thôi nhé.
+- `dlg.messenger.practice.n1`: Cháu sang chỗ thầy giáo luyện một chút nhé. Ta chờ cháu ở đây.
 - `dlg.messenger.again.n1`: Cháu quay lại rồi! Ta chỉ hỏi thêm ba câu nữa thôi.
+
+### The touches (#199)
+
+- `dlg.fisher.trial.n5.boat`: Mỗi lần cháu bấm nút ở đống cọc, một cọc lên thuyền. Đủ cọc thì cháu chạm vào thuyền, rồi bấm nút lớn: thuyền chở hết cọc đi một chuyến.
+- `fisher.boat.empty`: Thuyền chưa có cọc. Cháu lấy cọc ở đống này trước nhé.
+- `scholar.mat.full`: Trên chiếu còn que. Con chia hết các que đó đã nhé.
+
+### The forge at K and at grade 1, and the show of the smith (#200)
+
+- `horse.lump.enough`: {n} miếng. Đủ rồi! Giờ cháu thổi ống bễ nhé.
+- `horse.lump.enough.word`: {n} miếng. Đủ rồi! Giờ cháu thổi ống bễ nhé. Ống bễ thổi gió cho lửa to lên.
+- `horse.enough.ask`: Đủ sắt chưa cháu?
+- `horse.blow`: Bác lấy bớt sắt ra rồi. Giờ cháu thổi ống bễ nhé.
+- `dlg.smith.forge.iron`: Cháu xem này: sắt rất cứng.
+- `dlg.smith.forge.fire`: Nhưng trong lửa thật nóng, sắt đỏ rực lên.
+- `dlg.smith.forge.soft`: Sắt mềm ra, và bác uốn được nó.
+- `dlg.smith.forge.water`: Rồi bác nhúng thép nóng vào nước. Xèo! Hơi nước bay lên, và thép cứng lại.

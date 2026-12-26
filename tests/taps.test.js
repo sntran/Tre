@@ -345,7 +345,7 @@ test('a press at once after a tap on the scouts waits for the walk, and the raid
 
 // A tap on a person never pets Nghé (#56): on the way to the elder, Nghé stood next to him, and the
 // tap on him petted her. A tap on Nghé is a pet only when no person is under the finger.
-test('a tap on a person with Nghé in front of him is for the person; a tap on Nghé alone is a pet (#56)', async () => {
+test('a tap on the head of a person with Nghé in front of him is for the person; a tap on the body of Nghé is a pet, also in front of the person (#56, #199)', async () => {
   const { tapTarget, viewCamera, sessionScreen } = await import('../src/world/hit.js');
   const session = await phuDong(['phu-dong', 31, 27], { 'giong.spoke': true });
   const nghe = session.state.entities.find((e) => e.follow?.target === 'hero');
@@ -354,8 +354,11 @@ test('a tap on a person with Nghé in front of him is for the person; a tap on N
   Object.assign(nghe.position, { x: person.position.x, z: person.position.z + 1 });
   const at = { x: person.position.x / 2, y: person.position.y / 2, z: person.position.z / 2 };
   const cam = viewCamera({ focus: at, width: 390, height: 844 });
-  const t = tapTarget(cam.project(at.x, at.y + 1, at.z), sessionScreen(session, cam));
+  const t = tapTarget(cam.project(at.x, at.y + 1.6, at.z), sessionScreen(session, cam));
   assert.deepEqual(t, { person: person.id });
+  // The middle of Nghé, in front of the person: the nearest body wins (#199: "NO! I touched Spike!").
+  const m = { x: nghe.position.x / 2, y: nghe.position.y / 2 + 0.5, z: nghe.position.z / 2 };
+  assert.deepEqual(tapTarget(cam.project(m.x, m.y, m.z), sessionScreen(session, cam)), { pet: nghe.id });
   // Nghé alone, far from people: a tap on her is a pet.
   Object.assign(nghe.position, { x: person.position.x + 40, z: person.position.z + 40 });
   const n = { x: nghe.position.x / 2, y: nghe.position.y / 2, z: nghe.position.z / 2 };

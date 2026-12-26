@@ -146,6 +146,13 @@ test('the stones of the cart go into the pits of one long hole, each put says it
   assert.equal(i18n.t('event.cart.put', { n: { key: 'num.1' } }), 'Một hòn.');
 });
 
+test('the buckets of the flood: after "Đủ rồi!" the next press asks the farmer, never one bucket more (#200)', async () => {
+  const h = await eventPresses('event-flood', 0, 20);
+  const puts = h.events.filter((e) => e.type === 'open' && /^event\.flood\.put/.test(e.textKey ?? '')).map((e) => e.textKey);
+  assert.equal(puts.at(-1), 'event.flood.put.enough', puts.join(' '));
+  assert.ok(!puts.includes('event.flood.put.over'), puts.join(' '));
+});
+
 test('the hole of the cart has a pit for each stone, at the places of the stones', async () => {
   const { HOLE_ROW } = await import('../src/world/figures.js');
   const { ROW_STEP, ROW_LONG } = await import('../src/core/world/systems/work.js');

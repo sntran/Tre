@@ -285,6 +285,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
   leafMesh.count = 0;
   scene.add(leafMesh);
   const LEAF_COLORS = [C.green, C.yellow, C.vermilion, C.greenPale].map((c) => new THREE.Color(c));
+  const SPARK_COLORS = [C.yellow, C.vermilion].map((c) => new THREE.Color(c));
   const leaves = [];
   // Drops of a splash: small white boxes that fly up and fall back into the water.
   const spray = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(C.diep) }), MAX_PUFFS);
@@ -651,13 +652,13 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
       plain.needsUpdate = true;
     },
     // A burst at a point (world units): 'splash' (drops of water), 'dust' (a puff of dust, for
-    // example when the bridge takes solid form), or 'leaves' (a success, #62). n: how many.
+    // example when the bridge takes solid form), 'leaves' (a success, #62), or 'spark' (a hammer on iron, #200). n: how many.
     burst(x, y, z, kind = 'splash', n = 14) {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
-        if (kind === 'leaves') {
+        if (kind === 'leaves' || kind === 'spark') {
           const v = 0.6 + Math.random() * 0.9;
-          leaves.push({ x, y, z, vx: Math.cos(a) * v, vy: 2.6 + Math.random() * 1.4, vz: Math.sin(a) * v, age: 0, spin: Math.random() * 6, color: LEAF_COLORS[i % LEAF_COLORS.length] });
+          leaves.push({ x, y, z, vx: Math.cos(a) * v, vy: 2.6 + Math.random() * 1.4, vz: Math.sin(a) * v, age: 0, spin: Math.random() * 6, color: kind === 'spark' ? SPARK_COLORS[i % 2] : LEAF_COLORS[i % LEAF_COLORS.length] });
         } else if (kind === 'splash') {
           const v = 0.8 + Math.random() * 1.2;
           drops.push({ x, y, z, vx: Math.cos(a) * v, vy: 2.5 + Math.random() * 2, vz: Math.sin(a) * v, age: 0, floor: y - 0.2, size: 0.12 + Math.random() * 0.1 });

@@ -30,7 +30,7 @@ import { taskPools } from '../world/light.js';
 import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
-import { tapTarget, thingUnder, askingChild, ANIMAL_SOUNDS } from '../world/hit.js';
+import { tapTarget, onBody, thingUnder, askingChild, bodiesOf, raidUnder, ANIMAL_SOUNDS } from '../world/hit.js';
 import { h, img, button } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
@@ -909,6 +909,8 @@ export async function mountVillage(ctx, params = {}) {
     return f ? { id, x: f.x, y: f.y, z: f.z, height: f.height, ...extra } : null;
   };
   function screenNow() {
+    const placed = (e) => figures.placeOf(e.id);
+    const bodies = bodiesOf(session, placed);
     const friend = query(state, 'follow')[0];
     const friends = friend ? [figureAt(friend.id), ...(hero().riding ? [{ ...figureAt('hero'), id: friend.id }] : [])].filter((f) => f?.x !== undefined) : [];
     return {
@@ -927,13 +929,16 @@ export async function mountVillage(ctx, params = {}) {
       },
       under: (px, py) => view.pick(px, py),
       placeAt: (x, y, pad) => session.taskPlaceAt(x, y, pad),
+      placeIdAt: (x, y) => session.taskPlaceIdAt(x, y),
+      onBody: (p, e) => onBody(p, view, e, session),
       line: () => session.line(),
       openThing: (e) => session.openThing(e.id),
       helper: session.helper(),
       nearTake: (e) => session.nearTake(e.id),
       openSpanAt: (x, y) => session.openSpanAt(x, y),
       carrying: Boolean(session.carried()),
-      raidAt: (p) => raidView.targetAt(p),
+      raidAt: (p) => (raidView.on ? raidUnder(p, view, session, bodies, placed) : null),
+      bodies,
     };
   }
   // What is under a screen point, as the target of a tap for the session (a tap only walks there,
@@ -2013,6 +2018,11 @@ export async function mountVillage(ctx, params = {}) {
     if (ev.type === 'heroBand') {
       figures.forget('hero');
       heroFace.querySelector('.mini-portrait')?.replaceChildren(portraitCanvas(ctx, heroLookOf(ctx), { size: 44 }));
+      return;
+    }
+    // The hammer of the smith on the bar (#200).
+    if (ev.type === 'forgehit') {
+      figures.burst(ev.x / 2, session.env.groundY(ev.x / 2, ev.z / 2) / 2 + 0.8, ev.z / 2, 'spark', 8);
       return;
     }
     // The moments of a scene of the legend (#195): the whip breaks, the clump comes out, the blow.

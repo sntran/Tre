@@ -888,3 +888,26 @@ The long plays in the browser found more, and each has a test:
 - **One press puts a bunch or a lump from each side of the heap** (`putReach` in `src/core/world/zones.js`). So the child hears more counts in a row: after three, bà lang also says the whole basket when it holds more than one kind ("Một bó rau má, ba bó tía tô.").
 - **The bed that bà lang names is in the view** with all its bunches (`healerView`), and the view goes back to the trays of rice 3 seconds after Gióng grows (`stepRiceView`).
 - **A tap on a stem of the open staffs finds the stem** when a person walks past in front of it. The woodcutter keeps the taps on his body (`helper` in `src/world/hit.js`).
+
+## A tap chooses what the finger touches (#199)
+
+- **The drawn body wins.** `src/world/body.js` gives the boxes of the drawn body of a figure or a thing (the same parts as the renderer). `bodyUnder` in `src/world/hit.js` sends the line of the finger through them, and the nearest body is the target: Nghé, a person, an animal, or a fixed thing of the open work (the boat, the bellows, the trough, the rack, the iron). A thing or a place of the open work under the finger still comes before Nghé, because she steps out of the way of a work.
+- **The boat of the fisher** takes a tap on each part, with stakes in it or not. With no stake in it, the fisher says "Thuyền chưa có cọc. Cháu lấy cọc ở đống này trước nhé."
+- **The star of rest:** a tap on it, when the hero stands at it, starts the sleep.
+- **The mat of the teacher:** with a bundle in the hands and rods still on the mat, a tap on the mat gives a line ("Trên chiếu còn que. Con chia hết các que đó đã nhé."). The test child who makes mistakes found this one.
+- **The law** (`tools/robot/taps.mjs`): a tap on the middle of the drawn body of each thing that a line names with "chạm vào", or that a work asks for, chooses that thing, on the phone and on the iPad, at the four turns of the view. The robot child checks it in each work, and the child of the whole era checks it at each turn, at K and at grades 1 to 5. The law found these other places: the flags of the helpers at the crossroads, the bars of the smith at grade 5, the stakes in the row with the fisher beside them, an animal in front of a person, and bà lang in front of her beds.
+
+## The child who makes mistakes (#198 to #203)
+
+`tests/era-slips.js` is a child who counts wrong, gives wrong answers, presses one time too many, presses the big button again and again, and taps the thing that the voice names. `tests/era-slips-*.test.js` play the whole era with this child at K and at grades 1 to 5. She does not pass the first last test, and she comes to the end of the story too.
+
+- She found that one press more next to the messenger after a miss started the second test at once, with no practice. Now the messenger sends the child to the teacher first.
+
+## The forge: "đủ rồi" means that the button goes on (#200)
+
+- **At K and at grade 1**, the smith says at the last piece: "Sáu miếng. Đủ rồi! Giờ cháu thổi ống bễ nhé." The bellows glow, the smith points at them, and the big button is the next step. A press never brings one piece more; only a tap on the ore does.
+- **From grade 2**, the child finds the number, so the smith says only the count. After a stop of 6 seconds he asks "Đủ sắt chưa cháu?", also when the count is wrong, and the bellows glow.
+- **After a piece too many**, the smith takes it out, says "Bác lấy bớt sắt ra rồi. Giờ cháu thổi ống bễ nhé.", and the button blows the bellows.
+- **The same rule at the other counts:** after a line that says "enough", the button is the next step: the basket of bà lang ("Giỏ đủ rồi"), the ducks ("Đủ … con rồi"), the stones of the cart, and the buckets of the flood.
+- **The show of the smith** (`forgeScene` in `src/core/legend.js`): while he says how iron becomes steel, the child sees it. A dark bar lies in the high fire and glows red, he hits it with sparks and it bends, and in the water it hisses with steam.
+- **The fisher:** when the row is full and he says so, a press takes no stake more, until the row changes or the water comes.

@@ -11,6 +11,8 @@
     { "press": { "entity": "npc:smith" } },
     { "until": { "event": "open", "with": { "screen": "dialogue" }, "timeout": 20 } },
     { "read": true },
+    { "until": { "event": "legend", "with": { "id": "forge", "on": false }, "timeout": 40 } },
+    { "read": true },
     { "expect": [{ "text": { "shown": "dlg.smith.forge.n2" } }, { "item": "iron", "count": 0 }, { "count": { "entities": "ore", "min": 9 } }, { "entity": "bellows:horse", "look": "bellows" }] },
     { "repeat": 5, "steps": [{ "press": { "item": "ore" } }, { "until": { "event": "put", "with": { "zone": "hearth" }, "timeout": 15 } }] },
     { "press": { "thing": "bellows:horse" } },

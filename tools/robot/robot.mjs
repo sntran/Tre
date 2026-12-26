@@ -29,6 +29,7 @@ import { currentGoal } from '../../src/core/quests.js';
 import { conditionState } from '../../src/core/game.js';
 import { along, postAt } from '../../src/core/world/raids.js';
 import { createRng } from '../../src/core/rng.js';
+import { wrongTaps } from './taps.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 
 export const KINDS = ['star', 'presser', 'counter', 'dealer', 'walker', 'slow'];
@@ -106,6 +107,7 @@ export const LAWS = {
   otherWork: 'while a work is open, the button offers another work, a raid, or an event',
   failLoop: 'the same fail of a work three times in a row with presses only',
   lineBeforeAct: 'a line says to press or hold the big button, and the button has no such act',
+  wrongTap: 'a tap on the middle of the drawn body of a thing chooses another thing',
   unseenThing: 'a thing of an open puzzle or work near the hero that the view does not draw, or that the land or a house covers',
 };
 
@@ -485,6 +487,8 @@ export async function playScene(story, { kind = 'star', night = false, commands 
       for (const t of things) t.cover = t.near && t.open && !t.held && !t.entity.hidden ? coveredAt(t) : null;
       for (const id of unseen(things)) find('unseenThing', id);
     }
+    // A finger on the middle of a thing that the child is asked to touch chooses that thing (#199).
+    for (const t of wrongTaps(session)) find('wrongTap', `${t.id} gives ${t.got.replace(/[\d.]+/g, '#')} at ${t.screen}, turn ${t.turn}`);
     // The texts of the lines of this command.
     for (const l of lines.slice(linesBefore)) if (KEY_IN_TEXT.test(l.text)) find('keyInText', l.text);
     // The same line again and again.

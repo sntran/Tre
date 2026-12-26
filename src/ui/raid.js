@@ -13,7 +13,6 @@ import { getEntity, query } from '../core/world/state.js';
 import { C } from '../render/palette.js';
 import { takesSling, isPull } from '../world/sling.js';
 import { raidTally } from '../core/world/raids.js';
-import { postUnder } from '../world/hit.js';
 
 const FLOW = { water: C.indigo, fire: C.vermilion, lightning: C.yellow };
 
@@ -142,18 +141,6 @@ export function createRaidView({ view, figures, session, layer, send }) {
       if (sling?.count) send({ type: 'pullTo', count: 0 });
       sling = null;
       flow = null;
-    },
-    // The thing of the raid under a finger (the gate bar, a spot, the bamboo), as a tap target.
-    targetAt(p) {
-      if (!this.on) return null;
-      const held = getEntity(state(), getEntity(state(), 'hero')?.hands?.holds ?? null);
-      if (held?.item?.kind === 'trap') {
-        const boxes = (raid()?.posts ?? []).map((_, i) => ({ id: `post:${i + 1}`, box: boxOf(`post:${i + 1}`) })).filter((x) => x.box).map((x) => ({ id: x.id, ...x.box }));
-        const post = postUnder(p, boxes);
-        if (post) return { thing: post };
-      }
-      for (const e of query(state(), 'raidTap', 'position')) if (under(e.id, p, 12)) return { raid: e.raidTap };
-      return null;
     },
     // An event of the world: a hit pops up over the enemy.
     event(ev) {

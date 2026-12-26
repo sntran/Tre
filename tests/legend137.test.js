@@ -31,7 +31,7 @@ const run = (session, sec, read = true, each = null) => {
 };
 
 test('after the last piece of the forge, the iron horse stands by the forge at full size, and then in the yard of Gióng', async () => {
-  const session = await story(forge, forge.steps.slice(0, 20));
+  const session = await story(forge, forge.steps.slice(0, 22));
   const steed = getEntity(session.state, 'steed:giong');
   assert.equal(steed?.look, 'iron-steed');
   const at = session.env.places['forge-steed'];

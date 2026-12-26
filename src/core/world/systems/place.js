@@ -38,7 +38,7 @@ import {
   REACH, putReach, canPut, canTake, spanSlot, packPile, judge, skillEvents, sizesOf, sum, openRound, openGap, reachOf, oldDeck, nearestPoint, countTime, PILE_REACH,
 } from '../zones.js';
 import { isMashing } from '../../learnlog.js';
-import { putWork, canTakeWork, toHeap, freeSlot, takeOut, thingSound, walkFrom, gatherHand } from './work.js';
+import { putWork, canTakeWork, toHeap, freeSlot, takeOut, thingSound, walkFrom, gatherHand, looseHand } from './work.js';
 import { putRaid } from './raid.js';
 
 // The zones of the tasks of the trials: the work system puts the things there.
@@ -81,6 +81,7 @@ function tidy(world, env) {
     }
   }
   for (const t of query(world, 'item')) {
+    if (t.item.inHand || t.item.with) looseHand(world, t);
     // A thing of a task that lies on the ground goes back to its heap after a few seconds (the
     // person puts it back), so that the work never stops for a lost rod (#44).
     if (t.item.dropped !== undefined && !t.item.held && !t.item.zone && t.item.home && world.tick - t.item.dropped >= GROUND_BACK) {

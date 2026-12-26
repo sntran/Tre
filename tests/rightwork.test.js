@@ -111,6 +111,8 @@ test('the healer: after a give of 3, 2, and 2 she names each row and counts it, 
   send(session, { type: 'hands', id: session.action().id });
   run(session, 2);
   assert.ok(lines.some((l) => l.key === 'mentor.healer.next'), lines.map((l) => l.key).join(' '));
+  // "Giỏ đủ rồi": the big button is the give, never one bunch more (#200).
+  assert.equal(session.action()?.act, 'give');
   run(session, 25);
   assert.ok(!lines.some((l) => HELPS.test(l.key)), `no help: ${lines.map((l) => l.key).join(' ')}`);
   // A help with nothing to put says nothing (#74): the count of the work comes in its place.

@@ -350,23 +350,21 @@
               "open": "trial",
               "id": "horse",
               "now": true
+            },
+            {
+              "open": "forge-show",
+              "id": "smith.forge.work"
             }
-          ],
-          "next": "iron"
-        },
-        "iron": {
-          "speaker": "smith",
-          "textKey": "dlg.smith.forge.iron",
-          "next": "qthep"
-        },
-        "qthep": { "if": { "notFlags": ["word.thep"] }, "then": "wthep", "else": "water" },
-        "wthep": { "speaker": "narrator", "textKey": "word.thep", "effects": [{ "set": "word.thep" }], "next": "water" },
-        "water": {
-          "speaker": "smith",
-          "textKey": "dlg.smith.forge.water",
-          "names": [{ "id": "hearth:horse", "act": "steam" }],
-          "next": "n2"
-        },
+          ]
+        }
+      }
+    },
+    {
+      "id": "smith.forge.work",
+      "start": "qthep",
+      "nodes": {
+        "qthep": { "if": { "notFlags": ["word.thep"] }, "then": "wthep", "else": "n2" },
+        "wthep": { "speaker": "narrator", "textKey": "word.thep", "effects": [{ "set": "word.thep" }], "next": "n2" },
         "n2": {
           "speaker": "smith",
           "textKey": "dlg.smith.forge.n2",

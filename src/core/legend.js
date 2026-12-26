@@ -252,6 +252,79 @@ export function farewellScene({ giong, hero, top, giongId, ground, seat, look, i
   };
 }
 
+// The show of the smith (#200: "Cháu xem này", and there was nothing to see): he hits a gray bar and it
+// does not bend; the bar turns red in the hearth; he hits it, and it bends; he puts it into the water,
+// the steam goes up, and the bar is gray. Each part comes with its words (Mayer 2009).
+// ctx: { anvil, hearth, trough (the middles, on the ground), smith, hero (positions now), watch (the place
+// where the hero looks on), camera (the angle of the view), smithId, ground }.
+const SHOW_OFF = 2.6; // half blocks: the smith stands this far beside the anvil, so that the hammer comes down on the bar
+export function forgeScene({ anvil, hearth, trough, smith, hero, watch, camera, smithId, ground }) {
+  const FIRE = 4;
+  const SOFT = 8.8;
+  const WATER = 13.6;
+  const IN = 15.4; // the bar is in the water
+  const OUT = 17.6;
+  const time = 19.6;
+  const HITS = [1.9, 2.8, 10.9, 11.8];
+  const back = { x: -Math.sin(camera), z: -Math.cos(camera) };
+  const right = { x: Math.cos(camera), z: -Math.sin(camera) };
+  // On the right of each thing on the screen: his blows and the bar in his hands show from the side.
+  const beside = (p, r, b = 0) => ({ x: p.x + right.x * r + back.x * b, z: p.z + right.z * r + back.z * b });
+  const at = { anvil: beside(anvil, SHOW_OFF), hearth: beside(hearth, 2.3, -1.3), trough: beside(trough, 2.7, 0.4) };
+  const across = Math.atan2(-right.x, -right.z); // the bar lies across the screen, and its bent end is away from him
+  const steps = [
+    { t0: 0, t1: 1, to: at.anvil, look: anvil },
+    { t0: FIRE, t1: FIRE + 1.6, to: at.hearth, look: hearth },
+    { t0: SOFT, t1: SOFT + 1.4, to: at.anvil, look: anvil },
+    { t0: WATER, t1: WATER + 0.9, to: at.trough, look: trough },
+  ];
+  const lying = (p, up) => ({ x: p.x, y: ground(p.x, p.z) + up, z: p.z, facing: across });
+  return {
+    id: 'forge',
+    time,
+    close: 0.5,
+    lines: [{ t: 0.3, key: 'dlg.smith.forge.iron', speaker: 'smith' }, { t: FIRE, key: 'dlg.smith.forge.fire', speaker: 'smith' }, { t: SOFT, key: 'dlg.smith.forge.soft', speaker: 'smith' }, { t: WATER, key: 'dlg.smith.forge.water', speaker: 'smith' }],
+    marks: [
+      ...HITS.map((t) => ({ t, type: 'forgehit', x: anvil.x, z: anvil.z, sound: 'keng' })),
+      { t: FIRE + 1.8, type: 'sound', sound: 'fire' },
+      { t: IN, type: 'sound', sound: 'sizzle' },
+    ].sort((a, b) => a.t - b.t),
+    at(t) {
+      const p = ride({ ...smith }, steps, t, ground);
+      const h = ride(hero, [{ t0: 0, t1: 1, to: watch }], t, ground);
+      const hit = HITS.find((h) => t > h - 1.1 && t < h + 0.25);
+      const dip = t < IN - 0.3 ? 0 : t < OUT - 0.4 ? ease(part(t, IN - 0.3, IN + 0.2)) : 1 - ease(part(t, OUT - 0.4, OUT + 0.2));
+      const holds = (t > FIRE && t < FIRE + 1.7) || (t > SOFT && t < SOFT + 1.4) || t > WATER;
+      const cast = {
+        [smithId]: { position: { x: p.x, y: p.y, z: p.z, facing: p.facing }, motion: { speed: p.speed * 0.8, vx: 0, vz: 0 }, carry: hit ? 'sledge' : undefined, arm: hit ? { right: Math.min(-0.9, blow(t, hit).arm + 0.45 * part(t, hit - SWING, hit)), both: false, tool: 0 } : holds ? { right: t > WATER + 1 ? mix(-1.35, -0.8, dip) : -1.1, both: true, tool: 0 } : undefined },
+        hero: { position: { ...h, facing: face(h, p) }, motion: { speed: h.speed, vx: 0, vz: 0 } },
+      };
+      const gone = [];
+      // The color and the shape of the bar.
+      const bend = t < HITS[2] ? 0 : t < HITS[3] ? 30 : 60;
+      const color = t < FIRE + 2.2 ? '0' : t < FIRE + 3.2 ? 'dark' : t < IN + 0.4 ? 'cherry' : '0';
+      const inHand = { x: p.x + Math.sin(p.facing) * 1.7, y: p.y + 2.3, z: p.z + Math.cos(p.facing) * 1.7, facing: p.facing + Math.PI / 2 };
+      const place = t < FIRE + 0.2 ? lying(anvil, 1)
+        : t < FIRE + 1.7 ? inHand
+        : t < SOFT + 0.1 ? lying(hearth, 1.2)
+        : t < SOFT + 1.4 ? inHand
+        : t < WATER + 0.1 ? lying(anvil, 1)
+        : t < WATER + 1 ? inHand
+        : lying(trough, mix(2.6, 0.75, dip));
+      cast['forge:bar'] = { look: `forge-bar-${color}-${bend}`, position: place };
+      // The fire burns high while the bar is in it.
+      if (t > FIRE + 0.8 && t < SOFT + 1.2) cast['forge:fire'] = { look: `forge-fire-${Math.floor(t * 5) % 2}`, position: { ...lying(beside(hearth, 0, 0.7), 1), facing: camera } };
+      else gone.push('forge:fire');
+      // The steam goes up from the water.
+      if (t > IN && t < OUT + 0.6) cast['forge:steam'] = { look: 'steam-puff', position: lying(trough, 1 + 1.6 * part(t, IN, OUT + 0.6)) };
+      else gone.push('forge:steam');
+      const to = t < FIRE + 0.6 ? anvil : t < SOFT + 0.5 ? hearth : t < WATER ? anvil : trough;
+      const y = ground(to.x, to.z);
+      return { cast, gone, view: [...feetAndTop({ x: to.x, y, z: to.z }, 3), ...feetAndTop(p, MAN_TOP + 2)] };
+    },
+  };
+}
+
 // The end of the story (#198): the drum sounds, the people of the village and Nghé come to the
 // messenger, he names the hero, he ties a yellow band like his own around the head of the hero, and
 // all of them cheer. The hero stands in the middle and looks at the camera.
@@ -329,4 +402,4 @@ export function titleScene({ places, hero, messenger, ids, ground }) {
 }
 
 // The ids that a scene adds to the world, and that go away at its end or with the raid.
-export const SCENE_IDS = [...GUARDS, 'legend:half', 'title:messenger', 'title:teacher', 'title:grandma', 'title:healer', 'title:smith', 'title:fisher', 'title:woodcutter', 'title:elder', 'legend:cloud:1', 'legend:cloud:2', 'legend:cloud:3', 'legend:cloud:4', 'legend:cloud:5', 'farewell:steed', 'farewell:giong'];
+export const SCENE_IDS = [...GUARDS, 'legend:half', 'title:messenger', 'title:teacher', 'title:grandma', 'title:healer', 'title:smith', 'title:fisher', 'title:woodcutter', 'title:elder', 'legend:cloud:1', 'legend:cloud:2', 'legend:cloud:3', 'legend:cloud:4', 'legend:cloud:5', 'farewell:steed', 'farewell:giong', 'forge:bar', 'forge:steam', 'forge:fire'];

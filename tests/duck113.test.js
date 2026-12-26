@@ -122,3 +122,25 @@ test('after a short count, a wave points at a lost duck of her flock and the vie
   assert.ok(!after.includes('mentor.mark'), 'not the count of the pen');
   assert.ok(views.includes('event-duck-lost'), views.join(', '));
 });
+
+test('after "Đủ … con rồi" the big button is the count of the farmer, never one duck more (#200)', async () => {
+  const said = [];
+  let act = null;
+  let session = null;
+  const all = (e) => e.type === 'open' && e.textKey === 'event.duck.all';
+  await runHeadless({ ...story, profile: { ...story.profile, grade: 1 } }, {
+    onSession: (x) => {
+      session = x;
+      let wait = -1;
+      x.listen((e) => { said.push(e.textKey); if (all(e)) wait = 4; });
+      const step = x.step.bind(x);
+      x.step = (...a) => {
+        const r = step(...a);
+        if (wait > 0 && --wait === 0 && !x.carried()) act ??= x.action()?.act ?? 'none';
+        return r;
+      };
+    },
+  });
+  assert.ok(session && said.includes('event.duck.all'));
+  assert.ok(!['pick', 'put', 'none', null].includes(act), String(act));
+});

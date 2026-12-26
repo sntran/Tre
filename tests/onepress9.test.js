@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
-import { load } from './helpers.js';
+import { load, talkSteps } from './helpers.js';
 import { getEntity, query } from '../src/core/world/state.js';
 
 const SIDES = 8;
@@ -19,7 +19,7 @@ for (const { scene, kind, grades, place } of [
     test(`${scene}, grade ${grade || 'K'}: from each side, one press puts the thing on its place`, async () => {
       const story = load(`tests/stories/${scene}.json`);
       let session = null;
-      const first = story.steps.findIndex((s) => s.read === true) + 1;
+      const first = talkSteps(story);
       await runHeadless({ ...story, profile: { ...story.profile, grade }, steps: story.steps.slice(0, first) }, { onSession: (x) => { session = x; } });
       const E = (id) => getEntity(session.state, id);
       const run = (sec) => {

@@ -1204,6 +1204,13 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       }
       return ground ? { ...ground, who: 0 } : null;
     },
+    // The ray of a screen point, for the drawn bodies under a finger (src/world/hit.js).
+    ray(px, py) {
+      ndc.set((px / state.width) * 2 - 1, -(py / state.height) * 2 + 1);
+      ray.setFromCamera(ndc, cam);
+      const { origin, direction } = ray.ray;
+      return { origin: { x: origin.x, y: origin.y, z: origin.z }, dir: { x: direction.x, y: direction.y, z: direction.z } };
+    },
     // The screen point (px) of a world point.
     project(x, y, z) {
       v.set(x, y, z).project(cam);

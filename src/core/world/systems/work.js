@@ -300,6 +300,13 @@ export function setupTrial(world, def, level, env, opts = {}) {
     // The bellows by the hearth: a tap on them blows on the fire (the commit of the count).
     addEntity(world, { id: 'bellows:horse', keep: true, item: { kind: 'bellows', size: 1, task: owner, zone: null, held: null, set: true, fixed: true }, position: { x: f.x - 1.2, y: f.y, z: f.z + 1, facing: 0 }, look: 'bellows' });
     const a = P(def.places.anvil);
+    // The trough of the trial of the smith, or a new one.
+    if (!getEntity(world, 'trough:smith')) {
+      const w = P(def.places.trough);
+      addEntity(world, { id: 'trough:horse', keep: true, position: { x: w.x, y: w.y, z: w.z, facing: 0 }, look: 'trough-full', solid: { rect: { x0: w.x - 0.2, x1: w.x + 3.4, z0: w.z, z1: w.z + 2 } } });
+    }
+    // The anvil stands there from the start: the smith shows on it what the fire does (#200).
+    addEntity(world, { id: 'anvil:horse', keep: true, position: { x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 }, look: 'anvil', solid: { rect: { x0: a.x - 0.8, x1: a.x + 0.8, z0: a.z - 0.8, z1: a.z + 0.8 } } });
     Object.assign(tz.zone, { anvil: { x: a.x, y: a.y, z: a.z }, heat: null, iron: 'iron:horse', blows: 0, quenches: 0 });
   } else if (def.task === 'stakes') {
     // The row of the level (#102): its plan. From grade 3 the stakes go in a boat, and the boat
@@ -1218,6 +1225,17 @@ function dropHand(world, thing) {
   delete thing.item.with;
   thing.look = 'rod';
   return thing;
+}
+// The rods of a handful whose first rod left the hands another way (a thing of another place taken, a
+// walk away, the sleep) go back to their heap: they stayed hidden for ever, and the share could not end
+// (found by the child who makes mistakes, #199).
+export function looseHand(world, thing) {
+  if (thing.item.with && !thing.item.held) dropHand(world, thing);
+  if (!thing.item.inHand) return;
+  const first = getEntity(world, thing.item.inHand);
+  if (first?.item.held && first.item.with?.includes(thing.id)) return;
+  delete thing.item.inHand;
+  toHeap(world, thing);
 }
 // A put of a handful that did not go: the handful stays in the hands.
 function gatherBack(world, thing, hand) {
@@ -2143,6 +2161,8 @@ function tickTide(world, tz, dt, env) {
   if (!tide || !line) return;
   const task = taskFor(env, tz.zone);
   const row = query(world, 'item').filter((s) => s.item.zone === 'line');
+  // After the water, a row that lost its fish can change again: the press takes a stake (#200).
+  if (tide.phase !== 'low') delete tz.zone.full;
   // From grade 3 the boat brings the stakes (#102): the tide comes when the row is at the float.
   if (tide.phase === 'low' && tz.zone.plan && tz.zone.plan.form !== 'gaps') return tickBoat(world, tz, line, water, dt);
   const heldStake = query(world, 'item').some((s) => s.item.held === 'hero' && String(s.id).startsWith('stake:fisher:'));
@@ -2179,6 +2199,8 @@ function tickTide(world, tz, dt, env) {
     // says it (#78: the child put the row to the float, and nothing happened for a minute).
     const atFloat = row.some((s) => s.item.slot === line.zone.length);
     const now = [...row.map((s) => s.item.slot)].sort((a, b) => a - b).join(',');
+    // The row that the fisher called full ("Đủ hàng rồi"): until it changes, a press takes no stake (#200).
+    if (tz.zone.full !== undefined && tz.zone.full !== now) delete tz.zone.full;
     if (world.events.some((ev) => (ev.type === 'put' || ev.type === 'pick') && ev.id === 'hero')) tide.still = 0;
     else tide.still = (tide.still ?? 0) + dt;
     // A row at the float with a space wider than the space of the fisher: he points at the space,
@@ -2204,6 +2226,7 @@ function tickTide(world, tz, dt, env) {
     } else if (atFloat && (!gap || tz.zone.hole) && !held && now !== tide.last && tide.still >= FLOAT_WAIT && tide.t < tide.every - FLOAT_RISE) {
       tide.t = tide.every - FLOAT_RISE;
       const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
+      tz.zone.full = now;
       if (fisher) say(world, 'call', fisher.id, { key: 'fisher.full', params: {}, happened: true });
     }
     // The water rises in the last part of the wait, so that the child sees it come.
@@ -2644,6 +2667,8 @@ export function takeBackHint(world, line, row = null) {
   if (stakeResult(stakes.map((s) => s.item.slot), line.length, line.space).solved) {
     const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
     const pile = getEntity(world, 'zone:stakes');
+    const tz = getEntity(world, `zone:${line.task}`);
+    if (tz) tz.zone.full = stakes.map((s) => s.item.slot).sort((a, b) => a - b).join(',');
     if (fisher) {
       say(world, 'call', fisher.id, { key: 'fisher.pile', params: {}, happened: true });
       if (pile) fisher.gesture = { act: 'point', x: pile.zone.x, z: pile.zone.z, t: 2.5 };

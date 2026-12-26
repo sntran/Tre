@@ -3,17 +3,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playEra } from './era.js';
+import { MOST } from './era-child.js';
+import { wrongTaps } from '../tools/robot/taps.mjs';
 
 const PATH = ['trials/meet', 'trials/five', 'trials/back', 'giong/messenger', 'giong/speak', 'horse/iron', 'horse/forge', 'horse/rice', 'defend/soldiers', 'defend/staffs', 'defend/boss', 'farewell/go', 'exam/exam', 'home/calling'];
 // plays: [[grade, seed]] (K is grade 0).
-export function wholeEra(plays) {
+// mistakes: the child of tests/era-slips.js, who counts wrong, presses again and again, and does not pass
+// the first last test: she comes to the end of the story too, in at most twice the turns.
+export function wholeEra(plays, { mistakes = false } = {}) {
   for (const [grade, seed] of plays) {
-    test(`a child of ${grade ? `grade ${grade}` : 'K'} plays Era 1 from grandma to the way home, with the stars, taps, and presses`, async () => {
+    test(`a child of ${grade ? `grade ${grade}` : 'K'} plays Era 1 from grandma to the way home, with the stars, taps, and presses${mistakes ? ', and with mistakes at each work' : ''}`, async () => {
       const lines = [];
-      const r = await playEra({ grade, seed, log: (x) => lines.push(x) });
+      // The law of the finger at each turn of the play (#199): a tap on the middle of a thing chooses it.
+      const wrong = new Set();
+      const onTurn = ({ session }) => { for (const t of wrongTaps(session)) wrong.add(`${t.id} gives ${t.got.replace(/[\d.]+/g, '#')} at ${t.screen}, turn ${t.turn}`); };
+      const r = await playEra({ grade, seed, mistakes, ...(mistakes ? { turns: MOST * 2 } : {}), onTurn, log: (x) => lines.push(x) });
       assert.ok(r.ok, `stopped: ${lines.slice(-6).join('\n')}`);
+      assert.deepEqual([...wrong], [], 'each thing that the child is asked to touch takes the finger');
       const goals = r.parts.map((p) => p.goal);
-      assert.deepEqual(goals.filter((g) => PATH.includes(g)), PATH);
+      // A child who does not pass goes to the teacher, and then back to the messenger (#198).
+      const path = mistakes ? PATH.toSpliced(PATH.indexOf('exam/exam') + 1, 0, 'exam/practice', 'exam/again') : PATH;
+      assert.deepEqual(goals.filter((g) => path.includes(g)), path);
+      if (mistakes) assert.ok(r.slips.length >= 20, `the mistakes: ${r.slips.length}`);
       const p = r.session.profile;
       assert.ok(p.titles.length >= 1, 'the title');
       // The band of the messenger, the end of the story, and the helper of the row (#198).

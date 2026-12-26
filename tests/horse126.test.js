@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
-import { load } from './helpers.js';
+import { load, talkSteps } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
 import { sessionCamera } from '../src/world/hit.js';
 
@@ -14,8 +14,7 @@ const vi = load('i18n/vi.json');
 
 async function atForge(grade = 1) {
   let session = null;
-  const first = story.steps.findIndex((s) => s.read === true);
-  const failures = await runHeadless({ ...story, profile: { ...story.profile, grade }, steps: story.steps.slice(0, first + 1) }, { onSession: (s) => { session = s; } });
+  const failures = await runHeadless({ ...story, profile: { ...story.profile, grade }, steps: story.steps.slice(0, talkSteps(story)) }, { onSession: (s) => { session = s; } });
   assert.deepEqual(failures, []);
   const said = [];
   const events = [];
@@ -56,14 +55,15 @@ test('the talk says the goal and the first step only, and a tap on the smith say
   assert.equal(h.said.at(-1)?.key, 'horse.step.lumps');
   h.lump();
   assert.equal(h.zone('hearth').items.length, 1);
-  // The step of the bellows came after the first lump, with the line of the new word (grade 1).
-  assert.ok(h.said.some((x) => x.key === 'horse.step.bellows.word'), h.said.map((x) => x.key).join(', '));
+  // At grade 1 the bellows come after "Đủ rồi!" and not before (#200).
+  assert.ok(!h.said.some((x) => x.key.startsWith('horse.step.bellows')), h.said.map((x) => x.key).join(', '));
   // With one lump of six, the step of now is still the lumps (a play of #126).
   h.tap({ person: 'npc:smith' });
   h.press();
   assert.equal(h.said.at(-1)?.key, 'horse.step.lumps');
   // With the lumps of the level, the step of the bellows, and the word line one time only.
   while (h.zone('hearth').items.length < 6 && h.zone('horse-ore').items.length) h.lump();
+  assert.ok(h.said.some((x) => x.key === 'horse.lump.enough.word'), 'the word of the bellows');
   h.tap({ person: 'npc:smith' });
   h.press();
   assert.equal(h.said.at(-1)?.key, 'horse.step.bellows', 'the word line comes one time');

@@ -14,7 +14,7 @@ export const PLANK_TONES = Object.freeze(['yellowPale', 'ochre']);
 // The tools of the people: a person holds one in the hand, and it has no look of its own on the
 // ground. A thing that the hero picks up has its own look: the hands draw that look
 // (src/world/carry.js).
-export const TOOLS = new Set(['staff', 'pole', 'hammer', 'axe', 'net', 'fish', 'basket', 'scroll', 'fan', 'lantern', 'drum', 'torch', 'shield', 'whip', 'whip-half', 'bamboo']);
+export const TOOLS = new Set(['staff', 'pole', 'hammer', 'sledge', 'axe', 'net', 'fish', 'basket', 'scroll', 'fan', 'lantern', 'drum', 'torch', 'shield', 'whip', 'whip-half', 'bamboo']);
 
 // A tool in the hands. at(dx, dy, dz): the place in the part that holds it, from the hand; k: the
 // size of one unit of the list below in the units of the figure (1 for a coarse figure, 2 for a
@@ -30,6 +30,8 @@ export function heldItem(item, at, k, hand = 'armR', off = 'armL') {
   // The long pole of a ferryman, held at its middle: it turns about the hand (animate: 'pole').
   if (item === 'pole') out.push(R('item', [0.25, 10, 0.25], 'wood', 0, 0, 0.3));
   if (item === 'hammer') out.push(R('item', [0.25, 1.8, 0.25], 'wood', 0, -0.4, 0.3), R('head2', [0.9, 0.6, 0.6], 'ash', 0, -1.3, 0.3));
+  // The big hammer of the smith, for the show at the anvil (#200).
+  if (item === 'sledge') out.push(R('item', [0.3, 2.2, 0.3], 'wood', 0, -0.6, 0.3), R('head2', [0.9, 0.9, 1.5], 'ash', 0, -1.7, 0.3));
   if (item === 'axe') out.push(R('item', [0.25, 2.2, 0.25], 'wood', 0, -0.5, 0.3), R('blade', [0.2, 0.8, 0.8], 'ashLight', 0, -1.4, 0.7));
   if (item === 'net') out.push(R('item', [1.4, 1.4, 0.2], 'paperDeep', 0, -0.6, 0.4));
   // A fish from the net of the fisher, held up by the tail.

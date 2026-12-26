@@ -213,3 +213,37 @@ for (const grade of [0, 1, 2]) {
     }
   });
 }
+
+test('a handful of rods never loses a rod: a press at another thing with the handful in the hands puts each rod back', async () => {
+  const { session, zone, held, run } = await atTeacher();
+  const all = () => session.state.entities.filter((e) => e.item?.task === 'trial-scholar' && ['rod', 'rodbundle'].includes(e.item.kind));
+  const rod = () => zone('rods').items.map((id) => getEntity(session.state, id)).find((e) => e.item.kind === 'rod');
+  const count = zone('rods').items.length;
+  for (let n = 0; n < 3; n++) {
+    session.command({ type: 'tap', target: { thing: rod().id } });
+    run(3);
+    session.command({ type: 'hands', id: session.action()?.id });
+    run(0.7);
+    const first = getEntity(session.state, held());
+    assert.ok(first?.item.with?.length, 'a handful');
+    // The hands lose the first rod: the sleep, the walk away, or the pick of another thing.
+    const h = getEntity(session.state, 'hero');
+    h.hands.holds = null;
+    delete h.carry;
+    run(1);
+    assert.equal(zone('rods').items.length, count, 'each rod is in the heap again');
+    assert.deepEqual(all().filter((e) => e.hidden || e.item.inHand || e.item.with), []);
+    assert.equal(getEntity(session.state, first.id).look, 'rod');
+  }
+});
+
+test('a bundle in the hands and rods still on the mat: a tap on the mat gives a line of the teacher (#199)', async () => {
+  const h = await atTeacher();
+  openBundle(h);
+  h.tapAt(h.zone('rods').items.find((i) => h.kind(i) === 'rodbundle'));
+  h.press();
+  assert.equal(h.kind(h.held()), 'rodbundle');
+  h.said.length = 0;
+  h.tapAt('zone:mat');
+  assert.ok(h.said.includes('scholar.mat.full'), h.said.join(' '));
+});

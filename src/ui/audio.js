@@ -108,6 +108,8 @@ const SOUNDS = {
   // Soft sounds from inside a house at night, and a sigh for a new pot.
   cough: (t) => { noise(t, 0.12, { volume: 0.12, filter: 500, q: 1.2 }); noise(t + 0.2, 0.1, { volume: 0.09, filter: 450, q: 1.2 }); },
   baby: (t) => tone(520, t, 0.5, { type: 'triangle', volume: 0.05, glide: 640 }),
+  // A hammer on iron (#200).
+  keng: (t) => { tone(1720, t, 0.45, { type: 'triangle', volume: 0.12, glide: 1640 }); tone(2590, t, 0.25, { volume: 0.05 }); noise(t, 0.05, { volume: 0.18, filter: 4200 }); },
   clatter: (t) => { for (let i = 0; i < 3; i++) tone(900 - i * 120, t + i * 0.07, 0.06, { type: 'triangle', volume: 0.06 }); },
   sigh: (t) => noise(t, 0.7, { volume: 0.1, filter: 700, sweep: 350, q: 0.7 }),
   lantern: (t) => [3, 4, 5].forEach((n, i) => tone(PENTA[n] * 2, t + i * 0.15, 0.5, { volume: 0.05 })),

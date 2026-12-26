@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
-import { load } from './helpers.js';
+import { load, talkSteps } from './helpers.js';
 import { getEntity, query } from '../src/core/world/state.js';
 
 const vi = load('i18n/vi.json');
@@ -14,7 +14,7 @@ async function atForge(grade = 5) {
   const s = load('tests/stories/forge-horse.json');
   let session = null;
   const events = [];
-  const failures = await runHeadless({ ...s, profile: { ...s.profile, grade }, steps: s.steps.slice(0, 4) }, { onSession: (x) => { session = x; x.listen((e) => events.push(e)); } });
+  const failures = await runHeadless({ ...s, profile: { ...s.profile, grade }, steps: s.steps.slice(0, talkSteps(s) + 1) }, { onSession: (x) => { session = x; x.listen((e) => events.push(e)); } });
   assert.deepEqual(failures.map((f) => f.message), []);
   const run = (sec) => {
     for (let i = 0; i < sec / STEP; i++) {

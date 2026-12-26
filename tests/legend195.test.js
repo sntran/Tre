@@ -7,7 +7,7 @@ import { runHeadless } from './story-run.js';
 import { getEntity } from '../src/core/world/state.js';
 import { frameWork, viewSize, VIEW } from '../src/world/view.js';
 import { personFine } from '../src/world/fine.js';
-import { SKIP_AFTER, SCENE_IDS } from '../src/core/legend.js';
+import { SKIP_AFTER, SCENE_IDS, forgeScene } from '../src/core/legend.js';
 
 const SIZES = [[390, 844], [1180, 820]];
 const SAFE = { top: 0.05, bottom: 0.2, side: 0.05 }; // LEGEND_SAFE of src/ui/village.js
@@ -131,4 +131,20 @@ test('the grown Gióng wears the iron armor that the voice names: plates on the 
   const armor = personFine(load('data/figures.json').figures['giong-hero']).parts.filter((p) => /^(armor|pad[LR])$/.test(p.name));
   assert.deepEqual(armor.map((p) => p.name).sort(), ['armor', 'padL', 'padR']);
   assert.ok(armor.every((p) => p.color === 'ash'));
+});
+
+test('the show of the smith (#200): the bar stays straight and gray at the first blows, turns red in the fire, bends at the next blows, and is gray after the water, each with its words', () => {
+  const s = forgeScene({ anvil: { x: 0, z: 0 }, hearth: { x: -9, z: -5 }, trough: { x: 0, z: 4 }, smith: { x: -5, z: -5, facing: 0 }, hero: { x: 5, z: 5 }, watch: { x: 5, z: -4 }, camera: AZ, smithId: 'npc:smith', ground: () => 2 });
+  const looks = (from, to) => { const out = []; for (let t = from; t < to; t += 0.1) { const l = s.at(t).cast['forge:bar'].look; if (l !== out.at(-1)) out.push(l); } return out; };
+  const [hard, fire, soft, water] = s.lines.map((l) => l.t);
+  const hits = s.marks.filter((m) => m.type === 'forgehit').map((m) => m.t);
+  assert.equal(hits.filter((t) => t > hard && t < fire).length, 2, 'he hits the cold bar');
+  assert.deepEqual(looks(hard, fire), ['forge-bar-0-0']);
+  assert.equal(looks(fire, soft).at(-1), 'forge-bar-cherry-0', 'red in the fire');
+  assert.deepEqual(looks(soft, water), ['forge-bar-cherry-0', 'forge-bar-cherry-30', 'forge-bar-cherry-60'], 'it bends');
+  assert.equal(looks(water, s.time).at(-1), 'forge-bar-0-60', 'gray after the water');
+  const steam = s.marks.find((m) => m.sound === 'sizzle').t;
+  assert.ok(s.at(steam + 0.2).cast['forge:steam'], 'the steam');
+  assert.ok(s.at(steam + 0.2).cast['forge:steam'].position.z > 3, 'over the water, not over the hearth');
+  assert.equal(s.steps, undefined, 'a tap ends the scene');
 });

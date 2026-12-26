@@ -30,7 +30,7 @@ export function ioOf(session) {
   };
 }
 
-export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null } = {}) {
+export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false } = {}) {
   let session = null;
   const said = [];
   const events = [];
@@ -41,5 +41,5 @@ export async function playEra({ grade = 1, seed = 7, name = 'An', onPart = null,
       if (e.type === 'open' && e.textKey) said.push(e.textKey);
     });
   } });
-  return eraChild({ io: ioOf(() => session), data, events, said, onPart, log, turns, onTurn });
+  return eraChild({ io: ioOf(() => session), data, events, said, onPart, log, turns, onTurn, mistakes });
 }

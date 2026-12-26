@@ -7,7 +7,7 @@ import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
 import { load } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
-import { tapTarget, sessionCamera, sessionScreen } from '../src/world/hit.js';
+import { tapTarget, sessionCamera, sessionScreen, bodiesOf } from '../src/world/hit.js';
 
 const story = load('tests/stories/staffs-bamboo.json');
 
@@ -38,7 +38,9 @@ function fingerOn(session, culm, id) {
   const w = sessionScreen(session, cam);
   const at = { x: q.x / 2 + Math.SQRT1_2, z: q.z / 2 + Math.SQRT1_2 };
   const persons = [{ id, x: at.x, y: q.y / 2, z: at.z }]; // only this person: the woodcutter can stand at a stem
-  return tapTarget(cam.project(q.x / 2, q.y / 2 + 1, q.z / 2), { ...w, persons });
+  const mark = getEntity(session.state, id);
+  const bodies = bodiesOf({ state: { entities: [{ ...mark, hidden: false }] }, lookOf: session.lookOf, openThing: session.openThing }, () => persons[0]);
+  return tapTarget(cam.project(q.x / 2, q.y / 2 + 1, q.z / 2), { ...w, persons, bodies });
 }
 
 for (const grade of [1, 4]) {

@@ -5,15 +5,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
-import { load } from './helpers.js';
+import { load, talkSteps } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
 
 const story = load('tests/stories/forge-horse.json');
 
 async function atForge(grade = 0) {
   let session = null;
-  const first = story.steps.findIndex((s) => s.read === true);
-  const failures = await runHeadless({ ...story, profile: { ...story.profile, grade }, steps: story.steps.slice(0, first + 1) }, { onSession: (s) => { session = s; } });
+  const failures = await runHeadless({ ...story, profile: { ...story.profile, grade }, steps: story.steps.slice(0, talkSteps(story)) }, { onSession: (s) => { session = s; } });
   assert.deepEqual(failures, []);
   const said = [];
   const huds = [];

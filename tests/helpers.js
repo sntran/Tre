@@ -72,3 +72,10 @@ export function planeOf(seed = 1, { blocks = null, places = ['phu-dong'], r = 3 
   }
   return { map, tileMap, terrain, at };
 }
+
+// The number of steps of a story up to the end of its first talk; with a show in the middle of the talk
+// (the smith, #200), up to the end of the talk after the show.
+export function talkSteps(story) {
+  const show = story.steps.findIndex((s) => s.until?.event === 'legend' && s.until.with?.on === false);
+  return story.steps.findIndex((s, i) => s.read === true && i > show) + 1;
+}

@@ -90,7 +90,7 @@ test('the bar waits at the anvil: the smith calls the child and the bar glows', 
 
 test('each lump in the hearth says its count, and the sixth says it is enough', () => {
   assert.equal(vi['horse.lump'], '{n} miếng.');
-  assert.equal(vi['horse.lump.enough'], '{n} miếng. Đủ rồi!');
+  assert.equal(vi['horse.lump.enough'], '{n} miếng. Đủ rồi! Giờ cháu thổi ống bễ nhé.');
   const src = load('src/core/session.js'.replace(/.*/, 'data/trials.json'));
   assert.ok(src.trials.find((t) => t.id === 'horse').levels.every((l) => l.hold >= 3.2));
 });

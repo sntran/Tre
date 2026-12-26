@@ -8,16 +8,15 @@ import assert from 'node:assert/strict';
 import { runHeadless, data } from './story-run.js';
 import { playPresses, blindPresses, STEP } from './restless.js';
 import { getEntity, query } from '../src/core/world/state.js';
-import { load } from './helpers.js';
+import { load, talkSteps } from './helpers.js';
 import { taskOf } from '../src/core/world/trials.js';
 import { tapTarget } from '../src/core/story.js';
 
 // The session of a story at the end of the talk of the mentor (its first read).
 async function afterTalk(name) {
   const story = load(`tests/stories/${name}.json`);
-  const first = story.steps.findIndex((s) => s.read === true);
   let session = null;
-  const failures = await runHeadless({ ...story, steps: story.steps.slice(0, first + 1) }, { onSession: (s) => { session = s; } });
+  const failures = await runHeadless({ ...story, steps: story.steps.slice(0, talkSteps(story)) }, { onSession: (s) => { session = s; } });
   assert.deepEqual(failures, []);
   return session;
 }
