@@ -4982,6 +4982,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (holding()) walkTo([reachCell(z)], () => worldCommand(state, { type: 'face', id: 'hero', x: z.zone.lane, z: z.zone.end }));
     else goOnSpan(z, z.zone.from + covered - 0.5);
   }
+  // The child puts a hand to one of two works side by side, or taps a thing of it: the person of the
+  // other work stops the help (the woodcutter said "Em giữ nút lớn" while the child took herbs for bà
+  // lang). The help that waits goes too, and the idle time of the other work starts again (#9: the line
+  // came during the walk to the herbs).
+  function onlyHelpOf(of) {
+    for (const z of query(state, 'zone')) {
+      const key = z.id.slice(5);
+      if (z.zone.rule === 'trial' && !z.zone.done && key !== of && !mentoring.showing(key)) mentoring.hush(key);
+    }
+  }
   // A tap on a thing: the hero walks to it, and it is the target of the button.
   function tapThing(thing, along = null) {
     log('action', { kind: 'place' });
@@ -6703,13 +6713,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     // The act on the target of the last tap is done: the next press chooses again (#47: the next
     // press never takes back what was just put there).
-    // The child puts a hand to one of two works side by side: the person of the other work stops the
-    // help (the woodcutter said "Em giữ nút lớn" while the child took herbs for bà lang).
     const of = WORKLESS.has(a.act) ? null : taskOfCandidate(a);
-    if (of) for (const z of query(state, 'zone')) {
-      const key = z.id.slice(5);
-      if (z.zone.rule === 'trial' && !z.zone.done && key !== of && getEntity(state, `script:${key}`) && !mentoring.showing(key)) mentoring.hush(key);
-    }
+    if (of) onlyHelpOf(of);
     if (!a.go && ofTap(a)) chosen = null;
     lastDone = { key: actKey(a), tick: state.tick };
     emit({ type: 'pulse', id: a.target });
@@ -6961,6 +6966,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const atPost = raidOn() ? postOfTap(target.person ?? target.pet ?? target.animal ?? target.thing ?? target.enemy ?? null) : 0;
     if (atPost && tapPost(atPost)) return;
     if (target.thing) {
+      const work = getEntity(state, target.thing)?.item?.task;
+      if (work && trialZone(work.replace(/^trial-/, '')) && !trialZone(work.replace(/^trial-/, '')).zone.done) onlyHelpOf(work);
       // The guess of the fair test (#138): a tap on the trough or its water is a tap on the bar in
       // the water, and a tap on the rack is a tap on the bar in the air.
       const test = trialZone('smith')?.zone.test;
