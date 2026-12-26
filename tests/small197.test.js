@@ -146,6 +146,22 @@ for (const name of ['raid-soldiers', 'raid-boss']) {
   });
 }
 
+test('the next group of the enemy is not on the road during a raid and its share, and comes back after the share', async () => {
+  const story = load('tests/stories/raid-soldiers.json');
+  const upto = story.steps.findIndex((x) => x.expect?.some?.((f) => f.text?.shown === 'share.start'));
+  let session = null;
+  const failures = await runHeadless({ ...story, steps: [...story.steps.slice(0, upto + 1), { read: true }, { wait: 2 }] }, { onSession: (x) => { session = x; } });
+  assert.deepEqual(failures.map((f) => `step ${f.step}: ${f.message}`), []);
+  const groups = () => session.persons().filter((p) => p.kind === 'encounter').map((p) => p.ref);
+  assert.deepEqual(groups(), [], 'no enemy at the share');
+  getEntity(session.state, 'zone:trial-share').zone.done = true;
+  for (let i = 0; i < 60; i++) {
+    session.step();
+    session.events();
+  }
+  assert.ok(groups().length > 0, 'the next group is there after the share');
+});
+
 test('a look says its fact one time each day', async () => {
   const h = await at('staffs-bamboo', () => 0);
   h.run(1);

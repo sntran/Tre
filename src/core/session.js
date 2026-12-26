@@ -1642,6 +1642,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
 
   // People and encounters, in map cells. They block their cells for the paths of taps.
+  // A raid, or the share after it, goes on.
+  const calmRoad = () => {
+    const share = getEntity(state, 'zone:trial-share')?.zone;
+    return Boolean(raidOn() || (share && !share.done));
+  };
+  let roadWas = false;
+  function stepRoad() {
+    if (calmRoad() === roadWas || screen || busy) return;
+    roadWas = !roadWas;
+    refreshPeople();
+  }
   const persons = () => query(state, 'person').map((e) => ({ ...e.person, x: e.position.x / 2, y: e.position.z / 2, entity: e.id }));
   function refreshPeople() {
     const npcs = data.npcs.npcs;
@@ -1653,7 +1664,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Gióng rides with the hero after "Có!" (#142: on the long road he was gone): he is there
     // wherever the hero is.
     const rides = (kind, item) => kind === 'npc' && item.id === 'giong-hero' && Boolean(profile.flags['giong.follow']);
-    const present = (kind, item) => (inLive(item.x, item.y) || rides(kind, item)) && (kind === 'npc' ? Boolean(npcs[item.id]) && isPresent(npcs[item.id], profile) : isPresent(item, profile) && !(back(item) > state.clock.minutes));
+    // The next group of the enemy waits out of the view while a raid or its share goes on (#197: "a
+    // soldier stays on the road" after the raid of the soldiers).
+    const later = (kind, item) => kind === 'encounter' && calmRoad() && item.raid !== getEntity(state, 'raid')?.raid?.id;
+    const present = (kind, item) => !later(kind, item) && (inLive(item.x, item.y) || rides(kind, item)) && (kind === 'npc' ? Boolean(npcs[item.id]) && isPresent(npcs[item.id], profile) : isPresent(item, profile) && !(back(item) > state.clock.minutes));
     const before = new Set(state.entities.map((e) => e.id));
     syncPeople(state, map, env, present, data.life.people, data.people);
     wayPeople();
@@ -7882,6 +7896,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepVerdicts();
     stepFarWait();
     stepLongWay();
+    stepRoad();
     stepDrum();
     stepRaidLines();
     stepPose();
