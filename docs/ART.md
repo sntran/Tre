@@ -323,7 +323,7 @@ The button to ride shows the slate calf of #122 (`ash` body, `ink` legs, an `ash
 
 ## The legend in front of the child (#137)
 
-- **The grown Gióng** (`giong-hero` in `data/figures.json`) wears armor of iron over an indigo shirt: plates over the chest and the back in the color of iron (`ash`) with two dark bands, and a plate on each shoulder (`armor` in `person`, `src/world/figures.js`). He holds the iron staff, and he is on the iron horse (`iron-steed`) whenever he is out of the house (`mount` in `data/npcs.json`). He is about two times as tall as the hero (scale 1.0), clearly bigger than the boy of the last step of the rice.
+- **The grown Gióng** (`giong-hero` in `data/figures.json`) wears armor of iron over an indigo shirt: plates over the chest and the back in the color of iron (`ash`) with two dark bands, and a plate on each shoulder (`armor` in `person`, `src/world/figures.js`). He holds the iron staff, and he is on the iron horse (`iron-steed`) whenever he is out of the house (`mount` in `data/npcs.json`). The fine figure (`src/world/fine.js`) draws the same plates (#195). He is about two times as tall as the hero (scale 1.0), clearly bigger than the boy of the last step of the rice.
 - **The growth** has two steps between the boy and the grown Gióng: `giong-grow-1` and `giong-grow-2`, a young man with bare arms and shorts, each one a little taller.
 - **The iron horse** is the big horse at the forge and in the yard; the small model of the horse (`iron-horse`) stays only as the print of the notebook.
 

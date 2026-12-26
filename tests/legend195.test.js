@@ -6,6 +6,7 @@ import { load } from './helpers.js';
 import { runHeadless } from './story-run.js';
 import { getEntity } from '../src/core/world/state.js';
 import { frameWork, viewSize, VIEW } from '../src/world/view.js';
+import { personFine } from '../src/world/fine.js';
 import { SKIP_AFTER, SCENE_IDS } from '../src/core/legend.js';
 
 const SIZES = [[390, 844], [1180, 820]];
@@ -124,4 +125,10 @@ test('a tap ends a scene after a moment, and not at its start', async () => {
   s.command({ type: 'skip' });
   assert.equal(s.legend(), null);
   assert.equal(s.profile.flags['giong.farewell'], true);
+});
+
+test('the grown Gióng wears the iron armor that the voice names: plates on the chest and on both shoulders, in the color of iron', () => {
+  const armor = personFine(load('data/figures.json').figures['giong-hero']).parts.filter((p) => /^(armor|pad[LR])$/.test(p.name));
+  assert.deepEqual(armor.map((p) => p.name).sort(), ['armor', 'padL', 'padR']);
+  assert.ok(armor.every((p) => p.color === 'ash'));
 });

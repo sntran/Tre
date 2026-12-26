@@ -261,6 +261,13 @@ export function personFine(look) {
     parts.push(P('collarL', [0.3, 1.5, 0.05], 'ink', [-0.45, shoulder - 0.55, bodyD / 2 + 0.03], { mark: true }));
     parts.push(P('collarR', [0.3, 1.5, 0.05], 'ink', [0.45, shoulder - 0.55, bodyD / 2 + 0.03], { mark: true }));
   }
+  // The iron armor of the grown Gióng (#137, #195: the voice says "áo giáp sắt"): a plate over the
+  // chest and the back with two dark bands, and a plate on each shoulder.
+  if (look.armor) {
+    const mid = hip + 2.3 + chestH / 2;
+    parts.push(P('armor', [chestW + 0.5, chestH, bodyD + 0.5], look.armor, [0, mid, 0]));
+    for (const k of [0, 1]) parts.push(P(`armorBand${k}`, [chestW + 0.6, 0.3, bodyD + 0.6], 'ink', [0, mid + chestH * (k * 0.36 - 0.18), 0]));
+  }
   if (look.topKind === 'yem') parts.push(P('yem', [3, 3, 0.4], look.sash ?? 'vermilion', [0, hip + 2.5 + chestH / 2, bodyD / 2 + 0.1]));
   if (look.sash) {
     parts.push(P('sash', [bodyW + 0.25, 1, bodyD + 0.25], look.sash, [0, hip + 0.75, 0]));
@@ -270,6 +277,7 @@ export function personFine(look) {
   const sleeved = look.topKind === 'shirt' || look.topKind === 'robe';
   for (const [side, x] of [['L', -(chestW / 2 + 0.75)], ['R', chestW / 2 + 0.75]]) {
     parts.push(P(`arm${side}`, [1.5, armLen, 1.5], sleeved ? look.top : skin, [x, shoulder - 0.25, 0], { pivotTop: true }));
+    if (look.armor) parts.push(P(`pad${side}`, [2.2, 1.6, 2.2], look.armor, [0, 0.3, 0], { parent: `arm${side}`, pivotTop: true }));
     if (sleeved) parts.push(P(`cuff${side}`, [1.9, 1, 1.9], look.top, [0, -armLen + 1, 0], { parent: `arm${side}`, pivotTop: true, hang: 'cloth' }));
     parts.push(P(`hand${side}`, [1.25, 1.25, 1.25], skin, [0, -armLen - 0.4, 0], { parent: `arm${side}` }));
   }
