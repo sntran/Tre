@@ -77,6 +77,10 @@ export function createRaidView({ view, figures, session, layer, send }) {
     return { count, ux: px ? dx / px : 0, uy: px ? dy / px : 1, from: h };
   }
 
+  // A place of the state (half blocks) in blocks, as the view has them.
+  const at = (p) => ({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 });
+  // The traps on the pile while the raid waits for the first trap (blocks).
+  const pileOf = (r) => (r.hold?.tool === 'traps' ? query(state(), 'item', 'position').filter((e) => e.item.kind === 'trap' && !e.item.set && !e.item.held).map((e) => at(e.position)) : []);
   return {
     // Is a raid on now?
     get on() { return Boolean(raid() && !raid().result); },
@@ -153,8 +157,7 @@ export function createRaidView({ view, figures, session, layer, send }) {
     points() {
       const r = raid();
       if (!r) return [];
-      const at = (p) => ({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 });
-      const pile = r.hold?.tool === 'traps' ? query(state(), 'item', 'position').filter((e) => e.item.kind === 'trap' && !e.item.set && !e.item.held).map((e) => at(e.position)) : [];
+      const pile = pileOf(r);
       // The person at the wall (the elder, or the fisher at the ford) shows a throw and points at the
       // posts: the frame has the person too (#99: the fisher was over the top of the screen).
       const coach = query(state(), 'person', 'position').find((e) => e.raidCoach && !e.hidden);
@@ -167,13 +170,11 @@ export function createRaidView({ view, figures, session, layer, send }) {
       if (!r || !heroPlace) return heroPlace;
       // The first raid of the traps waits for the first trap in the hands (#50): the pile is on the
       // screen, between it and the hero.
-      if (r.hold?.tool === 'traps') {
-        const pile = query(state(), 'item', 'position').filter((e) => e.item.kind === 'trap' && !e.item.set && !e.item.held);
-        if (pile.length) {
-          const px = pile.reduce((a, e) => a + e.position.x, 0) / pile.length;
-          const pz = pile.reduce((a, e) => a + e.position.z, 0) / pile.length;
-          return { ...heroPlace, x: (heroPlace.x + px) / 2, z: (heroPlace.z + pz) / 2 };
-        }
+      const pile = pileOf(r);
+      if (pile.length) {
+        const px = pile.reduce((a, p) => a + p.x, 0) / pile.length;
+        const pz = pile.reduce((a, p) => a + p.z, 0) / pile.length;
+        return { ...heroPlace, x: (heroPlace.x + px) / 2, z: (heroPlace.z + pz) / 2 };
       }
       const mid = { x: (r.wall.x + r.dir.x * 14) / 2, z: (r.wall.z + r.dir.z * 14) / 2 };
       // The sources of the elements (the jar, the brazier, the forge) stay on the screen too (#50).

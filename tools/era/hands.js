@@ -23,6 +23,8 @@ const notes = []; // what a child would find strange: { turn, text }
 let turnNow = 0;
 const note = (text) => { notes.push({ turn: turnNow, text }); window.__log(`      note: ${text}`); };
 
+const LOST = 5; // seconds
+const LOST_ROOM = 60; // pixels: a hero at the border, on the way back into the view, is not lost
 const finger = (p) => window.__finger(p.x, p.y);
 async function tapEl(el, what) {
   if (!seen(el)) return false;
@@ -235,6 +237,19 @@ export async function start({ turns = 400, wrong = 0, mistakes = false } = {}) {
     for (const e of s.opening()) hear(e);
     s.listen(hear);
   };
+  // The law of the view (#203: at the raid with the traps, the camera went away from the world, and the
+  // screen was empty for 20 seconds): while the child plays, the hero is on the screen. A hero who is off
+  // the screen for LOST seconds is a problem, and the play fails.
+  let lost = 0;
+  const watching = setInterval(() => {
+    const v = village();
+    const s = v?.session;
+    const h = s && !s.screen && !s.legend() ? getEntity(v.state(), 'hero')?.position : null;
+    const p = h ? v.pointOf(h.x / 2, h.z / 2) : null;
+    const off = p && !(p.x > -LOST_ROOM && p.x < window.innerWidth + LOST_ROOM && p.y > -LOST_ROOM && p.y < window.innerHeight + LOST_ROOM);
+    lost = off ? lost + 0.5 : 0;
+    if (lost === LOST) console.error(`the hero is off the screen at turn ${turnNow}: ${Math.round(p.x)}, ${Math.round(p.y)}`);
+  }, 500);
   const shot = (name) => window.__shot(turnNow, name);
   const io = {
     session: () => {
@@ -309,6 +324,7 @@ export async function start({ turns = 400, wrong = 0, mistakes = false } = {}) {
     note(ok ? 'the story ended, and then the time of today was over' : 'the time of today was over: the story goes on the next day');
     return { ok, rested: !ok, parts };
   });
+  clearInterval(watching);
   await shot(out.rested ? 'the-rest' : 'the-end');
   return { ok: out.ok, rested: out.rested ?? false, turns: turnNow, parts: out.parts, notes, slips: out.slips ?? [], errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
 }
