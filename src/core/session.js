@@ -3757,7 +3757,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The rule is the same as the rule of the stars (workHere): the star of rest shows out of the area
   // of an open work, and there the button must sleep (#192: at Xóm Ruộng, 15 steps from the open work
   // of the planter, the star said to sleep, and the button was empty).
-  const sleepNow = () => darkNow() && !raidOn() && !workHere() && !practice && !growing;
+  // The work of a small event does not hold a child who stands at the place of rest at night (#203: the
+  // star of the mat was there, and the button was empty): the person of the event goes home too. With
+  // all the things of the event in, the count of the person comes first.
+  const eventLets = (key) => /^(trial-)?event-/.test(key) && !eventFull(key) && !holding() && atRest();
+  const atRest = () => {
+    const spot = restSpot();
+    const p = hero().position;
+    return Math.hypot(spot.x * 2 - p.x, spot.y * 2 - p.z) <= REST_REACH;
+  };
+  const sleepNow = () => {
+    if (!darkNow() || raidOn() || practice || growing) return false;
+    const key = workHere();
+    return !key || eventLets(key);
+  };
   // A tap on a person (the talk) or on Nghé (the ride) chooses that act, also at night.
   const tappedPerson = () => Boolean(chosen && (persons().some((p) => p.entity === chosen.id) || (getEntity(state, chosen.id)?.follow && !hero()?.riding)));
   const HOME_NEAR = 80; // map cells: in Phù Đổng, the hero rests at home
@@ -5924,9 +5937,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // rises in the ditch.
   const EVENT_COUNTS = { 'event-cart-place': 'event.cart.put', 'event-flood-place': 'event.flood.put' };
   const eventSum = (zone) => zone.items.reduce((a, x) => a + (getEntity(state, x)?.item.size ?? 0), 0);
+  const ownDucks = (zone) => zone.items.filter((id) => !getEntity(state, id)?.item.stray).length;
+  // The work of an event has all its things: the next step is the person, who counts them.
   const eventFull = (task) => {
     const z = zoneOf(`${task.replace(/^trial-/, '')}-place`)?.zone;
-    return Boolean(z && EVENT_COUNTS[z.id] && eventSum(z) >= (getEntity(state, `zone:${z.task}`)?.zone.need ?? Infinity));
+    const n = !z ? 0 : z.id === 'event-duck-place' ? ownDucks(z) : EVENT_COUNTS[z.id] ? eventSum(z) : 0;
+    return n > 0 && n >= (getEntity(state, `zone:${z.task}`)?.zone.need ?? Infinity);
   };
   function eventCount(ev) {
     const key = EVENT_COUNTS[ev.zone];
@@ -5950,14 +5966,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!z || z.zone.rule !== 'exact' || it?.kind !== 'duck' || it.stray) return;
     const tz = getEntity(state, `zone:${z.zone.task}`)?.zone;
     const need = tz?.need ?? null;
-    const n = z.zone.items.filter((id) => !getEntity(state, id)?.item.stray).length;
+    const n = ownDucks(z.zone);
     // The person of the small event (event:duck), or the farmer of the village.
     const ev2 = getEntity(state, `event:${z.zone.id.replace(/^event-/, '').replace(/-place$/, '')}`);
     const farmer = ev2 && !ev2.hidden ? ev2 : query(state, 'person').find((p) => p.person.ref === 'farmer' && !p.hidden);
     if (!farmer || !need) return;
     const left = Math.max(0, need - n);
-    // All ducks are in: the big button is the next step, the count of the farmer (#200).
-    if (left === 0) readyFinish.add(z.zone.task);
     // The view holds the pen and the hero, near, so that the pen is not a few pixels (#163).
     const r = z.zone.rect;
     const y = z.zone.y ?? hero().position.y;
@@ -6033,7 +6047,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The task of a candidate of the button: of its thing, its place, or its person (a finish).
   function taskOfCandidate(c) {
     const e = getEntity(state, c.target);
-    return c.task ?? e?.item?.task ?? e?.zone?.task ?? (e?.person ? mentoring.taskOfPerson(e.id) : null) ?? null;
+    return c.task ?? e?.item?.task ?? e?.zone?.task ?? (e?.person ? zoneTask(mentoring.taskOfPerson(e.id)) : null) ?? null;
+  }
+  // The name of a task in the zones and the things of the world. The mentors name the work of a small
+  // event without the first part (event-duck), and the world with it (trial-event-duck; #203: a press
+  // far from the farmer did not walk to the farmer, because the two names were not the same).
+  function zoneTask(key) {
+    return key?.startsWith('event-') ? `trial-${key}` : key;
   }
   // Is a point (half blocks) in the area of the work of a task (#66)? The area is the pool of light
   // of the task (src/world/light.js) with a margin; a task with no trial zone (the bridge) has the
@@ -6304,13 +6324,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // basket of bà lang goes only after a tap on her (#169): in a work of many presses the big
       // button stays the work, because a child who presses fast does not see a change of the
       // picture (a mode error, Norman 1981); a boy of grade 4 gave her basket two times by mistake.
-      // The hole of the cart or the ditch of the flood is full at its count ("Đủ rồi!"): the press
-      // asks the person to check (#191: after the last stone, the button was empty).
+      // The hole of the cart or the ditch of the flood is full at its count ("Đủ rồi!"), or all the
+      // ducks are in the pen: the press asks the person to check (#191: after the last stone, the
+      // button was empty; #203: with all the ducks in, the button was empty until a tap on the farmer,
+      // and a child who did not tap could not go on with the story, or sleep).
       if (fin && !tapped && task && eventFull(task)) {
         add({ ...base, ...fin, rank: -2, work: true }, REACH + 3);
         continue;
       }
-      if (fin && readyFinish.has(task) && (task !== 'trial-healer' || tapped || saidEnough.has(task))) {
+      if (fin && readyFinish.has(zoneTask(task)) && (task !== 'trial-healer' || tapped || saidEnough.has(task))) {
         add({ ...base, ...fin, rank: -20, work: true }, REACH + 3);
         continue;
       }
@@ -6323,7 +6345,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // With a heap in reach, the finish waits: it comes only when the press has no other work
       // (#54: the basket of the healer has enough of each kind, and the healer stands at it).
       else if (fin && !tapped) {
-        if (childPut.has(task) && !TAP_FINISH.has(task) && !matLeft) laterFin.push({ ...base, ...fin, rank: 0, work: true });
+        // The work of a small event too (#203: all the rice was on the mat of the seller, and the button was
+        // empty): the person is asked only when no thing is left to bring.
+        if (childPut.has(zoneTask(task)) && !TAP_FINISH.has(task) && !matLeft) laterFin.push({ ...base, ...fin, rank: 0, work: true });
         continue;
       }
       // While the task of the person is open, a talk is a call for help: it needs a tap on the
@@ -6642,11 +6666,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // bridge in the hands, the star of rest led to the place of rest, and the button was empty
     // there): the hero puts the thing down by itself and sleeps. A thing of a work goes back to its
     // heap; a thing of the way (the rest of a share) stays in the hands.
-    const restHere = () => {
-      const spot = restSpot();
-      return Math.hypot(spot.x * 2 - hp.x, spot.y * 2 - hp.z) <= REST_REACH;
-    };
-    if (!tappedPerson() && (sleepNow() || (darkNow() && !raidOn() && !practice && !growing && restNow() && restHere()))) {
+    if (!tappedPerson() && (sleepNow() || (darkNow() && !raidOn() && !practice && !growing && restNow() && atRest()))) {
       add({ act: 'sleep', icon: 'mat', target: 'hero', at: { ...hp }, rank: SLEEP_RANK, run: () => {
         putDownToSleep(held);
         sleep();
@@ -6860,6 +6880,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       list = list.filter(free);
       list.far = far;
     }
+    // At night at the place of rest, the open work of a small event does not come before the sleep (#203).
+    const sleeps = list.find((c) => c.act === 'sleep' && c.rank === SLEEP_RANK);
+    if (sleeps && taskOn()) return sleeps;
     // In a task, with no work in reach, the press walks the hero to the nearest work of the task:
     // the heap, the place for the thing in the hands, the anvil, the culms (#54). A talk, a look,
     // or a ride never comes in place of the work.
@@ -7391,7 +7414,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return near ? [near.id] : [];
     }
     if (!key || key === 'bridge') return [];
-    const owner = key.startsWith('event-') ? `trial-${key}` : key;
+    const owner = zoneTask(key);
     const zones = query(state, 'zone').filter((z) => z.zone.task === owner);
     const fits = (z, kind) => [].concat(z.zone.accepts ?? []).includes(kind);
     const held = getEntity(state, holding());
@@ -7694,9 +7717,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // in the middle of the hopscotch, a tap on the face of the smith did nothing).
       // The star of rest (#199: 15 taps on it did nothing, because the hero stood there already): a tap
       // when the hero stands at it starts the sleep. From afar, the hero walks there.
-      const bed = !practice && !workHere() && restNow() ? restSpot() : null;
+      const bed = !practice && (!workHere() || sleepNow()) && restNow() ? restSpot() : null;
       const atBed = bed && Math.hypot(bed.x - hit.x, bed.y - hit.y) < 1;
-      if (atBed && Math.hypot(hero().position.x - bed.x * 2, hero().position.z - bed.y * 2) <= REST_REACH) {
+      if (atBed && atRest()) {
         const held = holding() ? getEntity(state, holding()) : null;
         if (held) putDownToSleep(held);
         if (hero().riding) {
@@ -8376,7 +8399,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const ids = new Set();
     for (const s of query(state, 'script')) for (const st of s.script.steps) for (const id of [st.say?.id, st.point?.id]) if (id) ids.add(id);
     for (const [key, def] of Object.entries(data.mentors?.mentors ?? {})) {
-      const tz = getEntity(state, `zone:${key.startsWith('event-') ? `trial-${key}` : key}`);
+      const tz = getEntity(state, `zone:${zoneTask(key)}`);
       if (tz?.zone && !tz.zone.done && def.person) ids.add(def.person);
     }
     return ids;
@@ -8490,7 +8513,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A person calls out: the fisher when a plank is too long, and the lines of the mentors.
     // happened: a line that says what happened (#73: never cut or replaced by a later line).
     if (ev.type === 'call' && ev.ready) {
-      readyFinish.add(ev.ready);
+      readyFinish.add(zoneTask(ev.ready));
       // The big button glows with the finish (#89).
       emit({ type: 'actGlow' });
     }
@@ -8555,6 +8578,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const id = String(ev.id).slice(11, -6);
       const def = eventDef(id);
       const key = def?.lines[ev.type === 'short' ? 'short' : 'over'];
+      // The person gave the extra things back, and the place holds the right number: the next press asks
+      // the person again (#203: at the market the press put the extra rice on the mat again, for ever).
+      const place = ev.type === 'roll' ? zoneOf(`event-${id}-place`)?.zone : null;
+      if (place && eventSum(place) === getEntity(state, `zone:${place.task}`)?.zone.need) readyFinish.add(place.task);
       if (key) verdicts.push({ key, params: ev.n ? { n: { key: `num.${Math.min(150, ev.n)}` } } : {}, person: def.person, script: `script:event-${id}`, place: `event-${id}-place`, items: itemsAt(`event-${id}-place`) });
     }
     // The raid: the talks of the phases of the boss, the rice at the gate, and the end.

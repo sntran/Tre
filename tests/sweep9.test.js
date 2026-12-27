@@ -96,8 +96,10 @@ test('the lost ducks: presses alone never take a brown duck of another farm; a t
   // Presses alone bring the ducks of the farmer, and she counts them aloud.
   press(60, () => h.said.includes('event.duck.all'));
   assert.ok(h.said.includes('event.duck.all'), h.said.join(', '));
-  assert.ok(!pen.items.some((id) => getEntity(s.state, id).item.stray), 'no brown duck in the pen');
-  call('event.duck.counted');
+  const browns = ducks.filter((e) => e.item.stray).map((e) => e.id);
+  assert.ok(browns.length > 0 && !pen.items.some((id) => browns.includes(id)), 'no brown duck in the pen');
+  // The next press is her count, with no tap on her (#203).
+  press(3, () => h.said.includes('event.duck.counted'));
   assert.ok(h.said.includes('event.duck.counted'), h.said.join(', '));
 });
 

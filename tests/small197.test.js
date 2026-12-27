@@ -215,7 +215,7 @@ for (const grade of [0, 3]) {
     const far = { x: h.hero().position.x / 2, y: h.hero().position.z / 2 };
     for (let k = 0; k <= 10; k++) {
       put(h, far.x + ((farmer.position.x / 2 - far.x) * k) / 10, far.y + ((farmer.position.z / 2 - far.y) * k) / 10);
-      if (!h.session.taskHere()) assert.deepEqual(h.stars().map((s) => s.id), ['event:duck'], `${k * 10}% of the way`);
+      assert.deepEqual(h.stars().map((s) => s.id), ['event:duck'], `${k * 10}% of the way`);
     }
     put(h, far.x, far.y);
     // After the event, the trial starts again.

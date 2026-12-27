@@ -48,11 +48,12 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
     const spot = session.restSpot();
     return [{ x: spot.x, y: spot.y, h: groundY(spot.x, spot.y) + 3, who: null, thing: 'mat', key: session.restLine(), main: true, rest: true }];
   }
-  // A person of a small event who waits for the child: the star is over that person until the hero is at
-  // the work, because no other trial starts before (#197). It does not go back to the story on the way
-  // (a child went to the carter and back to the village again and again).
+  // A person of a small event who waits for the child: the star is over that person until the work is
+  // done, because no other trial starts before (#197). It does not go back to the story on the way (a
+  // child went to the carter and back to the village again and again), or at the work (#203: the star
+  // showed the smith, who sent the child back to the farmer, again and again).
   const waits = gift ? null : session.waitingEvent?.();
-  if (waits && !session.taskHere?.()) {
+  if (waits) {
     const p = waits.entity.position;
     return [{ x: p.x / 2, y: p.z / 2, h: top(waits.entity.id) ?? p.y + 4, id: waits.entity.id, who: waits.ref, key: 'star.go.person', main: true }];
   }
