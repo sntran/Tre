@@ -915,6 +915,7 @@ The long plays in the browser found more, and each has a test:
 - `tests/era-views.test.js` plays the era with a child who turns the view again and again. It found the corner between the trough and the jar of the smith: the hero pushed against the jar, and the button "put into the fire" did nothing (`slide` in `src/core/world/systems/route.js`, `tests/corner203.test.js`).
 - The same plays found the farmer of the ducks between the woodcutter and the stems: a tap on the one chose the other. The person of a small event now stands clear of the row of the stems (`workWay` in `src/core/session.js`, `tests/aside203.test.js`). In the plays, the child at the teacher (grade 4) now shares the rods on the mat first, as the teacher says.
 - At the crossroads, Gióng came to the star of the soldiers with the hero, and each tap on the star was a talk with him. The star of a raid is now never the star of a person beside it, and the big button is the raid (`starOfRaid` in `src/core/session.js`, `tests/star203.test.js`). These plays also check that no step holds the child for more than 60 turns.
+- At the end of the long play at K, the child turned the view, and the five helpers stood one behind the other: the tap on the teacher chose the woodcutter. The row now lines up again after each turn of the view, beside the child and across the picture (`rowSpots` in `src/core/session.js`, `tests/helpers203.test.js`). The era plays also check that the child gets the calling of the person that the child touched.
 
 ## The forge: "đủ rồi" means that the button goes on (#200)
 

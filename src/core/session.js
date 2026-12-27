@@ -963,6 +963,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const TALK_HOLD = 4; // seconds: the speaker of a line is the person who talks now
   // A figure steps to a free spot beside, out of the line from the camera to the points (#158).
   function stepAside(e, points, radii = [2.5, 4, 5.5]) {
+    if (rowOf && e.gathered) return; // the row of the helpers lines up by itself (#203)
     if (!e?.position || e.hidden || e.route) return;
     const size = sizeOf(e);
     if (!size) return;
@@ -8733,16 +8734,27 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // once (#198: the five helpers in the morning after the title).
   const ROW_GAP = 3.6; // half blocks between two people of a row
   const ROW_SEEN = 28; // half blocks: nearer than this, the child sees the row, and nobody jumps to it
-  let rowOf = null; // { key, spots }
+  const ROW_MOVE = 8; // half blocks: a row that turns with the view goes at most this far to free ground
+  let rowOf = null; // { key, az, mid, spots }
+  // The row stands across the picture. After a turn of the view it lines up again beside the child (#203: a child of K
+  // turned the view, the five helpers stood one behind the other, and a tap on the teacher chose the
+  // woodcutter).
   function rowSpots(gather, center) {
     const key = `${gather.at}:${gather.people.join()}`;
-    if (rowOf?.key === key) return rowOf.spots;
+    const old = rowOf?.key === key ? rowOf : null;
+    if (old && Math.cos(viewAz - old.az) > 0.7) return old.spots;
     const right = { x: Math.cos(viewAz), z: -Math.sin(viewAz) };
     const down = { x: Math.sin(viewAz), z: Math.cos(viewAz) };
     const n = gather.people.length;
     const shape = (mid) => Array.from({ length: n }, (_, i) => ({ x: mid.x + right.x * (i - (n - 1) / 2) * ROW_GAP, z: mid.z + right.z * (i - (n - 1) / 2) * ROW_GAP }));
     const front = (mid) => [2.5, 5, 8].map((d) => ({ x: mid.x + down.x * d, z: mid.z + down.z * d }));
-    rowOf = { key, spots: shape(openPlace(center, (mid) => [...shape(mid), ...front(mid)])) };
+    const free = (q) => shape(q).every((p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && distHb(p, hero().position) > ROW_GAP / 2);
+    let mid = old ? null : openPlace(center, (q) => [...shape(q), ...front(q)]);
+    for (let dx = -ROW_MOVE; old && dx <= ROW_MOVE; dx += 1) for (let dz = -ROW_MOVE; dz <= ROW_MOVE; dz += 1) {
+      const q = { x: old.mid.x + dx, z: old.mid.z + dz };
+      if ((!mid || Math.hypot(dx, dz) < distHb(mid, old.mid)) && free(q)) mid = q;
+    }
+    rowOf = mid ? { key, az: viewAz, mid, spots: shape(mid) } : { ...old, az: viewAz };
     return rowOf.spots;
   }
   function gatherFor(gather, { now = false } = {}) {
@@ -8770,7 +8782,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         e.schedule.spot = spot;
         e.schedule.hold = true;
       }
-      if (row && i >= 0) delete e.hidden;
+      if (row && i >= 0) {
+        delete e.hidden;
+        delete e.schedule.aside;
+        if (e.gathered && e.schedule.spot !== row[i]) {
+          e.schedule.spot = row[i];
+          e.gathered.turn = true;
+        }
+        // At the end of the walk to the new place, the person looks at the child again.
+        if (e.gathered?.turn && distHb(e.position, row[i]) < 1) {
+          e.position.facing = viewAz;
+          delete e.gathered.turn;
+        }
+      }
       if (now && center && i >= 0 && e.gathered && !e.hidden && !(row && (distHb(e.position, row[i]) < 2 || distHb(hero().position, row[i]) < ROW_SEEN))) {
         const q = e.schedule.spot;
         Object.assign(e.position, { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: row ? viewAz : Math.atan2(center.x - q.x, center.z - q.z) });

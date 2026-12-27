@@ -5,9 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playEra } from './era.js';
+import { load } from './helpers.js';
 import { MOST } from './era-child.js';
 import { wrongTaps } from '../tools/robot/taps.mjs';
 
+const { callings } = load('data/callings.json');
 const LONG = 60; // turns: the longest work, 36 rods in bundles of nine (grade 3), takes 46 with no lost turn
 for (const [grade, views, mistakes] of [[0, 3, true], [3, 2, false], [3, 5, false], [4, 4, false]]) {
   test(`${grade ? `grade ${grade}` : 'K'}: a child who turns the view each ${views} turns comes to the end, no step holds the child, and each tap chooses its thing`, async () => {
@@ -28,5 +30,6 @@ for (const [grade, views, mistakes] of [[0, 3, true], [3, 2, false], [3, 5, fals
     });
     assert.deepEqual([...wrong], []);
     assert.ok(r.session.profile.flags['chapter1.end'], 'the end of the story');
+    assert.equal(r.session.profile.calling, callings[grade % callings.length].id, 'the calling of the person that the child touched');
   });
 }
