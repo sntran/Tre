@@ -39,10 +39,11 @@ export function trialLevel(def, base, entryOf, { up = 0.8, down = 0.3, evidence 
   return level;
 }
 
-// The numbers of a task at a level: the level entry and the rest of the definition.
-export function taskOf(def, level) {
+// The numbers of a task at a level: the level entry and the rest of the definition. vary: other numbers
+// of the level (its list again), for a job of the days after the story (#205).
+export function taskOf(def, level, vary = null) {
   const l = def.levels[Math.max(0, Math.min(def.levels.length - 1, level))];
-  return { ...def, ...l, levels: undefined };
+  return { ...def, ...l, ...vary, levels: undefined };
 }
 
 // The teacher: ten rods tie into a bundle.

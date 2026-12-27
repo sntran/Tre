@@ -289,4 +289,12 @@ export function againExam({ ladder, skill, count }) {
 }
 
 // The skill to practice after the last test that did not pass, or null.
+// The things that a child can practice with the teacher (#205): of the set of the last test of the grade,
+// the ones that the child knows least first; four up to grade 2 (big pictures), six from grade 3.
+// known(id): P(L) of the skill, 0 to 1.
+export function practiceChoices(ladder, grade, known = () => 0) {
+  const ids = [...new Set(ladder.map((x) => x.skill))];
+  return ids.map((id, i) => ({ id, i, p: known(id) })).sort((a, b) => a.p - b.p || a.i - b.i).slice(0, Number(grade ?? 0) <= 2 ? 4 : 6).map((x) => x.id);
+}
+
 export const practiceSkill = (profile) => (profile.learning?.exams ?? []).findLast((x) => x.practice)?.practice ?? null;

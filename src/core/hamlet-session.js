@@ -203,7 +203,7 @@ export function createHamlet(deps) {
   // A set ends at a natural stop: the rounds of a set, noon, or the rain.
   function setEnds(act) {
     const s = state(act);
-    if (s.index >= def[act].set) return 'done';
+    if (s.index >= (deps.rounds?.(act) ?? def[act].set)) return 'done';
     const began = (s.start % DAY) / 60;
     if (began < 12 && hour() >= 12) return 'noon';
     if (deps.rain() > 0.5) return 'rain';

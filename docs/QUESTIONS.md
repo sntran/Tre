@@ -277,8 +277,8 @@ These questions need a person who knows Vietnamese history and geography. Until 
 ## The answers of a question (#112)
 
 - The answers of a question of choices are about the same length: in each bank, the right answer is the longest one alone in at most 40 percent of the questions of text answers (`tests/practice112.test.js`; Haladyna, Downing & Rodriguez 2002, guidelines 24 and 28). A wrong answer can be longer and still clearly wrong.
-- The voice says the question, and then each answer in turn while its button glows; the speaker button says all again, and the button of the other language shows by the question, as in a talk (`src/ui/question.js`).
-- A round of the practice has eight questions, with a pip for each, and the teacher says a line at the end (`PRACTICE_ROUND` in `src/ui/modals.js`).
+- The voice says the question, and then each answer in turn, with a small speaker on its button (#205); the speaker button says all again, and the button of the other language shows by the question, as in a talk (`src/ui/question.js`).
+- A round of the practice has four questions (#205; before, eight), with a pip for each, and the teacher says a line at the end (`PRACTICE_ROUND` in `src/ui/modals.js`).
 
 ## Questions about the hopscotch (#114)
 
@@ -324,3 +324,9 @@ I made these choices alone, because the release did not wait. Each one says what
 136. **The prize of lò cò.** One full turn of lò cò is now a full game with a prize (#203). I chose the leaves and the seal, one step of growth, and one egg from the children at the first game of each day. Is an egg a good prize?
 137. **Figures from grade 3.** From grade 3, each number in a line of a person shows as figures ("Mỗi ô thêm 4 nhé.", "1,28"), and the voice reads the words (#203). A number that a person counts aloud, one word at a time, and a fraction ("hai phần ba") keep their words. Is this good for the fractions of grades 4 and 5?
 138. **The time limit at the end of the story.** The limit is 30 minutes for each day at the start. A child who makes mistakes at each work needs about 35 minutes for the whole era. From the farewell to the title, the rest now waits for at most 5 minutes, as at each open work (#203). A child who needs more time ends the story on the next day. Is this good, or must the rest wait until the end of the story each time?
+
+## Choices for the days after the story (#205)
+
+139. **How long a job rests.** A job of the village comes again after five days, and a job of Xóm Ruộng after two days. The chosen helper comes each day with other numbers. Is one helper each day too much for a child after a week?
+140. **The gifts.** The teacher gives a box of rods, the smith a small hammer for the belt, the fisher a fish trap, bà lang a pot of tía tô, and the woodcutter a bamboo bench. They come one time and have no use in a work. Is this enough, or must a child use them?
+141. **The child who chose another way.** A child can do the jobs of a day in any order, or do none and sleep. The next morning has new jobs, and nobody says a word about the old ones. Is this good?

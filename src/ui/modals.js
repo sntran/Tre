@@ -4,78 +4,81 @@ import { registerModal } from './registry.js';
 import { runQuiz, showMessage } from './quiz.js';
 import { h, button } from './dom.js';
 import { portraitCanvas } from './portraits.js';
-import { speak, speakText } from './speak.js';
+import { speak, speakText, stop } from './speak.js';
+import { renderVisual, shapeSvg } from './visuals.js';
 import { voiceOf } from '../core/voices.js';
 import { t, setChosenNames } from './i18n.js';
 import { setFriendName, chosenGlossNames, setFlag } from '../core/profile.js';
-import { eraExam, practiceSkill } from '../core/exam.js';
+import { eraExam, practiceChoices, practiceSkill } from '../core/exam.js';
 import { helpPictureOf } from '../core/generators.js';
 
-function similar(ctx) {
-  return (p) => ctx.learner.problem(p.skill, { level: p.level });
-}
-
-// Practice with the teacher: no health loss. A round has PRACTICE_ROUND questions, with a pip for
-// each, and the teacher says a line at the end (#112: the practice never ended).
-export const PRACTICE_ROUND = 8;
+// Practice with the teacher (#205): the questions are the set of the last test of the grade of the child,
+// each with its picture, four in a round. A wrong answer gets the same sum again with its picture, never
+// another sum ("He told me! 8!"). kind 'exam': the short practice of one thing after the last test (#198).
 registerModal('practice', async (ctx, cmd = {}) => {
-  // The short practice of one thing after the last test (#198), with the picture that helps. It is done
-  // also when the child stops it: it never closes the way back to the messenger.
-  if (cmd.kind === 'exam') {
-    const cfg = ctx.data.learning.exam.era1;
-    const { ladder, params } = eraExam(ctx.graph, cfg, ctx.profile.grade, ctx.data.learning.rating);
-    const skill = practiceSkill(ctx.profile) ?? ladder[0].skill;
-    const make = () => {
-      const p = ctx.learner.problem(skill, { level: 1, exam: true, params: params[skill] });
-      p.visual = helpPictureOf(p);
-      return p;
-    };
-    await runQuiz(ctx, { title: t('practice.title'), speaker: 'teacher', count: cfg.practice, most: cfg.mostPractice, pips: true, stoppable: true, next: make, similar: make });
+  const cfg = ctx.data.learning.exam.era1;
+  const { ladder, params } = eraExam(ctx.graph, cfg, ctx.profile.grade, ctx.data.learning.rating);
+  const exam = cmd.kind === 'exam';
+  const make = (skill) => {
+    const p = ctx.learner.problem(skill, { level: 1, exam: true, params: params[skill] });
+    p.visual = helpPictureOf(p);
+    return p;
+  };
+  const choices = practiceChoices(ladder, ctx.profile.grade, (id) => ctx.profile.learning?.skills?.[id]?.p ?? 0);
+  const skill = exam ? practiceSkill(ctx.profile) ?? ladder[0].skill : await chooseSkill(ctx, choices.map((id) => ({ id, visual: make(id).visual })));
+  if (skill === undefined) return;
+  // null: the teacher chooses; the questions go through the choices in turn.
+  let k = 0;
+  const next = () => make(skill ?? choices[k++ % choices.length]);
+  const out = await runQuiz(ctx, { title: t('practice.title'), speaker: 'teacher', count: exam ? cfg.practice : PRACTICE_ROUND, most: exam ? cfg.mostPractice : PRACTICE_MOST, pips: true, stoppable: true, next, similar: (p) => make(p.skill) });
+  if (exam) {
+    // It is done also when the child stops it: it never closes the way back to the messenger.
     setFlag(ctx.profile, 'exam.practiced');
     await ctx.save('practice');
-    await showMessage(ctx, { title: t('practice.title'), textKey: 'practice.exam.end', speaker: 'teacher' });
-    return;
-  }
-  const skillId = await chooseSkill(ctx);
-  if (skillId === undefined) return;
-  const out = await runQuiz(ctx, {
-    title: t('practice.title'),
-    speaker: 'teacher',
-    count: PRACTICE_ROUND,
-    pips: true,
-    stoppable: true,
-    next: () => (skillId ? ctx.learner.problem(skillId) : ctx.learner.next()),
-    similar: similar(ctx),
-  });
-  if (out.stopped || !out.total) return;
-  await showMessage(ctx, { title: t('practice.title'), textKey: 'practice.end', params: { total: { key: `num.${out.total}` } }, speaker: 'teacher' });
+  } else if (out.stopped || !out.total) return;
+  await showMessage(ctx, { title: t('practice.title'), textKey: exam ? 'practice.exam.end' : 'practice.end', params: { total: { key: `num.${out.total}` } }, speaker: 'teacher' });
 });
+export const PRACTICE_ROUND = 4;
+const PRACTICE_MOST = 6; // with the new tries after a wrong answer
 
-// Let the player pick a skill. Return null for the teacher's choice, or undefined to close.
-function chooseSkill(ctx) {
+// The child picks a picture (up to grade 2: big pictures and no words), or a picture with its name. The
+// voice says each one in turn. Return a skill, null for the choice of the teacher, or undefined to close.
+function chooseSkill(ctx, list) {
   return new Promise((resolve) => {
     const layer = h('div', { class: 'modal-layer' });
-    const done = (v) => { layer.remove(); resolve(v); };
-    const learner = ctx.learner;
-    const open = ctx.graph.all().filter((s) => learner.unlocked(s.id) && (s.grade <= ctx.profile.grade + 1));
-    const practice = new Set(learner.toPractice());
-    open.sort((a, b) => (practice.has(b.id) - practice.has(a.id)) || a.grade - b.grade);
-    const list = h('div', { class: 'choice-grid' });
-    for (const s of open.slice(0, 12)) {
-      list.append(button(t(`skill.${s.id}`), () => done(s.id), { cls: `btn ${practice.has(s.id) ? '' : 'paper'}` }));
-    }
+    let open = true;
+    const done = (v) => {
+      open = false;
+      stop();
+      layer.remove();
+      resolve(v);
+    };
+    const voice = voiceOf('teacher', { npcs: ctx.data.npcs?.npcs, friends: ctx.data.friends?.friends, voices: ctx.data.game?.voices }, ctx.profile);
+    const words = Number(ctx.profile.grade ?? 0) >= PRACTICE_WORDS;
+    const cards = list.map(({ id, visual }) => {
+      const name = `practice.do.${id}`;
+      const card = h('button', { class: 'btn practice-card', type: 'button', 'aria-label': t(name) }, [
+        renderVisual(visual) ?? shapeSvg('triangle'),
+        words ? h('span', { text: t(name) }) : null,
+      ]);
+      card.addEventListener('click', () => done(id));
+      return card;
+    });
     layer.append(h('div', { class: 'panel' }, [
       h('div', { class: 'panel-head' }, [h('h2', { text: t('practice.title') }), button(null, () => done(undefined), { cls: 'icon-btn', icon: 'ui/close', aria: t('ui.close') })]),
-      h('p', { class: 'center', text: t('practice.note') }),
-      h('p', { class: 'prompt', text: t('practice.choose') }),
-      h('div', { class: 'row' }, [button(t('practice.mixed'), () => done(null), { cls: 'btn red big' })]),
-      list,
+      h('p', { class: 'prompt', text: t('practice.read') }),
+      h('div', { class: 'choice-grid practice-cards' }, cards),
+      words ? h('div', { class: 'row' }, [button(t('practice.mixed'), () => done(null), { cls: 'btn red' })]) : null,
     ]));
     ctx.ui.append(layer);
-    // The list is read aloud (#89: "So many words! No voice reads them.").
-    speak('practice.read', null, { voice: voiceOf('teacher', { npcs: ctx.data.npcs?.npcs, friends: ctx.data.friends?.friends, voices: ctx.data.game?.voices }, ctx.profile) });
+    const say = (i) => {
+      cards.forEach((c, k) => c.classList.toggle('reading', open && k === i));
+      if (open && i < cards.length) speak(`practice.do.${list[i].id}`, null, { voice, queue: true, onEnd: () => say(i + 1) });
+    };
+    speak('practice.read', null, { voice, onEnd: () => say(0) });
   });
 }
+const PRACTICE_WORDS = 3; // the grade that reads the names of the pictures
 
 // The player gives a name to a new friend. The usual name is ready in the box.
 registerModal('nameFriend', (ctx, cmd) => new Promise((resolve) => {

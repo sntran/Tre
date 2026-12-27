@@ -14,7 +14,7 @@ import { C } from '../render/palette.js';
 import { planTravel, applyTravel } from '../world/travel.js';
 import { timeOfDay } from '../core/world/clock.js';
 import { createProjection, regionAreas, placeSeals, goalWay, goalMark, heightBand, mapNames } from '../world/geo.js';
-import { currentGoal } from '../core/quests.js';
+import { goalOfNow } from '../core/daywork.js';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 const NS = SVG_NS;
@@ -264,7 +264,7 @@ registerModal('worldmap', async (ctx, cmd = {}) => {
     const unitsPerPx = () => Math.max(view.w / (svg.clientWidth || 1), view.h / (svg.clientHeight || 1));
 
     let chosen = null;
-    const goal = goalMark(world, geo.places.filter((p) => (p.chapter ?? 0) <= chapter), currentGoal(data.quests?.quests ?? [], state)?.step);
+    const goal = goalMark(world, geo.places.filter((p) => (p.chapter ?? 0) <= chapter), goalOfNow(data, state)?.step);
     // The names of the places of the open regions, and the seals of all regions.
     function drawTop() {
       const k = unitsPerPx();

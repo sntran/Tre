@@ -126,17 +126,6 @@
           "dialogue": "teacher.exam"
         },
         {
-          "when": {
-            "flags": [
-              "chapter1.end"
-            ],
-            "notFlags": [
-              "chapter1.home"
-            ]
-          },
-          "dialogue": "teacher.home"
-        },
-        {
           "dialogue": "teacher.practice"
         }
       ],

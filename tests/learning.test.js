@@ -274,7 +274,7 @@ test('feedback after mistakes: hint, then example, then a similar problem', () =
   const f = cfg.feedback;
   assert.equal(feedbackFor(0, f), null);
   assert.equal(feedbackFor(1, f), 'hint');
-  assert.equal(feedbackFor(2, f), 'example');
+  assert.equal(feedbackFor(2, f), 'picture');
   assert.equal(feedbackFor(3, f), 'similar');
 });
 

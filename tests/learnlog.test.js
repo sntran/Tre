@@ -250,8 +250,9 @@ test('a page that goes away with no end of its session leaves the session in the
 });
 
 test('every kind of event that the world logs is in the schema, so that no event is lost', () => {
-  const source = readFileSync(new URL('../src/core/session.js', import.meta.url), 'utf8');
-  const kinds = new Set([...source.matchAll(/[^.\w]log\('([a-z]+)'/g)].map((m) => m[1]));
+  // The parts of the session log through deps.log (#205: the riddles were lost).
+  const source = ['session', 'puzzles', 'folkgames', 'hamlet-session', 'planting-session', 'mentoring'].map((f) => readFileSync(new URL(`../src/core/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const kinds = new Set([...source.matchAll(/(?:[^.\w]|deps\.)log\??\.?\('([a-z]+)'/g)].map((m) => m[1]));
   kinds.delete('action'); // the first action of a session, not an event (src/core/logger.js)
   assert.ok(kinds.has('sleep') && kinds.has('raid'));
   assert.deepEqual([...kinds].filter((kind) => !schema.kinds[kind]), []);

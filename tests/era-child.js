@@ -5,7 +5,7 @@
 import { playStory } from '../src/core/story.js';
 import { getEntity, query } from '../src/core/world/state.js';
 import { storyStars } from '../src/core/stars.js';
-import { currentGoal } from '../src/core/quests.js';
+import { goalOfNow } from '../src/core/daywork.js';
 import { conditionState } from '../src/core/game.js';
 import { serialize } from '../src/core/save.js';
 import { giveTitle } from '../src/core/profile.js';
@@ -13,10 +13,11 @@ import { colorAt, colorRight } from '../src/core/world/trials.js';
 import { missExam, eraExam } from '../src/core/exam.js';
 import { createSkillGraph } from '../src/core/skills.js';
 import { eraSlips } from './era-slips.js';
+import { dayWorks } from './day-works.js';
 
 export const MOST = 340; // turns of the child: a play that needs more is stuck (grade 3 needs up to about 260)
 
-export async function eraChild({ io, data, events, said, onPart = null, log = () => {}, turns = MOST, onTurn = null, mistakes = false }) {
+export async function eraChild({ io, data, events, said, onPart = null, log = () => {}, turns = MOST, onTurn = null, mistakes = false, days = 0, onDay = null, calling = null }) {
   const now = () => io.session();
   const S = () => now().state;
   const E = (id) => getEntity(S(), id);
@@ -304,9 +305,11 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     await wait(5);
   };
   const goalOf = () => {
-    const g = currentGoal(data.quests.quests, conditionState(now().profile));
+    const g = goalOfNow(data, conditionState(now().profile));
     return g ? `${g.quest?.id ?? ''}/${g.step.id}` : 'free';
   };
+  // The works of the days after the story (#205; tests/day-works.js).
+  const daily = dayWorks({ io, wait, press, play, zone, holds, things, trial, data, log });
   const slips = mistakes ? eraSlips({ io, wait, press, play, zone, holds, loose, bring, log }) : null;
   const parts = [];
   let part = null;
@@ -324,6 +327,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     now().syncSave();
     await onPart?.({ goal, text: serialize(now().profile, 0), session: now() });
   };
+  let dayN = 0; // the number of the day after the story
   let afar = 0; // the turns with the child away from the open work
   for (; turn < turns; turn++) {
     await read();
@@ -331,7 +335,11 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     if (!free()) continue;
     const goal = goalOf();
     await mark();
-    if (flags()['chapter1.home']) return { ok: true, parts, said, session: now(), slips: slips?.list ?? [] };
+    // The end: the choice of the helper, or so many days after it (days: the days that the child plays).
+    const plan = now().profile.days;
+    if (plan && plan.n !== dayN) onDay?.({ days: plan, session: now(), turn });
+    dayN = plan?.n ?? 0;
+    if (flags()['chapter1.home'] && dayN > days) return { ok: true, parts, said, session: now(), slips: slips?.list ?? [] };
     const r = E('raid')?.raid;
     const open = Object.keys(works).find((id) => trial(id) && id !== 'staffs' || (id === 'staffs' && trial('staffs')?.clump));
     log(`   ${turn} ${r && !r.result ? 'raid' : open ?? 'star'} hero ${(hero().position.x / 2).toFixed(1)},${(hero().position.z / 2).toFixed(1)} act ${now().action()?.act}|${now().action()?.target} ${said.slice(-2)} h${((S().clock.minutes / 60) % 24).toFixed(1)}`);
@@ -350,9 +358,11 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       if (trial(open) && !(await slips?.act(open, trial(open))) && free() && trial(open)) await works[open](trial(open));
       continue;
     }
+    if (days && (await daily.act())) continue;
     // The row of the five helpers (#198): a tap on one of them, and the big button chooses.
     if (goal === 'home/calling' && now().calling()?.asked) {
-      const c = data.callings.callings[Number(now().profile.grade ?? 0) % data.callings.callings.length];
+      const list = data.callings.callings;
+      const c = list.find((x) => x.id === calling) ?? list[Number(now().profile.grade ?? 0) % list.length];
       if (now().calling().id !== c.id) await io.send({ type: 'tap', target: { person: `npc:${c.person}` } });
       await wait(12, () => now().action()?.act === 'calling' && !hero().route);
       await io.send({ type: 'hands', id: now().action()?.id ?? null });

@@ -59,9 +59,9 @@
     "_parentShareAbout": "The share of problems from the parent editor, for a skill that has parent questions."
   },
   "feedback": {
-    "_about": "Feedback after mistakes on one problem: first a hint, then a worked example, then a similar problem.",
+    "_about": "Feedback after mistakes on one problem: first a hint, then the picture of the same sum, then the answer and a similar problem.",
     "hintAt": 1,
-    "exampleAt": 2,
+    "pictureAt": 2,
     "similarAt": 3
   },
   "exam": {

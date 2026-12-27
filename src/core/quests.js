@@ -78,8 +78,8 @@ export function restOf(step, flags, { raidOf = () => null, raids = {}, minutes =
 // find ("Đi tìm quặng sắt."), or the enemies of a raid ("Đi tới chỗ thuồng luồng."). target: the
 // target of the star, so that its line comes one time.
 export function starOf(tg, index = 0, trials = [], { raids = null, raidOf = () => null } = {}) {
-  const who = tg.npc ?? (tg.trial ? trials.find((t) => t.id === tg.trial)?.npc ?? null : null);
-  const target = tg.npc ?? tg.trial ?? tg.object ?? tg.encounter ?? null;
+  const who = tg.npc ?? tg.who ?? (tg.trial ? trials.find((t) => t.id === tg.trial)?.npc ?? null : null);
+  const target = tg.npc ?? tg.entity ?? tg.trial ?? tg.object ?? tg.encounter ?? null;
   if (who) return { who, thing: null, key: 'star.go.person', main: index === 0, target };
   const kind = thingKind(tg, raids, raidOf);
   const name = kind ? `star.thing.${kind}` : null;

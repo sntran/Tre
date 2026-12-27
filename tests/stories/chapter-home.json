@@ -1,17 +1,18 @@
 {
   "name": "chapter-home",
   "about": {
-    "vi": "Sau lần thử tài của sứ giả, khi An đã chọn nghề: ngôi sao chỉ đường về nhà thầy giáo; thầy mừng vì sứ giả gọi An là người tài, và bảo An luyện tập; chương một kết thúc.",
-    "en": "After the test of the messenger, with a calling: the star leads home to the teacher; the teacher is glad that the messenger named An a person of talent, and asks An to practice; chapter one is done."
+    "vi": "Buổi sáng sau câu chuyện Thánh Gióng, khi An đã chọn học với thầy giáo: bà nói hôm nay ai cần An, thanh nhiệm vụ gọi tên thầy, và thầy có que mới cho An xếp.",
+    "en": "The morning after the story of Thánh Gióng, when An chose the teacher: bà says who needs An today, the goal bar names the teacher, and the teacher has new rods for An to sort."
   },
-  "profile": { "name": "An", "grade": 2, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "prologue.started": true, "prologue.done": true, "trial.scholar.done": true, "giong.farewell": true, "exam.era1.passed": true, "chapter1.end": true, "calling.chosen": true }, "calling": "scholar" },
+  "profile": {"name": "An", "grade": 2, "lang": "vi", "seed": 7, "flags": {"intro.seen": true, "prologue.started": true, "prologue.done": true, "trial.scholar.done": true, "giong.farewell": true, "exam.era1.passed": true, "chapter1.end": true, "calling.chosen": true}, "calling": "scholar"},
   "clock": 540,
   "at": ["phu-dong", 54, 27],
   "steps": [
-    { "press": { "entity": "npc:teacher" } },
-    { "until": { "event": "open", "with": { "screen": "dialogue" }, "timeout": 20 } },
-    { "expect": [{ "text": { "shown": "dlg.teacher.home.n1" } }] },
-    { "read": [1] },
-    { "expect": [{ "text": { "shown": "dlg.teacher.home.n2" } }, { "flag": "chapter1.home" }, { "screen": null }] }
+    {"until": {"event": "open", "with": {"textKey": "day.today.3"}, "timeout": 20}},
+    {"read": true},
+    {"press": {"entity": "npc:teacher"}},
+    {"until": {"event": "open", "with": {"textKey": "day.scholar.more"}, "timeout": 60}},
+    {"read": true},
+    {"expect": [{"text": {"shown": "day.scholar.more"}}, {"screen": null}]}
   ]
 }

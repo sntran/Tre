@@ -9,10 +9,10 @@ import { generate, generateShield, hasCards } from './generators.js';
 const RECENT = 12;
 
 // The feedback after a number of mistakes on one problem:
-// first a hint, then a worked example, then a similar problem.
+// first a hint, then the picture of the same sum, then the answer and a similar problem.
 export function feedbackFor(mistakes, cfg) {
   if (mistakes >= cfg.similarAt) return 'similar';
-  if (mistakes >= cfg.exampleAt) return 'example';
+  if (mistakes >= cfg.pictureAt) return 'picture';
   if (mistakes >= cfg.hintAt) return 'hint';
   return null;
 }

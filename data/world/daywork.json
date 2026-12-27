@@ -1,0 +1,30 @@
+{
+  "_about": "The days after the story (#205; src/core/daywork.js; docs/TASKS.md, 'The days after the story'). Each morning has two or three jobs: first the helper that the child chose (own), then one other person or game of the village, and from hamletGrade a person of Xóm Ruộng. Nothing here is a new work: a job is a work that the game has already. jobs: for each job, kind (trial: the trial of a helper again, with new numbers; event: a small event of the day; folk: a folk game; puzzle: the riddle of the ferry; hamlet: a set of an activity of Xóm Ruộng), the person of the star (npc, or the entity of a person who comes for the day, with who: the face; at: the place from the house of bà, in cells, for the star when the land of the person sleeps), goal (the text of the goal bar), skill (the skill whose P(L) chooses the job; a trial takes the skill of its level), and for a trial from (the line of its talk where the job starts: the child knows the things of the work). rest: a job does not come again in this many days (village, hamlet). gifts: what each helper gives at the first job after the choice, and where it shows: look and at (cells from the place where the hero wakes), or belt (a tool of the hero). pot: the place of the pot of bà at the end of the day. rounds: a set of an activity of Xóm Ruộng is so many rounds when it is a job of the day (a mark is three to five minutes). near: a hero who is this near to the house (cells) sleeps at home.",
+  "hamletGrade": 2,
+  "rest": { "village": 5, "hamlet": 2 },
+  "rounds": 3,
+  "near": 240,
+  "pot": [0.6, -3.2],
+  "jobs": {
+    "scholar": { "kind": "trial", "where": "village", "npc": "teacher", "goal": "day.go.scholar", "from": "n3" },
+    "smith": { "kind": "trial", "where": "village", "npc": "smith", "goal": "day.go.smith", "from": "n4" },
+    "fisher": { "kind": "trial", "where": "village", "npc": "fisher", "goal": "day.go.fisher", "from": "n4" },
+    "healer": { "kind": "trial", "where": "village", "npc": "healer", "goal": "day.go.healer", "from": "n4" },
+    "woodcutter": { "kind": "trial", "where": "village", "npc": "woodcutter", "goal": "day.go.woodcutter", "from": "n3" },
+    "duck": { "kind": "event", "where": "village", "entity": "event:duck", "who": "farmer", "goal": "day.go.duck", "skill": "math.count.120" },
+    "cart": { "kind": "event", "where": "village", "entity": "event:cart", "who": "carter", "goal": "day.go.cart", "skill": "math.add.20" },
+    "loco": { "kind": "folk", "where": "village", "entity": "npc:loco-child", "who": "loco-child", "at": [60.9, -2.3], "goal": "day.go.loco", "skill": "math.count.120" },
+    "ferry": { "kind": "puzzle", "where": "village", "entity": "pz:traveler", "who": "traveler", "at": [-6, 37.4], "goal": "day.go.ferry" },
+    "planting": { "kind": "hamlet", "where": "hamlet", "npc": "planter", "goal": "day.go.planting", "skill": "math.mul.10" },
+    "ducks": { "kind": "hamlet", "where": "hamlet", "npc": "duck-girl", "goal": "day.go.ducks", "skill": "math.mul.10" },
+    "traps": { "kind": "hamlet", "where": "hamlet", "npc": "fisher-uncle", "goal": "day.go.traps", "skill": "math.div.10" },
+    "drum": { "kind": "hamlet", "where": "hamlet", "npc": "drummer", "goal": "day.go.drum", "skill": "math.mul.10" }
+  },
+  "gifts": {
+    "scholar": { "look": "rod-box", "at": [2.4, -1.6] },
+    "smith": { "belt": "hammer" },
+    "fisher": { "look": "lo-10", "at": [3.6, -1.6] },
+    "healer": { "look": "herb-pot", "at": [4.8, -1.6] },
+    "woodcutter": { "look": "bamboo-bench", "at": [6, -1.6] }
+  }
+}

@@ -1258,3 +1258,51 @@ These lines are new or changed since the section above. I have not checked them 
 - `loco.again`: Chơi nữa không?
 - "Nhà làng" in the place of "đình": `dlg.woodcutter.staffs.n2`, `share.rest`, `gift.thanks.elder`, `exam.place.dinh`, `hamlet.point.drum`, `dlg.giong.farewell.drum`.
 - `calling.scholar.name`: Học trò. `calling.scholar.who`: Học trò là người đi học với thầy. `dlg.teacher.trial.done.n1`: … Con đếm que giỏi lắm!
+
+### The days after the story (#205)
+
+- The person of a job, inside a sentence: thầy giáo, bác thợ rèn, chú đánh cá, bà lang, anh tiều phu, cô nông dân, bác đánh xe, Tí, bác qua sông.
+- `day.title`: Một ngày ở làng
+- `day.go.scholar`: Giúp thầy giáo xếp que tính.
+- `day.go.smith`: Giúp bác thợ rèn ở lò rèn.
+- `day.go.fisher`: Giúp chú đánh cá ở bờ sông.
+- `day.go.healer`: Giúp bà lang hái lá thuốc.
+- `day.go.woodcutter`: Giúp anh tiều phu chặt tre.
+- `day.go.duck`: Giúp cô nông dân tìm vịt.
+- `day.go.cart`: Giúp bác đánh xe đẩy xe.
+- `day.go.loco`: Chơi nhảy lò cò với Tí.
+- `day.go.ferry`: Giúp bác khách qua sông.
+- `day.go.planting`: Cấy lúa ở Xóm Ruộng.
+- `day.go.ducks`: Cho vịt ăn ở Xóm Ruộng.
+- `day.go.traps`: Đặt lờ bắt cá ở Xóm Ruộng.
+- `day.go.drum`: Đánh trống ở Xóm Ruộng.
+- `day.go.home`: Về nhà ăn cơm với bà.
+- `day.morning.2`: {name} ơi, hôm nay {a} cần cháu. {b} cũng tìm cháu đấy.
+- `day.morning.3`: {name} ơi, hôm nay {a} cần cháu. {b} và {c} cũng tìm cháu đấy.
+- `day.today.2`: Hôm nay {a} cần em. {b} cũng tìm em đấy.
+- `day.today.3`: Hôm nay {a} cần em. {b} và {c} cũng tìm em đấy.
+- `day.supper.1`: Cháu về rồi! Bà nấu cơm xong rồi, nóng hổi đây này.
+- `day.supper.2`: Hôm nay cháu giúp được nhiều người quá. Ăn no rồi ngủ ngon nhé.
+- `day.scholar.more`: Hôm nay lớp thầy có thêm bạn mới, nên thầy cần nhiều que hơn.
+- `day.scholar.new`: Que của lớp lại lẫn vào nhau rồi. Con xếp giúp thầy nhé.
+- `day.scholar.done`: Cảm ơn con! Cả lớp có que để học rồi.
+- `day.scholar.gift`: Thầy tặng con hộp que này, để cạnh nhà bà nhé.
+- `day.smith.more`: Hôm nay cả làng cần liềm gặt lúa, nên bác rèn nhiều hơn hôm trước.
+- `day.smith.new`: Hôm nay bác rèn cái cuốc cho cô nông dân. Cháu giúp bác nhé.
+- `day.smith.done`: Cảm ơn cháu! Sắt cứng lắm rồi.
+- `day.smith.gift`: Bác tặng cháu cái búa nhỏ này. Cháu đeo ở thắt lưng nhé.
+- `day.fisher.more`: Hôm nay chú làm hàng cọc dài hơn, để bắt nhiều cá hơn.
+- `day.fisher.new`: Nước cuốn mất hàng cọc rồi. Cháu giúp chú làm lại nhé.
+- `day.fisher.done`: Cảm ơn cháu! Hôm nay nhà nào cũng có cá.
+- `day.fisher.gift`: Chú tặng cháu cái lờ bắt cá này, để cạnh nhà bà nhé.
+- `day.healer.more`: Hôm nay nhiều người ho, nên bà cần nhiều lá hơn.
+- `day.healer.new`: Bà hết lá thuốc rồi. Cháu hái giúp bà nhé.
+- `day.healer.done`: Cảm ơn cháu! Người ốm sắp khỏe rồi.
+- `day.healer.gift`: Bà tặng cháu chậu tía tô này, để cạnh nhà bà cháu nhé.
+- `day.woodcutter.more`: Hôm nay anh làm cái thang, nên cần nhiều tre hơn.
+- `day.woodcutter.new`: Hôm nay anh làm cái ghế. Em chặt tre giúp anh nhé.
+- `day.woodcutter.done`: Cảm ơn em! Tre này đẹp lắm.
+- `day.woodcutter.gift`: Anh tặng em cái ghế tre này, để cạnh nhà bà nhé.
+- `practice.read`: Con muốn luyện gì? Con chạm vào một hình nhé.
+- The pictures of the practice: Đếm số liền trước, liền sau, Tìm hình, Gộp lại, Bớt đi, Chia đều, Bên nào nhiều hơn, Gộp nhiều hơn, Bớt nhiều hơn, Hàng trăm, chục, đơn vị, Bảng nhân, Bảng chia, So sánh phân số, Nhân số có nhiều chữ số, Phân số bằng nhau, Cộng và trừ số thập phân, Cộng phân số khác mẫu.
+- `quiz.count.dots`: Con đếm các chấm trong tranh nhé. `quiz.look.picture`: Con nhìn tranh này nhé.

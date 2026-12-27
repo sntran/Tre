@@ -141,7 +141,8 @@ test('after a miss the star goes to the teacher for one short practice, and then
   flags['exam.era1.passed'] = true;
   assert.equal(goal().id, 'calling');
   flags['calling.chosen'] = true;
-  assert.equal(goal().id, 'teacher');
+  // The story is over: the days after it lead on (#205, src/core/daywork.js).
+  assert.equal(goal(), undefined);
 });
 
 test('one press more next to the messenger after a miss is not the second test: he sends the child to the teacher first', () => {

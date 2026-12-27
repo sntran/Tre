@@ -273,6 +273,7 @@ export function personFine(look) {
     parts.push(P('sash', [bodyW + 0.25, 1, bodyD + 0.25], look.sash, [0, hip + 0.75, 0]));
     parts.push(P('sashTail', [0.75, 2.25, 0.5], look.sash, [bodyW / 2 - 0.75, hip + 0.475, bodyD / 2 + 0.2], { pivotTop: true, hang: 'hang' }));
   }
+  if (look.belt === 'hammer') parts.push(P('beltStick', [0.5, 2.8, 0.5], 'wood', [-(bodyW / 2 + 0.3), hip - 0.4, 0.6]), P('beltHead', [1.3, 1, 1.8], 'ash', [-(bodyW / 2 + 0.4), hip + 1.2, 0.6]));
   // Arms hang from the shoulders; the sleeves of the áo hang over the hands.
   const sleeved = look.topKind === 'shirt' || look.topKind === 'robe';
   for (const [side, x] of [['L', -(chestW / 2 + 0.75)], ['R', chestW / 2 + 0.75]]) {

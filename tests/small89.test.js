@@ -48,9 +48,10 @@ test('the card of a new print says what the voice says, and the practice list is
   const vi = load('i18n/vi.json');
   assert.equal(vi['note.new'], undefined);
   assert.equal(vi['note.newName'], 'Tranh mới: {name}.');
-  assert.equal(vi['practice.read'], 'Con muốn luyện gì? Bấm nút đỏ, thầy chọn giúp con.');
+  assert.equal(vi['practice.read'], 'Con muốn luyện gì? Con chạm vào một hình nhé.');
   const src = readFileSync(new URL('../src/ui/modals.js', import.meta.url), 'utf8');
   assert.ok(src.includes("speak('practice.read'"));
+  assert.ok(src.includes('speak(`practice.do.${list[i].id}`'), 'the voice says each picture (#205)');
 });
 
 test('the basket of the healer is a woven basket on the ground, with three parts and no legs', async () => {

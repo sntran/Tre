@@ -2,7 +2,7 @@
 // session owns the world state and the story logic; this file draws the state, turns the input
 // into commands, and reacts to the events: the dialogue box, the screens, the sounds, the HUD,
 // and the marks over the world.
-import { currentGoal } from '../core/quests.js';
+import { goalOfNow } from '../core/daywork.js';
 import { storyStars } from '../core/stars.js';
 import { conditionState } from '../core/game.js';
 import { edgeMarker } from '../core/hit.js';
@@ -532,7 +532,7 @@ export async function mountVillage(ctx, params = {}) {
     const pr = session.practice;
     // A child who stays plays on in the practice: the bar still shows the activity (#48).
     const activity = pr ? activityOf(data.practice, pr.id) : null;
-    const goal = activity ? null : currentGoal(data.quests.quests, conditionState(profile));
+    const goal = activity ? null : goalOfNow(data, conditionState(profile));
     if (activity) {
       // What to do there (a practice of a whole place), or the name of the activity.
       goalKey = activity.goalKey ?? activity.titleKey;

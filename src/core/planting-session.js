@@ -215,7 +215,7 @@ export function createPlanting(deps) {
   // A set ends at a natural stop: the plots of a set, noon, or the rain.
   function setEnds() {
     const s = state();
-    if (s.index >= def.set) return 'field';
+    if (s.index >= (deps.rounds?.('planting') ?? def.set)) return 'field';
     const began = (s.start % DAY) / 60;
     if (began < 12 && hour() >= 12) return 'noon';
     if (deps.rain() > 0.5) return 'rain';

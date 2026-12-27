@@ -42,6 +42,8 @@ export function heroLook(hero, options) {
     face: pick(options.faces, hero.face),
     // The yellow band of the messenger, from the end of the story of Thánh Gióng (#198).
     ...(hero.band ? { hat: 'band', band: 'yellow' } : {}),
+    // The small hammer of the smith on the belt (#205).
+    ...(hero.belt ? { belt: hero.belt } : {}),
   };
 }
 
@@ -137,6 +139,7 @@ export function person(look) {
     parts.push(P('beard', [1.1, 1.1, 0.45], c, [0, -headH / 2 - 0.3, headD / 2 - 0.1], onHead), P('beardSides', [headW + 0.16, 0.9, 0.9], c, [0, -headH / 2 + 0.3, 0.3], onHead));
   }
   if (look.hat === 'non') parts.push(P('hat', [3.6, 0.4, 3.6], 'yellowPale', [0, capTop - 0.15, 0], onHead), P('hatTop', [1.4, 0.4, 1.4], 'yellowPale', [0, capTop + 0.2, 0], onHead));
+  if (look.belt === 'hammer') parts.push(P('beltStick', [0.2, 1.1, 0.2], 'wood', [bodyW / 2 + 0.1, hip - 0.1, 0.2]), P('beltHead', [0.6, 0.4, 0.7], 'ash', [bodyW / 2 + 0.15, hip + 0.5, 0.2]));
   if (look.hat === 'band') parts.push(P('band', [headW + 0.2, 0.3, headD + 0.2], look.band ?? look.sash ?? 'vermilion', [0, 0.4, 0], onHead));
   if (look.hat === 'khan') parts.push(P('khan', [headW + 0.3, 0.8, headD + 0.3], look.khan ?? 'indigo', [0, capTop - 0.35, 0], onHead));
   if (look.hat === 'helmet' || look.hat === 'plume') {
@@ -748,6 +751,7 @@ export function thingLook(key) {
   // place for each bunch in rows of six.
   if (k === 'herb-leaf') return { kind: 'herb-leaf' };
   if (k === 'hearth') return { kind: 'hearth' };
+  if (k === 'herb-pot' || k === 'bamboo-bench' || k === 'cook-pot') return { kind: k };
   if (k === 'rod-bigbundle' || k === 'rod-box' || k === 'rod-table' || k === 'pile-logs') return { kind: k };
   // The mats of the desks of the share, each of its own color (#107).
   m = /^share-mat-(red|blue|yellow|green|white)$/.exec(k);
@@ -975,6 +979,25 @@ export function workThing(look) {
     // A big bundle of ten bundles (grade 5, #101), a box for the rods that are left, and the low
     // table of the teacher.
     case 'rod-bigbundle': return still([P('rods', [1.6, 1.4, 1.6], 'yellow', [0, 0.7, 0]), P('ends', [1.5, 1.3, 1.62], 'ochre', [0, 0.7, 0]), P('band1', [1.7, 1.5, 0.25], 'vermilion', [0, 0.7, -0.4]), P('band2', [1.7, 1.5, 0.25], 'vermilion', [0, 0.7, 0.4])], 1.5);
+    // The gifts of the helpers by the house of bà (#205), and her pot at the end of the day.
+    case 'herb-pot': {
+      const parts = [P('pot', [1.5, 1.1, 1.5], 'vermilion', [0, 0.55, 0]), P('rim', [1.8, 0.25, 1.8], 'ochre', [0, 1.2, 0]), P('soil', [1.3, 0.1, 1.3], 'ink', [0, 1.35, 0])];
+      [[-0.4, -0.3, 1.1], [0.4, 0.2, 1.4], [0, 0.45, 0.9], [0.35, -0.4, 1]].forEach(([x, z, h], i) => parts.push(P(`stem${i}`, [0.15, h, 0.15], 'green', [x, 1.35 + h / 2, z]), P(`leafA${i}`, [0.7, 0.2, 0.45], i % 2 ? 'green' : 'greenPale', [x + 0.15, 1.3 + h, z]), P(`leafB${i}`, [0.45, 0.2, 0.6], i % 2 ? 'greenPale' : 'green', [x - 0.15, 1.05 + h, z])));
+      return still(parts, 2.8);
+    }
+    case 'bamboo-bench': {
+      const parts = [];
+      for (let i = 0; i < 5; i++) parts.push(P(`slat${i}`, [3, 0.25, 0.3], i % 2 ? 'yellow' : 'ochre', [0, 1.1, -0.7 + i * 0.35]));
+      for (const x of [-1.2, 1.2]) for (const z of [-0.6, 0.6]) parts.push(P(`leg${x}${z}`, [0.3, 1, 0.3], 'green', [x, 0.5, z]));
+      return still(parts, 1.3);
+    }
+    case 'cook-pot': {
+      const parts = [P('fireA', [1.4, 0.25, 0.3], 'wood', [0, 0.15, 0]), P('fireB', [0.3, 0.25, 1.4], 'wood', [0, 0.15, 0]), P('flame', [0.9, 0.6, 0.9], 'vermilion', [0, 0.5, 0]), P('core', [0.5, 0.5, 0.5], 'yellow', [0, 0.5, 0.25])];
+      for (const [i, a] of [0, 2.1, 4.2].entries()) parts.push(P(`stone${i}`, [0.7, 0.8, 0.7], 'ash', [Math.cos(a) * 1.05, 0.4, Math.sin(a) * 1.05]));
+      parts.push(P('pot', [2.2, 1.3, 2.2], 'ink', [0, 1.45, 0]), P('rim', [2.4, 0.2, 2.4], 'ash', [0, 2.15, 0]), P('rice', [1.8, 0.2, 1.8], 'paper', [0, 2.25, 0]));
+      [0, 1, 2].forEach((i) => parts.push(P(`puff${i}`, [0.7 + i * 0.25, 0.5, 0.7 + i * 0.25], 'paper', [i % 2 ? 0.35 : -0.25, 2.9 + i * 0.8, 0])));
+      return still(parts, 5);
+    }
     case 'rod-box': return still([P('floor', [2.2, 0.1, 2.2], 'wood', [0, 0.05, 0]), P('wallN', [2.2, 0.6, 0.15], 'wood', [0, 0.3, -1.05]), P('wallS', [2.2, 0.35, 0.15], 'wood', [0, 0.18, 1.05]), P('wallW', [0.15, 0.6, 2.2], 'wood', [-1.05, 0.3, 0]), P('wallE', [0.15, 0.6, 2.2], 'wood', [1.05, 0.3, 0])], 0.6);
     // The table of the teacher at grade 5 (TABLE in src/core/world/systems/work.js): a line between the
     // big bundles, the bundles, and the rods.

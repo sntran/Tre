@@ -451,7 +451,6 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .choice { min-height: var(--touch-small); }
 .choice .btn-icon { width: 26px; height: 26px; flex: none; }
-.choice.speaking { box-shadow: 0 0 0 4px var(--yellow), 0 0 14px 4px var(--yellow); }
 
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pop { 0% { transform: scale(0.8); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
@@ -607,8 +606,15 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .choice-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
 .choice-grid .btn { min-height: calc(var(--touch) + 8px); background: var(--diep); max-width: 100%; white-space: normal; text-align: center; }
 .choice-grid .btn.shape { width: 110px; height: 110px; padding: 8px; }
-/* The answer that the voice says now glows (issue 112). */
-.choice-grid .btn.reading { box-shadow: 0 0 0 4px var(--yellow), 0 0 14px 4px var(--yellow); }
+/* The choice that the voice says now (issue 205): a small speaker and a small move, never a light, because a
+   child took the light for the right answer. The same mark in each talk, practice, and test. */
+.btn.reading, .choice.speaking { position: relative; animation: say-move 0.5s ease-in-out 2; }
+.btn.reading::after, .choice.speaking::after { content: ''; position: absolute; top: -10px; right: -8px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); background: var(--diep) url('../art/ui/speak.svg') center / 20px no-repeat; }
+@keyframes say-move { 0%, 100% { transform: none; } 30% { transform: translateY(-5px); } 70% { transform: translateY(2px); } }
+.practice-cards { gap: 16px; }
+.choice-grid .btn.practice-card { width: min(44%, 220px); min-height: 130px; padding: 10px; flex-direction: column; gap: 6px; }
+.practice-card svg { width: 100%; height: 88px; }
+.visual.look { animation: say-move 0.5s ease-in-out 3; }
 /* The questions of a round of the practice: a pip for each, filled when it is done (issue 112). */
 .quiz-pips { display: flex; gap: 6px; justify-content: center; margin: 4px 0; }
 .quiz-pips span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ochre); }

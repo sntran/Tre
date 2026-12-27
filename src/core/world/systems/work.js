@@ -122,7 +122,7 @@ function taskFor(env, zone) {
   // A small event of the day keeps its work in its zone.
   if (zone.work) return zone.work;
   const def = env.trials?.trials.find((t) => t.id === zone.trial);
-  return def ? taskOf(def, zone.level) : null;
+  return def ? taskOf(def, zone.level, zone.vary) : null;
 }
 
 // A commit: one skill event, and the count of commits of the trial.
@@ -156,7 +156,10 @@ const LAMPS = Object.freeze({ bundle: 'oil-lamp', stakes: 'work-torch', basket: 
 // practice (a visit from a practice link: the places of the task are close together).
 export function setupTrial(world, def, level, env, opts = {}) {
   if (trialZone(world, def.id)) return trialZone(world, def.id);
-  const task = taskOf(def, level);
+  // A job of the days after the story: the numbers of the list again of the level, in turn (#205).
+  const list = opts.again === undefined ? [] : def.levels[Math.min(level, def.levels.length - 1)].again ?? [];
+  const { more, ...vary } = list[(opts.again ?? 0) % (list.length || 1)] ?? {};
+  const task = taskOf(def, level, vary);
   const P = (name) => env.places[name];
   // The share after a raid has no places of the map: it lies behind the wall of the raid (at).
   // A small event of the day has its places in def.at too: the zone of the task is at its place.
@@ -165,7 +168,7 @@ export function setupTrial(world, def, level, env, opts = {}) {
   const tz = addEntity(world, {
     id: `zone:trial-${def.id}`,
     keep: true,
-    zone: { id: `trial-${def.id}`, rule: 'trial', trial: def.id, task: def.task, level, commits: 0, fails: 0, resets: 0, done: false, made: 0 },
+    zone: { id: `trial-${def.id}`, rule: 'trial', trial: def.id, task: def.task, level, commits: 0, fails: 0, resets: 0, done: false, made: 0, ...(list.length ? { vary, more: Boolean(more) } : {}) },
     position: { x: first.x, y: first.y, z: first.z, facing: 0 },
   });
   const owner = `trial-${def.id}`;

@@ -38,7 +38,8 @@ import { fracWord } from './fracword.js';
 import { findPath, pathNextTo, createPlaneTileMap, footprint } from './tilemap.js';
 import { check } from './conditions.js';
 import { createTriggers } from './triggers.js';
-import { currentGoal, doneSteps, restOf } from './quests.js';
+import { doneSteps, restOf } from './quests.js';
+import { goalOfNow, planDay, doneJob, openJobs, daysOpen } from './daywork.js';
 import { storyStars } from './stars.js';
 import { timeOfDay, DAY_MINUTES } from './world/clock.js';
 import { addXp, questSteps } from './growth.js';
@@ -244,7 +245,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A plot is full: a sheaf of the new rice goes to the feast table.
     sheaf: () => hamlet.sheaf(),
     // The end of a set of a practice of the planting: the practice ends there.
+    rounds: (act) => (dayJobs().includes(act) ? dayDefs.rounds : null),
     setDone: () => {
+      dayDone('planting');
       if (practice?.task !== 'planting') return false;
       practiceEnd('planter');
       return true;
@@ -258,7 +261,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     grow: (kind) => grow(kind),
     callout: (textKey, params, who, extra = {}) => emit({ type: 'open', screen: 'callout', id: `npc:${who}`, textKey, params, ...extra }),
     // The end of a set of a practice of an activity: the practice ends there.
+    rounds: (act) => (dayJobs().includes(act) ? dayDefs.rounds : null),
     setDone: (act) => {
+      dayDone(act);
       if (practice?.task !== act) return false;
       practiceEnd(hamlet.personOf(act));
       return true;
@@ -292,6 +297,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         emit({ type: 'hud' });
       }
       save('folk');
+      dayDone(game);
       return first;
     },
   });
@@ -318,6 +324,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const puzzles = createPuzzles({
     data: data.puzzles ?? {}, profile, world: () => state, env: () => env, map: () => map, day: () => today(), seed: () => state.seed, grade: () => profile.grade ?? 1,
     busy: () => busy || Boolean(screen) || taskOn() || raidOn() || folk.active(),
+    works: (ref) => dayJobs().some((id) => dayDefs.jobs[id].npc === ref),
     chosen: () => chosen?.id ?? null,
     tapped: () => tapTick > (lastDone?.tick ?? -Infinity),
     unchoose: (id) => { if (chosen?.id === id) chosen = null; },
@@ -340,7 +347,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       skillEvent(ev);
       emit({ type: 'skill', ...ev });
     },
-    log: (kind, d) => log(kind, d),
+    log: (kind, d) => {
+      log(kind, d);
+      if (kind === 'puzzle') dayDone(d.id);
+    },
+    must: (id) => dayJobs().includes(id),
   });
   const FOLK = new Set(['loco', 'rope']);
   const ENCOUNTER_NEAR = 12; // half blocks
@@ -446,6 +457,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     updateLive(true);
     refreshPeople();
     placeEvents();
+    dayThings();
     planting.grow();
     hamlet.showTable();
     folk.mapStart();
@@ -1275,9 +1287,22 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (e) e.cheer = { t: 0, hops: 2, wave: true, hop: CHEER.hop };
     }
     emit({ type: 'sound', sound: 'win' });
+    // The row stays in the view until the line ends, and then the helper takes the child to the first job
+    // at once (#205: "I go to the river with the yellow hat uncle!", and no river came).
     say(`calling.${c.id}.yes`, {}, null, ref);
-    talk('teacher.home', 'teacher');
+    rowStays = true;
+    queue(() => {
+      rowStays = false;
+      profile.flags['chapter1.home'] = true;
+      startDay({ first: true });
+      updateStays();
+      const job = dayJobOf(ref);
+      if (job && !comeFirst(`${ref}.trial`, ref, () => openDayJob(job))) openDayJob(job);
+    });
   }
+  // The people of a gathering of the goal, and the row of the helpers while one of them answers.
+  let rowStays = false;
+  const gatherNow = () => goalOfNow(data, cond())?.step.gather ?? (rowStays ? data.quests.quests.find((q) => q.id === 'home')?.steps[0].gather : null) ?? null;
 
   // The night, and the morning at the house of the hero. home: the view makes the land there, as it
   // does at the start of the game.
@@ -1294,9 +1319,142 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       nghe.follow.trail = [];
     }
     emit({ type: 'sleep', from, to: state.clock.minutes });
+    log('sleep', { from, to: state.clock.minutes });
     refreshPeople();
     save('home');
     emit({ type: 'wakeHome', x: map.spawn.x, y: map.spawn.y });
+  }
+
+  // The days after the story (#205; src/core/daywork.js, data/world/daywork.json). Each morning bà says
+  // who needs the child today; the jobs are works that the game has already.
+  const dayDefs = data.daywork ?? { jobs: {}, gifts: {} };
+  const inDays = () => Boolean(data.daywork && profile.days && !practice && daysOpen(profile.flags));
+  const dayJobs = () => (inDays() ? openJobs(profile.days) : []);
+  // The trial of a person that is a job of today, or null.
+  const dayJobOf = (ref) => dayJobs().find((id) => dayDefs.jobs[id].kind === 'trial' && dayDefs.jobs[id].npc === ref) ?? null;
+  const dayTrial = (id) => dayJobs().includes(id) && dayDefs.jobs[id].kind === 'trial';
+  // A person with something to say today: the person of an open job, or bà at the end of the day.
+  const dayTalk = (ref) => (ref === 'grandma' ? supperNow() : dayJobs().some((id) => dayDefs.jobs[id].npc === ref && !jobOpen(id)));
+  // The work of the job is open now: its person has nothing new to say.
+  const jobOpen = (id) => (dayDefs.jobs[id].kind === 'hamlet' ? (id === 'planting' ? planting.state : hamlet.stateOf(id)).active : Boolean(trialZone(id) && !trialZone(id).zone.done));
+  // All the jobs of the day are done: bà cooks, and the child goes home to her.
+  const supperNow = () => inDays() && !dayJobs().length;
+  const nearHome = () => {
+    const h = heroCell();
+    return Boolean(map.spawn) && Math.hypot(map.spawn.x - h.x, map.spawn.y - h.y) <= dayDefs.near;
+  };
+  // P(L) of the skill of a job, from the learner; null with no evidence.
+  function dayMastery(id) {
+    const def = trialDef(id);
+    const e = entryOf(def && dayDefs.jobs[id].kind === 'trial' ? taskOf(def, trialLevelOf(def)).skill : dayDefs.jobs[id].skill);
+    return e?.n ? e.p : null;
+  }
+  // A job that the child did already today, before the plan (the ducks, the ferry), does not come.
+  const dayGone = (id) => {
+    const j = dayDefs.jobs[id];
+    if (j.kind === 'event') return visit.things[`event.${id}`] === today() || !eventSpot(id, today());
+    return j.kind === 'puzzle' && profile.puzzles?.[id]?.solved === today();
+  };
+  function startDay({ first = false } = {}) {
+    profile.days = planDay(dayDefs, { seed: state.seed, day: today(), grade: profile.grade, calling: profile.calling, days: profile.days ?? null, p: dayMastery, off: Object.keys(dayDefs.jobs).filter(dayGone) });
+    dayThings();
+    placeEvents();
+    emit({ type: 'hud' });
+    const [own = null, village = null, third = null] = profile.days.jobs;
+    log('day', { n: profile.days.n, own, village, hamlet: third });
+    save('day');
+    if (first) return;
+    const jobs = profile.days.jobs.map((id) => dayDefs.jobs[id]);
+    // A person of Xóm Ruộng has a name; the others have a word that goes inside a sentence.
+    const [a, b, c] = profile.days.jobs.map((id, i) => (jobs[i].where === 'hamlet' ? nameOf(jobs[i].npc) : { key: `day.who.${id}` }));
+    const grandma = getEntity(state, 'npc:grandma');
+    const here = grandma && !grandma.hidden && distHb(grandma.position, hero().position) <= DAY_CALL;
+    if (here) worldCommand(state, { type: 'face', id: 'hero', x: grandma.position.x, z: grandma.position.z });
+    queue(() => openScreen({ screen: 'say' }, { speaker: here ? 'grandma' : 'narrator', textKey: `day.${here ? 'morning' : 'today'}.${jobs.length}`, params: { a, b, ...(c ? { c } : {}) }, faces: jobs.map((j) => j.npc ?? j.who) }));
+  }
+  // The place of a person of a job whose land sleeps (map cells), for the star.
+  function jobSpot(entity) {
+    const id = dayJobs().find((j) => dayDefs.jobs[j].entity === entity);
+    if (!id) return null;
+    const at = dayDefs.jobs[id].kind === 'event' ? eventSpot(id, profile.days.day) : dayDefs.jobs[id].at?.map((v, i) => v + [map.spawn.x, map.spawn.y][i]);
+    return at ? { x: at[0], y: at[1] } : null;
+  }
+  const DAY_CALL = 16; // half blocks: bà says who needs the child only when she is beside the child
+  // The gifts of the helpers by the house of bà, and her pot when the jobs of the day are done.
+  function dayThings() {
+    const at = ([dx, dy]) => {
+      const c = { x: map.spawn.x + dx, y: map.spawn.y + dy };
+      return { x: c.x * 2, y: env.groundY(c.x, c.y), z: c.y * 2, facing: 0 };
+    };
+    const show = (id, look, spot, on) => {
+      const e = getEntity(state, id);
+      if (on && !e) addEntity(state, { id, keep: false, look, position: at(spot) });
+      else if (!on && e) removeEntity(state, id);
+    };
+    if (!data.daywork || !map.spawn) return;
+    for (const [id, g] of Object.entries(dayDefs.gifts)) if (g.look) show(`gift:${id}`, g.look, g.at, Boolean(profile.days?.gifts?.[id]));
+    show('home:pot', 'cook-pot', dayDefs.pot, supperNow());
+  }
+  // A job of the day is done.
+  function dayDone(id) {
+    const next = inDays() ? doneJob(profile.days, id) : null;
+    if (!next) return false;
+    profile.days = next;
+    dayThings();
+    save('day');
+    emit({ type: 'hud' });
+    return true;
+  }
+  // The job with a helper: the trial again, with new numbers. The child knows its things, so the person
+  // says what is new, and the talk starts at the line of the work.
+  function openDayJob(id) {
+    const def = trialDef(id);
+    const old = trialZone(id);
+    if (!old || old.zone.done) startTrial(id);
+    const more = trialZone(id)?.zone.more;
+    say(`day.${id}.${more ? 'more' : 'new'}`, {}, null, def.npc);
+    talk(`${def.npc}.trial`, def.npc, dayDefs.jobs[id].from);
+  }
+  // The end of the job: thanks, and the first time a gift that shows by the house of bà or on the belt.
+  function dayTrialDone(def) {
+    const id = def.id;
+    grow('task');
+    applyEffects(profile, [{ give: def.reward }]);
+    const from = `npc:${def.npc}`;
+    const person = getEntity(state, from);
+    if (Object.keys(def.reward ?? {}).length) emit({ type: 'gift', from: person ? from : 'hero', give: def.reward, delay: 0.3 });
+    const g = dayDefs.gifts[id];
+    const first = Boolean(g && !profile.days.gifts[id]);
+    if (first) profile.days = { ...profile.days, gifts: { ...profile.days.gifts, [id]: true } };
+    dayDone(id);
+    say(`day.${id}.done`, {}, null, def.npc);
+    if (!first) return;
+    queue(() => {
+      // The person holds the gift while the line says it.
+      if (person) person.carry = g.look ?? g.belt;
+      if (g.belt) profile.hero.belt = g.belt;
+    });
+    say(`day.${id}.gift`, {}, null, def.npc);
+    queue(() => {
+      if (person) delete person.carry;
+      if (g.belt) emit({ type: 'heroBand', id: 'hero' });
+      save('gift');
+    });
+  }
+  // The end of the day: bà cooked, the light goes to dusk, and the child sleeps.
+  function supper() {
+    startDusk();
+    say('day.supper.1', {}, null, 'grandma', ['home:pot']);
+    say('day.supper.2', {}, null, 'grandma');
+    queue(goHome);
+  }
+  // A new day starts when the child is awake and at no work (after a night with no sleep too).
+  function stepDay() {
+    if (state.tick % 15 || !data.daywork || practice || !daysOpen(profile.flags) || rowStays) return;
+    if (screen || busy || legend || pending.length || raidOn()) return;
+    if (!profile.days || (profile.days.day !== today() && !darkNow() && !taskOn() && !holding())) return startDay();
+    // The land of a job of the day came back into the view: its person comes with it.
+    if (state.tick % 60 === 0 && dayJobs().some((id) => dayDefs.jobs[id].kind === 'event' && !getEntity(state, dayDefs.jobs[id].entity))) placeEvents();
   }
   // The drum of the village hall: the messenger of the king is back, for the test of the era (#134).
   // It comes one time, in the village, after the farewell, at a calm moment.
@@ -2102,15 +2260,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // npc: the person of the talk. A talk with no line left for now (all its lines are said, and
   // their conditions are past) gives the greeting of the person, so that a talk on the button
   // always says a line (#150, #174: the robot pressed the talk of Gióng and nothing came).
-  function talk(id, npc = null) {
+  // from: the node where the talk starts (a job that the child knows).
+  function talk(id, npc = null, from = null) {
     if (!id) return;
+    // A talk that opens before the walk to its place ends (a press on the person) does not open again.
+    if (comeTalk?.id === id) dropCome();
     heard.add(id);
     noteKey(`talk:${id}`);
     queue(() => {
       const def = data.dialogues.get(id);
       if (!def) return;
       if (def.scene) sceneOf(def.scene);
-      const d = { screen: 'dialogue', id, runner: createDialogue(def, cond()), opens: [] };
+      const d = { screen: 'dialogue', id, runner: createDialogue(from ? { ...def, start: from } : def, cond()), opens: [] };
       const view = d.runner.view();
       showLine(d, view);
       const words = !view && npc ? greetWords(npc) : null;
@@ -2370,7 +2531,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!data.trials) return out;
     const num = (n) => ({ key: `num.${n}` });
     for (const def of data.trials.trials) {
-      const t = taskOf(def, practice?.trial === def.id ? practice.level : trialLevelOf(def));
+      const at = trialZone(def.id)?.zone;
+      const t = taskOf(def, at?.level ?? (practice?.trial === def.id ? practice.level : trialLevelOf(def)), at?.vary);
       if (def.task === 'bundle') {
         out.bundle = num(t.bundle);
         // The numbers of the rods of the level (#101).
@@ -2506,7 +2668,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function startTrial(id) {
     const def = trialDef(id);
     const practicing = practice?.trial === id;
-    if (!def || (!practicing && profile.flags[def.flag])) return;
+    const again = dayTrial(id);
+    if (!def || (!practicing && !again && profile.flags[def.flag])) return;
     const places = Object.values(def.places).flat();
     if (!places.every((p) => env.places[p])) return;
     // The things of a done round (of a practice) go first.
@@ -2514,7 +2677,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The things that the child brought go into the task (the iron for the horse).
     if (def.take && !trialZone(id)) applyEffects(profile, [{ take: def.take }, ...(def.startSet ? [{ set: def.startSet }] : [])]);
     // In a later round of a practice, the smith does not show his quench again.
-    setupTrial(state, def, practicing ? practice.level : trialLevelOf(def), env, { demo: !(practicing && practice.round > 0), practice: practicing });
+    setupTrial(state, def, practicing ? practice.level : trialLevelOf(def), env, { demo: !again && !(practicing && practice.round > 0), practice: practicing, ...(again ? { again: profile.days.count[id] ?? 0 } : {}) });
     mentoring.start(`trial-${id}`);
     if (def.kind === 'task') clearWay();
     if (id === 'woodcutter') {
@@ -2561,6 +2724,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     if (practice?.trial === id) {
       practiceRound(def);
+      return;
+    }
+    if (def && dayTrial(id)) {
+      dayTrialDone(def);
       return;
     }
     if (!def || profile.flags[def.flag]) return;
@@ -2875,6 +3042,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
 
   // The small events of each day (data/world/events.json, src/core/world/days.js) -------------
 
+  const MAP_START = 'phu-dong'; // the village of the jobs of the days
+  // The spot of an event that is a job of the day, in the village, also when its land is far away.
+  function eventSpot(id, day) {
+    const list = map.spotsByPlace?.[MAP_START]?.[eventDef(id).where] ?? [];
+    return list.length ? list[day % list.length] : null;
+  }
   const eventDef = (id) => data.events?.events.find((d) => d.id === id) ?? null;
   const today = () => dayOf(state.clock.minutes);
   // All the things of an event (its zones, its things, its marks, its person, and its cart).
@@ -2909,9 +3082,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const byPlace = [...areas.filter((a) => map.spotsByPlace?.[a.key]), ...areas.filter((a) => !map.spotsByPlace?.[a.key])];
     const area = where ? byPlace.find((a) => a.spots[where]?.length) : null;
     if (force && !list.some((x) => x.id === force) && area) list.push({ id: force, at: area.spots[where][0], area: area.key });
+    // An event that is a job of today comes in the village (#205), at another spot each day.
+    const jobs = dayJobs().filter((id) => dayDefs.jobs[id].kind === 'event');
+    for (const id of jobs) {
+      const at = eventSpot(id, day);
+      const had = list.findIndex((x) => x.id === id);
+      if (had >= 0) list.splice(had, 1);
+      if (at && inLive(at[0], at[1])) list.push({ id, at, area: MAP_START });
+    }
     // An event (but the market of a hamlet, and an event that a story brings) does not come at the
     // spot of yesterday.
-    const kept = notAgain(list, found, day, (id) => visit.things[`event.${id}.spot`], (id) => Boolean(eventDef(id)?.every) || id === force);
+    const kept = notAgain(list, found, day, (id) => visit.things[`event.${id}.spot`], (id) => Boolean(eventDef(id)?.every) || id === force || jobs.includes(id));
     for (const ev of kept) {
       const def = eventDef(ev.id);
       if (!def || visit.things[`event.${ev.id}`] === day || getEntity(state, `event:${ev.id}`)) continue;
@@ -3051,7 +3232,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // its area); a person at a wrong place says why it is not the place. Return the text key, or null.
   // Does the quest lead to the place of a find now (a target of the step of the quest is in its area)?
   function leadsTo(find) {
-    const goal = currentGoal(data.quests.quests, cond());
+    const goal = goalOfNow(data, cond());
     const targets = goal?.step?.targets ?? [];
     const a = areaOf(find, data.world.at);
     return targets.some((tg) => map.encounters.some((e) => e.id === tg.encounter && inArea(a, e.x, e.y)));
@@ -3298,6 +3479,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!def || !tz) return;
     visit.things[`event.${id}`] = tz.zone.day;
     grow('event');
+    dayDone(id);
     const from = `event:${id}`;
     // Barter: the rice on the mat leaves the basket, and the goods of the seller go to it.
     const give = tz.zone.give ?? def.reward;
@@ -3547,7 +3729,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'open', screen: 'callout', id: `npc:${npc}`, textKey: `event.${w.id}.others`, params: {} });
     return true;
   }
-  function comeFirst(id, npc) {
+  function comeFirst(id, npc, then = () => talk(id)) {
     const def = trialDef(trialOfTalk(id));
     const person = getEntity(state, `npc:${npc}`);
     const h = hero();
@@ -3567,12 +3749,21 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2))) spot = q;
     }
     if (!spot) return false;
-    comeTalk = { id, npc: person.id, mid, t: 0, saved: { spot: person.schedule.spot, hold: person.schedule.hold ?? false } };
+    comeTalk = { id, then, npc: person.id, mid, t: 0, saved: { spot: person.schedule.spot, hold: person.schedule.hold ?? false } };
     person.schedule.spot = spot;
     person.schedule.hold = true;
     emit({ type: 'open', screen: 'callout', id: person.id, textKey: `dlg.${npc}.trial.come`, params: {} });
     walkToThing({ x: spot.x / 2 + Math.sin(a0) * 1.5, y: spot.z / 2 + Math.cos(a0) * 1.5 });
     return true;
+  }
+  // The walk of the person to the place of the work ends.
+  function dropCome() {
+    const person = comeTalk ? getEntity(state, comeTalk.npc) : null;
+    if (person?.schedule) {
+      person.schedule.spot = comeTalk.saved.spot;
+      if (!comeTalk.saved.hold) delete person.schedule.hold;
+    }
+    comeTalk = null;
   }
   // The talk opens when the hero and the person are both at the place.
   function stepComeTalk() {
@@ -3584,17 +3775,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const near = (e) => e && Math.hypot(e.position.x - c.mid.x, e.position.z - c.mid.z) <= COME_NEAR;
     const there = near(h) && near(person) && !walking();
     if (!there && c.t < COME_WAIT) return;
-    comeTalk = null;
-    if (person?.schedule) {
-      person.schedule.spot = c.saved.spot;
-      if (!c.saved.hold) delete person.schedule.hold;
-    }
+    dropCome();
     // At the end of the wait, a hero next to the person still gets the talk; a hero who walked away
     // does not.
     if (!there && !(person && h && Math.hypot(h.position.x - person.position.x, h.position.z - person.position.z) <= COME_NEAR)) return;
     worldCommand(state, { type: 'face', id: 'hero', x: person.position.x, z: person.position.z });
     worldCommand(state, { type: 'face', id: person.id, x: h.position.x, z: h.position.z });
-    talk(c.id);
+    c.then();
   }
   // A person who walks or rides stops for a talk and turns to the hero (#163: "I pressed the talk
   // button and nobody talked, I just walked a little.").
@@ -3651,6 +3838,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const offer = puzzles.offerOf(at.entity ?? `npc:${who.id}`);
       if (offer) {
         puzzles.talk(offer);
+        return;
+      }
+      // The person of a job of today, and bà at the end of the day (#205).
+      const job = dayJobOf(who.id);
+      if (job) {
+        const id = `${who.id}.trial`;
+        if (!eventFirst(id, who.id) && !comeFirst(id, who.id, () => openDayJob(job))) openDayJob(job);
+        return;
+      }
+      if (who.id === 'grandma' && supperNow()) {
+        supper();
         return;
       }
       let id = pickTalk(data.npcs.npcs[who.id], profile);
@@ -3794,7 +3992,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const encRaid = (id) => map.encounters.find((e) => e.id === id)?.raid ?? null;
   function restNow() {
     if (raidOn() || practice) return null;
-    const goal = currentGoal(data.quests.quests, cond());
+    const goal = goalOfNow(data, cond());
     return goal ? restOf(goal.step, profile.flags, { raidOf: encRaid, raids: data.raids?.raids ?? {}, minutes: state.clock.minutes, night: darkNow(), dayOnly: (tg) => Boolean(tg.trial && trialDef(tg.trial)?.daylight) }) : null;
   }
   // The place of rest in map cells: the door of the house of the hero (the spawn of Phù Đổng), or
@@ -3828,6 +4026,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The child wakes at the end of the dawn, when the sky is the sky of the day (#191: "Sáng rồi!"
   // came at 6:00, and the screen stayed dark blue).
   function sleep() {
+    // After the story each day starts at the house of bà.
+    if (inDays() && nearHome()) return goHome();
     const from = state.clock.minutes;
     state.clock.minutes = nextDawn(from, (env.day ?? DEFAULT_DAY).dawn[1]);
     emit({ type: 'sleep', from, to: state.clock.minutes });
@@ -5480,7 +5680,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // button was the knife, and a girl of grade 5 cut with one mark two times); a tap on the
     // woodcutter cuts at any time (tapped), so that a child can still try a cut with fewer marks.
     const wood = key === 'trial-woodcutter' ? open('woodcutter') : null;
-    if (wood?.zone.marks?.length && !wood.zone.cut && (tapped || wood.zone.marks.length >= marksFor(wood, taskOf(trialDef('woodcutter'), wood.zone.level ?? 0)))) return { act: 'cut', icon: 'knife', run: () => work('woodcutter', 'cut') };
+    if (wood?.zone.marks?.length && !wood.zone.cut && (tapped || wood.zone.marks.length >= marksFor(wood, taskOf(trialDef('woodcutter'), wood.zone.level ?? 0, wood.zone.vary)))) return { act: 'cut', icon: 'knife', run: () => work('woodcutter', 'cut') };
     // From grade 3 the fisher sends the boat with the stakes that the child put in it (#102).
     // The picture of the button is the boat with one small stake for each stake on it (#119).
     if (key === 'trial-fisher' && boatReady()) return { act: 'send', icon: 'boat', thing: boatLoad(), run: () => work('fisher', 'send') };
@@ -6305,7 +6505,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The person of the next step of the story (the goal), near the hero: the talk is with that
     // person, and the talks of the others, which send the child to find that person, wait for a
     // tap (#113: with the envoy next to the hero, the button talked to the elder again).
-    const goalNow = currentGoal(data.quests.quests, cond());
+    const goalNow = goalOfNow(data, cond());
     const goalPeople = new Set((goalNow?.step.targets ?? (goalNow?.step.target ? [{ npc: goalNow.step.target }] : [])).map((tg) => tg.npc).filter(Boolean));
     const goalNear = persons().some((q) => q.kind === 'npc' && goalPeople.has(q.ref) && !getEntity(state, q.entity)?.hidden && distHb(hp, getEntity(state, q.entity).position) <= REACH + 3);
     // People: the finish of the task of the person, or a talk (during the task: a call for help).
@@ -6381,7 +6581,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The person of a riddle that is told: the riddle again only after a tap on the person (#182:
       // the presses at the landing said the riddle again and again).
       else if (q.kind === 'puzzle' && puzzles.here() && !tapped) continue;
-      else if (tapped || q.kind !== 'npc' || !heard.has(pickTalk(data.npcs.npcs[q.ref] ?? {}, profile))) add({ ...base, act: 'talk', icon: 'talk', rank: goalPeople.has(q.ref) ? -1 : 3, run: () => interact({ kind: q.kind, id: q.ref }, q) }, REACH + 3);
+      else if (tapped || q.kind !== 'npc' || dayTalk(q.ref) || !heard.has(pickTalk(data.npcs.npcs[q.ref] ?? {}, profile))) add({ ...base, act: 'talk', icon: 'talk', rank: goalPeople.has(q.ref) ? -1 : 3, run: () => interact({ kind: q.kind, id: q.ref }, q) }, REACH + 3);
     }
     if (!held) {
       // The folk games of the children: join them, and the throw of the shard (a hold).
@@ -7758,14 +7958,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A person of the way is a person of a star too (#142: the walk to the star ends next to her).
       // The nearest person, the person of the goal first (#9: bà lang stood beside the mother of
       // Gióng, and each tap on the star of the mother took the hero to bà lang).
-      const step = currentGoal(data.quests.quests, cond())?.step;
-      const wanted = new Set([step?.target, ...(step?.targets ?? []).map((tg) => tg.npc)].filter(Boolean));
+      const step = goalOfNow(data, cond())?.step;
+      const wanted = new Set([step?.target, ...(step?.targets ?? []).flatMap((tg) => [tg.npc, tg.entity])].filter(Boolean));
       const starFar = (q) => Math.hypot(q.x - hit.x, q.y - hit.y);
       const raidHere = atBed ? null : starOfRaid(hit);
       // The star of a raid: the big button is the raid, not the talk with a person beside it (#203).
       if (raidHere) chosen = { id: raidHere, along: null };
-      const who = atBed || raidHere ? null : persons().filter((q) => (q.kind === 'npc' || q.kind === 'way') && starFar(q) < STAR_PERSON)
-        .sort((a, b) => Number(wanted.has(b.ref)) - Number(wanted.has(a.ref)) || starFar(a) - starFar(b))[0] ?? null;
+      const who = atBed || raidHere ? null : persons().filter((q) => (q.kind === 'npc' || q.kind === 'way' || wanted.has(q.entity)) && starFar(q) < STAR_PERSON)
+        .sort((a, b) => Number(wanted.has(b.ref) || wanted.has(b.entity)) - Number(wanted.has(a.ref) || wanted.has(a.entity)) || starFar(a) - starFar(b))[0] ?? null;
       // A star at the hero (#172: a tap on the star of the ore beside the hero did nothing): the big
       // button glows, because the next step is a press.
       if (!who && Math.hypot(hero().position.x - hit.x * 2, hero().position.z - hit.y * 2) <= STAR_HERE) {
@@ -7806,7 +8006,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // iron of the gift on the counter ("The iron counter showed 2 … That was confusing.").
     if (mentoring.activeKey() === 'trial-smith') {
       const tz = trialZone('smith');
-      const task = tz ? taskOf(trialDef('smith'), tz.zone.level ?? 0) : null;
+      const task = tz ? taskOf(trialDef('smith'), tz.zone.level ?? 0, tz.zone.vary) : null;
       if (!tz || tz.zone.done || (task?.pieces ?? 1) < 2) return null;
       return { pip: 'bar', have: tz.zone.hard ?? 0, need: task.pieces };
     }
@@ -7830,7 +8030,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function starOfRaid(p) {
     if (holding()) return null; // the star is on the person who takes the gift
     const near = (x, y) => Math.hypot(x - p.x, y - p.y) < STAR_PERSON;
-    for (const tg of currentGoal(data.quests.quests, cond())?.step?.targets ?? []) {
+    for (const tg of goalOfNow(data, cond())?.step?.targets ?? []) {
       const e = tg.encounter && !profile.flags[tg.unless] ? map.encounters.find((q) => q.id === tg.encounter) : null;
       const wall = data.raids?.raids?.[e?.raid]?.wall;
       const at = wall ?? [e?.x, e?.y];
@@ -8722,13 +8922,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // practice, the set is open while the hero is at its place (#45).
   const workKey = () => (practice || (state.tick - lastPress) * STEP < WORK_HOLD ? mentoring.activeKey() : null);
   function updateStays() {
-    const goal = currentGoal(data.quests.quests, cond());
+    const goal = goalOfNow(data, cond());
     const wanted = new Set((goal?.step.targets ?? (goal?.step.target ? [{ npc: goal.step.target }] : [])).map((tg) => tg.npc).filter(Boolean));
     if (practice) wanted.add(practice.person);
     // The fisher of the bridge goes home at night as before: Nghé helps there (#24).
     const mentor = stayKey && stayKey !== 'bridge' ? mentoring.personOf(stayKey) : null;
     for (const p of persons()) if (p.kind === 'npc') worldCommand(state, { type: 'stay', id: p.entity, on: wanted.has(p.ref) || p.entity === mentor });
-    gatherFor(goal?.step.gather ?? null);
+    gatherFor(gatherNow());
   }
   // The people of a gathering of the story (#113: "Dân làng kéo đến nghe.", and nobody came): while
   // the step of the goal has `gather`, its people walk to spots around its person and stay there,
@@ -8846,7 +9046,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     // A step of the story with a gathering starts or ends, and the people who lie (about each second).
     if (state.tick % 30 === 0) {
-      gatherFor(currentGoal(data.quests.quests, cond())?.step.gather ?? null);
+      gatherFor(gatherNow());
       stepLie();
     }
     if (state.tick % 15 === 0) friendAtAnvil();
@@ -8868,6 +9068,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     checkSteps();
     checkNotebook();
     stepRiceView();
+    stepDay();
     checkGiongSight();
     stepBridgeOpen();
     stepHold();
@@ -9423,6 +9624,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     get canWave() { return Boolean(mentoring.activeKey() || (raidOn() && !raidEnt().raid.result) || folk.active() || riddles.canWave() || puzzles.canWave() || riceNear()); },
     // The puzzles of the day (#104).
     puzzles,
+    // The activities of Xóm Ruộng, and the place of a person of a job of the day (#205).
+    hamlet,
+    jobSpot: (entity) => jobSpot(entity),
     // The riddles and the trick questions (#103).
     riddles,
     // The persons of the stations of a practice of a whole place (#37): the view puts a star over each.

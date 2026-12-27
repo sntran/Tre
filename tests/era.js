@@ -50,7 +50,7 @@ function pausing(io, seed) {
 }
 
 // hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
-export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0 } = {}) {
+export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null } = {}) {
   let session = null;
   const said = [];
   const events = [];
@@ -63,11 +63,19 @@ export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7,
     });
   } });
   const io = ioOf(() => session, onStep);
+  // onSend(command, session): a test that counts the presses (#206), before the world acts.
+  if (onSend) {
+    const { send } = io;
+    io.send = (cmd) => {
+      onSend(cmd, session);
+      return send(cmd);
+    };
+  }
   // views: the child turns the view after so many turns of the play (#203: Gióng stood in front of a mat).
   let k = 0;
   const watch = (o) => {
     onTurn?.(o);
     if (views && o.turn % views === 0) o.session.command({ type: 'view', az: TURNS[(k += 1) % TURNS.length] });
   };
-  return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn: watch, mistakes });
+  return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn: watch, mistakes, days, onDay });
 }

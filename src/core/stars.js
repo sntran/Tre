@@ -5,7 +5,8 @@
 // ctx: { data, profile, state, session, mapData, groundY(x, y), top(id) (the top of a figure, or
 // null), objectTop(id, o) (the top of a thing of the map, or null) }.
 import { getEntity } from './world/state.js';
-import { currentGoal, liveTargets, placeMark, starOf } from './quests.js';
+import { liveTargets, placeMark, starOf } from './quests.js';
+import { goalOfNow } from './daywork.js';
 import { questMark } from './clues.js';
 import { conditionState } from './game.js';
 
@@ -23,7 +24,7 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
   }
   // A practice has no star of the story (#51): the work of the practice has its own outlines.
   if (session.practice) return [];
-  const goal = currentGoal(data.quests.quests, conditionState(profile));
+  const goal = goalOfNow(data, conditionState(profile));
   if (!goal) return [];
   const stepGoal = goal.step;
   const out = [];
@@ -91,6 +92,16 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
       const top = p ? figureTop(p.entity) : null;
       if (top !== null) out.push({ x: p.x, y: p.y, h: top });
       else if (!p) away(kind, tg[kind]);
+    }
+    // A person who comes for a job of the day (#205): the farmer of the ducks, a child, a traveler. Out
+    // of the live chunks, the star is on the place where the person waits.
+    if (tg.entity) {
+      const e = getEntity(state, tg.entity);
+      if (e?.position && !e.hidden) out.push({ x: e.position.x / 2, y: e.position.z / 2, h: figureTop(tg.entity) ?? e.position.y + 4, id: tg.entity });
+      else {
+        const spot = session.jobSpot(tg.entity);
+        if (spot) out.push({ x: spot.x, y: spot.y, h: groundY(spot.x, spot.y) + 3 });
+      }
     }
     // The place of a trial that is open (the bamboo clump of the staffs, #56): after the talk
     // that opens it, the star is on the work, not on the person.

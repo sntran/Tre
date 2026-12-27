@@ -11,7 +11,7 @@
 // deps: data (puzzles), profile, world(), env() (groundY), map() (its objects), day(), seed(),
 // grade(), busy(), chosen() (the id of the last tap), tapped() (a tap since the last act), say(id, textKey, params), sound(name),
 // give(gift, from), skill(ev), log(kind, data), look(points) (the view shows these points with the
-// hero, half blocks).
+// hero, half blocks), must(id) (a job of the day: the puzzle comes today).
 import { getEntity, addEntity, removeEntity } from './world/state.js';
 import { hashSeed } from './rng.js';
 
@@ -104,7 +104,7 @@ export function createPuzzles(deps) {
   let ferry = null; // { where, snapshot, scene, back, hint }
   // A puzzle that a story or the debug panel brings today.
   const forced = new Set();
-  const isDay = (def) => forced.has(def.id) || puzzleDay(def, deps.seed(), deps.day());
+  const isDay = (def) => forced.has(def.id) || Boolean(deps.must?.(def.id)) || puzzleDay(def, deps.seed(), deps.day());
   let pots = null; // { levels: { pot5, pot3 }, held, jar, need, cap, hint, demo }
   const later = [];
   const after = (t, fn) => later.push({ t, fn });
@@ -275,7 +275,7 @@ export function createPuzzles(deps) {
       ferry.solved = true;
       s.days.push(deps.day());
       s.crossings = s.tries;
-      deps.log('puzzle', { id: 'ferry', crossings: s.tries, least: F.least });
+      deps.log('puzzle', { id: 'ferry', moves: s.tries, least: F.least, need: null, hint: null });
       deps.say('pz:traveler', F.done ?? 'puzzle.ferry.done', {});
       // The traveler gives the eggs from his hand to the hero, in view, with a line that names them
       // (#110: the gift came as a small egg under the count of rice). He comes over to the bank of
@@ -478,7 +478,9 @@ export function createPuzzles(deps) {
     const well = pots && !pots.solved && PZ ? placeOf(PZ, PZ.at ?? PZ.well) : null;
     const hour = (w().clock.minutes % 1440) / 60;
     const near = hero() && well && dist(hero().position, well) <= WELL_NEAR;
-    const stay = Boolean(well && !h.hidden && ((hour >= WELL_HOURS[0] && hour < WELL_HOURS[1]) || near));
+    // Her own work of the day comes first (#205: the riddle kept her at the well, and the child could not
+    // give her the basket).
+    const stay = Boolean(well && !h.hidden && !deps.works?.('healer') && ((hour >= WELL_HOURS[0] && hour < WELL_HOURS[1]) || near));
     if (stay && !h.potsWell) {
       h.potsWell = { spot: h.schedule.spot, hold: h.schedule.hold ?? false };
       h.schedule.spot = { x: well.x, z: well.z };
@@ -533,7 +535,7 @@ export function createPuzzles(deps) {
         s.solved = deps.day();
         p.solved = true;
         s.days.push(deps.day());
-        deps.log('puzzle', { id: 'pots', need: p.lv.need, hint: p.hint });
+        deps.log('puzzle', { id: 'pots', moves: null, least: null, need: p.lv.need, hint: p.hint });
         if (h) deps.say(h.id, 'puzzle.pots.done', {});
         deps.give(PZ.gift, h?.id ?? 'hero');
         after(3, () => clearPots());

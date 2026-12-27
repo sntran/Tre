@@ -336,17 +336,6 @@
      },
      "target": "teacher",
      "gather": { "at": "teacher", "people": ["smith", "healer", "teacher", "fisher", "woodcutter"], "row": true }
-    },
-    {
-     "id": "teacher",
-     "goalKey": "quest.home.teacher",
-     "done": {
-      "flags": [
-       "chapter1.home"
-      ]
-     },
-     "target": "teacher",
-     "gather": { "at": "teacher", "people": ["smith", "healer", "teacher", "fisher", "woodcutter"], "row": true }
     }
    ]
   }

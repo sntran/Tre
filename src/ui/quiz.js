@@ -1,5 +1,5 @@
 // A sequence of questions with feedback after mistakes: first a hint,
-// then a worked example, then a similar problem. It has no health loss.
+// then the same sum with its picture, then the answer and a similar problem. It has no health loss.
 // Trials, practice, lessons, and the rice counting use it.
 import { h, img, button, wait } from './dom.js';
 import { t, tg } from './i18n.js';
@@ -133,11 +133,11 @@ export function runQuiz(ctx, opts) {
       if (step === 'hint') {
         feedback.show('hint', textOf(problem.hint), problem.hint.key ? problem.hint : null);
         current.unlock();
-      } else if (step === 'example' && problem.example) {
-        feedback.show('example', textOf(problem.example), problem.example.key ? problem.example : null);
-        current.unlock();
-      } else if (step === 'example') {
-        feedback.show('hint', textOf(problem.hint));
+      } else if (step === 'picture') {
+        // The same sum with its picture, never another sum (#205).
+        const key = problem.visual?.type === 'dots' ? 'quiz.count.dots' : problem.visual ? 'quiz.look.picture' : null;
+        feedback.show('example', key ? t(key) : textOf(problem.hint), key ? { key } : problem.hint.key ? problem.hint : null);
+        current.el.querySelector('.visual')?.classList.add('look');
         current.unlock();
       } else {
         // Show the answer, then give a similar problem.
@@ -145,6 +145,7 @@ export function runQuiz(ctx, opts) {
         const answer = answerText(problem);
         // The explanation of a hand-written question tells the answer, so it comes only now.
         const explain = problem.explain ? ` ${textOf(problem.explain)}` : '';
+        if (problem.visualNew) current.showVisual(problem.visualNew);
         feedback.show('example', t('quiz.answer.is', { answer }) + explain, { key: 'quiz.answer.is', params: { answer } });
         asked += 1;
         await wait(explain ? 4000 : 2600);

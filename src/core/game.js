@@ -33,7 +33,7 @@ export function applyEffects(profile, effects, { maxParty = 3 } = {}) {
 
 // The state that conditions read.
 export function conditionState(profile) {
-  return { flags: profile.flags, grade: profile.grade, inventory: profile.inventory, calling: profile.calling };
+  return { flags: profile.flags, grade: profile.grade, inventory: profile.inventory, calling: profile.calling, days: profile.days ?? null };
 }
 
 // Pick the dialogue of a person: the first talk rule whose condition is true.

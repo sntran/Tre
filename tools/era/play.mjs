@@ -8,6 +8,8 @@
 // tests/era-slips.js at each work too (#203). --from: a save of an earlier play (out/saves), to look at one part again.
 // When the time limit of the day comes before the end, the child presses the button of the rest, and
 // comes back the next day from the title screen, with the save of the game (--days: at most so many).
+// --after 2: the child plays also so many days after the story (#205), and --calling smith
+// is the helper that the child chooses.
 // --diary: the play diary is on (#204), and out/diary-<n>.txt gets it at the end. --stops 20,30: the child
 // does nothing for so many seconds, one time at each tenth turn; the log says when.
 // --story: a start of tests/stories, for one task. --every: a frame each so
@@ -141,7 +143,7 @@ await page.waitForTimeout(2000);
 let result = null;
 try {
   for (let day = 1, before = { turns: 0, parts: [], notes: [] }; day <= days; day++) {
-    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes'), stops: day === 1 ? stops : [] });
+    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes'), stops: day === 1 ? stops : [], after: Number(opt('--after', 0)), calling: opt('--calling', null) });
     if (result.errors) problems.push(`${result.errors} errors in the frames: ${result.lastError}`);
     result.parts = [...before.parts, ...result.parts.map((p) => ({ ...p, turn: p.turn + before.turns, day }))];
     result.notes = [...before.notes, ...result.notes];

@@ -56,8 +56,6 @@ export const thingsOf = (key) => THINGS[key] ?? (SHOWS.test(key) ? show : null);
 // The lines with such a word that name no thing of the world, and the reason.
 export const NONE = {
   'dlg.teacher.practice.n1': '"Ở đây" is the place of the talk',
-  'dlg.teacher.home.n2': '"Ở đây" is the place of the talk',
-  'practice.note': '"Ở đây" is the place of the screen',
   'vanmieu.hello': 'a screen with its own picture',
   'dlg.elder.trials.done.n5': 'a sound: "Nghe kìa!"',
   'dlg.smith.forge.iron': 'a scene with its own frame (forgeScene, tests/enough200.test.js)',

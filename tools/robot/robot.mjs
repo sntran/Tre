@@ -25,7 +25,7 @@ import { storyStars } from '../../src/core/stars.js';
 import { sideMarks } from '../../src/world/marks.js';
 import { drawable } from '../../src/world/figures.js';
 import { coverOf, TURNS } from '../../src/world/sight.js';
-import { currentGoal } from '../../src/core/quests.js';
+import { goalOfNow } from '../../src/core/daywork.js';
 import { conditionState } from '../../src/core/game.js';
 import { along, postAt } from '../../src/core/world/raids.js';
 import { createRng } from '../../src/core/rng.js';
@@ -367,7 +367,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     const h = hero().position;
     // The goal of the quest strip (as src/ui/village.js shows it), and the work that the button
     // offers (#183).
-    const q = currentGoal(data.quests.quests, conditionState(session.profile));
+    const q = goalOfNow(data, conditionState(session.profile));
     const strip = goalKey() ?? q?.step.goalKey ?? 'quest.free';
     const a = session.screen ? null : session.action();
     return { map: session.map?.id ?? null, hero: [Math.round(h.x / 2), Math.round(h.z / 2)], goal: goalKey(), strip: textOf(strip, q?.progress ?? {}), offer: a ? { act: a.act, target: a.target, task: a.task ?? null } : null, quest: session.profile.quest ?? null, stars: list.map((m) => ({ at: [Math.round(m.x), Math.round(m.y)], who: m.who ?? null, thing: m.thing ?? null, line: m.key ? textOf(m.key, { who: m.who ? textOf(`npc.${m.who}.name`) : '', thing: m.name ? { key: m.name } : '' }) : null, work: Boolean(m.work), rest: Boolean(m.rest) })) };
