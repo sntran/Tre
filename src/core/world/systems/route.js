@@ -9,6 +9,8 @@ import { inputToward } from '../move.js';
 
 export const ROUTE = Object.freeze({ reach: 0.6, stuck: 0.6, runAfter: 10, clear: 2.5, place: 0.5, placeFor: 1.5 }); // half blocks, seconds, points, half blocks, half blocks, seconds
 const SLIDE = 0.95; // half blocks: the margin of a box of a thing of a task for the walk around it (the walker's radius)
+const BODY = 0.85; // half blocks: a little less than the radius of the walker, who can touch a box
+const TURN = 0.2; // seconds: a walker who stands still so long at a box looks for the open side
 
 export function route(world, dt) {
   for (const e of query(world, 'route', 'position')) {
@@ -98,13 +100,20 @@ function around(world, e, dx, dz, next) {
 }
 
 // A box of a thing of a task (a trough, a heap) in the way: the walker goes along its side to the
-// corner that is nearer to the next point, and so walks around it.
+// corner that is nearer to the next point, and so walks around it. When it stands still there (#203: in the
+// corner between the trough and the jar of the smith, the hero pushed against the jar), it chooses the open
+// side one time in a walk, and keeps it to the end of that side of the box.
 function slide(world, e, way, next) {
   const p = e.position;
-  for (const s of query(world, 'solid', 'position')) {
+  const r = e.route;
+  const boxes = query(world, 'solid', 'position').filter((s) => s.solid.rect && s !== e && !s.hidden);
+  // Does a box other than s close the next stride in the direction dx, dz?
+  const closed = (s, dx, dz) => boxes.some(({ id, solid: { rect: b } }) => id !== s.id
+    && p.x + dx > b.x0 - BODY && p.x + dx < b.x1 + BODY && p.z + dz > b.z0 - BODY && p.z + dz < b.z1 + BODY);
+  for (const s of boxes) {
     const b = s.solid.rect;
-    if (!b || s === e || s.hidden) continue;
-    const m = SLIDE;
+    // A walker who stands still can touch the box: then it is beside the box, not in it.
+    const m = (r.still > TURN && !r.turn) || r.turn?.id === s.id ? BODY : SLIDE;
     const x0 = b.x0 - m;
     const x1 = b.x1 + m;
     const z0 = b.z0 - m;
@@ -114,13 +123,15 @@ function slide(world, e, way, next) {
     const az = p.z + way.dz * 0.5;
     if (ax <= x0 || ax >= x1 || az <= z0 || az >= z1) continue;
     if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) continue;
-    if (p.x <= x0 || p.x >= x1) {
-      // The walker is at the west or east side: go along it to the north or south corner.
-      const to = Math.abs(next.z - z0) + Math.abs(p.z - z0) < Math.abs(next.z - z1) + Math.abs(p.z - z1) ? z0 - 0.3 : z1 + 0.3;
-      return { dx: 0, dz: Math.sign(to - p.z) || 1 };
-    }
-    const to = Math.abs(next.x - x0) + Math.abs(p.x - x0) < Math.abs(next.x - x1) + Math.abs(p.x - x1) ? x0 - 0.3 : x1 + 0.3;
-    return { dx: Math.sign(to - p.x) || 1, dz: 0 };
+    // At the west or east side, the walker goes along it to the north or south corner; at the north or
+    // south side, to the west or east corner.
+    const side = p.x <= x0 ? 'west' : p.x >= x1 ? 'east' : p.z <= z0 ? 'north' : 'south';
+    const [at, to, c0, c1] = side === 'west' || side === 'east' ? [p.z, next.z, z0, z1] : [p.x, next.x, x0, x1];
+    const go = (d) => (side === 'west' || side === 'east' ? { dx: 0, dz: d } : { dx: d, dz: 0 });
+    const corner = Math.abs(to - c0) + Math.abs(at - c0) < Math.abs(to - c1) + Math.abs(at - c1) ? c0 - 0.3 : c1 + 0.3;
+    const near = Math.sign(corner - at) || 1;
+    if (r.still > TURN && !r.turn) r.turn = { id: s.id, side, d: closed(s, go(near).dx, go(near).dz) ? -near : near };
+    return go(r.turn?.id === s.id && r.turn.side === side ? r.turn.d : near);
   }
   return way;
 }
