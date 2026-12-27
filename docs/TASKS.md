@@ -904,6 +904,7 @@ The long plays in the browser found more, and each has a test:
 - She found that one press more next to the messenger after a miss started the second test at once, with no practice. Now the messenger sends the child to the teacher first.
 - In the browser she found two more faults. After a tap that took a mark off the bamboo, the next press made the same mark again at her feet, again and again. Now the woodcutter says how to choose another ring. After a tap on the star of a person, the camera stayed at the person, and the work went off the phone. Now the view of an open task stays.
 - At the share, the face of the owner covered the sacks on each mat when the view was far. Now the face is under the mat, off the sacks and off the hero (`ownerSpot` in `src/world/marks.js`).
+- At K, a press on the way opened the puzzle of the pots of bà lang. Then no star of the story showed, and each press said the puzzle again, until the night. Now a puzzle that a person only offers hides no star. After her line, the presses do what she says: the big pot, the well, and her jar. After 40 seconds with no tap at a side work, the star shows again. On Nghé, her offer does not stop the ride (`tests/away203.test.js`).
 
 ## The forge: "đủ rồi" means that the button goes on (#200)
 

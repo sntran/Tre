@@ -74,7 +74,7 @@ import { namesOf } from './naming.js';
 import { createFolk } from './folk-session.js';
 import { createShown } from './shown.js';
 import { createRiddles } from './riddles.js';
-import { createPuzzles } from './puzzles.js';
+import { createPuzzles, STAR_WAIT } from './puzzles.js';
 import { nearHero as talksNear } from './lines.js';
 import { createPlanting } from './planting-session.js';
 import { createHamlet } from './hamlet-session.js';
@@ -319,6 +319,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     data: data.puzzles ?? {}, profile, world: () => state, env: () => env, map: () => map, day: () => today(), seed: () => state.seed, grade: () => profile.grade ?? 1,
     busy: () => busy || Boolean(screen) || taskOn() || raidOn() || folk.active(),
     chosen: () => chosen?.id ?? null,
+    tapped: () => tapTick > (lastDone?.tick ?? -Infinity),
     unchoose: (id) => { if (chosen?.id === id) chosen = null; },
     // The thing of the next move glows until the child takes it (#9: the glow went in the same second,
     // because the hero still stepped from the boat).
@@ -6077,6 +6078,21 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const key = mentoring.activeKey();
     return key && inTaskArea(key, h) ? key : null;
   }
+  // The work whose place shows no star of the story, or null. A side work (a puzzle, the bridge, a folk
+  // game, a small event) hides the stars only while the child works at it: with no tap and no act for
+  // STAR_WAIT seconds, the way of the story shows again (#203: at the pots of bà lang no star showed).
+  function starsOff() {
+    const here = workHere();
+    if (here === 'puzzle') return puzzles.working() ? here : null;
+    if (here !== 'bridge' && here !== 'folk' && !String(here).startsWith('event')) return here;
+    return (state.tick - Math.max(tapTick, lastDone?.tick ?? -Infinity, sideAt(here))) * STEP < STAR_WAIT ? here : null;
+  }
+  // The tick when the hero came to a side work.
+  let side = { key: null, at: 0 };
+  function sideAt(key) {
+    if (side.key !== key) side = { key, at: state.tick };
+    return side.at;
+  }
   // The task of a person of the trials here (data/trials.json), or null.
   function personTaskHere() {
     const task = taskHere();
@@ -6773,6 +6789,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const giong = profile.flags['giong.place'] === 'follow' ? personOf('giong-hero')?.id : null;
       if (giong) people.delete(giong);
       if (giong && chosen?.id === giong) people.add(giong);
+      // A side puzzle that a person offered never stops the ride (#203: after each talk with bà lang the hero
+      // was on Nghé again, and the next press said the puzzle again): a tap on her talks.
+      for (const id of people) if (puzzles.offerOf(id) && chosen?.id !== id) people.delete(id);
       // On the run of a long way, a press never stops her for a person at the side of the road (#201).
       const talk = onTheRun() ? null : candidates().find((c) => ((c.act === 'talk' || c.act === 'raid') && people.has(c.target)) || (c.act === 'play' && getEntity(state, c.target)?.folkChild));
       // The hero gets down at once: the world waits while the talk is open, and a command of the
@@ -6841,6 +6860,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // While the riddle of the ferry goes on, the button is its next move, or nothing during a
     // crossing (#193: a press walked the hero away from the boat).
     if (puzzles.riddle()) list = list.filter((c) => String(c.target).includes('pz') || tapped(c));
+    // The next act at the pots of bà lang, out of reach: the press walks there. At night the sleep stays first.
+    const pot = puzzles.here() && !list.some((c) => c.act === 'sleep') ? puzzles.next() : null;
+    if (pot && !list.some((c) => c.target === pot.target)) {
+      const c = { keys: [pot.target], rank: 0, d: 0, ...pot };
+      return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
+    }
     if (!list.length) return null;
     // With a thing in the hands: a place in reach that takes it always comes before the ground,
     // and the hero turns to it (#44). The ground is a target only when no place is in reach.
@@ -9176,7 +9201,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Any open task counts (a trial, a station, or a work task such as the rice for Gióng).
     // The open task whose place the hero is at (#76), or 'puzzle' while a puzzle goes on near the
     // hero (#110).
-    taskHere: () => workHere(),
+    taskHere: () => starsOff(),
     // The person of a small event who waits for the child (#197).
     waitingEvent,
     // The work leads the child to its place: after the talk of the staffs, the star of the clump
