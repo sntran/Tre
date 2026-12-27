@@ -813,9 +813,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (g.steer) g.steer.speed = lead ? Math.max(LEGEND.pace, hs * 1.3) : Math.max(LEGEND.pace, hs * 1.3, hs + Math.max(0, d - LEGEND.behind) * 2);
     // A Gióng who hides the work, the hero, or the speaker rides out of the way fast (#158).
     if (g.steer && riderBlocks && !lead) g.steer.speed = Math.max(g.steer.speed, RIDER_CLEAR_SPEED);
-    const size = afoot ? FIGURES.person : FIGURES.rider;
+    const size = afoot ? FIGURES.grown : FIGURES.rider;
     const rects = workRects(state);
-    const body = afoot ? 1 : RIDER.body;
+    const body = afoot ? 2 : RIDER.body;
     // While he leads on the road, he rides ahead of the hero, and only the work counts: a spot to
     // the side of the road stood in the walk of the hero.
     const pts = sightPoints().filter((p) => !lead || p.heights !== HERO_HEIGHTS);
@@ -921,7 +921,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const people = [{ ...h, heights: HERO_HEIGHTS }, ...(speaking?.position ? [{ ...speaking.position, heights: HERO_HEIGHTS }] : [])];
     const guard = [...pts, ...(still ? people : people.slice(1))];
     if (!guard.length) return;
-    const riders = figs.filter((f) => RIDER_IDS.has(f.id)).map((f) => ({ ...f, size: FIGURES.rider }));
+    const riders = figs.filter((f) => RIDER_IDS.has(f.id)).map((f) => ({ ...f, size: getEntity(state, f.id).afoot ? FIGURES.grown : FIGURES.rider }));
     // Not while the hero walks, and not while Gióng leads on the way: there he leads in the view
     // (#142), and a block of a moment sent him far out of the view.
     riderBlocks = !walking() && !leadPoint() && seeThrough(riders, guard, viewAz, VIEW.elevation, (f) => f.size.r).size > 0;
@@ -7496,6 +7496,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       return;
     }
+    // With a sack in the hands at the share, a tap on Gióng or on Nghé is a tap on their mat (#203).
+    const matOf = holding() ? { 'npc:giong-hero': 'zone:share-giong', 'friend:nghe': 'zone:share-nghe' }[tapped] : null;
+    if (matOf && chooseMat(matOf)) return;
     if (/^(mat|zone):share-/.test(String(tapped ?? target.zone ?? ''))) {
       if (!holding() && fetchForMat(shareMatOf(tapped ?? target.zone))) return;
       if (!holding()) shareCount(tapped ?? target.zone);

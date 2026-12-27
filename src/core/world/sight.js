@@ -13,6 +13,8 @@ export const FIGURES = Object.freeze({
   // blocks long.
   rider: { r: 1.6, h: 4.2 },
   person: { r: 0.55, h: 2 },
+  // The grown Gióng on foot (#203: with the size of a person, his place at the share covered a mat).
+  grown: { r: 1, h: 4.9 },
   nghe: { r: 1, h: 1.6 },
 });
 // The heights over the ground of a point of the work (a thing on the ground, and the body of a

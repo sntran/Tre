@@ -47,6 +47,7 @@ function chose(t, e, session) {
   if (e.id === 'boat:fisher' && getEntity(session.state, id ?? '')?.item?.zone === 'boat') return true;
   // The bars of the smith lie on the place of his work.
   if (e.item?.kind === 'iron' && t.ground) return Boolean(session.taskPlaceAt(t.ground.x, t.ground.y, 0));
+  if (/^mat:share-/.test(e.id) && getEntity(session.state, 'hero').hands?.holds) return Boolean(t.ground) && session.taskPlaceIdAt(t.ground.x, t.ground.y) === e.id.slice(4);
   if (/^mat:share-/.test(e.id)) return getEntity(session.state, id ?? '')?.item?.zone === e.id.slice(4) || (t.ground && session.taskPlaceAt(t.ground.x, t.ground.y, 0));
   return false;
 }
@@ -97,7 +98,9 @@ export function wrongTaps(session) {
         if (p.x < EDGE || p.y < EDGE || p.x > size.width - EDGE || p.y > size.height - EDGE) continue;
         const own = rayMeets(cam.ray(p.x, p.y), at, e.position.facing ?? 0, parts);
         const front = bodyUnder(p, cam, w.bodies);
-        if (front && front.id !== e.id && front.target.pet !== e.id && (own === null || front.t < own)) continue;
+        // With a sack in the hands, a mat of the share comes before each person in front of it (#203).
+        const mat = hero.hands?.holds && /^mat:share-/.test(e.id);
+        if (!mat && front && front.id !== e.id && front.target.pet !== e.id && (own === null || front.t < own)) continue;
         const t = tapTarget(p, w);
         // Nghé steps out of the way of a work: a thing of the work under the finger comes before her.
         const work = (e.follow || ANIMALS.has(e.kind)) && (t?.ground ? session.taskPlaceAt(t.ground.x, t.ground.y, 0) : t?.thing && session.openThing(t.thing));

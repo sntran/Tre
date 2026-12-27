@@ -341,6 +341,9 @@ export function tapTarget(p, w) {
   if (tap) return front?.target.person || front?.target.pet ? front.target : { hamlet: { ...tap.hamletTap, id: tap.id } };
   if (front?.target.thing && !w.carrying) return front.target;
   const hit = w.pick(p.x, p.y);
+  // With a sack in the hands, a mat of the share under the finger comes before a person or Nghé in front of
+  // it (#203: the child turned the view, Gióng stood in front of the mat of Nghé, and each tap chose him).
+  if (w.carrying && hit && /^share-/.test(w.placeIdAt?.(hit.x, hit.y) ?? '')) return { ground: { x: hit.x, y: hit.y, h: hit.h, thing: Boolean(hit.who), object: hit.object ?? null } };
   // The row of the fisher: its stakes stand higher than the water that the ray meets, so the
   // point of the row nearest to the finger on the screen is the point of the tap (#63: the stake
   // went two half blocks farther than the finger, or the tap missed the row).
