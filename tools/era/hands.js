@@ -258,7 +258,7 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
     const hear = (e) => {
       events.push(e);
       if (e.type === 'open' && e.textKey) said.push(e.textKey);
-      if (e.type === 'nope') note(`the button shook (${s.action()?.act ?? 'no act'})`);
+      if (e.type === 'press' && e.nope) note(`the button shook (${s.action()?.act ?? 'no act'}, ${e.why})`);
     };
     for (const e of s.opening()) hear(e);
     s.listen(hear);

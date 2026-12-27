@@ -67,11 +67,11 @@ export const layTime = (n, kinds, extraKinds) => SPRING_TIME + (n + kinds) * COU
 export const layEnd = (n, kinds, extraKinds, extras) => layTime(n, kinds, extraKinds) + Math.max(0, extras - 1) * LAY_STEP;
 // The woodcutter (#75): after a cut that is not right, the pieces lie side by side, and he counts the
 // rings of each piece ("Khúc này: một, hai, ba."), says the number of pieces when it is not the
-// number that he asked for, and then the short piece glows and breaks. The pieces stay a little, and
+// number that he asked for, and then the wrong piece glows. The pieces stay a little, and
 // then the stem is whole again.
 export const PIECE_NAME = 1; // seconds: "Khúc này:" before the count of a piece
 export const PIECES_LINE = 2.6; // seconds: "Hai khúc. Anh cần ba khúc."
-export const SHORT_SHOW = 1.8; // seconds: the short piece glows, and the woodcutter says it, before it breaks
+export const SHORT_SHOW = 1.8; // seconds: the wrong piece glows, and the woodcutter says it
 export const CUT_STAY = 3; // seconds: the pieces stay after the count (and after the break)
 export const CUT_STAY_RIGHT = 1.5; // seconds: after the count of a right cut, the pieces stay, and then the bundle comes (#80)
 // The time of the line of the number of pieces is in each count, said or not, so that the time of

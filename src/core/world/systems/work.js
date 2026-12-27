@@ -7,7 +7,7 @@
 //   forge: the iron hisses in the water and becomes hard; too early or too late, it bends.
 //   stakes: at the tide, the fish stay in the trap, or they swim out through the widest space.
 //   basket: the healer takes the basket; or gives it back, and the extra herbs fly to their beds.
-//   cut: equal sticks tie into a bundle; if not, the short stick breaks and a new stem comes.
+//   cut: equal sticks tie into a bundle; if not, a new stem comes, and the wrong piece lies beside it until the next cut.
 //   horse (the iron horse): with the lumps that the smith needs in the hearth, the bellows light
 //     the fire, and the iron on the anvil becomes the horse in the water; with too few, the fire
 //     puffs and dies; with too many, the extra rolls back to the heap.
@@ -268,6 +268,9 @@ export function setupTrial(world, def, level, env, opts = {}) {
     // grade 5).
     const form = task.form ?? 'pulse';
     Object.assign(tz.zone, { anvil: { x: a.x, y: a.y, z: a.z }, heat: 0, form, hard: 0, plan: { form } });
+    addEntity(world, { id: 'anvil:smith', keep: true, position: onAnvil(a), look: 'anvil', solid: { rect: { x0: a.x - 0.8, x1: a.x + 0.8, z0: a.z - 0.8, z1: a.z + 0.8 } } });
+    const fire = fireSpot(a);
+    addEntity(world, { id: 'hearth:smith', keep: true, position: { ...fire, facing: 0 }, look: 'hearth', solid: { rect: { x0: fire.x - 1.7, x1: fire.x + 1.7, z0: fire.z - 1.2, z1: fire.z + 1.2 } } });
     if (form === 'water') {
       getEntity(world, 'zone:trough').zone.warm = 0;
       const j = { x: t.x + 4.8, y: t.y, z: t.z + 0.4 };
@@ -294,6 +297,8 @@ export function setupTrial(world, def, level, env, opts = {}) {
     if (def.clears) {
       for (const t of query(world, 'item')) if (t.item.task === `trial-${def.clears}`) removeEntity(world, t.id);
       for (const z of query(world, 'zone')) if (z.zone.task === `trial-${def.clears}`) z.zone.items = [];
+      // Its small hearth and its anvil go too: the horse has its own at these places.
+      for (const id of [`hearth:${def.clears}`, `anvil:${def.clears}`]) removeEntity(world, id);
     }
     const ore = heap('horse-ore', P(def.places.ore), 'ore', { cols: 3 });
     things(ore, 'ore', task.ore + (def.extra ?? 3));
@@ -1707,6 +1712,8 @@ function act(world, e, want, env) {
       const look = getEntity(world, 'trough:smith');
       if (look) look.look = `trough-steam-${Math.min(3, trough.zone.warm)}`;
     }
+    // Out of the fire: what the water made lies on the anvil.
+    iron.position = onAnvil(tz.zone.anvil);
     if (solved) {
       iron.look = task.made ?? 'blade';
       iron.item.set = true;
@@ -1908,11 +1915,11 @@ function act(world, e, want, env) {
     tz.zone.marks = [];
     const stem = getEntity(world, 'stem:woodcutter');
     // The pieces lie side by side, so that the child sees them, and the woodcutter counts the
-    // rings of each piece (the move count, src/core/mentoring.js). After a wrong cut the short one
-    // glows and breaks, and then a new stem comes (#48, #75: the pieces were gone before the
-    // child saw which one was short). After a right cut he says that the pieces are equal, and
+    // rings of each piece (the move count, src/core/mentoring.js). After a wrong cut the wrong one
+    // glows, and then a new stem comes, with that piece beside it (#48, #75, #209: the pieces were gone
+    // before the child saw which one was short). After a right cut he says that the pieces are equal, and
     // then they are tied into a bundle (#80: the stem went away with no count and no line). With a
-    // wrong number of pieces, the piece that glows and breaks is a long one, never a piece of the
+    // wrong number of pieces, the piece that glows is a long one, never a piece of the
     // right length (#98).
     if (result.solved) for (const e of query(world, 'position').filter((x) => /^(sample|tool):woodcutter:/.test(x.id))) removeEntity(world, e.id);
     const bad = result.solved ? null : frac ? frac.bad : badPiece(result.pieces, task.parts);
@@ -1938,9 +1945,7 @@ function act(world, e, want, env) {
     tz.zone.cutPlan = plan;
     tz.zone.cutBad = bad;
     tz.zone.cutAt = 0;
-    tz.zone.breakAt = short === null ? null : count + show;
     tz.zone.cut = (short === null ? count : count + show) + (result.solved ? CUT_STAY_RIGHT : CUT_STAY);
-    tz.zone.short = short;
     tz.zone.cutSolved = result.solved;
     // After a cut with too many pieces, the woodcutter shows one time that a tap on a mark takes it
     // off, when the child marks too many again (#80: no child found that).
@@ -2041,10 +2046,15 @@ function feed(world, tz, thing, env) {
   if (tz.zone.heads >= task.heads) finish(world, tz, pot?.position);
 }
 
-// A glowing iron on the anvil of the smith (the demo piece of the smith, or the iron of the child).
+// The iron of the trial of the smith turns red in the small hearth behind the anvil (#209: it turned red
+// on the anvil while the smith said "trong lửa"). After the water it lies on the anvil: hard, or bent.
+const FIRE_SPOT = { x: -2.8, z: -2.8 }; // half blocks from the anvil to the hearth: behind it in the first view
+const fireSpot = (a) => ({ x: a.x + FIRE_SPOT.x, y: a.y, z: a.z + FIRE_SPOT.z });
+const inFire = (a) => ({ ...fireSpot(a), y: a.y + 1, facing: Math.PI / 2 });
+const onAnvil = (a) => ({ x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 });
+// The iron in the fire (the demo piece of the smith, or the iron of the child).
 function addIron(world, tz, id) {
-  const a = tz.zone.anvil;
-  addEntity(world, { id, keep: true, item: { kind: 'iron', size: 2, task: 'trial-smith', zone: null, held: null, set: true, fixed: true }, position: { x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 }, look: 'iron-0', solid: { rect: { x0: a.x - 0.8, x1: a.x + 0.8, z0: a.z - 0.8, z1: a.z + 0.8 } } });
+  addEntity(world, { id, keep: true, item: { kind: 'iron', size: 2, task: 'trial-smith', zone: null, held: null, set: true, fixed: true }, position: inFire(tz.zone.anvil), look: 'iron-0' });
   say(world, 'fire', tz.id, { sound: 'lantern' });
 }
 
@@ -2076,6 +2086,8 @@ function tickForge(world, tz, dt, env) {
     if (tz.zone.bent > 0) return;
     delete tz.zone.bent;
     tz.zone.heat = 0;
+    // The bent bar of the trial goes back into the fire.
+    if (tz.zone.reheat !== true) Object.assign(iron, { position: inFire(tz.zone.anvil), look: 'iron-0' });
     // The bar of the iron horse goes back into the fire for REHEAT seconds (#179: "Mình nung lại
     // nhé."), and then onto the anvil again.
     if (tz.zone.reheat === true) {
@@ -2181,7 +2193,6 @@ const BEND_SLOW = 1.4; // seconds: the bend itself, slowly, in the hands of the 
 const BAR_SIDE = 0.7; // half blocks: the two bars lie side by side on the anvil for the compare
 function startTest(world, tz) {
   const a = tz.zone.anvil;
-  if (!getEntity(world, 'anvil:smith')) addEntity(world, { id: 'anvil:smith', keep: true, position: { x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 }, look: 'anvil' });
   ['iron:smith', 'iron:smith-b'].forEach((id, i) => {
     removeEntity(world, id);
     addEntity(world, { id, keep: true, item: { kind: 'iron', size: 2, task: 'trial-smith', zone: null, held: null, set: true, fixed: true }, position: { x: a.x, y: a.y + 1, z: a.z + (i ? 0.45 : -0.45), facing: Math.PI / 2 }, look: 'bar-cherry' });
@@ -2315,7 +2326,6 @@ function tickTest(world, tz, task, dt) {
   if (r.compare) {
     // The test showed the way: then the rest of the pieces, one at a time, in the fire.
     tz.zone.tested = true;
-    removeEntity(world, 'anvil:smith');
     say(world, 'call', 'npc:smith', { key: 'smith.fair.rest', happened: true });
     tz.zone.next = DEMO_NEXT;
   } else startTest(world, tz);
@@ -3081,24 +3091,15 @@ function tickStem(world, tz, dt) {
   if (!tz.zone.cut) return;
   tz.zone.cut -= dt;
   tz.zone.cutAt = (tz.zone.cutAt ?? 0) + dt;
-  // The short piece breaks after the count of the pieces and its line: dust where it lay.
-  if (tz.zone.short != null && tz.zone.breakAt != null && tz.zone.cutAt >= tz.zone.breakAt) {
-    const short = getEntity(world, `piece:woodcutter:${tz.zone.short}`);
-    if (short) {
-      say(world, 'snap', short.id, { at: { x: short.position.x + 2, z: short.position.z }, sound: 'plank-down' });
-      removeEntity(world, short.id);
-    }
-    delete tz.zone.short;
-  }
   if (tz.zone.cut > 0) return;
   // A cut with too few pieces: the child must add a mark (#91: after one mark the button was the
   // knife, and a child cut too soon two times).
   const few = !tz.zone.cutSolved && (tz.zone.cutPieces?.length ?? 0) < (tz.zone.cutParts ?? 0);
   delete tz.zone.cut;
   delete tz.zone.cutAt;
-  delete tz.zone.breakAt;
   const pieces = tz.zone.cutPieces ?? [];
   const plan = tz.zone.cutPlan;
+  const bad = tz.zone.cutBad;
   delete tz.zone.cutPieces;
   delete tz.zone.cutParts;
   delete tz.zone.cutPlan;
@@ -3111,6 +3112,14 @@ function tickStem(world, tz, dt) {
       const e = getEntity(world, `piece:woodcutter:${i}`);
       if (e && i !== bridge) addEntity(world, { id: `rest:woodcutter:${i}`, keep: true, position: { ...e.position }, look: e.look });
     });
+  }
+  // The wrong piece stays until the next cut (#209: "It is gone at the next mark"): it lies beside the new
+  // stem from the same end, with the line of chalk of its part, so that the child compares them.
+  if (bad) {
+    const s = tz.zone.stem;
+    const at = { x: s.x, y: s.y, z: s.z - PIECE_ROW, facing: Math.PI / 2 };
+    addEntity(world, { id: 'old:woodcutter:piece', keep: true, position: at, look: `piece-${pieces[bad.i]}` });
+    if (plan) addEntity(world, { id: 'old:woodcutter:line', keep: true, position: { ...at, z: at.z - 1 }, look: `chalk-line-${bad.want}` });
   }
   for (const e of query(world, 'position').filter((x) => String(x.id).startsWith('piece:woodcutter:'))) removeEntity(world, e.id);
   const stem = getEntity(world, 'stem:woodcutter');

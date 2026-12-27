@@ -242,14 +242,13 @@ test('a child who cannot type has names to touch, for the hero and for the calf'
   }
 });
 
-test('a gift of eggs: the basket shows the eggs, and its number goes up as each egg lands', () => {
+test('a gift of eggs flies to its own small place under the rice, and the big number is always the rice (#197, #209)', () => {
   const items = load('data/items.json');
-  const inventory = { rice: 10, egg: 2 };
-  const see = (flying, landing) => counterShows(items, 'rice', inventory, { flying: { egg: flying }, landing });
-  assert.deepEqual(see(2, null), { shows: 'rice', n: 10, others: [] });
-  assert.deepEqual([see(1, 'egg').shows, see(1, 'egg').n], ['egg', 1]);
-  assert.deepEqual([see(0, 'egg').shows, see(0, 'egg').n], ['egg', 2]);
-  assert.deepEqual(see(0, null), { shows: 'rice', n: 10, others: ['egg'] });
+  const see = (egg, flying) => counterShows(items, 'rice', { rice: 10, egg }, { flying: { egg: flying } });
+  assert.deepEqual(see(0, 0), { n: 10, others: [] });
+  assert.deepEqual(see(2, 2), { n: 10, others: [{ id: 'egg', n: 0 }] }, 'the place is there before the first egg lands');
+  assert.deepEqual(see(2, 1), { n: 10, others: [{ id: 'egg', n: 1 }] });
+  assert.deepEqual(see(2, 0), { n: 10, others: [{ id: 'egg', n: 2 }] });
 });
 
 test('each choice of the hero creation has its words for the voice, in Vietnamese and in English', () => {

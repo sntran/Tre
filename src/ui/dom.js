@@ -1,4 +1,27 @@
 // Small helpers to build the DOM.
+import { FRAC_BAR } from '../core/i18n.js';
+
+// Put a text into an element. A fraction as figures ("1⁄3", FRAC_BAR) shows one number over the other
+// (#209); the text has no other mark.
+const FRACTION = new RegExp(`(\\d+)${FRAC_BAR}(\\d+)`);
+const texts = new WeakMap(); // an element > its text
+export const shownText = (el) => texts.get(el) ?? el.textContent;
+export function putText(el, text) {
+  texts.set(el, text);
+  const parts = String(text ?? '').split(FRACTION);
+  if (parts.length === 1) {
+    el.textContent = parts[0];
+    return el;
+  }
+  // split gives: the text before, the two numbers, the text after, …
+  const nodes = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    if (parts[i]) nodes.push(document.createTextNode(parts[i]));
+    if (i + 1 < parts.length) nodes.push(h('span', { class: 'frac', role: 'img', 'aria-label': `${parts[i + 1]}/${parts[i + 2]}` }, [h('span', {}, [parts[i + 1]]), h('span', {}, [parts[i + 2]])]));
+  }
+  el.replaceChildren(...nodes);
+  return el;
+}
 
 // h('div', { class: 'x', onclick: fn }, [children...])
 export function h(tag, attrs = {}, children = []) {
@@ -7,7 +30,7 @@ export function h(tag, attrs = {}, children = []) {
     if (v === null || v === undefined || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'class') el.className = v;
-    else if (k === 'text') el.textContent = v;
+    else if (k === 'text') putText(el, v);
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else el.setAttribute(k, v === true ? '' : v);

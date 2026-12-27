@@ -5,11 +5,16 @@
 // the param n equal to 1 (the plural of English).
 // The text "[[id]]" is a glossary mark. It shows the name "gloss.<id>.name".
 // In English mode, the first mark of an id also shows "gloss.<id>.meaning".
+// The text "{f:1/3}" is a fraction: its words, or its figures (FRAC_BAR).
 // The text "{w:đâu}" in a line of a person is a word that can change: it shows the word of the way
 // of speaking of the region (setSpeech; src/core/speech.js), or the word itself.
 import { speak as speakWay } from './speech.js';
+import { fracWord } from './fracword.js';
 
-const PARAM = /\{([a-zA-Z0-9_]+)\}/g;
+const PARAM = /\{(?:([a-zA-Z0-9_]+)|f:(\d+)\/(\d+))\}/g;
+// Between the two numbers of a fraction as figures: the screen draws them one over the other (putText in
+// src/ui/dom.js).
+export const FRAC_BAR = '\u2044';
 const GLOSS = /\[\[([a-z0-9_-]+)\]\]/g;
 
 // Show a number in the style of the language.
@@ -43,9 +48,9 @@ export function capitalize(text) {
 // mixed two languages); the names stay as they are (plain, with the names that the child chose).
 // The words of a count, said one by one while a person counts, have no line in the other language
 // (the view gives them no button). forVoice: the text for the voice (<key>.say).
-export function otherLine(game, other, key, params = {}, names = null, forVoice = false, figures = false) {
+export function otherLine(game, other, key, params = {}, names = null, forVoice = false, figures = false, fractions = null) {
   const sayKey = `${key}.say`;
-  return other.plain(other.t(forVoice && other.has(sayKey) ? sayKey : key, params ?? {}, { figures: figures && !forVoice }), names);
+  return other.plain(other.t(forVoice && other.has(sayKey) ? sayKey : key, params ?? {}, { figures: figures && !forVoice, fractions: forVoice ? null : fractions }), names);
 }
 
 // The number of a parameter that is a word (num.7, or the words of a decimal), or null (#203).
@@ -55,6 +60,15 @@ function figureOf(v) {
   if (!['decimal.words', 'decimal.small'].includes(v.key)) return null;
   const [a, b] = [digits(v.params?.a), digits(v.params?.b)];
   return a && b ? { a, b: b.padStart(2, '0') } : null;
+}
+
+// The two numbers of a parameter that is a fraction (fracWord), or null.
+function fractionOf(v) {
+  const own = /^frac\.(\d+)\.(\d+)$/.exec(v.key);
+  if (own) return { a: Number(own[1]), b: Number(own[2]) };
+  if (v.key !== 'frac.say') return null;
+  const [a, b] = [v.params?.n, v.params?.d].map((x) => /^num\.(\d+)/.exec(x?.key ?? '')?.[1]);
+  return a && b ? { a: Number(a), b: Number(b) } : null;
 }
 
 export function createI18n(dict, lang, fallback = null) {
@@ -70,21 +84,29 @@ export function createI18n(dict, lang, fallback = null) {
     return null;
   }
 
-  function value(v, figures = false) {
+  function value(v, how = {}) {
     if (v === null || v === undefined) return '';
     if (typeof v === 'number') return formatNumber(v, lang);
     // A list: "3, 4 và 5" ("3, 4, and 5" has no comma before "and" here: "3, 4 and 5").
     if (Array.isArray(v)) {
-      const items = v.map((x) => value(x, figures));
+      const items = v.map((x) => value(x, how));
       if (items.length < 2) return items.join('');
       return `${items.slice(0, -1).join(raw('ui.list.sep') ?? ', ')}${raw('ui.list.and') ?? ' & '}${items[items.length - 1]}`;
     }
     if (typeof v === 'object' && typeof v.key === 'string') {
-      const n = figures ? figureOf(v) : null;
+      const f = how.fractions ? fractionOf(v) : null;
+      if (f) {
+        // The words of the fraction, its figures, or both ("một phần ba (1/3)", #209).
+        const show = how.fractions(f.a, f.b);
+        const figure = `${f.a}${FRAC_BAR}${f.b}`;
+        const words = () => translate(v.key, v.params, true, {});
+        return show === 'figure' ? figure : show === 'both' ? `${words()} (${figure})` : words();
+      }
+      const n = how.figures ? figureOf(v) : null;
       if (typeof n === 'number') return formatNumber(n, lang);
       if (n) return `${n.a}${lang === 'vi' ? ',' : '.'}${n.b}`;
-      // A fraction keeps its words ("một phần ba").
-      return translate(v.key, v.params, true, figures && !v.key.startsWith('frac.'));
+      // A fraction with no way of its own keeps its words ("một phần ba").
+      return translate(v.key, v.params, true, v.key.startsWith('frac.') ? {} : how);
     }
     return String(v);
   }
@@ -102,16 +124,17 @@ export function createI18n(dict, lang, fallback = null) {
   // not "Thành Không phẩy mười một.", #101).
   // figures (#203): a number that is a word in the parameters shows as figures ("1,28"). The voice reads
   // the words, so its text never has them.
-  const t = (key, params, { figures = false } = {}) => translate(key, params, false, figures);
-  function translate(key, params, inner, figures) {
+  // fractions (#209): (a, b) => 'words', 'figure', or 'both', the way of each fraction on the screen.
+  const t = (key, params, { figures = false, fractions = null } = {}) => translate(key, params, false, { figures, fractions });
+  function translate(key, params, inner, how) {
     params = params ?? {};
     const one = params.n === 1 && Object.prototype.hasOwnProperty.call(dict, `${key}.one`) ? dict[`${key}.one`] : null;
     const marked = one || raw(key);
     if (marked === null) return key;
     const text = speakWay(marked, speech);
-    return text.replace(PARAM, (all, name, offset) => {
-      if (!Object.prototype.hasOwnProperty.call(params, name)) return all;
-      const v = value(params[name], figures);
+    return text.replace(PARAM, (all, name, a, b, offset) => {
+      if (name && !Object.prototype.hasOwnProperty.call(params, name)) return all;
+      const v = value(name ? params[name] : fracWord(Number(a), Number(b)), how);
       if (startsSentence(text, offset) && !(inner && !text.slice(0, offset).trim())) return capitalize(v);
       // In the middle of an English sentence, a name with an article has a small article: "Nam
       // likes the drum dance most", not "The drum dance" (#42).

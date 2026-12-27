@@ -172,7 +172,8 @@
     ],
     "warnBeforeMin": 5,
     "extendMin": 15,
-    "taskGraceMin": 5
+    "taskGraceMin": 5,
+    "storyGraceMin": 10
   },
   "trials": {
     "questions": 3

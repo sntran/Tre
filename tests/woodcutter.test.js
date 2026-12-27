@@ -35,7 +35,7 @@ function heardOf(session) {
   return calls;
 }
 
-test('after a cut of 3 and 5 the pieces lie side by side, ends together; at the level of grade 1 each piece is one number, the part of the long piece glows, and the short one breaks after the line (#118)', async () => {
+test('after a cut of 3 and 5 the pieces lie side by side, ends together; at the level of grade 1 each piece is one number, the part of the long piece glows, and the wrong one lies beside the new stem until the next cut (#118, #209)', async () => {
   const session = await atStem([
     // The stem is 8 long, for 2 equal sticks: a mark at 3 gives 3 and 5.
     { press: { stem: 3 } },
@@ -57,8 +57,12 @@ test('after a cut of 3 and 5 the pieces lie side by side, ends together; at the 
   assert.equal(pieces[0].position.x, pieces[1].position.x, 'ends together');
   assert.ok(diff, 'the part of the long piece that sticks out glows');
   assert.equal(diff.position.x, pieces[1].position.x + 3, 'from the end of the short piece');
-  run(session, 3);
-  assert.equal(session.state.entities.filter((e) => String(e.id).startsWith('piece:woodcutter:')).length, 1, 'then the short one breaks');
+  run(session, 6);
+  const old = getEntity(session.state, 'old:woodcutter:piece');
+  const stem = getEntity(session.state, 'stem:woodcutter');
+  assert.ok(!stem.hidden && !session.state.entities.some((e) => String(e.id).startsWith('piece:woodcutter:')), 'then a new stem comes');
+  assert.ok(old?.look === 'piece-5' || old?.look === 'piece-3', `and the wrong piece lies beside it: ${old?.look}`);
+  assert.equal(old.position.x, getEntity(session.state, 'zone:trial-woodcutter').zone.stem.x, 'from the same end');
   assert.ok(!keys.includes('woodcutter.pieces'), 'two pieces are the number that he asked for');
 });
 

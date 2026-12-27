@@ -821,6 +821,8 @@ export function thingLook(key) {
   // stem (green), n half blocks long.
   if (k === 'chalk-band') return { kind: 'chalk-band' };
   if (k === 'chalk-old') return { kind: 'chalk-old' };
+  m = /^chalk-line-(\d+)$/.exec(k);
+  if (m) return { kind: 'chalk-line', n: Number(m[1]) };
   if (k === 'gac') return { kind: 'gac' };
   m = /^piece-(\d+)$/.exec(k);
   if (m) return { kind: 'stem', n: Number(m[1]), green: true };
@@ -1079,8 +1081,8 @@ export function workThing(look) {
       if (glow) parts.push(P('ember', [0.24, 0.04, 1.1], glow, [0, 0.36, -0.6]));
       return still(parts, 0.4 + Math.sin(a) * BENT_STEPS * BENT_STEP);
     }
-    // The iron bar on the anvil: cold, warm, or hot (bright red, with a glow on the anvil and
-    // sparks, #70); bent; or a hard blade.
+    // The iron bar: cold, warm, or hot (bright red, with a glow under it and sparks, #70), with no anvil
+    // (it lies in the fire or on the anvil of the world, #209); on the anvil: bent, or a hard blade.
     case 'iron': {
       const anvil = look.bare ? [] : [P('anvil', [1.4, 1, 1.2], 'ink', [0, -0.5, 0]), P('horn', [0.6, 0.3, 0.5], 'ink', [0, -0.15, 0.8])];
       if (look.anvilOnly) return still(anvil, 0.1);
@@ -1088,7 +1090,7 @@ export function workThing(look) {
       // and yellow, each brighter than the one before.
       if (look.color) {
         const [bar, glow, ember] = IRON_COLORS[look.color];
-        const parts = [...anvil, P('bar', [0.4, 0.3, 2], bar, [0, 0.15, 0])];
+        const parts = [P('bar', [0.4, 0.3, 2], bar, [0, 0.15, 0])];
         if (ember) parts.push(P('ember', [0.24, 0.04, 1.6], ember, [0, 0.31, 0]));
         if (glow) parts.push(P('glow', [1, 0.04, 2.4], glow, [0, 0.01, 0]), ...[[0.3, 0.7, -0.5], [-0.25, 0.9, 0.2], [0.15, 1.1, 0.7]].map(([x, y, z], i) => P(`spark${i}`, [0.12, 0.12, 0.12], glow, [x, y, z])));
         return still(parts, glow ? 1.2 : 0.4);
@@ -1121,10 +1123,11 @@ export function workThing(look) {
       }
       const g = Math.max(0, Math.min(2, look.glow ?? 0));
       const bar = P('bar', [0.4, 0.3, 2], IRON[g], [0, 0.15, 0]);
-      if (g < 2) return still([...anvil, bar], 0.4);
+      // A cold bar has two dark ends, so that it reads as a bar on the dark hearth too.
+      if (g < 2) return still([bar, ...[-0.92, 0.92].map((z, i) => P(`end${i}`, [0.44, 0.34, 0.16], 'ink', [0, 0.15, z]))], 0.4);
       const glow = P('glow', [1, 0.04, 2.4], 'vermilionPale', [0, 0.01, 0]);
       const sparks = [[0.3, 0.7, -0.5], [-0.25, 0.9, 0.2], [0.15, 1.1, 0.7]].map(([x, y, z], i) => P(`spark${i}`, [0.12, 0.12, 0.12], 'vermilionPale', [x, y, z]));
-      return still([...anvil, glow, bar, ...sparks], 1.2);
+      return still([glow, bar, ...sparks], 1.2);
     }
     // The tool of a calling, standing by itself and big enough to see next to the hero (#136: the
     // child's own hero with the tool of the calling): a hammer, an axe, a net, a scroll, a basket.
@@ -1494,6 +1497,7 @@ export function workThing(look) {
     // last mark was and which way to move it.
     case 'chalk-old': return still([P('band', [0.16, CHALK_BAND, CHALK_BAND], 'ash', [0, CHALK_BAND / 2 - 0.1, 0])], CHALK_BAND);
     // A chalk mark across a culm (the height of a slash).
+    case 'chalk-line': return still([P('line', [0.3, 0.12, look.n], 'vermilion', [0, 0.1, look.n / 2]), P('a', [0.9, 0.12, 0.2], 'vermilion', [0, 0.1, 0.1]), P('b', [0.9, 0.12, 0.2], 'vermilion', [0, 0.1, look.n - 0.1])], 0.3);
     case 'chalk': return still([P('mark', [1.3, 0.08, 0.25], 'vermilion', [0, 0.45, 0]), P('dotA', [0.25, 0.4, 0.25], 'vermilion', [-0.65, 0.25, 0]), P('dotB', [0.25, 0.4, 0.25], 'vermilion', [0.65, 0.25, 0])], 0.5);
     // Equal bamboo sticks (or staffs) tied into a bundle.
     case 'sticks': {

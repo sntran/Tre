@@ -71,8 +71,29 @@ export const FIGURES_FROM = 3;
 let figures = false;
 export function setFigures(grade) {
   figures = grade >= FIGURES_FROM;
+  fractions = grade >= FRACTIONS_FROM ? () => 'figure' : grade >= FIGURES_FROM ? bothFirst : null;
 }
-const shown = (key, params) => active.t(key, { ...globals, ...(params ?? {}) }, { figures });
+// Fractions (#209): from grade 4 as figures, one number over the other. At grade 3, both ("một phần ba
+// (1/3)") in the first line of each task with that fraction, and the words after it.
+const FRACTIONS_FROM = 4;
+let fractions = null;
+let fracTask = null;
+let fracLine = null; // the key of the line that shows now
+const fracSeen = new Map(); // a fraction > the first line of the task with it
+export function setFractionTask(key) {
+  if (!key || key === fracTask) return;
+  fracTask = key;
+  fracSeen.clear();
+}
+function bothFirst(a, b) {
+  const id = `${a}/${b}`;
+  if (!fracSeen.has(id)) fracSeen.set(id, fracLine);
+  return fracSeen.get(id) === fracLine ? 'both' : 'words';
+}
+const shown = (key, params) => {
+  fracLine = key;
+  return active.t(key, { ...globals, ...(params ?? {}) }, { figures, fractions });
+};
 
 // Text with glossary marks. In English, the first mark also shows the meaning.
 export function tg(key, params) {
@@ -101,7 +122,8 @@ function otherOf() {
 }
 // The text of a line in the other language, with the names only (for the box and the bubbles).
 export function tOther(key, params) {
-  return otherLine(active, otherOf(), key, { ...globals, ...(params ?? {}) }, chosenNames, false, figures);
+  fracLine = key;
+  return otherLine(active, otherOf(), key, { ...globals, ...(params ?? {}) }, chosenNames, false, figures, fractions);
 }
 // The text of a line in the other language, for the voice.
 export function sayOther(key, params) {

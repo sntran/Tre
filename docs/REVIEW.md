@@ -1321,3 +1321,10 @@ These lines are new or changed since the section above. I have not checked them 
 ### The touches (#208)
 
 - `face.teacher`: Thầy giáo. Thầy dạy đếm que, bó que. `face.smith`: Bác thợ rèn. Bác làm đồ bằng sắt. `face.fisher`: Chú đánh cá. Chú cắm cọc để giữ cá. `face.healer`: Bà lang. Bà hái lá làm thuốc. `face.woodcutter`: Anh tiều phu. Anh chặt tre, chặt củi.
+
+### The small things (#209)
+
+- `dlg.smith.trial.n3`: Đây là thanh sắt. Sắt nằm trong lửa, cạnh cái đe.
+- `woodcutter.long.part`: Khúc này dài hơn {part} cây tre. `woodcutter.short.part`: Khúc này ngắn hơn {part} cây tre.
+- `band.grandma`: Ôi, cháu bà đeo khăn vàng! Đẹp quá! `band.elder`: Khăn vàng của sứ giả đây mà! Cả làng tự hào về cháu. `band.teacher`: Con đeo khăn vàng rồi! Thầy vui lắm. `band.smith`: Khăn vàng sáng như lửa lò của bác! Cháu giỏi quá. `band.fisher`: Ồ, khăn vàng của sứ giả! Chú đứng xa đã thấy rồi. `band.healer`: Cháu đeo khăn vàng đẹp quá. Bà mừng cho cháu. `band.woodcutter`: Khăn vàng đẹp quá! Em là người tài của làng mình rồi.
+- `parent.time.end`: Ở cuối truyện Thánh Gióng, trò chơi chờ đến tấm thẻ cuối cùng, nhiều nhất thêm {n} phút.

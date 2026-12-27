@@ -31,8 +31,8 @@ import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, mmOf } from '../wor
 import { createTapCount } from '../core/taps.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
 import { tapTarget, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
-import { h, img, button } from './dom.js';
-import { t, tn, setSpeech, lang, otherLang } from './i18n.js';
+import { h, img, button, putText, shownText } from './dom.js';
+import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
@@ -565,6 +565,7 @@ export async function mountVillage(ctx, params = {}) {
     const quest = goal?.progress && goal.step.pip ? { pip: goal.step.pip, ...goal.progress } : null;
     // The nodes of the HUD are made one time. An update changes only a text, the class of a pip,
     // and the picture of an image that is different, so that no picture blinks while it loads (#60).
+    setFractionTask(session.workHere() && `${session.workHere()} ${ctx.profile.days?.day ?? 0}`);
     setText(goalText, tn(goalKey, goalParams));
     // A thing on its way to its pip is not in the count yet: the pip fills when it lands (#61): a
     // tied bundle to the pips of the task, the seal of a done task to the pips of the quest.
@@ -574,29 +575,20 @@ export async function mountVillage(ctx, params = {}) {
     // The counter of rice is the basket of the household (#26): a tap opens it.
     for (const item of data.items.hud) {
       const c = countNode(item);
-      const { shows, n, others } = counterShows(data.items, item, profile.inventory, { flying, landing: landing?.item ?? null });
+      const { n, others } = counterShows(data.items, item, profile.inventory, { flying });
       setText(c.n, String(n));
-      if (item === BASKET) setArt(c.icon, shows === BASKET ? data.items.basketArt : data.items.items[shows].art);
       // The other goods in the basket (the eggs of the market, the fish of the river) show as small
       // pictures on the basket, so that the child sees them and opens the basket (#57).
       c.extras.forEach((pic, i) => {
-        const id = others[i];
+        const { id, n: have } = others[i] ?? {};
         pic.hidden = !id;
+        pic.dataset.good = id ?? '';
+        pic.classList.toggle('empty', !have);
         if (id) setArt(pic, data.items.items[id].art);
       });
     }
   }
-  let landing = null; // { item, timer }: the thing of a gift that the basket shows now
-  const LANDING_SHOW = 2500; // ms after the last thing landed
-  function showLanding(item) {
-    if (slotOf(item) !== BASKET || item === BASKET) return;
-    clearTimeout(landing?.timer);
-    landing = { item, timer: setTimeout(() => {
-      landing = null;
-      if (alive) updateHud();
-    }, LANDING_SHOW) };
-  }
-  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  const setText = (el, text) => { if (shownText(el) !== text) putText(el, text); };
   // A row of pips for a count ({ pip, need, have }, or null: no row).
   function drawPips(row, count, flying) {
     const key = count ? `${count.pip}:${count.need}` : '';
@@ -1849,7 +1841,6 @@ export async function mountVillage(ctx, params = {}) {
       return;
     }
     flying[item] = (flying[item] ?? 0) + 1;
-    showLanding(item);
     updateHud();
     // The thing comes out of the hand of the giver, big for a moment, and then flies to the basket.
     const start = view.project(f.x, f.y + (f.height ? f.height * 0.6 : 1.2), f.z);
@@ -1857,7 +1848,7 @@ export async function mountVillage(ctx, params = {}) {
     marks.append(el);
     const t0 = performance.now() + delay * 1000;
     const tick = (now) => {
-      const box = counts.querySelector(`[data-item="${slotOf(item)}"] .count-icon`)?.getBoundingClientRect();
+      const box = (counts.querySelector(`[data-good="${item}"]`) ?? counts.querySelector(`[data-item="${slotOf(item)}"] .count-icon`))?.getBoundingClientRect();
       const base = canvas.getBoundingClientRect();
       const end = box ? { x: box.left + box.width / 2 - base.left, y: box.top + box.height / 2 - base.top } : { x: start.x, y: 0 };
       const k = Math.max(0, Math.min(1, (now - t0 - GIFT_HOLD) / GIFT_FLY));
@@ -1873,12 +1864,14 @@ export async function mountVillage(ctx, params = {}) {
       el.remove();
       flying[item] = Math.max(0, (flying[item] ?? 1) - 1);
       if (!alive) return;
-      showLanding(item);
       updateHud();
       ctx.bus.emit('sound', 'pickup');
-      const c = counts.querySelector(`[data-item="${slotOf(item)}"]`);
-      c?.classList.add('tick');
-      setTimeout(() => c?.classList.remove('tick'), 300);
+      // The small picture of the good is big for a moment, so that the child sees where it went.
+      const small = counts.querySelector(`[data-good="${item}"]`);
+      const c = small ?? counts.querySelector(`[data-item="${slotOf(item)}"]`);
+      const cls = small ? 'landed' : 'tick';
+      c?.classList.add(cls);
+      setTimeout(() => c?.classList.remove(cls), small ? 1600 : 300);
     };
     requestAnimationFrame(tick);
   }

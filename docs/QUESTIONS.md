@@ -321,9 +321,9 @@ I made these choices alone, because the release did not wait. Each one says what
 133. **Home after the farewell.** After the farewell at Sóc Sơn, the child sleeps and wakes at home at the next dawn, and the drum of the messenger calls (#196). There is no way back on foot. Is this good, or must the child also be able to walk home? **Answer (#203):** Good. There is no way back on foot.
 134. **A person who waits.** While the farmer waits for her ducks, no other trial starts, and the star is over the farmer until the child is with her (#197). The small event ends at the next dawn, so a child who does not want to find the ducks can sleep. Is this enough? **Answer (#203):** Enough. The small event ends at dawn.
 135. **Names for the calf.** A child who cannot type can touch a name for the calf: Nghé, Khoai, Mực, or Sữa (#197). Do you want other names? **Answer (#203):** Nghé, Khoai, Mực, and Sữa are good. No more names.
-136. **The prize of lò cò.** One full turn of lò cò is now a full game with a prize (#203). I chose the leaves and the seal, one step of growth, and one egg from the children at the first game of each day. Is an egg a good prize?
-137. **Figures from grade 3.** From grade 3, each number in a line of a person shows as figures ("Mỗi ô thêm 4 nhé.", "1,28"), and the voice reads the words (#203). A number that a person counts aloud, one word at a time, and a fraction ("hai phần ba") keep their words. Is this good for the fractions of grades 4 and 5?
-138. **The time limit at the end of the story.** The limit is 30 minutes for each day at the start. A child who makes mistakes at each work needs about 35 minutes for the whole era. From the farewell to the title, the rest now waits for at most 5 minutes, as at each open work (#203). A child who needs more time ends the story on the next day. Is this good, or must the rest wait until the end of the story each time?
+136. **The prize of lò cò.** One full turn of lò cò is now a full game with a prize (#203). I chose the leaves and the seal, one step of growth, and one egg from the children at the first game of each day. Is an egg a good prize? **Answer (#209):** Good. I keep it.
+137. **Figures from grade 3.** From grade 3, each number in a line of a person shows as figures ("Mỗi ô thêm 4 nhé.", "1,28"), and the voice reads the words (#203). A number that a person counts aloud, one word at a time, and a fraction ("hai phần ba") keep their words. Is this good for the fractions of grades 4 and 5? **Answer (#209):** From grade 4, fractions show as figures too, one number over the other. At grade 3, both show the first time in each task.
+138. **The time limit at the end of the story.** The limit is 30 minutes for each day at the start. A child who makes mistakes at each work needs about 35 minutes for the whole era. From the farewell to the title, the rest now waits for at most 5 minutes, as at each open work (#203). A child who needs more time ends the story on the next day. Is this good, or must the rest wait until the end of the story each time? **Answer (#209):** The rest waits until the last card, for at most 10 minutes. The parent page says this under the limit.
 
 ## Choices for the days after the story (#205)
 
@@ -340,3 +340,8 @@ I made these choices alone, because the release did not wait. Each one says what
 ## Choices for the end of the day (#207)
 
 145. **The small event at the place of rest.** When a small event stands next to the bed and the child does not work at it, the button stays the sleep. So a child who is tired can sleep, and the event goes at dawn. Is this good?
+
+## Choices for the touches and the small things (#208, #209)
+
+146. **The voice of the faces.** A tap on a face of the five helpers says the person and his or her work. It does not say how many are still to do, because the small row of marks shows it. Is this enough?
+147. **The bar of the iron horse.** The bar of the smith's trial now turns red in a hearth. The big bar of the iron horse still turns red on the anvil, because the friends stand around it with the hammers and the line says so. Must it lie in the fire too?

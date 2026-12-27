@@ -44,6 +44,10 @@ test('a piece is compared with the length that the task asks for: a piece of the
     assert.equal(r.bad.long, pieces[r.bad.i] > r.bad.want);
   }
   // The piece for the bridge of a stem of two parts is the part that the task names.
+  // Grade 5 (#209): the piece of seven rings is too long for one fourth of twenty-four, though it is the
+  // shortest one; and the rest is never the wrong piece while a named piece is wrong.
+  assert.deepEqual(fracCut([8, 7, 9], { want: [8, 6, 10] }).bad, { i: 1, long: true, want: 6 });
+  assert.equal(fracCut([4, 3, 5], { want: [4, 6, 2] }).bad.want, 6);
   assert.deepEqual(fracCut([4, 8], { want: [3, 9] }).bad, { i: 0, long: true, want: 3 });
   assert.deepEqual(fracCut([8, 4], { want: [9, 3] }).bad, { i: 0, long: false, want: 9 });
   // The lays: one fourth along the rest counts four; three fourths count three; at grade 5 a third
@@ -110,14 +114,14 @@ test('the common mistakes: a part too long or too short is named with its line a
   assert.deepEqual(failures.map((f) => `${f.step}: ${f.message}`), []);
   assert.equal(events.find((e) => e.type === 'skill').solved, false);
   const lines = said.map((l) => l.key);
-  const named = lines.indexOf(plan.b === 2 ? 'woodcutter.short' : 'woodcutter.long');
+  const named = lines.indexOf(plan.b === 2 ? 'woodcutter.short.part' : 'woodcutter.long.part');
   assert.ok(named > 0, lines.join(', '));
   assert.ok(lines.lastIndexOf('num.2') < named, 'the lays come before the line');
-  assert.ok(!lines.includes(plan.b === 2 ? 'woodcutter.long' : 'woodcutter.short'));
+  assert.ok(!lines.includes(plan.b === 2 ? 'woodcutter.long.part' : 'woodcutter.short.part'));
   // Three fourths: a mark at one half is short for the bridge.
   const p4 = getEntity((await play(4, null)).session.state, 'zone:trial-woodcutter').zone.plan;
   const four = await play(4, [p4.length / 2], [{ until: { event: 'stem', timeout: 40 } }]);
   assert.deepEqual(four.failures.map((f) => `${f.step}: ${f.message}`), []);
-  assert.ok(four.said.some((l) => l.key === 'woodcutter.short'), four.said.map((l) => l.key).join(', '));
-  assert.ok(!four.said.some((l) => l.key === 'woodcutter.long'));
+  assert.ok(four.said.some((l) => l.key === 'woodcutter.short.part'), four.said.map((l) => l.key).join(', '));
+  assert.ok(!four.said.some((l) => l.key === 'woodcutter.long.part'));
 });

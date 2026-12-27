@@ -14,15 +14,15 @@ export const itemsOf = (items, year) => Object.keys(items.items ?? {}).filter((i
 // goods that the household has.
 export const basketOf = (items, inventory) => (items.basket ?? []).map((id) => ({ id, n: inventory?.[id] ?? 0 }));
 
-// What a counter of the HUD shows: { shows, n, others }. A thing on its way (flying: { id: n }) is
-// not in the count yet, so the number goes up when it lands. While a gift lands in the basket
-// (landing: its id), the basket shows that thing and its number (#197: two eggs came, and the big
-// number of the rice stayed). others: the other goods of the basket that the household has.
-export function counterShows(items, item, inventory, { flying = {}, landing = null } = {}) {
+// What a counter of the HUD shows: { n, others }. A thing on its way (flying: { id: n }) is not in the
+// count yet, so the number goes up when it lands. others: the other goods of the basket, each in its own
+// small place under the rice, with its number: [{ id, n }]. A thing that comes for the first time has its
+// place (n: 0) before it lands. The big number is always the rice (#209: the counter of the rice became
+// eggs and back, and three children thought that their rice was gone).
+export function counterShows(items, item, inventory, { flying = {} } = {}) {
   const basket = item === items.basket?.[0];
   const n = (id) => (inventory?.[id] ?? 0) - (flying[id] ?? 0);
-  const shows = basket && landing ? landing : item;
-  return { shows, n: n(shows), others: basket ? items.basket.filter((id) => id !== item && n(id) > 0) : [] };
+  return { n: n(item), others: basket ? items.basket.filter((id) => id !== item && (n(id) > 0 || flying[id] > 0)).map((id) => ({ id, n: n(id) })) : [] };
 }
 
 // What a counter of the HUD says after a tap (#62): its name and its count, as words ("Gạo, mười

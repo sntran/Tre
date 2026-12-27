@@ -1017,3 +1017,11 @@ One law: the child shows the idea one time, and then one press does one whole gr
 - **The animals answer.** The dog of the ferry, the ducks, and Nghé make their sound at a tap. After two taps, a heart shows. The tap is still a tap on the work.
 - **The jump on Nghé** is a real jump: she hops with the hero on her back, and the land stays the same.
 - **The checks:** `node tools/robot/buttons.mjs` presses each button of each screen in the browser and lists the ones that do nothing; `tests/touch208.test.js` and the law of the touches in `tests/era-whole.js` touch each thing that a line names in a whole era.
+
+## The small things after #203 (#209)
+
+- **The bar of the smith lies in the fire.** A small hearth stands behind the anvil. The bar turns red in the hearth. After the water, it lies on the anvil. A bent bar shows on the anvil, and then goes back into the fire. A hero between the bar and the camera steps aside.
+- **The woodcutter** says which part is too long or too short, with a chalk line at the right place. The wrong piece stays next to it.
+- **The messenger** and the people of his talk each take one place on open ground in front of the hall: not in the stairs, not in another person, not in front of a person who speaks. Bà comes near for her line (`gatherSpot` and `comeToTalk` in `src/core/session.js`).
+- **The yellow band:** the morning after the title, each person of the village says one line about it, one time.
+- **The test waits for the voice** before the next question (`whenQuiet`).

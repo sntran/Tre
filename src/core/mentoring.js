@@ -1114,7 +1114,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
   // showed which piece): each piece lies in its row, and he counts its rings one at a time, each
   // ring lights up at its number ("Khúc này: một, hai, ba."). When the number of pieces is not the
   // number that he asked for, he says it ("Hai khúc. Anh cần ba khúc."). Then the short piece glows,
-  // he points at it, and it breaks ("Khúc này ngắn quá."). The times are those of the world
+  // he points at it ("Khúc này ngắn quá."). The times are those of the world
   // (cutCount in src/core/world/zones.js).
   function pieceSteps(task, s, t, info = {}) {
     const z = task.tz.zone;
@@ -1187,8 +1187,9 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
   // time after another, an outline at each lay, and counts ("một, hai, ba, bốn"), and says the part
   // when the lays fit ("Một phần tư cây tre."). At grade 5 he lays the piece of one third and the
   // piece of one fourth along an outline of the whole stem, and says the rest. Then the piece that
-  // is not its length glows, and he says why ("Khúc này dài quá."). The times are those of the world
+  // is not its length glows, and he says why ("Khúc này dài hơn một phần tư cây tre."). The times are those of the world
   // (layCount in src/core/world/zones.js).
+  const CHALK_SIDE = 1; // half blocks: the line of chalk beside a piece
   const STEM_ROW = 2; // half blocks: the outline of the whole stem, past the last piece
   function laySteps(task, s, t) {
     const z = task.tz.zone;
@@ -1251,7 +1252,12 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       // The glow stays until the next press of the child (#145).
       s.steps.push({ at, spawn: { look: `piece-glow-${len}`, x: e.position.x, y: e.position.y, z: e.position.z, facing: Math.PI / 2, stay: true } });
       s.point(at, { x: e.position.x + len / 2, z: e.position.z }, 1.6);
-      s.say(at + 0.1, bad.long ? lines.long ?? 'woodcutter.long' : lines.short ?? 'woodcutter.short');
+      // The parts of a stem are not equal, so he compares the piece with its own part, and a line of chalk
+      // of that part lies beside it (#209: "Longer than the others? But they are not supposed to be the
+      // same!").
+      const g = gcd(bad.want, plan.length);
+      s.steps.push({ at, spawn: { look: `chalk-line-${bad.want}`, x: e.position.x, y: e.position.y, z: e.position.z - CHALK_SIDE, facing: Math.PI / 2, stay: true } });
+      s.say(at + 0.1, bad.long ? 'woodcutter.long.part' : 'woodcutter.short.part', { part: fracWord(bad.want / g, plan.length / g) });
       at += 2;
     }
     return at;

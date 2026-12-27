@@ -312,14 +312,13 @@ test('the things of the trials are solid: the hero walks into the trough and the
   const failures = await runHeadless({ name: 'task-solid', profile, clock: 540, at: ['phu-dong', 53, 43], steps: [
     { press: { entity: 'npc:smith' } }, { until: { event: 'open', with: { screen: 'dialogue' }, timeout: 20 } }, { read: true },
     { until: { event: 'hiss', timeout: 30 } }, { until: { event: 'fire', timeout: 10 } },
-    // From the north into the trough, from the north into the anvil. At the start of the work the
-    // hero stands west of the anvil (#70): first a walk to the north of it.
+    // From the north into the trough, from the east into the anvil (its hearth stands behind it, #209).
     { walk: { to: [54.2, 41.6] } }, { walk: { to: [54.9, 44.1] } }, ...walk(-0.2, 1, 2),
-    { walk: { to: [54.2, 41.6] } }, ...walk(0, 1, 2),
+    { walk: { to: [56.4, 43] } }, ...walk(-1, 0, 2),
   ] }, { onSession: (s) => {
     s.listen(() => {
       const hero = getEntity(s.state, 'hero');
-      for (const id of ['trough:smith', 'iron:smith']) {
+      for (const id of ['trough:smith', 'anvil:smith']) {
         const rect = getEntity(s.state, id)?.solid?.rect;
         if (!rect) continue;
         if (inside(hero.position, rect)) bad.push(id);
@@ -329,7 +328,7 @@ test('the things of the trials are solid: the hero walks into the trough and the
   } });
   assert.deepEqual(failures.map((f) => `step ${f.step}: ${f.message}`), []);
   assert.deepEqual([...new Set(bad)], [], 'the hero stood inside a solid thing');
-  assert.ok(touched.has('trough:smith') && touched.has('iron:smith'), `the hero came to the trough and the anvil: ${[...touched]}`);
+  assert.ok(touched.has('trough:smith') && touched.has('anvil:smith'), `the hero came to the trough and the anvil: ${[...touched]}`);
   // The forge and the well are things of the map that block their cells.
   const { planeOf } = await import('./helpers.js');
   const { map, tileMap } = planeOf(1);

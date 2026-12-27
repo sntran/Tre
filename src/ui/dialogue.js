@@ -2,7 +2,7 @@
 // of the speaker, the voice, and the choices.
 import { createDialogue } from '../core/dialogue.js';
 import { applyEffects, conditionState } from '../core/game.js';
-import { h, img, button } from './dom.js';
+import { h, img, button, putText, shownText } from './dom.js';
 import { t, tg, lang, regionalWords, tOther, otherLang, wordsNow } from './i18n.js';
 import { speak, speakText, stop, speakOther } from './speak.js';
 import { voiceOf, spokenOf } from '../core/voices.js';
@@ -131,8 +131,8 @@ export function otherOnce(ctx, el, key, params, voice) {
   // A second tap while the other line shows does nothing.
   if (el.dataset.other) return;
   el.dataset.other = '1';
-  const original = el.textContent;
-  el.textContent = tOther(key, params);
+  const original = shownText(el);
+  putText(el, tOther(key, params));
   el.lang = otherLang();
   ctx.log?.('lang', { what: 'line', to: otherLang() });
   let spoken = false;
@@ -142,7 +142,7 @@ export function otherOnce(ctx, el, key, params, voice) {
     delete el.dataset.other;
     // The line is not on the screen any more: its voice does not come back over the next line (#203).
     if (!el.isConnected) return;
-    el.textContent = original;
+    putText(el, original);
     el.removeAttribute('lang');
     speak(key, params, { force: true, voice });
   };
@@ -208,7 +208,7 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
       lineEl.textContent = t(`face.${who}`);
       speak(`face.${who}`, {}, { force: true, voice });
       clearTimeout(faceEnd);
-      faceEnd = setTimeout(() => { lineEl.textContent = text; }, OTHER_SHOW_MS);
+      faceEnd = setTimeout(() => { putText(lineEl, text); }, OTHER_SHOW_MS);
     });
     if (faces) layer.prepend(faces);
     const body = h('div', { class: 'dialogue-body' }, [

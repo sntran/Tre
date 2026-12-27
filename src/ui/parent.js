@@ -499,6 +499,7 @@ async function parentArea(ctx, opts = {}) {
           save();
         }),
         h('p', { class: 'muted', text: t('parent.time.note', { n: data.game.time.taskGraceMin }) }),
+        h('p', { class: 'muted', text: t('parent.time.end', { n: data.game.time.storyGraceMin }) }),
         h('div', { class: 'row', style: { justifyContent: 'flex-start' } }, [
           button(t('parent.time.extend', { n: data.game.time.extendMin }), () => {
             extendTime(p.time, data.game.time.extendMin, Date.now());

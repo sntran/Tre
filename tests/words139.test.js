@@ -143,7 +143,7 @@ test('a word comes with its line the first time: the marker of the woodcutter, t
     if (lines.some((l) => l.key === 'dlg.smith.trial.n3.color')) assert.equal(lines[at].key, 'dlg.smith.trial.n3.color', `grade ${grade}`);
     assert.equal(heard.filter((k) => k === 'word.de').length <= 1, true);
   }
-  assert.match(vi.t('dlg.smith.trial.n3.color', { pieces: { key: 'num.3' } }), /Sắt nằm trên cái đe: đe là một cục sắt to và nặng\./);
+  assert.match(vi.t('dlg.smith.trial.n3.color', { pieces: { key: 'num.3' } }), /Sắt nằm trong lửa, cạnh cái đe: đe là một cục sắt to và nặng\./);
 });
 
 test('the star of the pots says its own line and has no face of a person of the story', () => {

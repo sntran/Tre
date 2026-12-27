@@ -976,7 +976,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const TALK_HOLD = 4; // seconds: the speaker of a line is the person who talks now
   // A figure steps to a free spot beside, out of the line from the camera to the points (#158).
   function stepAside(e, points, radii = [2.5, 4, 5.5]) {
-    if (rowOf && e.gathered) return; // the row of the helpers lines up by itself (#203)
+    // The people of a gathering have good places (goodSpot), and the person who talks to them stays (#203, #209).
+    if (e.gathered || e.id === gatherAt) return;
     if (!e?.position || e.hidden || e.route) return;
     const size = sizeOf(e);
     if (!size) return;
@@ -985,6 +986,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!spot) return;
     if (e.schedule) e.schedule.aside = { x: spot.x, z: spot.z };
     Object.assign(e.position, { x: spot.x, z: spot.z });
+  }
+  // The world stands still while a talk box is open, so Nghé steps out of the way of a named thing when its
+  // line opens (#209: she stood on the bar of the smith while the line named it).
+  function clearNamed(things) {
+    const nghe = getEntity(state, 'friend:nghe');
+    if (!nghe?.position || nghe.hidden || nghe.follow?.goal || nghe.aboard || hero().riding || things.includes(nghe)) return;
+    const size = sizeOf(nghe);
+    const points = things.map((e) => e.position).filter((p) => distHb(p, nghe.position) <= SIGHT_NEAR);
+    const fig = { id: nghe.id, position: nghe.position, size };
+    if (!size || !points.length || !seeThrough([fig], points, viewAz, VIEW.elevation, () => -1).size) return;
+    stepAside(nghe, [...points, { ...hero().position, heights: HERO_HEIGHTS }]);
   }
   // A person with a mount rides it whenever the person is out of the house (and the mount stands
   // under the person); in a raid the raid has its own companion, so the person waits out of sight.
@@ -1371,6 +1383,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const grandma = getEntity(state, 'npc:grandma');
     const here = grandma && !grandma.hidden && distHb(grandma.position, hero().position) <= DAY_CALL;
     if (here) worldCommand(state, { type: 'face', id: 'hero', x: grandma.position.x, z: grandma.position.z });
+    if (here) bandLine('grandma');
     queue(() => openScreen({ screen: 'say' }, { speaker: here ? 'grandma' : 'narrator', textKey: `day.${here ? 'morning' : 'today'}.${jobs.length}`, params: { a, b, ...(c ? { c } : {}) }, faces: jobs.map((j) => j.npc ?? j.who) }));
   }
   // The place of a person of a job whose land sleeps (map cells), for the star.
@@ -1380,6 +1393,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const at = dayDefs.jobs[id].kind === 'event' ? eventSpot(id, profile.days.day) : dayDefs.jobs[id].at?.map((v, i) => v + [map.spawn.x, map.spawn.y][i]);
     return at ? { x: at[0], y: at[1] } : null;
   }
+  const BAND_PEOPLE = ['grandma', 'elder', 'teacher', 'smith', 'fisher', 'healer', 'woodcutter'];
   const DAY_CALL = 16; // half blocks: bà says who needs the child only when she is beside the child
   // The gifts of the helpers by the house of bà, and her pot when the jobs of the day are done.
   function dayThings() {
@@ -1413,6 +1427,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const old = trialZone(id);
     if (!old || old.zone.done) startTrial(id);
     const more = trialZone(id)?.zone.more;
+    bandLine(def.npc);
     say(`day.${id}.${more ? 'more' : 'new'}`, {}, null, def.npc);
     talk(`${def.npc}.trial`, def.npc, dayDefs.jobs[id].from);
   }
@@ -1750,7 +1765,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     const h = getEntity(state, 'hero')?.position;
     for (const p of query(state, 'person', 'schedule')) {
-      if (p.raidCoach || p.potsWell || comeTalk?.npc === p.id) continue;
+      if (p.raidCoach || p.potsWell || p.gathered || comeTalk?.npc === p.id) continue;
       const task = mentoring.taskOfPerson(p.id);
       const tz = task?.startsWith('trial-') ? trialZone(task.slice(6)) : null;
       const hold = Boolean(tz && !tz.zone.done && h && inTaskArea(task, h));
@@ -1769,6 +1784,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const ANVIL_CALM = 3; // seconds with no tap and no press of the child before the hero steps aside
   const ANVIL_ON = 1.6; // half blocks from the anvil: the hero stands on it
   let anvilStill = 0;
+  const ironOf = (tz) => getEntity(state, tz?.zone.iron ?? 'iron:smith') ?? null;
   function stepAnvilSide() {
     const h = hero();
     const tz = ['smith', 'horse'].map((id) => trialZone(id)).find((z) => z && !z.zone.done && z.zone.anvil);
@@ -1796,7 +1812,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Right behind it, his feet show on the iron through the pale anvil (#197).
     const across = dx * Math.cos(viewAz) - dz * Math.sin(viewAz);
     const behind = toward < 0 && toward > -ANVIL_SIDE - 0.5 && Math.abs(across) < ANVIL_SIDE / 2;
-    if (Math.hypot(dx, dz) > ANVIL_NEAR || (toward <= 0.5 && !on && !behind)) {
+    // The iron lies in the fire behind the anvil (#209): a hero between it and the camera steps aside too.
+    const iron = ironOf(tz);
+    const hides = Boolean(iron && !clearOf(h.position, FIGURES.person, [iron.position], viewAz, VIEW.elevation));
+    if (Math.hypot(dx, dz) > ANVIL_NEAR || (toward <= 0.5 && !on && !behind && !hides)) {
       anvilStill = 0;
       return;
     }
@@ -2176,9 +2195,32 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const id = [`npc:${ev.speaker}`, `npc:${ev.speaker}-boy`, `npc:${ev.speaker}-hero`].find((x) => getEntity(state, x) && !getEntity(state, x).hidden);
       // Only a scene of the legend (a talk of a task keeps the places of the work: Nghé stood in
       // front of the stream of the traps after the first talk of a practice).
-      if (id && ev.mark === 'legend') lineUp(id);
+      const gather = data.dialogues.get(s.id)?.scene?.gather;
+      if (id && ev.mark === 'legend' && gather) comeToTalk(id, gather.at);
+      else if (id && ev.mark === 'legend' && !inLine(id, s)) lineUp(id);
     }
     emit({ type: 'open', screen: s.screen, ...ev });
+  }
+  // The places of a talk stay when another person of it speaks (#209: a new row for each speaker sent the
+  // messenger behind the village hall while he talked): a person near the hero has a place already. The
+  // people of a gathering have their own places (goodSpot).
+  let lined = null; // the talk with a row
+  function inLine(id, talk) {
+    const had = lined === talk.runner;
+    lined = talk.runner;
+    return had && distHb(getEntity(state, id).position, hero().position) <= LINE_NEAR;
+  }
+  // A person who speaks to a gathering from far away comes to it: the mother of Gióng called the child to
+  // her house, and she was not on the screen (#209).
+  function comeToTalk(id, center) {
+    const at = center && getEntity(state, `npc:${center}`)?.position;
+    const e = getEntity(state, id);
+    if (!at || !hero() || e.gathered || distHb(e.position, hero().position) <= LINE_NEAR) return;
+    const q = gatherSpot(at, id);
+    if (!q) return;
+    const h = hero().position;
+    Object.assign(e.position, { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: Math.atan2(h.x - q.x, h.z - q.z) });
+    dropWay(e);
   }
   // A talk has places (#158: three see-through people stood in one pile while baby Gióng spoke):
   // the speaker stays in the middle, and the hero and the people and animals near the speaker stand
@@ -2262,8 +2304,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // their conditions are past) gives the greeting of the person, so that a talk on the button
   // always says a line (#150, #174: the robot pressed the talk of Gióng and nothing came).
   // from: the node where the talk starts (a job that the child knows).
+  // After the title, each person of the village says one line about the yellow band of the child, at the
+  // first talk (#209: bà said her old line in the morning, and a girl said "She didn't see my ribbon!").
+  function bandLine(npc) {
+    const key = `band.${npc}`;
+    if (!BAND_PEOPLE.includes(npc) || !profile.hero.band || !daysOpen(profile.flags) || practice || profile.flags[key]) return;
+    profile.flags[key] = true;
+    say(key, {}, null, npc);
+  }
   function talk(id, npc = null, from = null) {
     if (!id) return;
+    bandLine(npc);
     // A talk that opens before the walk to its place ends (a press on the person) does not open again.
     if (comeTalk?.id === id) dropCome();
     heard.add(id);
@@ -2282,6 +2333,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The scene of a talk (scene: { up, beside }, #113: "Gióng talks!! … But Gióng is not here with
   // us, only his picture in the box."): the person who speaks gets up and stands beside the other
   // person, facing the hero, and the view shows them both with the hero.
+  // A person who takes a place at once has no way any more (#209: each person of the gathering went back
+  // along the old way, one step in each line).
+  const dropWay = (e) => {
+    delete e.route;
+    delete e.schedule?.way;
+    delete e.schedule?.wayTo;
+    delete e.schedule?.scene;
+  };
   function sceneOf(scene) {
     // A gathering (scene: { gather: { at, people } }, #113: "Dân làng kéo đến nghe." and the people
     // stood far away in a play): the people stand around the person at once, and after the talk
@@ -2304,7 +2363,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const x = by.position.x - (dz / n) * 2;
     const z = by.position.z + (dx / n) * 2;
     Object.assign(up.position, { x, y: env.groundY(x / 2, z / 2), z, facing: Math.atan2(h.position.x - x, h.position.z - z) });
-    delete up.route;
+    dropWay(up);
     delete up.lie;
     delete up.hidden;
     if (up.schedule) {
@@ -2454,6 +2513,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const places = things.filter((e) => e.zone);
     // The sign of a named place glows too (#108: "She says 'đây là', but I don't see WHICH plant").
     const signs = places.flatMap((z) => query(state, 'position').filter((x) => x.id.startsWith('sign:') && x.id.endsWith(`:${z.zone.id}`)).map((x) => x.id));
+    if (things.length) clearNamed(things);
     emit({
       type: 'names',
       things: d.namedIds,
@@ -2693,7 +2753,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The things that lie by the anvil are not solid, but he does not stand on them (the gấc of grade 3).
     const lying = query(state, 'look', 'position').filter((e) => !e.solid && !e.hidden && !e.person && /^(gac|blade|iron):/.test(e.id))
       .map(({ position: q }) => ({ x0: q.x - ANVIL_THING, x1: q.x + ANVIL_THING, z0: q.z - ANVIL_THING, z1: q.z + ANVIL_THING }));
+    // Never between the camera and the iron in the fire (#209).
+    const iron = ironOf(trialZone('smith'));
     const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2))
+      && (!iron || clearOf({ ...p, y: env.groundY(p.x / 2, p.z / 2) }, FIGURES.person, [iron.position], viewAz, VIEW.elevation))
       && [...solids, ...lying].every((r) => p.x < r.x0 - ANVIL_FREE || p.x > r.x1 + ANVIL_FREE || p.z < r.z0 - ANVIL_FREE || p.z > r.z1 + ANVIL_FREE);
     for (let d = ANVIL_SIDE; d <= ANVIL_SIDE + 1.5; d += 0.5) {
       for (const side of [1, -1]) {
@@ -9094,9 +9157,33 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     rowOf = mid ? { key, az: viewAz, mid, spots: shape(mid) } : { ...old, az: viewAz };
     return rowOf.spots;
   }
+  let gatherAt = null; // the person of the gathering of now
+  // A place in a gathering (#209: the elder stood in the stairs of the village hall, and the messenger was
+  // not on the screen when he spoke): on free ground as high as the ground of the person, not in the stairs,
+  // with room to the others (else also on lower ground: any), and never between the camera and the person or the hero,
+  // from each of the four sides of the view (the view turns when a roof hides the talk).
+  const GATHER_ROOM = 2.6; // half blocks between two figures of a gathering
+  const STAIRS = { half: 1.1, out: 2.3 }; // map cells: half the width of the stairs of the hall, and their length
+  const inStairs = (q) => map.objectsNear(q.x / 2 - 4, q.z / 2 - 6, q.x / 2 + 4, q.z / 2 + 6).some((o) => o.prop === 'dinh' && Math.abs(q.x / 2 - (o.x + o.w / 2)) < STAIRS.half && q.z / 2 > o.y + o.h - 0.5 && q.z / 2 < o.y + o.h + STAIRS.out);
+  function goodSpot(q, center, own = null, any = false) {
+    const free = (x, z) => tileMap.walkable(Math.floor(x / 2), Math.floor(z / 2));
+    if (![-0.8, 0.8].every((d) => free(q.x + d, q.z) && free(q.x, q.z + d)) || inStairs(q)) return false;
+    const level = env.groundY(center.x / 2, center.z / 2);
+    if (!any && Math.abs(env.groundY(q.x / 2, q.z / 2) - level) > 0.5) return false;
+    const others = state.entities.filter((x) => x.gathered && x.id !== own).map((x) => x.schedule.spot);
+    const figures = [center, hero()?.position, getEntity(state, 'friend:nghe')?.position, ...others].filter(Boolean);
+    if (figures.some((f) => distHb(f, q) < GATHER_ROOM)) return false;
+    const seen = [center, hero()?.position].filter(Boolean).map((f) => ({ ...f, heights: HERO_HEIGHTS }));
+    return [0, 1, 2, 3].every((k) => clearOf({ ...q, y: env.groundY(q.x / 2, q.z / 2) }, FIGURES.person, seen, viewAz + (k * Math.PI) / 2, VIEW.elevation));
+  }
+  function gatherSpot(center, own = null) {
+    const spots = ringSpots(center, [3.4, 5, GATHER_R, 7.5, 9, 10.5], 24);
+    return spots.find((q) => goodSpot(q, center, own)) ?? spots.find((q) => goodSpot(q, center, own, true)) ?? null;
+  }
   function gatherFor(gather, { now = false } = {}) {
     const center = gather ? getEntity(state, `npc:${gather.at}`)?.position : null;
     const people = gather?.people ?? [];
+    gatherAt = center ? `npc:${gather.at}` : null;
     const row = gather?.row && center ? rowSpots(gather, center) : null;
     if (row) now = true;
     else rowOf = null;
@@ -9106,14 +9193,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (!e?.schedule) continue;
       const i = people.indexOf(p.ref);
       if (center && i >= 0 && !e.gathered) {
-        // A free spot on an arc in front of the person.
-        const a0 = (center.facing ?? 0) - Math.PI / 2;
-        let spot = row?.[i] ?? null;
-        for (let k = 0; k < 6 && !spot; k++) {
-          const a = a0 + ((i + 0.5 + k * 0.37) / people.length) * Math.PI;
-          const q = { x: center.x + Math.sin(a) * GATHER_R, z: center.z + Math.cos(a) * GATHER_R };
-          if (tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2))) spot = q;
-        }
+        const spot = row?.[i] ?? gatherSpot(center);
         if (!spot) continue;
         e.gathered = { spot: e.schedule.spot, hold: e.schedule.hold ?? false };
         e.schedule.spot = spot;
@@ -9132,10 +9212,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
           delete e.gathered.turn;
         }
       }
+      // The talk starts: a place that is not good now (the hero or Nghé came to it) is not kept.
+      if (now && !row && center && i >= 0 && e.gathered && !goodSpot(e.schedule.spot, center, p.entity)) e.schedule.spot = gatherSpot(center, p.entity) ?? e.schedule.spot;
       if (now && center && i >= 0 && e.gathered && !e.hidden && !(row && (distHb(e.position, row[i]) < 2 || distHb(hero().position, row[i]) < ROW_SEEN))) {
         const q = e.schedule.spot;
         Object.assign(e.position, { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: row ? viewAz : Math.atan2(center.x - q.x, center.z - q.z) });
-        delete e.route;
+        dropWay(e);
       }
       if ((!center || i < 0) && e.gathered) {
         e.schedule.spot = e.gathered.spot;
@@ -9442,13 +9524,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // empty, the hero is not on or next to a bridge that is not solid, and no task of a person goes
   // on, for at most taskGraceMin minutes after the end of the time (#57: the rest came in the
   // middle of the trial of the healer). A raid waits for its end (docs/RAIDS.md). The end of the story
-  // is such a work too: from the farewell to the title and its scene, the rest waits for at most the
-  // same minutes (#198, #203: it came three questions before the title).
+  // is such a work too: from the farewell to its last card, the rest waits for at most storyGraceMin
+  // minutes (#198, #203, #209: it came three questions before the title).
   const endingNow = () => Boolean(profile.flags['giong.farewell'] && !profile.flags['chapter1.end']);
   function calm() {
     if (screen || busy || holding() || hero().fall || raidOn()) return false;
     const over = -remainingMs(profile.time, profile.settings?.timeLimit, now()) / 60000;
-    if ((workKey() || endingNow()) && over < (data.game.time.taskGraceMin ?? 5)) return false;
+    if (endingNow() && over < data.game.time.storyGraceMin) return false;
+    if (workKey() && over < data.game.time.taskGraceMin) return false;
     const c = heroCell();
     return !spans().some(({ zone: z }) => !z.set && c.x >= z.x0 - CALM_CELLS && c.x <= z.x1 + CALM_CELLS && c.y >= z.start / 2 - CALM_CELLS && c.y < z.end / 2 + CALM_CELLS);
   }

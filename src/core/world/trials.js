@@ -319,7 +319,9 @@ export function fracCut(pieces, plan) {
   // A stem of two parts: the piece for the bridge is the part that the task names.
   const pairs = order.map((o, k) => ({ ...o, w: sorted[k] }));
   const first = want.length === 2 ? pairs.find((q) => q.w === want[0]) ?? pairs[0] : null;
-  const wrong = first ? (first.p === first.w ? null : first) : pairs.find((q) => q.p !== q.w) ?? null;
+  // Of more parts: a piece that has a name (one third, one fourth) before the rest (#209).
+  const off = pairs.filter((q) => q.p !== q.w);
+  const wrong = first ? (first.p === first.w ? null : first) : off.find((q) => q.w !== want.at(-1)) ?? off[0] ?? null;
   return { solved: !wrong, bad: wrong ? { i: wrong.i, long: wrong.p > wrong.w, want: wrong.w } : null, count: false };
 }
 
