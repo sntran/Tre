@@ -71,13 +71,16 @@ function hits(p, target) {
 const AROUND = [[0, 0], [0, -8], [8, 0], [-8, 0], [0, 8], [0, -18], [14, -10], [-14, -10], [18, 0], [-18, 0], [0, 16], [0, -28], [0, -40], [24, 12], [-24, 12]];
 
 // The star (or its arrow at the edge) of a goal: the one nearest to its direction.
-function starAt(ground) {
+function starAt(ground, goal = false) {
   const v = village();
   const h = getEntity(v.state(), 'hero').position;
   const from = v.pointOf(h.x / 2, h.z / 2);
   const to = v.pointOf(ground.x, ground.y);
   const list = find('.world-marks .world-star:not([hidden]), .world-marks .edge-arrow:not([hidden])').map((el) => ({ el, p: middle(el) }));
   if (!list.length) return null;
+  // The big arrow or star is the way of the story. A small star of a side work beside it is not the goal.
+  const big = list.find((q) => q.el.classList.contains('main'));
+  if (goal && big) return big.p;
   const angle = (p) => Math.atan2(p.y - from.y, p.x - from.x);
   const turn = (p) => Math.abs(Math.atan2(Math.sin(angle(p) - angle(to)), Math.cos(angle(p) - angle(to))));
   const near = list.filter((q) => Math.hypot(q.p.x - to.x, q.p.y - to.y) < 90);
@@ -86,7 +89,7 @@ function starAt(ground) {
 
 async function tapTarget(target, point) {
   if (target.ground?.goal) {
-    const star = starAt(target.ground);
+    const star = starAt(target.ground, true);
     if (star) return void await finger(star);
   }
   let covered = 0;
@@ -122,7 +125,7 @@ async function tapTarget(target, point) {
     while (t > 0.02 && !(open(at(t)) && at(t).y > 170 && at(t).y < window.innerHeight - 190)) t -= 0.02;
     if (t <= 0.04) {
       note(`${target.person ?? target.thing ?? 'the ground'} is under a button`);
-      await tapEl(find('.turn-btn')[0] ?? find('button[aria-label*="Xoay"]')[0], 'the turn of the view');
+      await tapEl(find('.turn-pair > .turn-btn')[0], 'the turn of the view');
       await sleep(900);
       // Four turns of the view, and a button still covers it: the child does another thing.
       covered += 1;
