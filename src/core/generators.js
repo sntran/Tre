@@ -631,7 +631,7 @@ export function helpPictureOf(problem) {
   const row = (items) => ({ type: 'row', items: items.map(String) });
   const deal = (n, k) => ({ type: 'dots', groups: [...groupsOf(Math.floor(n / k), k), ...(n % k ? [n % k] : [])] });
   switch (e.op) {
-    case 'next': return row([e.n - 1, e.n, '?']);
+    case 'next': return row(e.n > 0 ? [e.n - 1, e.n, '?'] : [e.n, '?']); // the row starts at 0 (#203)
     case 'prev': return row(['?', e.n, e.n + 1]);
     case 'plus10': return row([e.n, '+10', '?']);
     case 'max': case 'min': return Math.max(...e.values) <= 20 ? { type: 'dots', groups: e.values } : null;

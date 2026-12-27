@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRng } from '../src/core/rng.js';
 import { createSkillGraph } from '../src/core/skills.js';
-import { generate, generateShield, hasCards, GENERATOR_NAMES } from '../src/core/generators.js';
+import { explainNewOf, generate, generateShield, hasCards, helpPictureOf, GENERATOR_NAMES } from '../src/core/generators.js';
 import { solve, checkAnswer, solveCards, evaluateCards, SHAPE_SIDES, parseNumber } from '../src/core/solver.js';
 import { itemStartRating } from '../src/core/rating.js';
 import { skillsData, learningConfig, bank } from './helpers.js';
@@ -294,6 +294,24 @@ test('card answers must use known cards and allowed operations', () => {
   assert.deepEqual(solveCards([5, 4, 7, 3], 12, ['+']).map((m) => m.index).sort(), [0, 2]);
   assert.deepEqual(solveCards([12, 5, 1], 7, ['+', '-']), [{ index: 0, op: '+' }, { index: 1, op: '-' }]);
   assert.equal(solveCards([2, 3], 7, ['+']), null);
+});
+
+// #203: in the practice at K, the row of "Số nào đứng ngay sau 0?" was "-1, 0, ?".
+test('no question, picture, hint, or reason shows a number below zero to grade 5', () => {
+  const bad = new Set();
+  for (const skill of graph.filter((s) => s.generator !== 'bank' && s.grade <= 5)) {
+    const rng = createRng(`below:${skill.id}`);
+    for (let level = 1; level <= skill.levels.length; level++) {
+      for (let i = 0; i < RUNS; i++) {
+        const p = generate(skill, level, rng);
+        const { expr, ...seen } = p;
+        const all = JSON.stringify([seen, helpPictureOf(p), explainNewOf(p)]);
+        const below = all.match(/[^\d\w)]-\d+/);
+        if (below) bad.add(`${skill.id} ${expr.op}: ${below[0]}`);
+      }
+    }
+  }
+  assert.deepEqual([...bad], []);
 });
 
 test('shapes have the correct number of sides', () => {
