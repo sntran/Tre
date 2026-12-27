@@ -5388,8 +5388,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
 
   // The look of the boat of the fisher with its load, for the picture of the button (#119).
   const boatLoad = () => `boat-load-${zoneOf('boat')?.zone.items.length ?? 0}`;
-  // The moves of a person that count on their own things (src/core/mentoring.js).
-  const SHOW_MOVES = new Set(['demo', 'smaller', 'share']);
   // The finish of the task of a person when there is work to check (the person checks it):
   // { act, icon, run }, or null. The work system checks the rest.
   function finishOf(key, tapped = false) {
@@ -5397,12 +5395,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const tz = trialZone(id);
       return tz && !tz.zone.done ? tz : null;
     };
-    // While the person shows a move with a count of its own (the demonstration, the person's
-    // things first, the share; not a move that is only a line), the work waits for the end of that
-    // count: the child watches, and then finishes (#69: a tie in the middle of the demonstration
-    // stopped its count at four).
-    const show = getEntity(state, `script:${key}`)?.script;
-    if (show && SHOW_MOVES.has(show.move) && show.steps.some((st) => /^num\./.test(st.say?.key ?? ''))) return null;
+    // While the person shows a thing that the child must watch (src/core/mentoring.js), the work waits
+    // for the end of the show.
+    if (getEntity(state, `script:${key}`)?.script.watch) return null;
     // No tie while the extra rods of a snap wait for the end of the count (#87: each press tied
     // again, the band snapped again, and the count started again).
     // Grades 4 and 5 (#101): the press at the teacher checks the desks, or the table.

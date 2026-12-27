@@ -973,7 +973,12 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       t = out.t;
       keyAt = out.keyAt;
     } else if (move === 'smaller' || move === 'share') {
-      t = shareSteps(task, famOf(key), move, info, { say, point, steps }, t) ?? markSteps(task, famOf(key), info, { say, point, mark, steps }, t);
+      const put = shareSteps(task, famOf(key), move, info, { say, point, steps }, t);
+      // A help that puts nothing is the count of the work of the child, a mark, and not a show of the
+      // person (#203: with ten rods on the mat, the teacher counted them again after each press, and
+      // the tie waited for the end of each count).
+      if (put === null) move = 'mark';
+      t = put ?? markSteps(task, famOf(key), info, { say, point, mark, steps }, t);
     } else if (move === 'picture') {
       // The line names the person of another station (pictureWho), by the name of the region. A
       // line that names a place where the child has nothing more to do (the trial there is done:
@@ -1003,7 +1008,14 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     // The help of the healer waits while the child presses (#144); her count and her first example
     // always come.
     const quiet = key === 'trial-healer' && move !== 'count' && move !== 'first';
-    addEntity(w, { id: `script:${key}`, script: { key, move, t: 0, i: 0, steps, spawned: [], ...(keyAt !== undefined ? { keyAt } : {}), ...(quiet ? { quiet } : {}) } });
+    // A show with a count of the person's own things: the finish of the work waits for its end, so
+    // that the child watches (#69: a tie in the middle of the demonstration stopped its count at
+    // four). This is one time in a task, and while the person puts things (#203: a child with the
+    // right work pressed at the person during each show, and each press gave one more show).
+    const shown = ['demo', 'smaller', 'share'].includes(move) && steps.some((x) => /^num\./.test(x.say?.key ?? ''));
+    const watch = shown && (!trk?.watched || steps.some((x) => x.put));
+    if (shown && trk) trk.watched = true;
+    addEntity(w, { id: `script:${key}`, script: { key, move, t: 0, watch, i: 0, steps, spawned: [], ...(keyAt !== undefined ? { keyAt } : {}), ...(quiet ? { quiet } : {}) } });
     if (info.asked) asked.set(whoNow, { move, line, n: run && (run.move === move || (line && run.line === line)) ? run.n + 1 : 1 });
     else asked.delete(whoNow);
     return t + 0.5;
