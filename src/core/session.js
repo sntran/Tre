@@ -1584,7 +1584,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const wc = getEntity(state, 'npc:woodcutter');
     if (staffs && !staffs.zone.done && staffs.zone.clump && wc?.schedule && !wc.hidden) {
       const c = staffs.zone.clump;
-      const spot = [{ x: c.x + 3, z: c.z + 7 }, { x: c.x - 3, z: c.z + 7 }, { x: c.x + 3, z: c.z + 3 }, { x: c.x - 3, z: c.z + 3 }]
+      const spot = [{ x: c.x + 3, z: c.z + CUTTER_OUT }, { x: c.x - 3, z: c.z + CUTTER_OUT }, { x: c.x + 3, z: c.z + 3 }, { x: c.x - 3, z: c.z + 3 }]
         .find((q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)));
       if (spot) wc.schedule.scene = { ...spot, until: state.tick + 60 };
     }
@@ -2953,12 +2953,22 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The people of the events stand away from the way between the places of an open task of the
   // story (#129: "The farmer lady is standing right in my way!" between the trays and the pot).
   const WAY_CLEAR = 8; // half blocks from the way
+  // The two ends of the way of an open task: its two places, or the row of the stems and the woodcutter
+  // beside it (#203: the farmer of the ducks stood between him and the stems, and took their taps).
+  const CUTTER_OUT = 7; // half blocks from the clump to the woodcutter (stepHold)
+  function workWay({ tz, spots }) {
+    const c = tz.zone.clump;
+    if (!c) return spots;
+    const far = query(state, 'item').filter((e) => e.item.kind === 'culm' && e.position && distHb(e.position, c) < STORY_NEAR)
+      .reduce((m, e) => (e.position.z < m.z ? e.position : m), c);
+    return [far, { x: c.x, z: c.z + CUTTER_OUT }];
+  }
   function clearWay() {
     for (const e of query(state, 'person')) {
       if (e.person.kind !== 'event' || !e.position) continue;
       const story = storyTaskAt(e.position);
-      if (!story || story.spots.length < 2) continue;
-      const [a, b] = story.spots;
+      const [a, b] = story ? workWay(story) : [];
+      if (!b) continue;
       const off = (q) => {
         const dx = b.x - a.x;
         const dz = b.z - a.z;

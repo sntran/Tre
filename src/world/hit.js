@@ -372,7 +372,9 @@ export function tapTarget(p, w) {
   if (front?.target.pet && (!onWork || onHelper)) return front.target;
   // The body of a person under the finger, with no body of a thing there (#199: a tap on the middle of bà
   // lang chose the ground of her work behind her).
-  if (front?.target.person && !thing?.inside) return front.target;
+  // A thing of no open work behind the person does not take the tap (#203: a stump of the staffs took the
+  // tap on the farmer).
+  if (front?.target.person && (!thing?.inside || (!taskThing && !taskPlace && !w.carrying))) return front.target;
   // The drawn body of an animal, before a person or an animal behind it (#199).
   if (front?.target.animal && !onWork) return front.target;
   // An animal of the land under the finger answers (#150: "I tapped the dog but nothing happened."),
@@ -394,8 +396,8 @@ export function tapTarget(p, w) {
     // A stem of the open staffs keeps the tap too, but not from the woodcutter, who helps there (#9: the
     // mother walked past the last stem, each tap on it chose her, and the knife went from the button).
     const stem = thing.e.item.kind === 'culm' && taskThing;
-    // Beside a thin stem, on the drawn body of the woodcutter: the tap is for him (#199).
-    if (stem && front?.target.person && front.target.person === w.helper && w.onBody && !w.onBody(p, thing.e)) return front.target;
+    // Beside a thin stem or the sample, on the drawn body of the woodcutter: the tap is for him (#199, #203).
+    if ((stem || thing.e.item.kind === 'stump') && front?.target.person && front.target.person === w.helper && w.onBody && !w.onBody(p, thing.e)) return front.target;
     // On the body of the thing, only the drawn body of a person keeps the tap, not the room around it
     // (#199: the fisher beside the row took the taps on the stake to pull out).
     const who = (w.persons ?? []).filter((q) => !String(q.id).startsWith('encounter:') && (!stem || q.id === w.helper) && (!w.bodies || !thing.inside || front?.target.person === q.id));
@@ -411,6 +413,8 @@ export function tapTarget(p, w) {
   if (heaped) {
     const body = figureUnder(p, w.cam, (w.persons ?? []).filter((q) => !String(q.id).startsWith('encounter:')), PERSON_PAD_AT_PLACE);
     const q = heaped.position;
+    // An animal in front of a person beside the heap keeps its tap (#203: the mother took the tap on the dog).
+    if (body && front?.target.animal) return front.target;
     if (body && w.cam.nearness(body.x, body.y, body.z) >= w.cam.nearness(q.x / 2, q.y / 2, q.z / 2) - BODY_DEPTH) return { person: body.id };
     return { thing: heaped.id };
   }
