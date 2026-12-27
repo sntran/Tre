@@ -13,6 +13,7 @@
     "float": 16,
     "fish": 12,
     "serpent": 16,
+    "jumpers": 24,
     "flyer": 8,
     "still": 64
   }

@@ -224,7 +224,7 @@ test('the lines of the soldiers and of the shares say true numbers, and the sack
   for (const id of ['soldier1', 'soldier2']) assert.equal(raids.raids[id].waves.length, 3);
   assert.equal(raids.raids.soldier2.shareKey, 'share.start.again');
   assert.equal(vi.t('share.start.again', { n: { key: `num.${raids.raids.soldier2.loot}` } }), 'Toán lính thứ hai cũng bỏ lại gạo: mười bao. Lại chia đều nhé.');
-  assert.equal(vi.t('share.rest', { n: { key: 'num.1' } }), 'Còn một bao gạo lẻ. Cháu mang về cho cụ già làng ở đình nhé.');
+  assert.equal(vi.t('share.rest', { n: { key: 'num.1' } }), 'Còn một bao gạo lẻ. Cháu mang về cho cụ già làng ở nhà làng nhé.');
   assert.equal(vi.t('share.rest.hamlet', { n: { key: 'num.1' } }), 'Còn một bao gạo lẻ. Cháu đưa cho bác nông dân của xóm này nhé.');
   const share = load('data/trials.json').trials.find((t) => t.id === 'share');
   assert.deepEqual(Object.keys(share.rest), ['hamlet', 'elder']);

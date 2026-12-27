@@ -216,9 +216,7 @@ function youngSerpent(look) {
     P('seg0', [1.5, 1.5, 1.6], 'indigo', [0, w - 0.1, 0]),
     P('seg1', [1.3, 1.4, 1.5], 'indigoPale', [0, w + 0.05, -2.2]),
     P('seg2', [1.1, 1.2, 1.3], 'indigo', [0, w - 0.1, -4.2]),
-    P('seg3', [0.6, 1.5, 0.6], 'indigoPale', [0, w + 0.3, -5.8]),
-    P('seg4', [0.4, 0.9, 1.2], 'vermilion', [0, w + 1, -6.1]),
-    P('hump', [0.35, 0.6, 0.8], 'vermilion', [0, w + 1, -2.2]),
+    P('seg3', [0.5, 1.7, 0.9], 'vermilion', [0, w + 0.4, -5.8]),
     P('neck', [1.15, 2.4, 1.15], 'indigo', [0, w + 1.1, 0.7]),
     P('throat', [0.85, 2.2, 0.2], look.belly ?? 'yellowPale', [0, w + 1, 1.32]),
     P('head', [0.01, 0.01, 0.01], null, [0, w + 2.3, 0.8]),
@@ -226,14 +224,13 @@ function youngSerpent(look) {
     P('jaw', [1.7, 0.45, 1.8], look.belly ?? 'yellowPale', [0, -0.4, 0.45], { parent: 'head' }),
     P('smile', [1.1, 0.14, 0.06], 'ink', [0, -0.12, 1.37], { parent: 'head', mark: true }),
     P('fin', [0.3, 1, 1.3], 'vermilion', [0, 1.5, -0.1], { parent: 'head' }),
-    P('earL', [0.7, 0.5, 0.3], 'vermilion', [-1.2, 0.7, -0.2], { parent: 'head' }),
-    P('earR', [0.7, 0.5, 0.3], 'vermilion', [1.2, 0.7, -0.2], { parent: 'head' }),
+    P('ears', [3.1, 0.5, 0.3], 'vermilion', [0, 0.7, -0.2], { parent: 'head' }),
   ];
+  // Each eye is a block at the corner of the face, so that it shows from the front and from the side.
   for (const s of [-1, 1]) {
-    parts.push(P(`eye${s > 0 ? 'R' : 'L'}`, [0.55, 0.62, 0.06], 'paper', [s * 0.52, 0.55, 1.36], { parent: 'head', mark: true }));
-    parts.push(P(`pupil${s > 0 ? 'R' : 'L'}`, [0.28, 0.38, 0.06], 'ink', [s * 0.48, 0.5, 1.41], { parent: 'head', mark: true }));
-    parts.push(P(`side${s > 0 ? 'R' : 'L'}`, [0.06, 0.5, 0.5], 'paper', [s * 0.97, 0.55, 0.75], { parent: 'head', mark: true }));
-    parts.push(P(`look${s > 0 ? 'R' : 'L'}`, [0.06, 0.32, 0.28], 'ink', [s * 1.02, 0.5, 0.85], { parent: 'head', mark: true }));
+    const side = s > 0 ? 'R' : 'L';
+    parts.push(P(`eye${side}`, [0.62, 0.62, 0.7], 'paper', [s * 0.68, 0.55, 1.04], { parent: 'head', mark: true }));
+    parts.push(P(`pupil${side}`, [0.36, 0.38, 0.4], 'ink', [s * 0.84, 0.5, 1.24], { parent: 'head', mark: true }));
   }
   return { kind: 'serpent', parts, scale: look.scale ?? 0.6, height: w + 4.2, shadow: 0 };
 }

@@ -43,7 +43,12 @@ test('Gióng rides on while the child walks to him: a press on the way still ope
 
 test('a slow count of grade 3 adds up: four presses, 3 s apart, put the trap at post four, and the next count throws one stone at the soldier', async () => {
   const story = load('tests/stories/raid-boss.json');
-  const out = await playScene(story, { scene: 'raid-boss', kind: 'slow', commands: 16 });
+  // The story before this raid is done, so that the star is at the raid. Without that, the star is far away in the
+  // village, and the button is Nghé for the long way (#201).
+  const steps = load('data/quests.json').quests.filter((q) => ['trials', 'giong', 'horse'].includes(q.id)).flatMap((q) => q.steps);
+  const before = steps.flatMap((x) => x.done.flags ?? x.done.any.flatMap((a) => a.flags ?? []));
+  Object.assign(story.profile.flags, Object.fromEntries(before.map((k) => [k, true])));
+  const out = await playScene(story, { scene: 'raid-boss', kind: 'slow', commands: 24 });
   assert.equal(story.profile.grade, 3);
   assert.deepEqual(out.findings.map((f) => `${f.law}: ${f.detail}`), []);
   const keys = out.lines.map((l) => l.key);

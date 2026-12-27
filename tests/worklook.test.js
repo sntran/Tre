@@ -202,12 +202,21 @@ test('at the start of the task, the teacher says how many bundles while the pips
   assert.deepEqual(seen, ['pips 2', 'teacher.need.2']);
 });
 
+// The parts that a figure draws, each at its place in the figure: a part of a part adds the place of its parent.
+function drawn(f) {
+  const place = (p) => {
+    const up = f.parts.find((q) => q.name === p.parent && q !== p);
+    return up ? place(up).map((v, i) => v + p.at[i]) : p.at;
+  };
+  return f.parts.filter((p) => p.color).map((p) => ({ ...p, at: place(p) }));
+}
+
 test('the fish of the trap of the fisher jump over the water, where the ducks swim: the child sees the catch and the escape (#48)', () => {
   const life = JSON.parse(readFileSync('data/world/life.json', 'utf8'));
   const swim = Math.max(...Object.values(life.kinds).map((k) => k.steer?.float ?? 0));
   for (const name of ['fish-in', 'fish-out']) {
     const f = figureOf(JSON.parse(readFileSync('data/figures.json', 'utf8')).figures[name], 'coarse');
-    const low = Math.min(...f.parts.map((p) => p.at[1] - p.size[1] / 2));
+    const low = Math.min(...drawn(f).map((p) => p.at[1] - p.size[1] / 2));
     assert.ok(low >= swim - 0.1, `${name}: the fish are under the water (${low} < ${swim})`);
   }
   assert.ok(FISH_JUMP > swim);
@@ -228,7 +237,7 @@ test('the fish that swim out of a row that is too short are over the river, not 
   const fish = getEntity(session.state, 'fish:fisher');
   assert.ok(fish, 'the fish swim out');
   const f = figureOf(JSON.parse(readFileSync('data/figures.json', 'utf8')).figures[fish.look], 'coarse');
-  for (const p of f.parts) {
+  for (const p of drawn(f)) {
     const x = fish.position.x + p.at[0];
     const z = fish.position.z + p.at[2];
     const ground = session.env.groundY(x / 2, z / 2);
