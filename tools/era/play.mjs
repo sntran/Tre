@@ -6,6 +6,8 @@
 //     [--turns 400] [--wrong 0] [--mistakes] [--from save.json | --story name] [--every 1]
 // --wrong: so many wrong answers at the first last test (#198). --mistakes: the mistakes of
 // tests/era-slips.js at each work too (#203). --from: a save of an earlier play (out/saves), to look at one part again.
+// When the time limit of the day comes before the end, the child presses the button of the rest, and
+// comes back the next day from the title screen, with the save of the game (--days: at most so many).
 // --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
 // not come or when the game has an error.
@@ -22,6 +24,7 @@ const three = opt('--three', null);
 const from = opt('--from', null);
 const story = opt('--story', null);
 const every = Number(opt('--every', 1));
+const days = Number(opt('--days', 4));
 const require = createRequire(import.meta.url);
 let playwright;
 try {
@@ -48,6 +51,21 @@ await page.addInitScript(() => {
   window.__spoken = [];
   const say = window.speechSynthesis?.speak?.bind(window.speechSynthesis);
   if (say) window.speechSynthesis.speak = (u) => { window.__spoken.push(u.text); say(u); };
+});
+// The days that went by since the start of the play: the clock of the browser is so many days later.
+await page.addInitScript(() => {
+  const late = Number(sessionStorage.getItem('play-days') ?? 0) * 24 * 60 * 60 * 1000;
+  if (!late) return;
+  const Now = window.Date;
+  window.Date = class extends Now {
+    constructor(...a) {
+      if (a.length) super(...a);
+      else super(Now.now() + late);
+    }
+    static now() {
+      return Now.now() + late;
+    }
+  };
 });
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y, timestamp = Date.now() / 1000) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp });
@@ -118,16 +136,36 @@ await page.waitForFunction(() => window.tre.activeVillage, null, { timeout: 1200
 await page.waitForTimeout(2000);
 let result = null;
 try {
-  result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)), wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes') });
+  for (let day = 1, before = { turns: 0, parts: [], notes: [] }; day <= days; day++) {
+    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes') });
+    if (result.errors) problems.push(`${result.errors} errors in the frames: ${result.lastError}`);
+    result.parts = [...before.parts, ...result.parts.map((p) => ({ ...p, turn: p.turn + before.turns, day }))];
+    result.notes = [...before.notes, ...result.notes];
+    result.turns += before.turns;
+    result.day = day;
+    if (!result.rested) break;
+    before = result;
+    log(`== the rest after ${result.turns} turns: day ${day + 1}`);
+    await tap(page.locator('.btn.big.red:visible, .btn.red:visible').last());
+    await page.waitForTimeout(1500);
+    await page.evaluate((d) => sessionStorage.setItem('play-days', String(d)), day);
+    await page.reload();
+    await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
+    await page.waitForTimeout(3000);
+    await shot(`day-${day + 1}-title`);
+    await tap(page.locator('.profiles button:visible').first());
+    await page.waitForFunction(() => window.tre.activeVillage, null, { timeout: 120000 });
+    await page.waitForTimeout(2000);
+    await shot(`day-${day + 1}`);
+  }
 } catch (e) {
   problems.push(`the play stopped: ${e.message.slice(0, 600)}`);
   await shot('stopped');
 }
-if (result?.errors) problems.push(`${result.errors} errors in the frames: ${result.lastError}`);
 if (!result?.ok) problems.push('the child did not come to the end');
 writeFileSync(`${out}/play.json`, JSON.stringify({ grade, told, result, problems }, null, 2));
 log(`${result?.ok ? 'OK' : 'NOT OK'} ${JSON.stringify(result?.parts ?? [])}`);
 for (const p of problems) console.log(p);
-console.log(`grade ${grade}: ${result?.ok ? 'the title came' : 'no title'}, ${result?.parts.at(-1)?.turn ?? 0} turns, ${frames} frames, ${result?.notes.length ?? 0} notes, ${problems.length} problems`);
+console.log(`grade ${grade}: ${result?.ok ? 'the title came' : 'no title'}, ${result?.turns ?? 0} turns, ${result?.day ?? 1} days, ${frames} frames, ${result?.notes.length ?? 0} notes, ${problems.length} problems`);
 await browser.close();
 process.exit(problems.length ? 1 : 0);

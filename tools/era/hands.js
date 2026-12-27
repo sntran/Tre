@@ -302,11 +302,13 @@ export async function start({ turns = 400, wrong = 0, mistakes = false } = {}) {
       turnNow = turn;
     },
   }).catch((e) => {
-    // The rest after the end of the story is the end of the day; before it, it is a fault.
-    if (e.message !== REST || !window.tre.profile.flags['chapter1.end']) throw e;
-    note('the story ended, and then the time of today was over');
-    return { ok: true, parts };
+    if (e.message !== REST) throw e;
+    // The rest after the end of the story is the end of the day; before it, the child comes back the
+    // next day (tools/era/play.mjs).
+    const ok = Boolean(window.tre.profile.flags['chapter1.end']);
+    note(ok ? 'the story ended, and then the time of today was over' : 'the time of today was over: the story goes on the next day');
+    return { ok, rested: !ok, parts };
   });
-  await shot('the-end');
-  return { ok: out.ok, parts: out.parts, notes, slips: out.slips ?? [], errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
+  await shot(out.rested ? 'the-rest' : 'the-end');
+  return { ok: out.ok, rested: out.rested ?? false, turns: turnNow, parts: out.parts, notes, slips: out.slips ?? [], errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
 }
