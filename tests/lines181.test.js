@@ -54,5 +54,7 @@ test('the star of a riddle is a tap on the person of the riddle', () => {
   assert.equal(ferry.person, 'pz:traveler');
   assert.equal(pots.person, 'npc:healer');
   const ui = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
-  assert.match(ui, /if \(m\.side && m\.person\) send\(\{ type: 'tap', target: \{ person: m\.person \} \}\);/);
+  // The touch goes through touched(), which also writes it in the play diary (#204) and sends it always.
+  assert.match(ui, /touched\('tap', [^\n]*\{ type: 'tap', target: m\.side && m\.person \? \{ person: m\.person \} : /);
+  assert.match(ui, /function touched\(kind, fields, id, act\) \{\n    const \{ diary \} = ctx;\n[^{}]*\n    session\.command\(act\);/);
 });

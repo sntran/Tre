@@ -223,7 +223,7 @@ async function read(shot, slips) {
 
 // wrong: how many answers of the first last test are wrong; the practice then has one wrong answer too.
 // mistakes: the mistakes of tests/era-slips.js at each work too.
-export async function start({ turns = 400, wrong = 0, mistakes = false } = {}) {
+export async function start({ turns = 400, wrong = 0, mistakes = false, stops = [] } = {}) {
   const slips = { exam: wrong, practice: wrong ? 1 : 0, choices: mistakes ? new Set() : null };
   const events = [];
   const said = [];
@@ -318,6 +318,12 @@ export async function start({ turns = 400, wrong = 0, mistakes = false } = {}) {
     },
     onTurn: async ({ turn }) => {
       turnNow = turn;
+      // A planned stop (#204): the child does nothing.
+      if (turn % 10 === 0 && stops.length) {
+        const s = stops.shift();
+        window.__log(`      stop: ${s} seconds at ${window.tre.diary?.seconds.toFixed(0) ?? '-'} s of the diary`);
+        await sleep(s * 1000);
+      }
     },
   }).catch((e) => {
     if (e.message !== REST) throw e;

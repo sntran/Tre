@@ -3,6 +3,7 @@
 // button for 3 seconds and answers a question for adults.
 import { VIEW_CHOICES } from '../core/viewband.js';
 import { notebookGrid } from './notebook.js';
+import { drawPlayDiary } from './playdiary.js';
 import { makeGateQuestion, checkGateAnswer, holdProgress } from '../core/parentgate.js';
 import { drawLearning } from './research.js';
 import { exportCode, importCode, SaveError } from '../core/save.js';
@@ -149,7 +150,7 @@ async function parentArea(ctx, opts = {}) {
     const panel = h('div', { class: 'panel parent' });
     const body = h('div');
     const close = () => { layer.remove(); resolve(); };
-    const tabs = ctx.profile ? ['week', 'progress', 'notebook', 'learning', 'settings', 'questions', 'games', 'links', 'code'] : ['games', 'links', 'code'];
+    const tabs = ctx.profile ? ['week', 'progress', 'notebook', 'learning', 'settings', 'questions', 'games', 'links', 'code', 'playdiary'] : ['games', 'links', 'code', 'playdiary'];
     let tab = tabs.includes(opts.tab) ? opts.tab : tabs[0];
     // Leave the parent area and go on with a profile (after a restore or an import), or to the title.
     const leave = async (profile) => {
@@ -189,6 +190,7 @@ async function parentArea(ctx, opts = {}) {
       if (tab === 'code') drawCode();
       if (tab === 'games') drawGames();
       if (tab === 'links') drawLinks();
+      if (tab === 'playdiary') drawPlayDiary(body, ctx, toggleRow);
     };
 
     // The practice links (data/world/practice.json): each activity with its title, its line, its

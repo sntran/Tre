@@ -111,6 +111,10 @@ export async function getMeta(key) {
   return run('meta', 'readonly', (s) => (s ? s.get(key) : memory.meta.get(key)));
 }
 
+export async function deleteMeta(key) {
+  await run('meta', 'readwrite', (s) => (s ? s.delete(key) : memory.meta.delete(key)));
+}
+
 export async function setMeta(key, value) {
   await run('meta', 'readwrite', (s) => (s ? s.put(value, key) : memory.meta.set(key, value)));
 }

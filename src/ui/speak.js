@@ -53,7 +53,24 @@ export function voiceEnabled() {
   return enabled;
 }
 
+// The play diary hears the voice (#204, src/ui/playdiary.js): { line(key, text), which gives a function
+// for the end of the line, and cut(), when the voice stops before the end }, or null.
+let watch = null;
+export function watchSpeech(value) {
+  watch = value;
+}
+// The line key (or null) starts, or waits for its turn. Return its onEnd.
+function told(key, text, onEnd) {
+  const end = watch?.line(key, text ?? '');
+  if (!end) return onEnd;
+  return () => {
+    end();
+    onEnd?.();
+  };
+}
+
 export function stop() {
+  watch?.cut();
   if (player) {
     player.pause();
     player = null;
@@ -72,18 +89,19 @@ export function setVoiceProfiles(value) {
 // opts: { force (speak also when the voice is off), queue (wait for the current speech;
 // do not stop it), voice (a profile name, for example 'elderMan'), onEnd (called when the line
 // ends, or at once when nothing speaks it) }
-export function speak(key, params = null, { force = false, queue = false, voice = 'narrator', onEnd = null } = {}) {
+export function speak(key, params = null, { force = false, queue = false, voice = 'narrator', onEnd: then = null } = {}) {
+  if (!queue && (enabled || force)) stop();
+  const onEnd = told(key, say(key, params), then);
   if (!enabled && !force) return ended(onEnd);
-  if (!queue) stop();
   const code = lang();
   const hasParams = params && Object.keys(params).length > 0;
   if (!hasParams && recorded[code]?.has(key) && !queue) {
     player = new Audio(`audio/${code}/${key}.mp3`);
     if (onEnd) player.onended = onEnd;
-    player.play().catch(() => speakText(say(key, params), code, { voice, force: true, onEnd }));
+    player.play().catch(() => sayText(say(key, params), code, { voice, onEnd }));
     return;
   }
-  speakText(say(key, params), code, { queue: true, voice, force: true, onEnd });
+  sayText(say(key, params), code, { voice, onEnd });
 }
 
 // Say one line in the other language (#82), in the voice of its speaker. onEnd: when it ends.
@@ -105,9 +123,17 @@ export function speaking() {
 
 // Speak a text. With queue: false, stop the current speech first.
 export function speakText(text, code = lang(), { queue = false, voice = 'narrator', force = false, onEnd = null } = {}) {
+  if (!text) return ended(onEnd);
+  const on = enabled || force;
+  if (on && !queue) stop();
+  const end = told(null, text, onEnd);
+  if (!on) return ended(end);
+  sayText(text, code, { voice, onEnd: end });
+}
+
+// Give a text to the synthetic voice, behind what it says now.
+function sayText(text, code, { voice = 'narrator', onEnd = null } = {}) {
   if (!('speechSynthesis' in window) || !text) return ended(onEnd);
-  if (!enabled && !force) return ended(onEnd);
-  if (!queue) stop();
   const profile = profiles[voice] ?? profiles.narrator ?? {};
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = code === 'vi' ? 'vi-VN' : 'en-US';

@@ -124,7 +124,7 @@ test('a tap on a pulsing face during its line goes on to the next line', () => {
 test('the time of a press is the time of the touch: the jump and the hold use the times of the events', () => {
   const village = source('src/ui/village.js');
   assert.match(village, /jumpDown = e\.timeStamp;/);
-  assert.match(village, /held: Math\.max\(0, \(e\?\.timeStamp \?\? performance\.now\(\)\) - holdDown\) \/ 1000/);
+  assert.match(village, /const held = Math\.max\(0, \(e\?\.timeStamp \?\? performance\.now\(\)\) - holdDown\) \/ 1000;\n[^\n]*\n?\s*send\(\{ type: 'hold', on: false, held \}\);/);
   // The world takes the time of the hold for the height of a slash.
   assert.match(source('src/core/world/systems/input.js'), /held: c\.held \?\? null/);
 });

@@ -120,3 +120,43 @@ Under the note: the table of the facts of this week next to last week (a calm li
 The note never judges the child, never ranks, never compares with other children, and gives no score of a grade. A longer session is not better: the note names the healthy signs (comes back, finishes, chooses to play on) and warns about restless or frustrated play.
 
 **A test profile.** `node tools/week-profile.mjs out.json` plays the practice stories at speed on days of last week and this week, joins them into one profile with the log on, and adds short questions of the teacher. Load the profile in the browser to see the note.
+
+## The play diary
+
+The learning log says how well a child does each skill. It does not say where a child stood still, or what the child touched. The play diary (`src/core/playdiary.js`, #204) says that. A parent turns it on: the parent page, the tab "Nhật ký chơi" ("Play diary"), the switch "Ghi nhật ký chơi" ("Keep a play diary"). It is off at the start. `?diary` at the end of the address turns it on for one play. The child sees nothing of it.
+
+**What it never holds.** The name of the child or of the calf, a text that somebody typed, a sentence, a picture, a sound, the date of birth, or a number of the device. Each kind of line has a list of fields, and each field takes only a number, a key of the texts, or a name of the code (`FIELDS`). Another value stays out. `checkDiary` reads a diary and finds each line that breaks this rule; `tests/playdiary.test.js` uses it on plays of the game with a name for the child and for the calf. The game never sends a diary. The parent saves it as a file.
+
+**The file.** `tre-diary-<date>.txt`: the first line is `tre-diary 1`, and each other line is one event, with the seconds from the start:
+
+```
+tre-diary 1
+0 start grade=0 lang=vi screen=390x844 touch=1 version=13430fa2b1c0 date=2026-09-29
+4.1 goal key=quest.horse.iron
+4.1 place map=giong x=9368 y=6273 near=smith
+9.6 line key=forge.start cut=touch
+12.3 press act=take on=lump did=take
+31.8 stop s=19.5 goal=quest.horse.iron near=smith said=forge.start
+```
+
+| Kind | What it holds |
+| --- | --- |
+| `start` | the grade, the language, the size of the screen, a touch screen or not, the version (the commit of the deploy, `src/core/version.js`), and the date |
+| `press`, `hold` | the big button: its act (`act`), its thing (`on`), the seconds of a hold (`s`), and what happened (`did`) |
+| `tap` | a tap on the world: `on` is `person`, `pet`, `thing`, `animal`, `place`, `ground`, `star`, `raid`, `child`, `talk`, or `miss`; `who` is the person or the kind of the thing |
+| `stick` | the way on the screen, the seconds, and if the hero walked |
+| `button` | another button: its picture or its place, never its text |
+| `line` | a line that the voice says (its key), and what cut it (`cut=line` or `cut=touch`); `key=text` is a line with no key |
+| `goal`, `place`, `screen`, `task` | the goal (`part=1`: a part of a work), the place and the person near it, the screen over the world, the work and its numbers |
+| `result` | a commit of a work, a raid, a question of the practice, or a question of the last test |
+| `stop` | more than 15 seconds with no touch: the goal, the work, the person near, and the last line |
+| `dead` | three touches or more, one after the other, that changed nothing |
+| `error` | the kind of an error and its place in the code, never its text |
+| `fps` | for each 10 seconds, the mean and the lowest frames each second |
+| `away`, `back`, `end`, `full` | the game went to the background, came back, ended, or the diary has no more room |
+
+`did` is the act or the change: `none` (nothing changed), `nope` (the button said "not now"), `walk`, `talk`, and so on. A scene of the legend and a finger that stays on the screen are no stop. The time on the parent page is no stop.
+
+**On the device.** The diaries of the last seven days stay, at most 1 MB; the older ones go (`keepDiaries`). They are in the store `meta` of the device, not in the save of the child, and not in the save code. The page of the parent (`sumDiary`, `src/ui/playdiary.js`) says in plain words how long the child played, what the child finished, the three longest stops and where they were, what the child touched again and again, and if the game ran smoothly. "Save the diary" and "Delete" are under it.
+
+**The tool.** `node tools/robot/diary.mjs <file>` prints the way of the play as a short list, and marks the stops (`STOP`), the runs of touches with no effect (`DEAD`), the cut lines (`CUT`), the slow places (`SLOW`), the errors (`ERROR`), and the laws of the robot child that a diary can show (`LAW`: a dead press, the same line again and again, the same fail with presses only, a line that names the button before its act). `node tools/era/play.mjs --diary --stops 20,30` makes a diary of a play in a browser with planned stops.

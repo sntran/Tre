@@ -8,6 +8,8 @@
 // tests/era-slips.js at each work too (#203). --from: a save of an earlier play (out/saves), to look at one part again.
 // When the time limit of the day comes before the end, the child presses the button of the rest, and
 // comes back the next day from the title screen, with the save of the game (--days: at most so many).
+// --diary: the play diary is on (#204), and out/diary-<n>.txt gets it at the end. --stops 20,30: the child
+// does nothing for so many seconds, one time at each tenth turn; the log says when.
 // --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
 // not come or when the game has an error.
@@ -25,6 +27,8 @@ const from = opt('--from', null);
 const story = opt('--story', null);
 const every = Number(opt('--every', 1));
 const days = Number(opt('--days', 4));
+const diary = args.includes('--diary');
+const stops = opt('--stops', '').split(',').filter(Boolean).map(Number);
 const require = createRequire(import.meta.url);
 let playwright;
 try {
@@ -95,7 +99,7 @@ await page.exposeFunction('__log', async (x) => {
 await page.exposeFunction('__shot', (turn, name) => shot(`t${String(turn).padStart(3, '0')}-${name}`));
 await page.exposeFunction('__part', (goal, text) => writeFileSync(`${out}/saves/${String(parts++).padStart(2, '0')}-${goal.replace('/', '-')}.json`, text));
 
-await page.goto(`${base}index.html${story ? `?story=${story}` : ''}`);
+await page.goto(`${base}index.html?${[story ? `story=${story}` : null, diary ? 'diary' : null].filter(Boolean).join('&')}`);
 await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
 await page.waitForTimeout(3000);
 const inWorld = () => page.evaluate(() => Boolean(window.tre.activeVillage));
@@ -137,7 +141,7 @@ await page.waitForTimeout(2000);
 let result = null;
 try {
   for (let day = 1, before = { turns: 0, parts: [], notes: [] }; day <= days; day++) {
-    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes') });
+    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes'), stops: day === 1 ? stops : [] });
     if (result.errors) problems.push(`${result.errors} errors in the frames: ${result.lastError}`);
     result.parts = [...before.parts, ...result.parts.map((p) => ({ ...p, turn: p.turn + before.turns, day }))];
     result.notes = [...before.notes, ...result.notes];
@@ -163,6 +167,11 @@ try {
   await shot('stopped');
 }
 if (!result?.ok) problems.push('the child did not come to the end');
+if (diary) {
+  const list = await page.evaluate(() => window.tre.playDiary.list()).catch(() => []);
+  list.forEach((d, i) => writeFileSync(`${out}/diary-${list.length - i}.txt`, d.text));
+  if (!list.length) problems.push('there is no play diary');
+}
 writeFileSync(`${out}/play.json`, JSON.stringify({ grade, told, result, problems }, null, 2));
 log(`${result?.ok ? 'OK' : 'NOT OK'} ${JSON.stringify(result?.parts ?? [])}`);
 for (const p of problems) console.log(p);

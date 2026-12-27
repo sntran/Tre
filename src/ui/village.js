@@ -34,6 +34,7 @@ import { tapTarget, onBody, thingUnder, askingChild, bodiesOf, raidUnder, ANIMAL
 import { h, img, button } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
+import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
 import { bubbleLine, createVoiceQueue, doneBy } from '../core/bubblevoice.js';
 import { voiceOf } from '../core/voices.js';
@@ -296,6 +297,21 @@ export async function mountVillage(ctx, params = {}) {
     session.command(cmd);
     flush();
   };
+  // A touch of the world for the play diary (#204, src/core/playdiary.js), with what it changed. walk: a
+  // walk that starts is a change.
+  function touched(kind, fields, id, act) {
+    const { diary } = ctx;
+    const r = diary?.touch(kind, fields, id) ?? null;
+    const route = hero()?.route;
+    session.command(act);
+    const events = session.events();
+    if (r) {
+      hearTouch(diary, r, events);
+      if (!r.did && hero()?.route && hero().route !== route) diary.did('walk', r);
+    }
+    for (const ev of events) handle(ev);
+    return r;
+  }
 
   let tapFx = null;
   let busy = session.busy; // true while a dialogue or a panel is open
@@ -360,13 +376,17 @@ export async function mountVillage(ctx, params = {}) {
   const handTurnTo = (n) => {
     viewTurns.hand(gameMs());
     view.turn(n);
+    ctx.diary?.did('turn');
   };
   turnLeft.addEventListener('click', () => handTurnTo(-1));
   turnRight.addEventListener('click', () => handTurnTo(1));
   // The wave: the child calls the person of the task near the hero (docs/MENTOR.md). It shows only
   // at a task with a mentor.
   const waveBtn = h('button', { class: 'turn-btn wave-btn', type: 'button', hidden: true, 'aria-label': t('ui.wave'), title: t('ui.wave') }, [img('ui/wave', 'btn-icon')]);
-  waveBtn.addEventListener('click', () => send({ type: 'wave' }));
+  waveBtn.addEventListener('click', () => {
+    send({ type: 'wave' });
+    ctx.diary?.did('wave');
+  });
   // The jump (src/core/world/jump.js): a round button at the bottom right, and Space (or J).
   const jumpBtn = h('button', { class: 'turn-btn jump-btn', type: 'button', 'aria-label': t('ui.jump'), title: t('ui.jump') }, [img('ui/jump', 'btn-icon')]);
   // A press jumps at once; its end tells the length of the press (on the court of nhảy lò cò a long
@@ -378,6 +398,7 @@ export async function mountVillage(ctx, params = {}) {
     e.preventDefault();
     jumpDown = e.timeStamp;
     send({ type: 'jump' });
+    ctx.diary?.did('jump');
   });
   const jumpEnd = (e) => {
     if (jumpDown === null) return;
@@ -402,21 +423,32 @@ export async function mountVillage(ctx, params = {}) {
   const QUIET_AFTER_TALK = 600; // ms
   let quietUntil = 0;
   let holdDown = 0; // the time of the touch of a hold (event.timeStamp, #81)
+  let holdTouch = null; // its line in the play diary
+  // The kind of a thing of the world for the play diary: a person by the id, another thing by its kind.
+  const kindOf = (id) => {
+    const e = id ? getEntity(state, id) : null;
+    return e?.person?.ref ?? e?.item?.kind ?? e?.kind ?? String(id ?? '').split(/[:.]/)[0];
+  };
   actBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (busy || performance.now() < quietUntil) return;
+    if (busy || performance.now() < quietUntil) {
+      ctx.diary?.touch('press', { act: actNow?.act, on: kindOf(actNow?.target), did: 'none' });
+      return;
+    }
     // The press names the act of the picture on the button (#68): the game does that act, or
     // nothing. A press on a dim button goes to the game too: during a walk the act comes at the end.
     if (actNow?.hold) {
       actHold = true;
       holdDown = e.timeStamp;
-      send({ type: 'hold', on: true, id: actNow.id });
-    } else send({ type: 'hands', id: actNow?.id ?? null });
+      holdTouch = touched('hold', { act: actNow.act, on: kindOf(actNow.target) }, actNow.id, { type: 'hold', on: true, id: actNow.id });
+    } else touched('press', { act: actNow?.act, on: kindOf(actNow?.target) }, actNow?.id ?? null, { type: 'hands', id: actNow?.id ?? null });
   });
   const actUp = (e) => {
     if (!actHold) return;
     actHold = false;
-    send({ type: 'hold', on: false, held: Math.max(0, (e?.timeStamp ?? performance.now()) - holdDown) / 1000 });
+    const held = Math.max(0, (e?.timeStamp ?? performance.now()) - holdDown) / 1000;
+    send({ type: 'hold', on: false, held });
+    ctx.diary?.lasted(holdTouch, held);
   };
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) actBtn.addEventListener(ev, actUp);
   // The picture of the button follows the hands and the task in reach.
@@ -789,7 +821,7 @@ export async function mountVillage(ctx, params = {}) {
     // In a raid: a finger on the hero pulls the slingshot; a finger on a source drags an element.
     if (raidView.down(p, e.pointerId)) return;
     if (e.pointerType !== 'mouse' && inStickZone(p)) {
-      Object.assign(stick, { active: true, id: e.pointerId, x: p.x, y: p.y, kx: 0, ky: 0, since: performance.now(), far: 0, az: view.angle });
+      Object.assign(stick, { active: true, id: e.pointerId, x: p.x, y: p.y, kx: 0, ky: 0, since: performance.now(), far: 0, az: view.angle, from: { ...hero().position }, way: 'n' });
       return;
     }
     hold = { id: e.pointerId, vx: p.x, vy: p.y, sx: p.x, sy: p.y, since: performance.now(), held: false };
@@ -815,6 +847,8 @@ export async function mountVillage(ctx, params = {}) {
       stick.kx = kx;
       stick.ky = ky;
       stick.far = Math.max(stick.far, Math.hypot(kx, ky));
+      if (Math.hypot(kx, ky) >= 12) stick.way = wayOf(kx, ky);
+      ctx.diary?.active();
       if (stick.far >= 12) nearAgain();
       return;
     }
@@ -830,7 +864,7 @@ export async function mountVillage(ctx, params = {}) {
     if (busyDown && busyDown.id === e.pointerId) {
       const down = busyDown;
       busyDown = null;
-      if (busy && e.type === 'pointerup' && Math.hypot(p.x - down.x, p.y - down.y) < 14) namedTap(p);
+      if (busy && e.type === 'pointerup' && Math.hypot(p.x - down.x, p.y - down.y) < 14 && !namedTap(p)) ctx.diary?.touch('tap', { on: 'miss' });
       if (busy) return;
     }
     pointers.delete(e.pointerId);
@@ -853,6 +887,10 @@ export async function mountVillage(ctx, params = {}) {
       // A touch with no push in the stick area is a tap on the world there, short or long (a child
       // often presses long; #48: a slow tap on the wood pile at the bottom left did nothing).
       if (e.type === 'pointerup' && !busy && stick.far < 12) onTap(p);
+      else if (stick.far >= 12) {
+        const q = hero().position;
+        ctx.diary?.touch('stick', { way: stick.way, s: (performance.now() - stick.since) / 1000, did: Math.hypot(q.x - stick.from.x, q.z - stick.from.z) > 1 ? 'walk' : 'none' });
+      }
       return;
     }
     if (hold && hold.id === e.pointerId) {
@@ -991,9 +1029,15 @@ export async function mountVillage(ctx, params = {}) {
     countTap(p, chooses(target));
     if (target?.pet) {
       ctx.bus.emit('sound', 'tap');
-      send({ type: 'pet', id: target.pet });
-    } else if (target) send({ type: 'tap', target });
-    else ctx.bus.emit('sound', 'tap');
+      touched('tap', { on: 'pet' }, null, { type: 'pet', id: target.pet });
+    } else if (target) {
+      const id = target.person ?? target.thing ?? target.animal ?? null;
+      const on = target.person ? 'person' : target.thing ? 'thing' : target.animal ? 'animal' : target.raid ? 'raid' : target.ground && chooses(target) ? 'place' : 'ground';
+      touched('tap', { on, who: id ? kindOf(id) : null }, null, { type: 'tap', target });
+    } else {
+      ctx.bus.emit('sound', 'tap');
+      ctx.diary?.touch('tap', { on: 'miss' });
+    }
     // The tap is on the view that the child saw; the walk then goes on in the near view (#83).
     if (target && !target.pet) nearAgain();
   }
@@ -1099,6 +1143,7 @@ export async function mountVillage(ctx, params = {}) {
       errors += 1;
       ctx.errors += 1;
       ctx.lastError = String(err?.stack ?? err);
+      if (errors <= 5) ctx.diary?.error(err);
       if (errors <= 5 || errors % 100 === 0) console.error('frame', err);
       if (debugPanel) debugPanel.append(h('div', { class: 'debug-error', text: `error: ${err?.message ?? err}` }));
     }
@@ -1119,6 +1164,7 @@ export async function mountVillage(ctx, params = {}) {
       // The events of the start (a talk) show with the first frame.
       flush();
     }
+    ctx.diary?.frame();
     const real = Math.max(0, (now - last) / 1000);
     const dt = Math.min(0.05, real);
     stepSeq(real);
@@ -2100,8 +2146,7 @@ export async function mountVillage(ctx, params = {}) {
     countTap({ x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top }, true);
     sayStar(m);
     // The star of a riddle is a tap on its person: the walk ends with the riddle (#181).
-    if (m.side && m.person) send({ type: 'tap', target: { person: m.person } });
-    else send({ type: 'tap', target: { ground: { x: m.x, y: m.y, h: m.h, thing: false, object: null, goal: true } } });
+    touched('tap', { on: 'star', who: m.who ?? m.by ?? null }, null, { type: 'tap', target: m.side && m.person ? { person: m.person } : { ground: { x: m.x, y: m.y, h: m.h, thing: false, object: null, goal: true } } });
     nearAgain();
   };
   const tappable = (el) => {
@@ -2802,6 +2847,14 @@ export async function mountVillage(ctx, params = {}) {
       return { x: Math.floor(c.x), y: Math.floor(c.y) };
     },
     mapId: () => mapData.id,
+    // Where the child is, for the play diary (#204): the goal, the place, the work and its numbers.
+    now() {
+      const p = hero().position;
+      const work = session.taskHere();
+      const zone = work ? getEntity(state, `zone:${work}`)?.zone : null;
+      const near = persons().map((q) => ({ ref: q.ref, d: Math.hypot(q.x * 2 - p.x, q.y * 2 - p.z) })).filter((q) => q.d <= 16).sort((a, b) => a.d - b.d)[0];
+      return { goal: goalKey, part: Boolean(session.workGoal()), map: mapData.id, x: p.x / 2, y: p.z / 2, near: near?.ref ?? null, task: work ?? null, plan: zone?.plan ?? null, scene: Boolean(session.legend()), screen: session.screen };
+    },
     // The session of the village, for the storybook and for automatic tests of the whole game.
     session,
     // The lines that the voice said from the bubbles (#60), for automatic tests of the whole game.

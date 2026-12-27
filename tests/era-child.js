@@ -335,7 +335,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     const r = E('raid')?.raid;
     const open = Object.keys(works).find((id) => trial(id) && id !== 'staffs' || (id === 'staffs' && trial('staffs')?.clump));
     log(`   ${turn} ${r && !r.result ? 'raid' : open ?? 'star'} hero ${(hero().position.x / 2).toFixed(1)},${(hero().position.z / 2).toFixed(1)} act ${now().action()?.act}|${now().action()?.target} ${said.slice(-2)} h${((S().clock.minutes / 60) % 24).toFixed(1)}`);
-    onTurn?.({ turn, raid: r, session: now(), events });
+    await onTurn?.({ turn, raid: r, session: now(), events });
     if (r && !r.result) {
       if (!(await slips?.raid(r))) await raidTurn(r);
       continue;

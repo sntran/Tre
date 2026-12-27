@@ -20,6 +20,7 @@ import { createExperiments } from '../core/experiments.js';
 import { createLogger } from '../core/logger.js';
 import { mountTitle } from './title.js';
 import { connectAudio } from './audio.js';
+import { startPlayDiary } from './playdiary.js';
 import { startTimer, isTimeOver } from './rest.js';
 import { scenes, modals, registerScene, registerModal } from './registry.js';
 import { mountCreate } from './create.js';
@@ -84,6 +85,8 @@ export async function startApp(root) {
     rng: createRng(Date.now() >>> 0),
     syncWorld: null, // set by the village: puts the world state into the profile
     experiments: null, // the switches of this profile (src/core/experiments.js)
+    diary: null, // the play diary of this play (#204), or null when it is off
+    playDiary: null, // the keeper of the play diaries (src/ui/playdiary.js)
     logger: null, // the learning log of this profile (src/core/logger.js)
     practiceLink: null, // the activity of a practice link (?practice=<id>), until a profile plays it
     practiceNote: null, // the line of the title screen for a practice link: { key, params }
@@ -92,6 +95,9 @@ export async function startApp(root) {
     // The one way to the learning log. kind: attempt, review, exam, prediction (events), action
     // (the first action of a session: walk, place, talk, travel, menu), or questStep.
     log(kind, fields = {}) {
+      if (kind === 'attempt') ctx.diary?.result(kind, { task: fields.task, skill: fields.skill, ok: fields.success, first: fields.first, off: fields.off, hint: fields.hint });
+      if (kind === 'raid') ctx.diary?.result(kind, fields);
+      if (kind === 'exam') ctx.diary?.result(kind, { skill: fields.skill, ok: fields.correct });
       const l = ctx.logger;
       if (!l) return null;
       if (kind === 'attempt') return l.attempt(fields);
@@ -132,7 +138,10 @@ export async function startApp(root) {
         if (voxel) voxel.hidden = true;
         // A session of play ends at the title (the child left) or at the rest screen (the time
         // limit of the parent), and starts again in a scene of play.
-        if (name === 'title' || name === 'rest') ctx.practiceId = null;
+        if (name === 'title' || name === 'rest') {
+          ctx.practiceId = null;
+          ctx.playDiary.end();
+        }
         if (ctx.logger?.open && (name === 'title' || name === 'rest')) {
           ctx.logger.endSession(name === 'rest' ? 'parent' : 'child', ctx.profile?.world?.map ?? null);
           // The title loads the profile again from the store: save the end of the session now.
@@ -261,6 +270,7 @@ export async function startApp(root) {
       await loading.painted;
       ctx.startLog();
       ctx.makeLearner();
+      ctx.playDiary.start(profile);
       // The saves go one after the other, so the world does not wait for the first save.
       if (isNew) ctx.save('new');
       else if (changed) ctx.save('settings');
@@ -391,6 +401,8 @@ export async function startApp(root) {
   });
 
   startTimer(ctx);
+  ctx.playDiary = startPlayDiary(ctx);
+  await ctx.playDiary.load();
   // The game context, for automatic tests of the whole game in a browser.
   window.tre = ctx;
   const saved = await getMeta('lang').catch(() => null);
