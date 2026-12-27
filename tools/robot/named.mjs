@@ -11,6 +11,9 @@ import { pickTopOf, columnTop } from '../../src/world/terrain.js';
 import { TURNS, landBefore } from '../../src/world/sight.js';
 import { getEntity } from '../../src/core/world/state.js';
 import { SCREENS } from './taps.mjs';
+import { readFileSync } from 'node:fs';
+
+const vi = JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8'));
 
 // The words that point at a thing.
 export const POINTS_AT = /^(xem|nhìn) |nhìn kìa|xem này|đây là|vẫn ở lại|cá ở lại|bay vào| kìa/i;
@@ -48,14 +51,33 @@ export const THINGS = {
   'dlg.fisher.practice.end.n1': ids('fish:fisher'),
   'dlg.drummer.set.done.n1': ids('npc:drummer'),
   'ducks.few': one(like(/^hamlet:duck:/)),
+  'fisher.boat.empty': one(like(/^stake/)),
+  'scholar.mat.full': ids('zone:mat'),
+  'share.start': ids('zone:loot'),
+  'share.start.again': ids('zone:loot'),
+  'share.mats': ids('mat:share-hero', 'mat:share-nghe', 'mat:share-giong'),
   'steed.smith': ids('steed:giong'),
   'steed.name': one(like(/^(steed|mount):/)),
 };
 THINGS['raid.tool.water.s1'] = THINGS['raid.tool.water'];
-export const thingsOf = (key) => THINGS[key] ?? (SHOWS.test(key) ? show : null);
+// The lines of a work that name a mat, a sack, a pile, or a heap (#207: "Chiếu này của cháu …", and no mat was
+// on the screen): the mats of the share, and the things of the open work.
+export const NAMES_PLACE = /chiếu|đống|bao gạo|bao lẻ|bao nào/i;
+const mats = one(like(/^mat:share-/));
+const workThings = one((s) => s.state.entities.filter((e) => e.item?.task && e.item.task === s.workHere() && e.position && !e.hidden).map((e) => e.id));
+const OF_SHARE = /^share\.(choose|each|put|count|more|rest\.rule|mats)(\.|$)/;
+const OF_WORK = /^(mentor\.|hands\.)/;
+export const thingsOf = (key) => THINGS[key] ?? (SHOWS.test(key) ? show : OF_SHARE.test(key) ? mats : null);
+// The other lines of a work need no thing in the law of the word "Đây là", but the things of the work are in view.
+export const placeOf = (key) => thingsOf(key) ?? (OF_WORK.test(key) ? workThings : null);
 // The lines with such a word that name no thing of the world, and the reason.
 export const NONE = {
   'dlg.teacher.practice.n1': '"Ở đây" is the place of the talk',
+  'share.result': 'the result: the mats are empty again',
+  'share.rest.hamlet': 'the sack is in the hands of the hero',
+  'share.rest.ask': 'the sack is in the hands of the hero',
+  'share.rest': 'the sack is in the hands of the hero',
+  'fisher.pile': 'the stake is in the hands of the hero',
   'vanmieu.hello': 'a screen with its own picture',
   'dlg.elder.trials.done.n5': 'a sound: "Nghe kìa!"',
   'dlg.smith.forge.iron': 'a scene with its own frame (forgeScene, tests/enough200.test.js)',
@@ -152,7 +174,7 @@ export function createEye(session, { found, saw = () => {} }) {
         if (line?.box && named.length) line.ids = [...new Set([...line.ids, ...named])];
       } else if (e.type === 'open' && e.textKey) {
         end();
-        const ask = thingsOf(e.textKey);
+        const ask = NAMES_PLACE.test(vi[e.textKey] ?? '') ? placeOf(e.textKey) : thingsOf(e.textKey);
         line = { key: e.textKey, ids: ask ? ask(session, e) : [], box: e.screen !== 'callout', t: 0, why: null };
       } else if (e.type === 'close') end();
     },

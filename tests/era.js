@@ -73,8 +73,8 @@ export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7,
   }
   // views: the child turns the view after so many turns of the play (#203: Gióng stood in front of a mat).
   let k = 0;
-  const watch = (o) => {
-    onTurn?.(o);
+  const watch = async (o) => {
+    await onTurn?.({ ...o, io });
     if (views && o.turn % views === 0) o.session.command({ type: 'view', az: TURNS[(k += 1) % TURNS.length] });
   };
   return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn: watch, mistakes, days, onDay });

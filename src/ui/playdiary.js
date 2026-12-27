@@ -92,7 +92,7 @@ export function startPlayDiary(ctx) {
     const { diary } = ctx;
     const el = e.target instanceof Element ? e.target : null;
     if (!diary || !el || !ctx.ui.contains(el) || parentOf()) return;
-    if (el.closest('canvas, .act-btn, .world-star, .edge-arrow')) return;
+    if (el.closest('canvas, .act-btn, .world-star, .world-sign, .edge-arrow')) return;
     const layer = el.closest('.modal-layer, .dialogue-layer');
     const btn = el.closest('button, a, input');
     const r = btn ? diary.touch('button', { what: nameOf(btn) }) : diary.touch('tap', { on: layer?.matches('.dialogue-layer') ? 'talk' : 'miss' });

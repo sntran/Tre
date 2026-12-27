@@ -999,3 +999,12 @@ One law: the child shows the idea one time, and then one press does one whole gr
 - **The numbers:** at most 25 presses for each work, and at most 10 times the same act on the same kind of thing in a row (`PRESS_MOST` and `ROW_MOST` in `src/core/world/trials.js`). A raid is not in the law, because each count there is a new question.
 - **The button:** the thing is the big picture, and the act is small in the corner.
 - **Tests:** `tests/hands206.test.js`; the plays of the era and of the days count each work at each grade (`tests/presses.js`).
+
+## One sign for the story, and the end of the day (#207)
+
+- **The star is only for the story.** One star shows where the story goes on. A side thing (a riddle, the work of Xóm Ruộng, a small event) has a small round sign with the face of its person or its picture: no star, no arrow, and no light. Where the star stands, no side sign stands.
+- **No bed in a work.** While the hero holds a thing, or is at an open work, the big button is never the sleep. A thing in the hands goes down first. In a work of a person, the light of the evening waits: from 16:30 for a work of the day, and after the first press for a work that starts later (`atEvening` in `src/core/session.js`). A child who only waits does not hold the light.
+- **The share of the rice:** the hero walks to the side of the pile that looks to the mats, and then the lines come. So the pile and all the mats are in the view.
+- **Nghé comes over the river.** A tap on Nghé on the other bank calls her. She walks to the bank, swims, and comes to the hero (`src/core/world/systems/follow.js`). When the hero walks on without her, she comes by herself too.
+- **A card waits.** The card of a new picture of the notebook comes when no work is open and the hands are empty. A tap closes it. The small button on it opens the notebook.
+- **Tests:** `tests/night207.test.js`, `tests/era-signs.test.js`, and the law of the signs in `tests/era-whole.js`.

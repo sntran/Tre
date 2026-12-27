@@ -8,7 +8,7 @@ import { STEP } from './restless.js';
 import { load } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
 
-test('at night with a plank in the hands, the button is the sleep, and a press puts the plank down and sleeps', async () => {
+test('at night with a plank in the hands, a press puts the plank down, and then the button is the sleep (#207)', async () => {
   const s = load('tests/stories/raid-river-night.json');
   let session = null;
   const events = [];
@@ -28,6 +28,10 @@ test('at night with a plank in the hands, the button is the sleep, and a press p
   plank.item.held = 'hero';
   plank.hidden = true;
   run(1.2);
+  assert.equal(session.action()?.act, 'drop', `the button: ${session.action()?.act}`);
+  session.command({ type: 'hands', id: session.action().id });
+  run(1.2);
+  assert.ok(!events.some((e) => e.type === 'sleep'), 'the bed does not come with a thing in the hands');
   assert.equal(session.action()?.act, 'sleep', `the button: ${session.action()?.act}`);
   session.command({ type: 'hands', id: session.action().id });
   run(1);

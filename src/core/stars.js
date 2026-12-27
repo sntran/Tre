@@ -4,11 +4,29 @@
 // place, the star of a task is over the person of each station (#37).
 // ctx: { data, profile, state, session, mapData, groundY(x, y), top(id) (the top of a figure, or
 // null), objectTop(id, o) (the top of a thing of the map, or null) }.
-import { getEntity } from './world/state.js';
+import { getEntity, query } from './world/state.js';
 import { liveTargets, placeMark, starOf } from './quests.js';
 import { goalOfNow } from './daywork.js';
 import { questMark } from './clues.js';
 import { conditionState } from './game.js';
+import { sideMarks } from '../world/marks.js';
+
+// A side thing (a riddle) has its own small sign, the face or the picture of it, with no star and no arrow
+// (#207: Su of K tapped the star of a riddle at Trâu Sơn, and Nghé galloped back through the whole land).
+// It shows only when the child is near, not while the share goes on, and not from the raid at Trâu Sơn to
+// the title: there, the story is the only way.
+export const SIGN_FAR = 40; // map cells
+export function lastPart(goal) {
+  const q = goal?.quest?.id;
+  return (q === 'defend' && goal.step?.id === 'boss') || q === 'farewell' || q === 'exam';
+}
+export function sideSigns({ data, profile, state, session }) {
+  if (session.stations().length || session.practice || session.mentorTask) return [];
+  if (query(state, 'zone').some((z) => z.id === 'zone:trial-share' && !z.zone.done)) return [];
+  if (lastPart(goalOfNow(data, conditionState(profile)))) return [];
+  const h = getEntity(state, 'hero').position;
+  return sideMarks(state.entities).filter((m) => Math.hypot(m.x - h.x / 2, m.y - h.z / 2) < SIGN_FAR);
+}
 
 const LEAD_FAR = 90; // half blocks: from the woodcutter to the clump, and a little more
 

@@ -336,3 +336,7 @@ I made these choices alone, because the release did not wait. Each one says what
 142. **The end of the teacher at K to grade 2.** When fewer than ten rods are left, the work ends by itself, as before. The child does not decide how many bundles, because ten is always the size and the rods run out. Is this good?
 143. **Smaller numbers at grades 4 and 5.** Some numbers of the teacher and of bà lang are smaller now, so that a work has at most 25 presses. Two digits for 3 to 5 desks and hundredths up to 2,99 stay. Is this enough for a child of grade 5?
 144. **The bowls of rice for Gióng.** The child still takes and puts each tray, because each tray is a new choice (what makes ten?). This is at most 16 presses. Is this good?
+
+## Choices for the end of the day (#207)
+
+145. **The small event at the place of rest.** When a small event stands next to the bed and the child does not work at it, the button stays the sleep. So a child who is tired can sleep, and the event goes at dawn. Is this good?

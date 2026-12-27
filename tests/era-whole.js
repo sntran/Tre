@@ -24,9 +24,14 @@ export function wholeEra(plays, { mistakes = false } = {}) {
       const onTurn = ({ session }) => { for (const t of wrongTaps(session)) wrong.add(`${t.id} gives ${t.got.replace(/[\d.]+/g, '#')} at ${t.screen}, turn ${t.turn}`); };
       // The law of the line (#202): a line that names a thing says it while the child sees the thing.
       const unshown = new Set();
+      const nopes = new Set();
       let eye = null;
       let seenBy = null;
       const hear = (e, session) => {
+        // A press on what the button shows never gives the sound of a mistake (#207). A press in the moment
+        // of a new picture (settle, #60), or while the person shows the work (show, #184), is too early:
+        // the soft "not now" is its answer.
+        if (e.type === 'press' && e.nope && !mistakes && !['settle', 'show'].includes(e.why)) nopes.add(`${e.why} at ${session.workHere() ?? 'no work'} ${Math.round(session.state.clock.minutes % 1440 / 60)}:00`);
         if (seenBy !== session) [seenBy, eye] = [session, createEye(session, { found: (why) => unshown.add(why) })];
         eye.hear(e);
       };
@@ -42,6 +47,7 @@ export function wholeEra(plays, { mistakes = false } = {}) {
       assert.ok(r.ok, `stopped: ${lines.slice(-6).join('\n')}`);
       assert.deepEqual([...wrong], [], 'each thing that the child is asked to touch takes the finger');
       assert.deepEqual([...unshown], [], 'each thing that a line names is on the screen');
+      assert.deepEqual([...nopes], [], 'no press gives the sound of a mistake');
       assert.deepEqual([...far], [], 'the view of a raid shows the raid');
       // The law of the hands (#206), for the child who makes no mistake.
       if (!mistakes) assert.deepEqual(boring(presses.works), [], 'no work has the same press again and again');

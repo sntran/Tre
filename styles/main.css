@@ -991,6 +991,11 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .mat-owner { width: 44px; height: 44px; pointer-events: none; filter: drop-shadow(0 1px 0 var(--ink)); }
 .mat-owner .star-face { top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-width: 2px; }
 .mat-owner .star-face canvas { width: 44px !important; height: 44px !important; }
+/* The sign of a side thing (issue 207): its picture in a small paper disc, with no star. */
+.world-sign { width: 34px; height: 34px; filter: drop-shadow(0 1px 0 var(--ink)); pointer-events: auto; cursor: pointer; z-index: 1; }
+.world-sign .star-face, .village-map-face .star-face { top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-width: 2px; }
+.village-map-face .star-face { border: 0; }
+.world-sign .star-face canvas { width: 30px !important; height: 30px !important; }
 /* The bubbles of the lines over the stars, and the stick over both (#53). */
 .world-marks > .world-bubble { z-index: 2; }
 /* The star of the story takes the finger, also where no place is free for a bubble beside it (issue 201). */
@@ -1291,11 +1296,14 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 /* The picture of the notebook on the card of a new print (#72). The card is as wide as its line
    needs, up to the width of the screen: with "left: 50%" only, the line went on many short lines. */
 .print-card { width: max-content; text-align: left; }
-.print-card .print-book { flex: none; width: 36px; height: 36px; }
+/* The small button of the card opens the notebook; a tap on the card closes it (issue 207). */
+.print-card { cursor: pointer; }
+.print-card .print-open { flex: none; width: 48px; height: 48px; padding: 5px; border: 2px solid var(--ink); border-radius: var(--corner); background: var(--paper); }
+.print-card .print-open .btn-icon { display: block; width: 100%; height: 100%; }
 /* The first card of all (issue 191): a big open page of the notebook under the goal bar, above the
    hero (a card in the middle of the screen covered the hero). */
 .print-card.first { flex-direction: column; gap: 6px; padding: 14px 18px; font-size: 1.15em; text-align: center; }
-.print-card.first .print-book { width: 64px; height: 64px; }
+.print-card.first .print-open { width: 72px; height: 72px; }
 .print-card.first .note-print { width: 112px; height: 112px; }
 .print-card.first .note-print > * { width: 100%; height: 100%; }
 /* The menu button glows at the first card of the notebook: the notebook is in the menu (#81). */

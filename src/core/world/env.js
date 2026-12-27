@@ -30,6 +30,7 @@ export function envFor(tileMap, extra = {}) {
   const cell = (v) => Math.floor(v / 2);
   // The tile map for walks of the world: only the ground and the objects block.
   const ground = { width: tileMap.width, inside: tileMap.inside, walkable: (x, y) => tileMap.inside(x, y) && !tileMap.isBlocked(x, y), canStep: tileMap.canStep };
+  const wet = { ...ground, walkable: (x, y) => tileMap.inside(x, y) && (!tileMap.isBlocked(x, y) || WATER.has(tileMap.groundAt(x, y))) };
   // The cells of the fords (shallow water that people walk through). A land with no end gives
   // them (extra.fords: the fords of the stamps).
   const fords = extra.fords ?? [];
@@ -63,10 +64,11 @@ export function envFor(tileMap, extra = {}) {
     },
     // A walk on land from one point to another (half blocks), around houses, water, and cliffs:
     // the middle points of the cells on the way, or null. People do not block this way.
-    path(from, to) {
+    // swim: also through the water (Nghé, #207).
+    path(from, to, { swim = false } = {}) {
       const a = { x: cell(from.x), y: cell(from.z) };
       const b = { x: cell(to.x), y: cell(to.z) };
-      const cells = findPath(ground, a, b, { maxNodes: 20000 });
+      const cells = findPath(swim ? wet : ground, a, b, { maxNodes: 20000 });
       return cells ? cells.map((c) => ({ x: c.x * 2 + 1, z: c.y * 2 + 1 })) : null;
     },
     // The edge of the water next to the nearest bank, for a swimmer at (x, z) (half blocks).

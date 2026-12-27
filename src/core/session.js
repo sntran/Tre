@@ -2404,6 +2404,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The things that a line names (#62): the person points at the first one, the view makes them
   // glow (a place glows as a rim on the ground) and shows them with the person above the talk box.
   // A line with no names after a line with names ends the glow, and so does the end of the talk.
+  const TALKER_NEAR = 12; // half blocks from the hero
   const NAME_PAD = 2.5; // half blocks around a thing that a line names, in the frame
   function showNames(d, speaker, list = []) {
     // The water of the last line goes back down.
@@ -2458,7 +2459,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       bobs: named.filter((n) => n.act === 'bob').map((n) => n.e.id),
       // The things with the act "seq" glow one after another (#85: the rows of the guess).
       seq: named.filter((n) => n.act === 'seq').map((n) => n.e.id),
-      points: things.length ? [...things.flatMap(pointsOf), ...(person?.position ? [{ ...person.position }] : [])] : [],
+      // The person is in the frame only near the hero: a person far on the other side pushed the named pile out of
+      // the view of a phone.
+      points: things.length ? [...things.flatMap(pointsOf), ...(person?.position && distHb(person.position, hero().position) <= TALKER_NEAR ? [{ ...person.position }] : [])] : [],
     });
   }
   // One line of text (a sign, a ferry, a thing that the hero found, a note with a seal, a line of
@@ -3975,7 +3978,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The work of a small event does not hold a child who stands at the place of rest at night (#203: the
   // star of the mat was there, and the button was empty): the person of the event goes home too. With
   // all the things of the event in, the count of the person comes first.
-  const eventLets = (key) => /^(trial-)?event-/.test(key) && !eventFull(key) && !holding() && atRest();
+  // While the child works at it (an act a moment ago, and no tap after it), the button is its work (#207).
+  const eventLets = (key) => /^(trial-)?event-/.test(key) && !eventFull(key) && !holding() && atRest() && (tapTick > (lastDone?.tick ?? -Infinity) || (state.tick - lastDone.tick) * STEP > STAR_WAIT);
   const atRest = () => {
     const spot = restSpot();
     const p = hero().position;
@@ -4684,23 +4688,42 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     pendingShare = null;
     shareAfter = p.after;
     setupTrial(state, { ...def, at: p.wall, dir: p.dir, loot: p.loot, az: viewAz }, levelFor(data.trials, profile.grade), env);
-    say(p.key ?? 'share.start', { n: { key: `num.${p.loot}` } });
+    // The hero walks to the side of the pile that looks to the mats, and then the lines come: so the pile and
+    // all the mats are in the view (#207: "Which one? I don't see any mat.").
+    const pile = zoneOf('loot').position;
+    const places = def.who.map((w) => getEntity(state, `mat:share-${w}`)?.position).filter(Boolean);
+    const mid = { x: places.reduce((a, q) => a + q.x, 0) / places.length, z: places.reduce((a, q) => a + q.z, 0) / places.length };
+    const n = Math.hypot(mid.x - pile.x, mid.z - pile.z) || 1;
+    const side = { x: pile.x + ((mid.x - pile.x) / n) * SHARE_SIDE, z: pile.z + ((mid.z - pile.z) / n) * SHARE_SIDE };
+    shareLines = { p, def, at: side, until: state.tick + SHARE_WALK / STEP };
+    worldCommand(state, { type: 'walk', id: 'hero', points: [side], token: null, near: null });
+    emit({ type: 'hud' });
+  }
+  const SHARE_SIDE = 4; // half blocks from the middle of the pile
+  const SHARE_WALK = 4; // seconds: the longest wait for the walk to the pile
+  let shareLines = null; // the first lines of the share, which wait for the walk of the hero
+  function stepShareLines() {
+    if (!shareLines || busy) return;
+    if (distHb(hero().position, shareLines.at) > 2 && state.tick < shareLines.until) return;
+    const { p, def } = shareLines;
+    shareLines = null;
+    say(p.key ?? 'share.start', { n: { key: `num.${p.loot}` } }, null, 'narrator', ['zone:loot']);
     // Whose each mat is (#138: "Nobody says how many or whose tray."): the mats glow one after the
     // other with the line, and the view shows the mats and the friends.
     queue(() => {
       const mats = def.who.map((w) => getEntity(state, `mat:share-${w}`)).filter(Boolean);
 // The seats of the friends, and not where they walk now: the view stays for the whole share.
       const by = def.who.map((w) => getEntity(state, `zone:share-${w}`)?.zone.by).filter(Boolean);
+      // The view first, then the line (#207).
+      // The sacks of the pile are in the view too (#196): on a phone, the half of them was cut at the edge.
+      const pile = query(state, 'item').filter((e) => e.id.startsWith('sack:share:') && !e.hidden);
+      if (mats.length) emit({ type: 'workView', key: 'share', points: [...[...mats, ...pile].map((e) => ({ ...e.position })), ...by.map((p) => ({ x: p.x, y: p.y, z: p.z }))], sight: mats.map((m) => ({ ...m.position })), turn: false });
       emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: 'share.mats', params: {} });
       // A loot with a rest: the first line says where the rest goes (#167: "nobody tells me what to
       // do with the extra one").
       if (p.loot % def.who.length) emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: 'share.rest.rule', params: {}, happened: true });
       emit({ type: 'glowSeq', ids: mats.map((m) => m.id) });
-      // The sacks of the pile are in the view too (#196): on a phone, the half of them was cut at the edge.
-      const pile = query(state, 'item').filter((e) => e.id.startsWith('sack:share:') && !e.hidden);
-      if (mats.length) emit({ type: 'workView', key: 'share', points: [...[...mats, ...pile].map((e) => ({ ...e.position })), ...by.map((p) => ({ x: p.x, y: p.y, z: p.z }))], sight: mats.map((m) => ({ ...m.position })), turn: false });
     });
-    emit({ type: 'hud' });
   }
   // The voice of the share: Nghé, by the mats (else the narrator in a callout of the hero).
   const shareVoice = () => (getEntity(state, 'friend:nghe') ? 'friend:nghe' : 'hero');
@@ -6378,6 +6401,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const task = taskHere();
     return task && (data.trials?.trials ?? []).some((t) => `trial-${t.id}` === task) ? task : null;
   }
+  // The work of the thing in the hands (a thing of a heap, or a gift on its way), or null.
+  function heldWork() {
+    const it = getEntity(state, holding())?.item;
+    return it && (it.travels || it.kind === 'gift' || String(it.task ?? '').startsWith('trial-')) ? it.task ?? it.kind : null;
+  }
   // A thing of a task in the hands flies back to its heap when the hero leaves the area of the task
   // (#66: a child with a bunch of the healer at the forge pressed to drop it, and the press walked
   // back to the healer). Then the hands and the button are free.
@@ -6922,15 +6950,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (!out.some((c) => !WORKLESS.has(c.act)) && !far.length) for (const c of laterFin) add(c, REACH + 3);
       return out;
     }
-    // At night with a thing in the hands, the sleep is the first act too (#181: with a plank of the
-    // bridge in the hands, the star of rest led to the place of rest, and the button was empty
-    // there): the hero puts the thing down by itself and sleeps. A thing of a work goes back to its
-    // heap; a thing of the way (the rest of a share) stays in the hands.
-    if (!tappedPerson() && (sleepNow() || (darkNow() && !raidOn() && !practice && !growing && restNow() && atRest()))) {
-      add({ act: 'sleep', icon: 'mat', target: 'hero', at: { ...hp }, rank: SLEEP_RANK, run: () => {
-        putDownToSleep(held);
-        sleep();
-      } }, REACH);
+    // At night with a thing in the hands, out of a work: the hero puts the thing down first, and then the
+    // button is the sleep (#181: with a plank of the bridge in the hands, the star of rest led to the place
+    // of rest, and the button was empty there; #207: the button is never the bed while the child holds a
+    // thing: at the share, a press on the mat of rest took the sack back). A thing of a work goes back to
+    // its heap. The rest of a share stays in the hands: the evening waits for it.
+    if (!tappedPerson() && sleepNow()) {
+      // (An old save can still have the rest of a share in the night: then the hero sleeps with it.)
+      if (held.item.travels) add({ act: 'sleep', icon: 'mat', target: 'hero', at: { ...hp }, rank: SLEEP_RANK, run: () => sleep() }, REACH);
+      else add({ act: 'drop', icon: 'hand-put', target: 'hero', at: { ...hp }, rank: SLEEP_RANK, run: () => putDownToSleep(held) }, REACH);
     }
     // A thing in the hands: the places that take it (a ghost shows where it goes on a line).
     const front = frontOf(hp);
@@ -7984,8 +8012,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const bed = !practice && (!workHere() || sleepNow()) && restNow() ? restSpot() : null;
       const atBed = bed && Math.hypot(bed.x - hit.x, bed.y - hit.y) < 1;
       if (atBed && atRest()) {
-        const held = holding() ? getEntity(state, holding()) : null;
-        if (held) putDownToSleep(held);
+        const held = getEntity(state, holding());
+        if (held && !held.item.travels) {
+          putDownToSleep(held);
+          return;
+        }
         if (hero().riding) {
           getOff();
           delete hero().riding;
@@ -8962,6 +8993,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // the place of an open task of a person (#76).
   const EVENING = 16.5 * 60;
   let eveningTask = null;
+  let eveningFrom = -Infinity; // the tick when a late task started, or -Infinity for a task of the day
   let lastPress = -Infinity;
   // The task of a person that the child works on now (its mentor key), or null. In a visit of a
   // practice, the set is open while the hero is at its place (#45).
@@ -9079,12 +9111,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The evening waits for the end of a task (#76: night came in the middle of a task three times,
     // and the children could not see their work): at the late afternoon, the clock waits while the
     // hero is at the place of an open task of a person, until the task is done or the child leaves
-    // its place. A task that starts later goes on into the evening (#57: a child who only waits next
-    // to the work does not hold the light), and the tasks of the hamlet (the plots, the ducks, the
-    // traps, the drum) do not hold it: the feast comes at dusk.
+    // its place, and also while the child holds a thing of a work or a gift. A task that starts later
+    // holds the light as it is then (#207: the share started at 16:50, and the night came between the
+    // child and the mat). The tasks of the hamlet (the plots, the ducks, the traps, the drum) do not
+    // hold it: the feast comes at dusk.
     const day = state.clock.minutes % 1440;
-    if (state.tick % 15 === 0) eveningTask = day >= EVENING - 5 && day < EVENING + 1 ? personTaskHere() : null;
-    state.clock.hold = Boolean(key || folk.active() || raidOn() || (eveningTask && day >= EVENING - 0.5 && day < EVENING + 1));
+    const evening = day >= EVENING - 5 && day < (env.day ?? DEFAULT_DAY).dusk[1] * 60;
+    if (state.tick % 15 === 0) {
+      const was = eveningTask;
+      eveningTask = evening ? personTaskHere() ?? heldWork() : null;
+      if (eveningTask !== was) eveningFrom = day < EVENING + 1 ? -Infinity : state.tick;
+    }
+    // A child who only waits next to a late task does not hold the light (#57).
+    const atEvening = eveningTask && evening && day >= EVENING - 0.5 && (lastPress > eveningFrom || eveningFrom === -Infinity || heldWork());
+    state.clock.hold = Boolean(key || folk.active() || raidOn() || atEvening);
     if (key !== stayKey) {
       stayKey = key;
       updateStays();
@@ -9148,6 +9188,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepDusk();
     stepTitle();
     stepRaidLines();
+    stepShareLines();
     stepPose();
     for (const fn of later.splice(0)) fn();
     const events = state.events;
@@ -9579,6 +9620,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The open task whose place the hero is at (#76), or 'puzzle' while a puzzle goes on near the
     // hero (#110).
     taskHere: () => starsOff(),
+    // The open work that the hero is at, or null (the card of a new picture waits for its end, #207).
+    workHere: () => workHere(),
     // The person of a small event who waits for the child (#197).
     waitingEvent,
     // The work leads the child to its place: after the talk of the staffs, the star of the clump

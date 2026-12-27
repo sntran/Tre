@@ -21,8 +21,7 @@ import { load } from '../../tests/helpers.js';
 import { STEP } from '../../src/core/story.js';
 import { getEntity, query } from '../../src/core/world/state.js';
 import { createI18n } from '../../src/core/i18n.js';
-import { storyStars } from '../../src/core/stars.js';
-import { sideMarks } from '../../src/world/marks.js';
+import { storyStars, sideSigns } from '../../src/core/stars.js';
 import { drawable } from '../../src/world/figures.js';
 import { coverOf, TURNS } from '../../src/world/sight.js';
 import { goalOfNow } from '../../src/core/daywork.js';
@@ -251,9 +250,8 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     }
     // The star of a riddle near the hero is a star too, and a tap on it is a tap on its person, as
     // in the view (src/world/marks.js). An open riddle near the hero comes first, as a work.
-    const side = sideMarks(st().entities);
+    const nearSide = sideSigns({ data, profile: session.profile, state: st(), session });
     const h = hero().position;
-    const nearSide = side.filter((m) => Math.hypot(m.x * 2 - h.x, m.y * 2 - h.z) <= 40);
     // During a riddle that the child heard, the child works on it: no star (a tap on its star says
     // the riddle again).
     if (session.puzzleHere?.()) return false;

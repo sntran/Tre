@@ -3,7 +3,7 @@
 // into commands, and reacts to the events: the dialogue box, the screens, the sounds, the HUD,
 // and the marks over the world.
 import { goalOfNow } from '../core/daywork.js';
-import { storyStars } from '../core/stars.js';
+import { storyStars, sideSigns } from '../core/stars.js';
 import { conditionState } from '../core/game.js';
 import { edgeMarker } from '../core/hit.js';
 import { portraitCanvas, heroLookOf, speakerLookOf, prerender, portraitStats } from './portraits.js';
@@ -20,7 +20,7 @@ import { framePoints } from '../core/world/raids.js';
 import { createSession, middleOf } from '../core/session.js';
 import { createHearing } from '../core/hearing.js';
 import { LINE_LIFE, lineLife, linesAfter, nearHero as talksNear } from '../core/lines.js';
-import { placeStar, ownerSpot, arrowBox, spreadArrow, placeBubble, placeClear, starBox, edgeFew, sideMarks, STAR, AWAY_LIFE } from '../world/marks.js';
+import { placeStar, ownerSpot, arrowBox, spreadArrow, placeBubble, placeClear, starBox, edgeFew, STAR, AWAY_LIFE } from '../world/marks.js';
 import { practiceStart, activityOf } from '../core/practice.js';
 import { createTerrain, columnTop, CHUNK } from '../world/terrain.js';
 import { WATER_KINDS } from '../world/chunks.js';
@@ -674,8 +674,7 @@ export async function mountVillage(ctx, params = {}) {
   // pots in four play tests).
   function markers() {
     const story = storyMarkers();
-    if (session.stations().length || session.practice || session.mentorTask) return story;
-    return [...story, ...sideMarks(state.entities)];
+    return [...story, ...sideSigns({ data, profile, state, session })];
   }
   function storyMarkers() {
     return storyStars({ data, profile, state, session, mapData, groundY, top: figureTop, objectTop: (id) => { const thing = objectOf(id); return thing ? terrain.boxOf(thing).y1 : null; } });
@@ -1749,7 +1748,9 @@ export async function mountVillage(ctx, params = {}) {
       dropPrint();
     }
     if (speaking() || spoken || voiceQueue.size()) voiceAt = performance.now();
-    if (printCard || printWait || !printQueue.length || box || busy || modal || session.legend()) return;
+    // A card waits until the work is over and the hands are empty (#207: a card came over the share, with a
+    // sack in the hands).
+    if (printCard || printWait || !printQueue.length || box || busy || modal || session.legend() || session.workHere() || session.carried()) return;
     if (performance.now() - Math.max(printGone, voiceAt) < PRINT_GAP || query(state, 'script').length) return;
     // A card of an animal that is not on the screen goes (#175: "Tranh mới: Con vịt" with no duck
     // in view); its print stays in the notebook.
@@ -1794,13 +1795,15 @@ export async function mountVillage(ctx, params = {}) {
     // A word of the name that the child did not hear yet comes with its line (#154: "Tranh mới:
     // Cái đăng." "what is a 'đăng'?").
     const words = wordGloss(ctx, name, ev.titleKey);
-    const card = h('button', { class: first ? 'print-card first' : 'print-card', type: 'button' }, [
-      img('ui/notebook', 'print-book'),
+    // A tap on the card closes it; the small button with the notebook opens the notebook (#207).
+    const book = button(null, (e) => { e?.stopPropagation(); dropPrint(); modals.notebook?.(ctx); }, { cls: 'print-open', icon: 'ui/notebook', aria: t('ui.notebook') });
+    const card = h('div', { class: first ? 'print-card first' : 'print-card' }, [
+      book,
       h('span', { class: 'note-print' }, [waited ? printOf(ctx, ev, first ? 112 : 40) : pic]),
       // The card says what the voice says (#89).
       h('span', {}, [h('span', { text: t('note.newName', { name }) }), ...words.map((w) => h('small', { class: 'print-word', text: w }))]),
     ]);
-    card.addEventListener('click', () => { dropPrint(); modals.notebook?.(ctx); });
+    card.addEventListener('click', dropPrint);
     ctx.ui.append(card);
     printCard = card;
     printEv = ev;
@@ -1948,8 +1951,7 @@ export async function mountVillage(ctx, params = {}) {
         // The things of a puzzle fade nothing in front of them (#110: a bamboo covered the landing).
         if (work) work.fade = ev.key === 'puzzle';
         return;
-      // A new print in the notebook (#8): a small card at the top for a moment; a tap opens the
-      // notebook.
+      // A new print in the notebook (#8): a small card at the top for a moment.
       case 'notebook': printQueue.push(ev); return;
       // A sleep until the dawn (#155): the screen goes dark for a short time, then the morning.
       case 'sleep': {
@@ -2115,6 +2117,8 @@ export async function mountVillage(ctx, params = {}) {
     if (ev.id === 'hero' && ev.type === 'placed') view.jump(hero().position.x / 2, hero().position.y / 2 + 1.5, hero().position.z / 2);
   }
 
+  // The sign of a side thing (#207): the face of its person or its picture, with no star and no arrow.
+  const signPool = [];
   // The marks on the world: quest stars over the targets, arrows at the edge for targets out of
   // view, the ring of a tap, and the stick.
   const starPool = [];
@@ -2160,11 +2164,13 @@ export async function mountVillage(ctx, params = {}) {
   const face = () => h('span', { class: 'star-face' });
   const starAt = pooled(starPool, () => tappable(h('div', { class: 'world-star' }, [img('ui/star', 'star-pic'), face()])));
   const arrowAt = pooled(arrowPool, () => tappable(h('div', { class: 'edge-arrow' }, [h('div', { class: 'edge-star' }, [img('ui/star', 'star-pic'), face()])])));
+  const signAt = pooled(signPool, () => tappable(h('div', { class: 'world-sign' }, [face()])));
   // The face of the owner of a mat of the share (#167).
   const ownerPool = [];
   // The face of the owner on a mat of the share: at least 40 points wide (#185: the faces were too
   // small to read, and a girl of grade 2 put a sack on the mat of Gióng and thought it was hers).
   const OWNER = 44;
+  const SIGN = 30; // CSS pixels: the picture in the sign of a side thing
   const MAT_HALF = 0.85; // blocks from the middle of a mat to its edge
   const ownerAt = pooled(ownerPool, () => h('div', { class: 'mat-owner', 'aria-hidden': 'true' }, [face()]));
   // The face of a person in the disc of a star, or the picture of a thing (#154: the ore, a soldier,
@@ -2379,11 +2385,18 @@ export async function mountVillage(ctx, params = {}) {
         const look = speakerLookOf(ctx, it.who);
         el = button(null, go(() => send({ type: 'tap', target: { person: it.id } })), { cls: 'village-map-face', aria: it.who });
         if (look) el.append(portraitCanvas(ctx, look, { framing: 'bust', size: 26 }));
+      } else if (it.kind === 'sign') {
+        // A side thing: its picture, no star (#207).
+        el = button(null, go(() => {
+          sayStar(it.mark);
+          send({ type: 'tap', target: { person: it.mark.person } });
+        }), { cls: 'village-map-face', aria: t(it.mark.key) });
+        el.append(face());
+        setFace(el, it.mark.face, it.mark.thing, 26);
       } else if (it.kind === 'star') {
         el = button(null, go(() => {
           sayStar(it.mark);
-          if (it.mark.side && it.mark.person) send({ type: 'tap', target: { person: it.mark.person } });
-          else send({ type: 'tap', target: { ground: { x: it.mark.x, y: it.mark.y, h: it.mark.h, thing: false, object: null, goal: true } } });
+          send({ type: 'tap', target: { ground: { x: it.mark.x, y: it.mark.y, h: it.mark.h, thing: false, object: null, goal: true } } });
         }), { cls: it.edge ? 'village-map-star edge' : 'village-map-star', icon: 'ui/star', aria: t('ui.star') });
         // A star out of the map: on the edge, with an arrow to it (#142).
         if (it.edge) el.style.setProperty('--angle', `${it.angle}rad`);
@@ -2409,6 +2422,7 @@ export async function mountVillage(ctx, params = {}) {
     const heroAt = heroBox();
     const screen = { x: 0, y: 0, w: size.width, h: size.height };
     let stars = 0;
+    let signs = 0;
     let arrows = 0;
     const edges = [];
     const marks = []; // the boxes of the stars and the arrows: a bubble never covers them (#56)
@@ -2430,17 +2444,17 @@ export async function mountVillage(ctx, params = {}) {
       const p = view.project(m.x, m.h, m.y);
       const edge = edgeMarker(screen, p, inset);
       if (edge) {
-        onEdge.push({ m, edge });
+        if (!m.side) onEdge.push({ m, edge });
         continue;
       }
-      const el = starAt(stars++);
+      const el = m.side ? signAt(signs++) : starAt(stars++);
       el.mark = m;
       // Off the stick, the buttons, and the hero (#53).
       const at = placeStar(p, { controls, hero: heroAt });
       // The box of the star with its bob, so that a bubble does not jump from side to side.
       const box = starBox(at);
       marks.push({ ...box, y0: box.y0 - 4, y1: box.y1 + 4 });
-      setFace(el, m.who, m.thing);
+      setFace(el, m.who ?? m.face ?? null, m.thing, m.side ? SIGN : 20);
       // The star of the next step of the story is bigger than the others (#62).
       el.classList.toggle('main', Boolean(m.main));
       el.style.transform = `translate(${at.x - STAR / 2}px, ${at.y - STAR + bob}px) scale(${pulseOf(m) * (m.main ? MAIN_STAR : 1)})`;
@@ -2461,6 +2475,7 @@ export async function mountVillage(ctx, params = {}) {
       el.firstChild.style.transform = `rotate(${-edge.angle}rad)`;
     }
     for (let i = stars; i < starPool.length; i++) starPool[i].hidden = true;
+    for (let i = signs; i < signPool.length; i++) signPool[i].hidden = true;
     // Whose each mat of the share is (#167: "mats with no owner"): the face of the owner under
     // each mat, off the sacks (#203), while the share goes on.
     let owners = 0;
@@ -2476,7 +2491,7 @@ export async function mountVillage(ctx, params = {}) {
       el.style.transform = `translate(${q.x - OWNER / 2}px, ${q.y - OWNER / 2}px)`;
     }
     for (let i = owners; i < ownerPool.length; i++) ownerPool[i].hidden = true;
-    drawMini(busy ? [] : markers());
+    drawMini(busy ? [] : markers().filter((m) => !m.side));
     pumpPrints();
     // A small red pointer over each thing that a line of a talk names (#62): the glow alone does
     // not show on a thing in the water.

@@ -18,6 +18,7 @@ const DOWN_SIDE = 2.2; // half blocks: the rider gets down this far to the side 
 
 import { getEntity, query } from '../state.js';
 import { faceOf } from '../move.js';
+import { CALL_FAR } from './follow.js';
 
 export function input(world, dt, rng, env) {
   for (const c of world.commands) {
@@ -66,6 +67,9 @@ export function input(world, dt, rng, env) {
       world.events.push({ type: 'placed', id: e.id });
     } else if (c.type === 'pet' && e.follow) {
       e.follow.happy = 2.5;
+      // A pet from far is a call: she comes (#207).
+      const boss = getEntity(world, e.follow.target);
+      if (boss?.position && !boss.riding && Math.hypot(boss.position.x - e.position.x, boss.position.z - e.position.z) > CALL_FAR) e.follow.called = true;
       world.events.push({ type: 'petted', id: e.id, sound: 'moo' });
     } else if (c.type === 'ride') {
       const mount = getEntity(world, c.mount);

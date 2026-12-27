@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { runHeadless } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
-import { createEye, thingsOf, NONE, PAPER, POINTS_AT, THINGS } from '../tools/robot/named.mjs';
+import { createEye, thingsOf, placeOf, NONE, PAPER, POINTS_AT, NAMES_PLACE, THINGS } from '../tools/robot/named.mjs';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 const vi = load('i18n/vi.json');
@@ -36,6 +36,13 @@ test('each line that points at a thing is in a list with its thing', () => {
   const left = Object.entries(vi).filter(([k, text]) => POINTS_AT.test(text) && !PAPER.test(k) && !named.has(k) && !thingsOf(k) && !NONE[k]).map(([k, text]) => `${k}: ${text}`);
   assert.deepEqual(left, []);
   for (const k of [...Object.keys(THINGS), ...Object.keys(NONE)]) assert.ok(vi[k], `${k} is a line`);
+});
+
+// The first list did not have the lines of the share (#207): a line of the share, of a mentor, or of the fast
+// hands that names a mat, a sack, or a pile is in a list too.
+test('each line of a work that names a mat, a sack, or a pile is in a list with its thing', () => {
+  const left = Object.entries(vi).filter(([k, text]) => /^(share|mentor|hands|scholar|fisher)\./.test(k) && NAMES_PLACE.test(text) && !placeOf(k) && !NONE[k]).map(([k, text]) => `${k}: ${text}`);
+  assert.deepEqual(left, []);
 });
 
 test('the law finds a thing that is not there, not in the view, hidden, or behind another figure', async () => {

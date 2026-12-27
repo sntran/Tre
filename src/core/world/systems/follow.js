@@ -14,6 +14,13 @@ export const WRITES = ['position', 'motion', 'follow', 'act', 'events'];
 import { query, getEntity } from '../state.js';
 import { stepFollower, moveCircle, faceOf, MOVE } from '../move.js';
 
+export const CALL_FAR = 10; // half blocks: a tap on Nghé from farther than this calls her (#207)
+const CALLED = 5; // half blocks: she is with the hero
+const CALL_RUN = 11; // half blocks a second: her run and her swim to the hero
+const CALL_FASTER = 1.7; // times the speed of a hero who runs away from her (else she never comes)
+const CALL_STAY = 8; // seconds that she stays with the hero after a call
+const SWIM_LOW = 1.3; // half blocks: how deep she is in the water
+const STUCK = 2; // seconds of a walk of the hero far from her, before she comes by herself
 const SHAKE = 1.6; // seconds of a shake of the head
 const NEAR_HERO = 0.6; // half blocks: Nghé on the hero (nearer than this) steps past or away
 const PERSON_CLEAR = 1; // half blocks: Nghé stays this far out of the body of a person
@@ -101,7 +108,24 @@ export function follow(world, dt, rng, env) {
       delete e.act;
       continue;
     }
-    if (e.follow.goal) {
+    // The hero called her, or walks on after the ferry while she stands on the other bank (#207): she
+    // comes on land and through the water, because a buffalo swims well.
+    const away = Math.hypot(leader.position.x - p.x, leader.position.z - p.z);
+    if (away > CALL_FAR && !leader.aboard && !e.aboard && !e.follow.goal) e.follow.stuck = (e.follow.stuck ?? 0) + (leader.motion?.speed > 0.5 ? dt : 0);
+    else delete e.follow.stuck;
+    if (e.follow.stuck > STUCK) e.follow.called = true;
+    if (e.follow.goal?.fast) delete e.follow.called; // the charge of a raid
+    if (e.follow.called) {
+      if (away > CALLED && !leader.aboard && comeTo(e, leader, dt, env)) continue;
+      // With the hero, she stays a moment before she goes back to a place of a hint.
+      if (away <= CALLED) e.follow.stay = CALL_STAY;
+      delete e.follow.called;
+      delete e.follow.way;
+      e.follow.trail = [[p.x, p.z], [leader.position.x, leader.position.z]];
+    }
+    e.follow.stay = Math.max(0, (e.follow.stay ?? 0) - dt);
+    if (!e.follow.stay) delete e.follow.stay;
+    if (e.follow.goal && !(e.follow.stay && !e.follow.goal.fast)) {
       const g = e.follow.goal;
       goTo(e, g, dt, env);
       // A short trail from Nghé to the hero, so that Nghé walks back after the goal (and does not jump).
@@ -294,6 +318,39 @@ export function follow(world, dt, rng, env) {
 // Is a cell of a ford within r half blocks of a point?
 function fordNear(env, p, r) {
   return (env.fords ?? []).some((c) => Math.hypot(c.x * 2 + 1 - p.x, c.y * 2 + 1 - p.z) < r + 1);
+}
+
+// Nghé runs and swims to the hero on a way of cells that can go through the water. Return false when
+// there is no way (then the follow goes on: she jumps to the hero when the hero is far enough).
+function comeTo(e, leader, dt, env) {
+  const to = leader.position;
+  const speed = Math.max(CALL_RUN, (leader.motion?.speed ?? 0) * CALL_FASTER);
+  const p = e.position;
+  const m = e.motion;
+  let way = e.follow.way;
+  if (way?.key !== 'come' || Math.hypot(way.x - to.x, way.z - to.z) > CALLED) {
+    const points = env.path?.(p, to, { swim: true });
+    if (!points) return false;
+    way = e.follow.way = { key: 'come', x: to.x, z: to.z, points };
+  }
+  let left = speed * dt;
+  while (left > 0 && way.points.length) {
+    const next = way.points[0];
+    const d = Math.hypot(next.x - p.x, next.z - p.z);
+    if (d > 1e-6) p.facing = faceOf(next.x - p.x, next.z - p.z);
+    const step = Math.min(d, left);
+    if (d > 1e-6) {
+      p.x += ((next.x - p.x) / d) * step;
+      p.z += ((next.z - p.z) / d) * step;
+    }
+    left -= step;
+    if (d <= step + 1e-6) way.points.shift();
+  }
+  const swims = env.canEnter('water', p, p) && env.isBlocked(Math.floor(p.x / 2), Math.floor(p.z / 2));
+  p.y = env.groundY(p.x / 2, p.z / 2) - (swims ? SWIM_LOW : 0);
+  Object.assign(m, { vx: Math.sin(p.facing) * speed, vz: Math.cos(p.facing) * speed, speed, shallow: swims });
+  delete e.act;
+  return way.points.length > 0;
 }
 
 // Walk straight to a goal (half blocks) and look to goal.face at the end. goal.fast: run.

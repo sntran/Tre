@@ -54,6 +54,11 @@ export function villageMapItems(hero, persons, stars, radius = VILLAGE.radius) {
   // on a road but NO star this time."). A tap on it walks there, as a tap on the star of the screen.
   for (const m of stars) {
     const q = at(m.x, m.y);
+    // A side thing shows only on the map itself, with its own picture (#207).
+    if (m.side) {
+      if (inside(q)) out.push({ kind: 'sign', id: m.id, who: null, mark: m, ...q });
+      continue;
+    }
     if (inside(q)) {
       out.push({ kind: 'star', id: m.id ?? null, who: m.who ?? null, mark: m, ...q });
       continue;
