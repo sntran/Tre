@@ -3450,15 +3450,51 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (a.open) queue(() => openCommand({ open: a.open }));
   }
   const WADE_KEYS = /river|wade|ford|shallow/i;
+  // The hero steps to the side of a thing that the hero covers on the screen (#203: the voice said that the
+  // child found iron, and the hero stood in front of the rock).
+  let steppingOff = false; // the hero is on the way to the side
+  const OFF_SIZE = { ...FIGURES.person, r: 1.1 }; // blocks: the hero and half the width of the rock
+  const OFF_RIDER = { r: 1.7, h: 3 }; // blocks: the hero on Nghé
+  function stepOff(thing) {
+    const h = hero();
+    steppingOff = false;
+    if (!thing?.position) return;
+    const size = h.riding ? OFF_RIDER : OFF_SIZE;
+    const points = [thing.position];
+    if (clearOf(h.position, size, points, viewAz, VIEW.elevation)) return;
+    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2));
+    const spots = ringSpots(thing.position, [2.5, 3.5, 4.5, 5.5, 6.5]).map((q) => ({ ...q, y: h.position.y }));
+    const done = () => {
+      steppingOff = false;
+      worldCommand(state, { type: 'face', id: 'hero', x: thing.position.x, z: thing.position.z });
+    };
+    // A side where a person or Nghé stands in the way: then the other side of the thing.
+    const go = (list, again) => {
+      const spot = clearSpot(list, size, points, viewAz, VIEW.elevation, free, h.position);
+      const path = spot && findWay(heroFrom(), { x: Math.floor(spot.x / 2), y: Math.floor(spot.z / 2) });
+      const from = { ...h.position };
+      const other = (q) => (q.x - from.x) * (spot.x - from.x) + (q.z - from.z) * (spot.z - from.z) < 0;
+      steppingOff = Boolean(path);
+      if (path) walkPath(path.slice(0, -1), [{ x: spot.x / 2, y: spot.z / 2 }], done, null, () => (again ? go(list.filter(other), false) : done()));
+    };
+    go(spots, true);
+  }
   // The line of a find comes when its thing is on its way to the counter, and never in the middle of the
   // words of a person (#202: at the ferry the line of the ore came between the lines of the boatman).
   const FIND_WAIT = 0.5; // seconds
-  let found = null; // { key, t (seconds) }
+  const FIND_WALK = 3; // seconds at most: the hero steps to the side of the thing first
+  let found = null; // { key, names, t (seconds), off (the time of the step to the side) }
   function stepFind() {
     if (!found) return;
     found.t += STEP;
     const talks = talker && talker.id !== 'npc:hero' && (state.tick - talker.tick) * STEP < TALK_HOLD;
     if (found.t < FIND_WAIT || talks || screen || busy || legend || raidOn()) return;
+    // Just before the line, not at the press: the hero can move while a person still talks.
+    if (found.off === undefined) {
+      found.off = found.t;
+      stepOff(getEntity(state, found.names[0]));
+    }
+    if (steppingOff && found.t < found.off + FIND_WALK) return;
     const { key, names } = found;
     found = null;
     say(key, {}, null, 'narrator', names);
