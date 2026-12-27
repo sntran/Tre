@@ -25,7 +25,7 @@ export const WRITES = ['work', 'zone', 'item', 'position', 'hidden', 'look', 'ke
 
 import { query, getEntity, addEntity, removeEntity, takeWork } from '../state.js';
 import { REACH, BASKET_FLOOR, ROLL_STEP, ROLL_TIME, LAY_STEP, springTime, layTime, cutCount, badPiece, layCount, SHORT_SHOW, CUT_STAY, CUT_STAY_RIGHT, DIFF_SHOW } from '../zones.js';
-import { taskOf, basketPlan, rodsPlan, rowPlan, boatResult, stemPlan, fracCut, colorAt, colorRight, fairResult, MODEL_DOSES, tieResult, tightSlot, allowedSlots, takeBackSlot, glowAt, quenchResult, stakeResult, basketResult, cutResult, staffResult, trialSkill, feedResult, tenResult, hearthResult, shareResult } from '../trials.js';
+import { taskOf, basketPlan, rodsPlan, rowPlan, rowAtFloat, boatResult, stemPlan, fracCut, colorAt, colorRight, fairResult, MODEL_DOSES, tieResult, tightSlot, allowedSlots, takeBackSlot, glowAt, quenchResult, stakeResult, basketResult, cutResult, staffResult, trialSkill, feedResult, tenResult, hearthResult, shareResult } from '../trials.js';
 import { exactResult } from '../days.js';
 import { createRng, hashSeed } from '../../rng.js';
 import { STEP } from '../step.js';
@@ -48,6 +48,7 @@ const FLOAT_WAIT = 4;
 const FLOAT_RISE = 3;
 // The stakes that the fisher brings to an empty pile (#78).
 const EMPTY_IDLE = 20; // seconds with an empty pile after the marks of the narrow gaps: then the help (#88)
+const SPARE_WAIT = 10; // seconds with an empty pile, a too wide space, and a stake that is too much in the row (#203)
 const NARROW_MARKS = 12; // seconds that the marks of the narrow gaps show
 const HELP_WAIT = 1.5; // seconds after the end of the demonstration, before the new stakes
 // The band of the teacher that snaps (#48): the rods lie this far from the middle of the mat (half
@@ -2197,7 +2198,7 @@ function tickTide(world, tz, dt, env) {
     holeStake(world, tz, line, row, held);
     // The row is at the float: a few seconds after the last stake, the water rises, and the fisher
     // says it (#78: the child put the row to the float, and nothing happened for a minute).
-    const atFloat = row.some((s) => s.item.slot === line.zone.length);
+    const atFloat = rowAtFloat(row.map((s) => s.item.slot), line.zone.length);
     const now = [...row.map((s) => s.item.slot)].sort((a, b) => a - b).join(',');
     // The row that the fisher called full ("Đủ hàng rồi"): until it changes, a press takes no stake (#200).
     if (tz.zone.full !== undefined && tz.zone.full !== now) delete tz.zone.full;
@@ -2449,8 +2450,14 @@ function emptyPile(world, tz, line, row, held, dt) {
     z.emptyT = 0;
     return;
   }
-  if (held || row.some((s) => s.item.slot === line.zone.length)) return;
+  // A row at the float needs no stake, but not when a space of it is too wide (#203: with the heap
+  // empty, the fisher said "chỗ này rộng quá", and the child had no stake for it).
+  const slots = row.map((s) => s.item.slot);
+  const atFloat = rowAtFloat(slots, line.zone.length);
+  if (held || (atFloat && stakeResult(slots, line.zone.length, line.zone.space).solved)) return;
   z.emptyT = (z.emptyT ?? 0) + dt;
+  // A stake of the row is too much there: the child can take it for the wide space, and gets the time for it.
+  if (atFloat && !z.empties && z.emptyT < SPARE_WAIT && spareStake(line, row)) return;
   const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
   if (!z.empties) {
     z.empties = 1;
@@ -2582,7 +2589,10 @@ function noRoomLine(world, tz, line, held) {
   if (!held) return;
   const slots = query(world, 'item').filter((s) => s.item.zone === line.id && s.item.slot != null && !s.item.held).map((s) => s.item.slot);
   const key = [...slots].sort((a, b) => a - b).join(',');
-  if (tz.zone.noRoom === key || allowedSlots(slots, line.length, line.space).length) return;
+  // A row that holds the fish needs no stake: then the stake in the hands goes back to the pile, and
+  // the water comes (#203: the child waited with a stake in the hands, and so did the water).
+  const ready = stakeResult(slots, line.length, line.space).solved;
+  if (tz.zone.noRoom === key || (!ready && allowedSlots(slots, line.length, line.space).length)) return;
   tz.zone.noRoom = key;
   takeBackHint(world, line);
 }

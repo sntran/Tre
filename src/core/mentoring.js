@@ -10,7 +10,7 @@ import { endScript } from './world/systems/mentor.js';
 import { basketRowAt, matSlot, spareStake, inHands, DESK_COLORS, AIM_RISE } from './world/systems/work.js';
 import { atWork } from './world/systems/schedule.js';
 import { STEP } from './world/step.js';
-import { allowedSlots, takeBackSlot, stakeResult } from './world/trials.js';
+import { allowedSlots, takeBackSlot, stakeResult, rowAtFloat } from './world/trials.js';
 import { UNIT_PACE, COUNT_LEAD, ROW_NAME, EXTRA_LINE, springEnd, layEnd, PIECE_NAME, PIECES_LINE, shortPiece, badPiece, layPlan, LAY_PACE, LAY_LINE, QUICK_PIECE, DIFF_SHOW, REST_LINE } from './world/zones.js';
 
 // The zones where the parts of a try go, in the order of the search.
@@ -194,7 +194,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
   function rowFull(key, task) {
     const z = task?.place?.zone;
     if (!defOf(key)?.lines?.full || z?.rule !== 'line') return false;
-    return itemsOf(task.place).some((e) => e.item.slot === z.length) && !rowMiss(key, task);
+    return rowAtFloat(itemsOf(task.place).map((e) => e.item.slot), z.length) && !rowMiss(key, task);
   }
   // Has the row changed since the last tide? Only then a tide comes after the row is at the float,
   // so only then "Đủ hàng rồi. Xem nước lên nào!" is true (#105, rule 34).
@@ -213,7 +213,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     const z = task?.place?.zone;
     if (!defOf(key)?.lines?.wide || z?.rule !== 'line') return null;
     const slots = query(world(), 'item').filter((e) => e.item.zone === z.id && !e.item.held && e.item.slot != null).map((e) => e.item.slot).sort((a, b) => a - b);
-    if (!slots.includes(z.length)) return itemsOf(task.place).length ? { float: true } : null;
+    if (!rowAtFloat(slots, z.length)) return itemsOf(task.place).length ? { float: true } : null;
     let best = null;
     for (let i = 1; i < slots.length; i++) {
       const size = slots[i] - slots[i - 1];
@@ -232,7 +232,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     // A row at the float that holds the fish needs no take-back: the water comes (#131: "Chạm vào
     // cái cọc này … nhổ lên." came with "Đủ hàng rồi. Xem nước lên nào!").
     const slots = row.map((e) => e.item.slot);
-    if (slots.includes(z.length) && stakeResult(slots, z.length, z.space).solved) return null;
+    if (stakeResult(slots, z.length, z.space).solved) return null;
     // The same stake that glows at the empty pile: the last one that the row does not need (#97).
     return spareStake(task.place, row);
   }

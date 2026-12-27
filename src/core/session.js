@@ -65,7 +65,7 @@ import { workBoxes, workCovers } from '../world/fade.js';
 import { ANIMAL_SOUNDS } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, seeThrough, sizeOf } from './world/sight.js';
 import { workRects } from './world/systems/follow.js';
-import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, MODEL_DOSES } from './world/trials.js';
+import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, stakeResult, MODEL_DOSES } from './world/trials.js';
 import { nextLevel } from './practice.js';
 import { createMentoring, decimalWords, tieRingAt } from './mentoring.js';
 import { playExample, stopExample } from './examples.js';
@@ -6449,8 +6449,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const tappedOn = chosen ? getEntity(state, chosen.id) : null;
       const tappedHeap = tappedOn?.item ? zoneOf(tappedOn.item.zone) : tappedOn?.zone ? tappedOn : null;
       const fromHeap = tappedHeap?.zone.rule === 'heap' && openTask(tappedHeap.zone.task) ? tappedHeap.zone : null;
+      // A row of the fisher that holds the fish is ready: the water comes, and no stake comes out of the
+      // row, also after a tap (#203: a child who tapped the row took the last stake out and put it back
+      // again and again, and each time the water waited).
+      const lineZ = trialZone('fisher') && !zoneOf('boat') ? zoneOf('line') : null;
+      const rowReady = lineZ && stakeResult(query(state, 'item').filter((x) => x.item.zone === 'line' && !x.item.held && x.item.slot != null).map((x) => x.item.slot), lineZ.zone.length, lineZ.zone.space).solved ? lineZ.zone.id : null;
       for (const e of query(state, 'item', 'position')) {
         if (e.hidden || e.item.held || e.item.set || e.item.fixed) continue;
+        if (rowReady && e.item.zone === rowReady) continue;
         // A bunch of the model of the healer is not a thing of the child (#125): a tap counts it.
         if (e.item.model) continue;
         const zone = zoneOf(e.item.zone);

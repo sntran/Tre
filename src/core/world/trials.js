@@ -134,6 +134,9 @@ export function stakeResult(offsets, length, space) {
   return { solved, efficient: solved && at.length === fewest, count: at.length, fewest, gaps, widest };
 }
 
+// Has the row of the fisher a stake at the float (or one half block before it, #48)?
+export const rowAtFloat = (slots, length) => slots.some((k) => k >= length - 1);
+
 // A stake at a point of the row that makes a space narrower than half of the gap of the fisher
 // (#109: presses at the pile with no walk squeezed every stake between the first two stakes). A
 // stake into a hole (a space wider than the gap) always goes in, and so does a stake at the float
