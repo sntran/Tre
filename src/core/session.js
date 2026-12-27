@@ -8973,11 +8973,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The time limit: the hero goes home to rest at a calm point: no screen is open, the hands are
   // empty, the hero is not on or next to a bridge that is not solid, and no task of a person goes
   // on, for at most taskGraceMin minutes after the end of the time (#57: the rest came in the
-  // middle of the trial of the healer). A raid waits for its end (docs/RAIDS.md).
+  // middle of the trial of the healer). A raid waits for its end (docs/RAIDS.md). The end of the story
+  // is such a work too: from the farewell to the title and its scene, the rest waits for at most the
+  // same minutes (#198, #203: it came three questions before the title).
+  const endingNow = () => Boolean(profile.flags['giong.farewell'] && !profile.flags['chapter1.end']);
   function calm() {
     if (screen || busy || holding() || hero().fall || raidOn()) return false;
     const over = -remainingMs(profile.time, profile.settings?.timeLimit, now()) / 60000;
-    if (workKey() && over < (data.game.time.taskGraceMin ?? 5)) return false;
+    if ((workKey() || endingNow()) && over < (data.game.time.taskGraceMin ?? 5)) return false;
     const c = heroCell();
     return !spans().some(({ zone: z }) => !z.set && c.x >= z.x0 - CALM_CELLS && c.x <= z.x1 + CALM_CELLS && c.y >= z.start / 2 - CALM_CELLS && c.y < z.end / 2 + CALM_CELLS);
   }

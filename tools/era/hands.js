@@ -7,7 +7,12 @@ import { getEntity } from '../../src/core/world/state.js';
 
 const sleep = (ms) => new Promise((go) => setTimeout(go, ms));
 const village = () => window.tre.activeVillage;
-const loading = () => !village() || Boolean(document.querySelector('.loading-svg'));
+const REST = 'the time of today is over, and the game went to the rest';
+const loading = () => {
+  // The time limit of the parents ended the play: say it, and do not wait for ever for the village (#203).
+  if (window.tre.scene === 'rest') throw new Error(REST);
+  return !village() || Boolean(document.querySelector('.loading-svg'));
+};
 const seen = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
 const find = (sel, root = document) => [...root.querySelectorAll(sel)].filter(seen);
 const middle = (el) => {
@@ -285,13 +290,22 @@ export async function start({ turns = 400, wrong = 0, mistakes = false } = {}) {
     },
   };
   const t0 = performance.now();
+  const parts = [];
   const out = await eraChild({
     io, data: window.tre.data, events, said, turns, mistakes,
     log: (x) => window.__log(`${((performance.now() - t0) / 1000).toFixed(0)} ${x}`),
-    onPart: ({ goal, text }) => window.__part(goal, text),
+    onPart: ({ goal, text }) => {
+      parts.push({ goal, turn: turnNow });
+      return window.__part(goal, text);
+    },
     onTurn: async ({ turn }) => {
       turnNow = turn;
     },
+  }).catch((e) => {
+    // The rest after the end of the story is the end of the day; before it, it is a fault.
+    if (e.message !== REST || !window.tre.profile.flags['chapter1.end']) throw e;
+    note('the story ended, and then the time of today was over');
+    return { ok: true, parts };
   });
   await shot('the-end');
   return { ok: out.ok, parts: out.parts, notes, slips: out.slips ?? [], errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
