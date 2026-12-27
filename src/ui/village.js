@@ -20,7 +20,7 @@ import { framePoints } from '../core/world/raids.js';
 import { createSession, middleOf } from '../core/session.js';
 import { createHearing } from '../core/hearing.js';
 import { LINE_LIFE, lineLife, linesAfter, nearHero as talksNear } from '../core/lines.js';
-import { placeStar, arrowBox, spreadArrow, placeBubble, placeClear, starBox, edgeFew, sideMarks, STAR, AWAY_LIFE } from '../world/marks.js';
+import { placeStar, ownerSpot, arrowBox, spreadArrow, placeBubble, placeClear, starBox, edgeFew, sideMarks, STAR, AWAY_LIFE } from '../world/marks.js';
 import { practiceStart, activityOf } from '../core/practice.js';
 import { createTerrain, columnTop, CHUNK } from '../world/terrain.js';
 import { WATER_KINDS } from '../world/chunks.js';
@@ -2114,6 +2114,7 @@ export async function mountVillage(ctx, params = {}) {
   // The face of the owner on a mat of the share: at least 40 points wide (#185: the faces were too
   // small to read, and a girl of grade 2 put a sack on the mat of Gióng and thought it was hers).
   const OWNER = 44;
+  const MAT_HALF = 0.85; // blocks from the middle of a mat to its edge
   const ownerAt = pooled(ownerPool, () => h('div', { class: 'mat-owner', 'aria-hidden': 'true' }, [face()]));
   // The face of a person in the disc of a star, or the picture of a thing (#154: the ore, a soldier,
   // the pots of bà lang), so that the child sees what is there.
@@ -2409,15 +2410,16 @@ export async function mountVillage(ctx, params = {}) {
       el.firstChild.style.transform = `rotate(${-edge.angle}rad)`;
     }
     for (let i = stars; i < starPool.length; i++) starPool[i].hidden = true;
-    // Whose each mat of the share is (#167: "mats with no owner"): the face of the owner at the
-    // edge of each mat, while the share goes on.
+    // Whose each mat of the share is (#167: "mats with no owner"): the face of the owner under
+    // each mat, off the sacks (#203), while the share goes on.
     let owners = 0;
     for (const e of state.entities) {
       const who = /^mat:share-(\w+)$/.exec(String(e.id))?.[1];
       if (!who || e.hidden) continue;
       const f = figures.placeOf(e.id);
       if (!f) continue;
-      const q = view.project(f.x, f.y + 0.3, f.z + 0.9);
+      const corners = [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([i, j]) => view.project(f.x + i * MAT_HALF, f.y, f.z + j * MAT_HALF));
+      const q = ownerSpot(corners, OWNER, heroAt);
       const el = ownerAt(owners++);
       setFace(el, who, null, OWNER);
       el.style.transform = `translate(${q.x - OWNER / 2}px, ${q.y - OWNER / 2}px)`;

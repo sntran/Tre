@@ -3,7 +3,7 @@
 // the edge (src/world/marks.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overlaps, starBox, placeStar, arrowBox, placeBubble, placeClear, upOutOf, spreadArrow, ARROW_GAP } from '../src/world/marks.js';
+import { overlaps, starBox, placeStar, ownerSpot, arrowBox, placeBubble, placeClear, upOutOf, spreadArrow, ARROW_GAP } from '../src/world/marks.js';
 import { edgeMarker } from '../src/core/hit.js';
 
 // A phone held upright: the HUD to y 130, the stick and the buttons at the bottom.
@@ -154,4 +154,20 @@ test('in a raid a bubble never covers the road, a post, or an enemy, and it stay
   // No free place: over the goal bar.
   const full = placeClear({ x: 100, y: 260 }, 300, 50, { screen, keep: [{ x0: 0, y0: 156, x1: 390, y1: 844 }] });
   assert.ok(full.y1 <= 156);
+});
+
+test('the face of the owner of a mat is under the mat and covers no sack, near and far (#203)', () => {
+  for (const half of [12, 20, 45]) {
+    const corners = [{ x: 200, y: 400 - half / 2 }, { x: 200 - half, y: 400 }, { x: 200 + half, y: 400 }, { x: 200, y: 400 + half / 2 }];
+    const spot = ownerSpot(corners, 44);
+    const face = { x0: spot.x - 22, x1: spot.x + 22, y0: spot.y - 22, y1: spot.y + 22 };
+    const mat = { x0: 200 - half, x1: 200 + half, y0: 400 - half / 2, y1: 400 + half / 2 };
+    assert.ok(!overlaps(face, mat), `a mat of ${half}`);
+    assert.ok(face.y0 - mat.y1 < 4, 'and next to the mat');
+    // The hero (as wide as in the view of the mat) stands under the mat: the face goes beside it, off the hero and off the sacks.
+    const hero = { x0: 200 - half * 0.7, x1: 200 + half * 0.7, y0: 400 + half / 2 - 10, y1: 480 };
+    const side = ownerSpot(corners, 44, hero);
+    const box = { x0: side.x - 22, x1: side.x + 22, y0: side.y - 22, y1: side.y + 22 };
+    assert.ok(!overlaps(box, hero) && !overlaps(box, mat), `beside a mat of ${half}`);
+  }
 });

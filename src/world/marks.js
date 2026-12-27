@@ -37,6 +37,21 @@ export function placeStar(p, { controls = [], hero = null } = {}) {
   return { x: (b.x0 + b.x1) / 2, y: b.y1 };
 }
 
+// The middle of the face of the owner of a mat (#203): under the lowest corner of the mat, so that the face
+// never covers a sack on the mat. With the hero there, it is beside the right or the left corner. corners: the
+// corners of the mat on the screen; size: the width of the face; hero: the box of the hero, or null.
+export function ownerSpot(corners, size, hero = null) {
+  const most = (key, sign) => corners.reduce((a, b) => (sign * b[key] > sign * a[key] ? b : a));
+  const half = size / 2;
+  const spots = [
+    { x: most('y', 1).x, y: most('y', 1).y + half },
+    { x: most('x', 1).x + half, y: most('x', 1).y },
+    { x: most('x', -1).x - half, y: most('x', -1).y },
+  ];
+  const free = (p) => !hero || !overlaps({ x0: p.x - half, x1: p.x + half, y0: p.y - half, y1: p.y + half }, hero);
+  return spots.find(free) ?? spots[0];
+}
+
 // The box of an arrow at the edge of the screen, turned any way: its tip is at the edge, and its
 // star with the face lies inside of it, on the side away from the tip.
 export function arrowBox(p) {
