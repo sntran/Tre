@@ -121,6 +121,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     else if (short !== undefined && loose('rods', 'rodbundle')) await bring('rods', 'rodbundle', `desk-${short}`);
     else if (from) await bring(from, 'rod', low === undefined ? 'box' : `desk-${low}`);
     else if (low !== undefined && (loose('mat', 'rod') || loose('rods', 'rod'))) await bring(loose('mat', 'rod') ? 'mat' : 'rods', 'rod', `desk-${low}`);
+    // The teacher says which desk has fewer rods: the child takes them out of the box.
+    else if (low !== undefined && loose('box', 'rod')) await bring('box', 'rod', `desk-${low}`);
     else if (rods.length) await bring('rods', 'rodbundle', 'mat');
     else await check();
   };
@@ -203,6 +205,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       // After a put that is too narrow, the fisher shows the next point with a ring: the child goes there.
       const ring = E('why:fisher:next');
       if (ring) slot = Math.round(ring.position.x - z.x);
+      // The row is ready and a stake is left in the hands: it goes back to the pile, as the fisher says.
+      if (!slot && holds()) return void (await press({ zone: 'stakes' }), await wait(1));
       if (!slot) return void await wait(30, () => !free());
       if (!holds()) await press({ item: 'stake' });
       await wait(1);
@@ -318,6 +322,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     now().syncSave();
     await onPart?.({ goal, text: serialize(now().profile, 0), session: now() });
   };
+  let afar = 0; // the turns with the child away from the open work
   for (; turn < turns; turn++) {
     await read();
     if (now().busy) await wait(3, () => !now().busy || Boolean(now().screen));
@@ -333,7 +338,11 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       if (!(await slips?.raid(r))) await raidTurn(r);
       continue;
     }
-    if (open) {
+    // The child went away from the open work (a tap on another thing), with nothing in the hands: after two
+    // turns with no way back to it, the child follows the star.
+    afar = open && !holds() && now().taskHere() !== `trial-${open}` ? afar + 1 : 0;
+    const away = afar > 2;
+    if (open && !away) {
       if (E(`script:trial-${open}`)) await wait(3, () => !E(`script:trial-${open}`));
       // In the browser the time goes on in the wait: the task can end there.
       if (trial(open) && !(await slips?.act(open, trial(open))) && free() && trial(open)) await works[open](trial(open));

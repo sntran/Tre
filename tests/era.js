@@ -31,8 +31,25 @@ export function ioOf(session, onStep = null) {
   };
 }
 
+// pauses: the seed of small random waits (0 to 2.5 seconds) after each tap and press of the child, so that
+// each play goes another way (#203: these plays found works where the button was empty). The numbers stay
+// as they are here: the ways of tests/era-pauses.test.js are the ways that stood still.
+function pausing(io, seed) {
+  let r = seed * 7919 + 17;
+  const next = () => {
+    r = (r * 1103515245 + 12345) % 2147483648;
+    return r / 2147483648;
+  };
+  const { send } = io;
+  io.send = async (cmd) => {
+    await send(cmd);
+    if (cmd.type !== 'hold' && !io.session().screen) await io.advance(next() * 2.5);
+  };
+  return io;
+}
+
 // hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
-export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false } = {}) {
+export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null } = {}) {
   let session = null;
   const said = [];
   const events = [];
@@ -44,5 +61,6 @@ export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7,
       if (e.type === 'open' && e.textKey) said.push(e.textKey);
     });
   } });
-  return eraChild({ io: ioOf(() => session, onStep), data, events, said, onPart, log, turns, onTurn, mistakes });
+  const io = ioOf(() => session, onStep);
+  return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn, mistakes });
 }

@@ -18,6 +18,8 @@ export function asked(session) {
     if (e.follow?.target === 'hero') add(e);
     // The smith bends the bars himself: a bar in his hands is over the other bar, and no line asks for a tap.
     else if (e.item?.kind === 'iron' && list.some((q) => q.zone?.test?.stage != null)) continue;
+    // The boat of the fisher takes no tap on its trip, and no line asks for one.
+    else if (e.item?.kind === 'boat' && list.some((q) => q.zone?.trial === 'fisher' && q.zone.trip)) continue;
     else if (e.raidTap) add(e);
     else if (e.item?.fixed && session.openThing(e.id) && ['boat', 'bellows', 'trough', 'rack', 'iron', 'pz', 'pzpot', 'pzjar'].includes(e.item.kind)) add(e);
     else if (/^mat:share-/.test(e.id)) add(e);
