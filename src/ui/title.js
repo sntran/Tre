@@ -80,6 +80,8 @@ export async function mountTitle(ctx) {
 
   const langSwitch = h('div', { class: 'lang-switch' }, ['vi', 'en'].map((code) => {
     const b = button(t(`lang.${code}`), async () => {
+      // The language of now: the button reads its name (#208: a press did nothing).
+      if (lang() === code) return speak(`lang.${code}`, null, { force: true });
       await ctx.chooseLanguage(code);
       ctx.go('title');
     }, { cls: 'btn small paper' });

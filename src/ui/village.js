@@ -30,7 +30,7 @@ import { taskPools } from '../world/light.js';
 import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
-import { tapTarget, onBody, thingUnder, askingChild, bodiesOf, raidUnder, ANIMAL_SOUNDS } from '../world/hit.js';
+import { tapTarget, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
@@ -958,7 +958,7 @@ export async function mountVillage(ctx, params = {}) {
       things: query(state, 'item', 'position'),
       persons: [...persons().map((q) => figureAt(q.entity)), ...query(state, 'folkChild', 'position').filter((e) => askingChild(e, session)).map((e) => figureAt(e.id))].filter(Boolean),
       friends,
-      animals: state.entities.filter((e) => ANIMAL_SOUNDS[e.kind] && e.position && !e.hidden).map((e) => figureAt(e.id, { height: 0.8 })).filter(Boolean),
+      animals: state.entities.filter((e) => animalOf(e) && !e.item && e.position && !e.hidden).map((e) => figureAt(e.id, { height: 0.8 })).filter(Boolean),
       guesses: query(state, 'guess', 'position'),
       hamlet: query(state, 'hamletTap', 'position').map((e) => figureAt(e.id, { hamletTap: e.hamletTap })).filter(Boolean),
       pick: (px, py) => {
@@ -989,9 +989,7 @@ export async function mountVillage(ctx, params = {}) {
   // on and the tap chooses the thing (#66: "Chạm vào Bông, rồi bấm nút lớn để cưỡi." and two taps
   // on the calf did nothing). Other taps wait for the end of the talk.
   function namedTap(p) {
-    const target = targetUnder(p);
-    const id = target?.pet ?? target?.person ?? target?.thing ?? null;
-    if (!id || !namePoints.some((n) => n.id === id)) return false;
+    if (!session.touches(targetUnder(p))) return false;
     onTap(p);
     return true;
   }

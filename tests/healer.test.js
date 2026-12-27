@@ -162,7 +162,8 @@ test('the first lines show the tap on a bed, with the beds glowing', () => {
   const keys = [];
   for (let id = talk.start; id; id = talk.nodes[id].next) keys.push(id);
   const tap = talk.nodes.tap;
-  assert.ok(keys.indexOf('tap') > keys.indexOf('n3') && keys.indexOf('tap') < keys.indexOf('n4'), keys.join(' '));
+  // The line that asks for the touch is the last one: the touch starts the work (#208).
+  assert.equal(keys.at(-1), 'tap', keys.join(' '));
   assert.equal(vi[tap.textKey], 'Chạm vào luống nào, cháu lấy lá luống đó.');
   assert.deepEqual(tap.names, ['zone:bed-ngai', 'zone:bed-tiato', 'zone:bed-rauma']);
 });

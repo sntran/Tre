@@ -1,0 +1,121 @@
+// The touches of issue 208: a line that asks for a touch has its things in its data, one touch on them
+// goes on, each animal answers, and the jump works on the back of Nghé.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { runHeadless } from './story-run.js';
+import { STEP } from './restless.js';
+import { load } from './helpers.js';
+import { getEntity } from '../src/core/world/state.js';
+import { ANIMAL_SOUNDS, animalOf } from '../src/world/hit.js';
+import { ASKS, LATER, PRAISE, TOUCH } from '../tools/robot/touch.mjs';
+
+const vi = load('i18n/vi.json');
+const en = load('i18n/en.json');
+const PAGES = /^(parent|playdiary|practiceLink|research|home|create|quest)\./; // pages for the parent, and signs
+const asks = (key) => !PRAISE.includes(key) && (ASKS.vi.test(vi[key] ?? '') || ASKS.en.test(en[key] ?? ''));
+const dialogues = ['prologue', 'village', 'giong'].flatMap((f) => load(`data/dialogue/${f}.json`).dialogues);
+
+test('each line of a talk that asks for a touch names its things, and it is the last line of its talk', () => {
+  const wrong = [];
+  let found = 0;
+  for (const d of dialogues) {
+    for (const [id, n] of Object.entries(d.nodes)) {
+      if (!n.textKey || !asks(n.textKey) || n.choices?.length) continue;
+      found += 1;
+      if (!(n.names?.length || n.marks)) wrong.push(`${d.id} ${id}: no names`);
+      // After it, only a line that asks for the next touch.
+      const next = n.next ? d.nodes[n.next] : null;
+      if (next && !LATER.test(vi[n.textKey]) && !asks(next.textKey)) wrong.push(`${d.id} ${id}: the line ${n.next} comes between the ask and the touch`);
+    }
+  }
+  assert.ok(found >= 5, `${found} lines`);
+  assert.deepEqual(wrong, []);
+});
+
+test('each line of a level that asks for a touch names its things, and each other line is in the list TOUCH', () => {
+  const talks = load('data/trials.json').trials.flatMap((t) => t.levels ?? []).flatMap((l) => Object.values(l.talk ?? {}));
+  const levels = new Map(talks.filter((x) => typeof x === 'object').map((x) => [x.key, x]));
+  const inTalk = new Set(dialogues.flatMap((d) => Object.values(d.nodes).flatMap((n) => [n.textKey, ...(n.choices ?? []).map((c) => c.textKey)])));
+  const wrong = [];
+  for (const key of new Set([...Object.keys(vi), ...Object.keys(en)])) {
+    if (!asks(key) || PAGES.test(key) || inTalk.has(key) || TOUCH[key]) continue;
+    if (levels.get(key)?.names?.length) continue;
+    wrong.push(`${key}: ${vi[key]} / ${en[key]}`);
+  }
+  assert.deepEqual(wrong, []);
+  for (const key of Object.keys(TOUCH)) assert.ok(asks(key), `${key} asks for a touch`);
+});
+
+// A session of the village at a story start, with its events.
+async function village(name, steps = null) {
+  let session = null;
+  const events = [];
+  const s = load(`tests/stories/${name}.json`);
+  const failures = await runHeadless({ ...s, steps: steps ?? s.steps }, { onSession: (x) => {
+    session = x;
+    x.listen((e) => events.push(e));
+  } });
+  assert.deepEqual(failures.map((f) => `step ${f.step}: ${f.message}`), []);
+  const run = (sec) => {
+    for (let i = 0; i < sec / STEP; i++) {
+      if (session.screen) session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : 'close' });
+      session.step();
+      session.events();
+    }
+  };
+  return { session, events, run };
+}
+
+test('each animal of the land answers a tap: its sound and a hop, and a heart after two taps', async () => {
+  const h = await village('day', []);
+  h.run(1);
+  const kinds = new Map();
+  for (const e of h.session.state.entities) {
+    const kind = animalOf(e);
+    if (kind && e.position && !e.hidden && e.act !== 'sleep' && !kinds.has(kind)) kinds.set(kind, e.id);
+  }
+  assert.ok(kinds.size >= 3, `the animals: ${[...kinds.keys()].join(', ')}`);
+  for (const [kind, id] of kinds) {
+    h.events.length = 0;
+    h.session.command({ type: 'tap', target: { animal: id } });
+    const answer = h.events.find((e) => e.type === 'answer' && e.id === id);
+    assert.equal(answer?.sound, ANIMAL_SOUNDS[kind], `${kind} answers`);
+    if (kind === 'song') continue;
+    assert.ok(getEntity(h.session.state, id).hop, `${kind} hops`);
+    h.run(0.6);
+    h.session.command({ type: 'tap', target: { animal: id } });
+    assert.ok(h.events.some((e) => e.type === 'petted' && e.id === id), `${kind}: a heart after two taps`);
+  }
+});
+
+test('the dog of the ferry answers each tap: at the first line of the traveler, in the puzzle, and after it', async () => {
+  const h = await village('puzzle-ferry', load('tests/stories/puzzle-ferry.json').steps.slice(0, 1));
+  const dog = () => getEntity(h.session.state, 'pz:dog');
+  h.run(1);
+  assert.ok(dog(), 'the dog waits at the river');
+  for (const when of ['at once', 'later']) {
+    h.events.length = 0;
+    h.session.command({ type: 'tap', target: { thing: 'pz:dog' } });
+    assert.ok(h.events.some((e) => e.type === 'answer' && e.id === 'pz:dog' && e.sound === 'bark'), `gâu gâu ${when}`);
+    h.run(5);
+  }
+});
+
+test('the button of the jump works on the back of Nghé and with a thing in the hands: a hop on the spot', async () => {
+  const h = await village('nghe', []);
+  h.run(1);
+  const S = h.session.state;
+  const hero = getEntity(S, 'hero');
+  hero.riding = 'friend:nghe';
+  h.session.command({ type: 'jump' });
+  assert.ok(hero.hop && getEntity(S, 'friend:nghe').hop, 'Nghé hops with the child on her back');
+  assert.equal(hero.riding, 'friend:nghe', 'the child stays on her back');
+  h.run(1);
+  assert.ok(!hero.hop, 'the hop ends');
+});
+
+test('each face over a line of the talk says who it is, in the two languages', () => {
+  const faces = new Set(dialogues.flatMap((d) => Object.values(d.nodes).flatMap((n) => n.faces ?? [])));
+  assert.ok(faces.size >= 5);
+  for (const who of faces) for (const text of [vi, en]) assert.ok(text[`face.${who}`], `face.${who}`);
+});

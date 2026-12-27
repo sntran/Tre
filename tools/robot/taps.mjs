@@ -1,10 +1,12 @@
 // The law of the finger (#199): a tap on the middle of the drawn body of a thing that a line names, or
 // that a work asks for, chooses that thing: on the phone and on the iPad, at the four turns of the view.
 // The robot child (tools/robot/robot.mjs) and the child of the whole era (tests/era-whole.js) check it.
-import { tapTarget, sessionCamera, sessionScreen, bodyUnder, ANIMALS } from '../../src/world/hit.js';
+import { tapTarget, sessionCamera, sessionScreen, bodyUnder, animalOf } from '../../src/world/hit.js';
 import { partsOf, middleOfBody, rayMeets } from '../../src/world/body.js';
 import { TURNS } from '../../src/world/sight.js';
 import { getEntity } from '../../src/core/world/state.js';
+
+const landAnimal = (e) => Boolean(animalOf(e)) && !e.item;
 
 export const SCREENS = [{ width: 390, height: 844 }, { width: 1180, height: 820 }];
 const EDGE = 24; // pixels: a thing nearer to the edge of the screen than this is not in the view
@@ -24,7 +26,7 @@ export function asked(session) {
     else if (e.item?.fixed && session.openThing(e.id) && ['boat', 'bellows', 'trough', 'rack', 'iron', 'pz', 'pzpot', 'pzjar'].includes(e.item.kind)) add(e);
     else if (/^mat:share-/.test(e.id)) add(e);
     // The person of a small event ("chạm vào cô"), and an animal of the land (the answer of a riddle).
-    else if ((e.person && /^event:/.test(e.id)) || ANIMALS.has(e.kind)) add(e);
+    else if ((e.person && /^event:/.test(e.id)) || landAnimal(e)) add(e);
     // A stem of the staffs, and a stake of the row that the fisher asks to pull out.
     else if (['culm', 'stake'].includes(e.item?.kind) && (e.item.kind === 'culm' || (e.item.zone === 'line' && !e.item.set)) && session.openThing(e.id)) add(e);
   }
@@ -39,7 +41,7 @@ function chose(t, e, session) {
   const id = t.pet ?? t.person ?? t.thing ?? t.animal ?? null;
   if (id === e.id) return true;
   // One animal of a flock is as good as the animal beside it.
-  if (t.animal && ANIMALS.has(e.kind)) return getEntity(session.state, t.animal)?.kind === e.kind;
+  if (t.animal && landAnimal(e)) return getEntity(session.state, t.animal)?.kind === e.kind;
   // While a person shows a work, the thing of the show lies on the thing of the child.
   if (id === `${e.id}-demo`) return true;
   // A tap on a stake in the boat is a tap on the boat (src/core/session.js), and a tap on a mat of the
@@ -75,7 +77,7 @@ export function wrongTaps(session) {
   const out = [];
   const hero = getEntity(session.state, 'hero');
   // With a thing in the hands, the row of the fisher and the places of the work take the tap for the put.
-  const busy = (e) => hero.hands?.holds && (ANIMALS.has(e.kind) || e.item?.zone === 'line');
+  const busy = (e) => hero.hands?.holds && (landAnimal(e) || e.item?.zone === 'line');
   const list = asked(session).filter((e) => !busy(e) && Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z) < 30);
   const spots = places(session).filter((q) => Math.hypot(q.at.x - hero.position.x / 2, q.at.z - hero.position.z / 2) < 15);
   if (!(list.length || spots.length) || session.screen) return out;
@@ -103,11 +105,11 @@ export function wrongTaps(session) {
         if (!mat && front && front.id !== e.id && front.target.pet !== e.id && (own === null || front.t < own)) continue;
         const t = tapTarget(p, w);
         // Nghé steps out of the way of a work: a thing of the work under the finger comes before her.
-        const work = (e.follow || ANIMALS.has(e.kind)) && (t?.ground ? session.taskPlaceAt(t.ground.x, t.ground.y, 0) : t?.thing && session.openThing(t.thing));
+        const work = (e.follow || landAnimal(e)) && (t?.ground ? session.taskPlaceAt(t.ground.x, t.ground.y, 0) : t?.thing && session.openThing(t.thing));
         if (work) continue;
         // A work, a raid, and the guess at the bridge come before an animal and before Nghé: the broken span,
         // and a post of the road for the trap in the hands.
-        if (ANIMALS.has(e.kind) && (t?.guess || t?.raid)) continue;
+        if (landAnimal(e) && (t?.guess || t?.raid)) continue;
         if (e.follow && t?.ground && session.openSpanAt(t.ground.x, t.ground.y)) continue;
         if (/^post:/.test(t?.thing ?? '') && getEntity(session.state, hero.hands?.holds ?? '')?.item?.kind === 'trap') continue;
         // A thing of the raid or of the work that stands in front of its middle covers it too (a stem of the

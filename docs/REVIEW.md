@@ -1317,3 +1317,7 @@ These lines are new or changed since the section above. I have not checked them 
 - `hands.round.rod-hand`: Bàn nào cũng bằng nhau. Giờ con bấm một cái là mỗi bàn thêm một que.
 - `hands.dose.herb-dose`: Đủ một thang rồi. Giờ cháu bấm một cái là được cả thang.
 - `hands.round.sack`: Bằng nhau rồi! Giờ mỗi lần bấm, mỗi chiếu thêm một bao.
+
+### The touches (#208)
+
+- `face.teacher`: Thầy giáo. Thầy dạy đếm que, bó que. `face.smith`: Bác thợ rèn. Bác làm đồ bằng sắt. `face.fisher`: Chú đánh cá. Chú cắm cọc để giữ cá. `face.healer`: Bà lang. Bà hái lá làm thuốc. `face.woodcutter`: Anh tiều phu. Anh chặt tre, chặt củi.

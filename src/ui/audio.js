@@ -125,6 +125,7 @@ const SOUNDS = {
   crow: (t) => { tone(500, t, 0.18, { type: 'sawtooth', volume: 0.05, glide: 700 }); tone(700, t + 0.2, 0.5, { type: 'sawtooth', volume: 0.05, glide: 450 }); },
   bell: (t) => { tone(196, t, 3, { volume: 0.12 }); tone(392.4, t, 2.2, { volume: 0.05 }); tone(588, t, 1.4, { volume: 0.03 }); },
   // The small joys: a duckling peeps, a buffalo huffs at a tap, and the drum of the lion dance.
+  hoot: (t) => { tone(330, t, 0.3, { type: 'triangle', volume: 0.07, glide: 300 }); tone(330, t + 0.4, 0.45, { type: 'triangle', volume: 0.07, glide: 290 }); },
   peep: (t) => { tone(1800, t, 0.06, { type: 'triangle', volume: 0.04, glide: 2200 }); tone(1900, t + 0.1, 0.06, { type: 'triangle', volume: 0.04, glide: 2300 }); },
   huff: (t) => noise(t, 0.35, { volume: 0.08, filter: 500, q: 1 }),
   tom: (t) => tone(110, t, 0.3, { volume: 0.4, glide: 60 }),

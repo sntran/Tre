@@ -104,12 +104,13 @@ function callingCard(ctx, id) {
 // Null when the line names none.
 export const FACE_FIRST = 1.2;
 export const FACE_PACE = 1.1;
-function facesRow(ctx, list = []) {
+// tap(who): a tap on a face (#208: the five faces look like buttons).
+function facesRow(ctx, list = [], tap = () => {}) {
   if (!list.length) return null;
   // Each face comes, and then pulses at its name (#89: the children did not know "bà lang" and
   // "tiều phu").
   const at = (i) => FACE_FIRST + i * FACE_PACE;
-  return h('div', { class: 'talk-faces', 'aria-hidden': 'true' }, list.map((who, i) => h('span', { class: 'talk-face', style: { animationDelay: `${at(i)}s, ${at(i) + 0.4}s` } }, [
+  return h('div', { class: 'talk-faces' }, list.map((who, i) => h('button', { type: 'button', class: 'talk-face', style: { animationDelay: `${at(i)}s, ${at(i) + 0.4}s` }, onclick: () => tap(who) }, [
     portraitCanvas(ctx, speakerLookOf(ctx, who), { framing: 'bust', size: 44 }),
     h('small', { text: speakerName(ctx, who) }),
   ])));
@@ -173,6 +174,7 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
   // shows many lines, so both go again with each line.
   let openedAt = performance.now();
   let downOnLine = false;
+  let faceEnd = null; // the end of the words about a face
   const early = () => !downOnLine || performance.now() - openedAt < 400;
   layer.addEventListener('pointerdown', () => { downOnLine = true; }, true);
 
@@ -184,8 +186,6 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
     layer.querySelector('.talk-faces')?.remove();
     const card = callingCard(ctx, line.calling) ?? wordCard(line.word);
     if (card) layer.prepend(card);
-    const faces = facesRow(ctx, line.faces);
-    if (faces) layer.prepend(faces);
     const params = { ...ctx.textParams(), ...(line.params ?? {}) };
     const text = tg(line.textKey, params);
     const narrator = !line.speaker || line.speaker === 'narrator';
@@ -203,6 +203,14 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
       mark,
     ]);
     const lineEl = h('p', { class: narrator ? 'line narrator' : 'line', text });
+    // A tap on a face says who it is, in the place of the line for a moment.
+    const faces = facesRow(ctx, line.faces, (who) => {
+      lineEl.textContent = t(`face.${who}`);
+      speak(`face.${who}`, {}, { force: true, voice });
+      clearTimeout(faceEnd);
+      faceEnd = setTimeout(() => { lineEl.textContent = text; }, OTHER_SHOW_MS);
+    });
+    if (faces) layer.prepend(faces);
     const body = h('div', { class: 'dialogue-body' }, [
       head,
       lineEl,

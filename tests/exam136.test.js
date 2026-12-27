@@ -5,6 +5,7 @@
 // the line of the grade of the child.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRng } from '../src/core/rng.js';
 import { createSkillGraph } from '../src/core/skills.js';
 import { expected, gradeBase } from '../src/core/rating.js';
@@ -73,12 +74,15 @@ test('"not learned yet" counts as not known, with no guess, and the next questio
 
 test('after each answer the examiner says if it is right, and if not, the right answer; the button and its line come from the examiner', () => {
   for (const ex of titles.examiners) {
-    for (const name of ['right', 'wrong', 'skip.button', 'skip.tell', 'skip.done', 'go', 'rule']) {
+    for (const name of ['right', 'wrong', 'skip.button', 'skip.tell', 'skip.done', 'rule']) {
       const key = `${ex.lines}.${name}`;
       for (const i of [vi, en]) assert.ok(i.has(key), `${key} is missing`);
     }
     assert.match(vi.t(`${ex.lines}.wrong`, { answer: '42' }), /42/);
   }
+  // The button that goes on is one big arrow with a name for a screen reader (#208).
+  for (const i of [vi, en]) assert.ok(i.has('ui.next'), 'the arrow has a name');
+  assert.match(readFileSync(new URL('../src/ui/question.js', import.meta.url), 'utf8'), /cls: 'btn red answer-next', icon: 'ui\/back', aria: t\('ui\.next'\)/);
   assert.equal(vi.t('exam.messenger.skip.button'), 'Cháu chưa học bài này.');
   assert.match(vi.t('exam.messenger.skip.tell'), /không sao cả/);
 });

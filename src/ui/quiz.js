@@ -4,7 +4,7 @@
 import { h, img, button, wait } from './dom.js';
 import { t, tg } from './i18n.js';
 import { speak, whenQuiet } from './speak.js';
-import { renderQuestion, feedbackLine, textOf, answerText } from './question.js';
+import { renderQuestion, feedbackLine, textOf, showAnswer } from './question.js';
 import { factKey, factState } from '../core/planting.js';
 import { portrait } from './dialogue.js';
 import { portraitCanvas } from './portraits.js';
@@ -37,6 +37,7 @@ export function runQuiz(ctx, opts) {
       opts.speaker ? portrait(ctx, opts.speaker) : null,
       h('div', { class: 'quiz-progress' }, [counter, pips ?? (opts.count ? h('div', { class: 'progress-bar' }, [progress]) : null), opts.header ?? null]),
     ]);
+    top.querySelector('.portrait')?.addEventListener('click', () => current?.askAgain?.());
     const slot = h('div');
     const feedback = feedbackLine();
     panel.append(head, top, slot, feedback.el);
@@ -120,7 +121,7 @@ export function runQuiz(ctx, opts) {
         feedback.show('good', t(praise), { key: praise });
         await wait(1100);
         // Let the voice finish the answer and the praise before the next question.
-        await whenQuiet(3000);
+        await whenQuiet(12000);
         if (!closed) next();
         return;
       }
@@ -140,15 +141,10 @@ export function runQuiz(ctx, opts) {
         current.el.querySelector('.visual')?.classList.add('look');
         current.unlock();
       } else {
-        // Show the answer, then give a similar problem.
-        current.lock();
-        const answer = answerText(problem);
-        // The explanation of a hand-written question tells the answer, so it comes only now.
-        const explain = problem.explain ? ` ${textOf(problem.explain)}` : '';
-        if (problem.visualNew) current.showVisual(problem.visualNew);
-        feedback.show('example', t('quiz.answer.is', { answer }) + explain, { key: 'quiz.answer.is', params: { answer } });
+        // Show the answer, then give a similar problem. The explanation of a hand-written question tells
+        // the answer, so it comes only now.
         asked += 1;
-        await wait(explain ? 4000 : 2600);
+        await showAnswer({ q: current, sheet: layer, feedback, problem, key: 'quiz.answer.is', why: problem.explain ?? null });
         if (closed) return;
         if ((opts.count && asked >= opts.count) || (opts.most && shown >= opts.most)) {
           finish(false);

@@ -42,11 +42,16 @@ export function wholeEra(plays, { mistakes = false } = {}) {
         const why = seenBy && raidViewFar(seenBy);
         if (why) far.add(why);
       };
+      // One touch on the thing of a line that asks for a touch goes on (#208).
+      const touches = new Map();
+      const onTouch = (key, why) => touches.set(key, why ?? touches.get(key) ?? null);
       const presses = pressCounter();
-      const r = await playEra({ onSend: presses.send, onPart: presses.part, hear, onStep, grade, seed, mistakes, ...(mistakes ? { turns: MOST * 2 } : {}), onTurn, log: (x) => lines.push(x) });
+      const r = await playEra({ onTouch, onSend: presses.send, onPart: presses.part, hear, onStep, grade, seed, mistakes, ...(mistakes ? { turns: MOST * 2 } : {}), onTurn, log: (x) => lines.push(x) });
       assert.ok(r.ok, `stopped: ${lines.slice(-6).join('\n')}`);
       assert.deepEqual([...wrong], [], 'each thing that the child is asked to touch takes the finger');
       assert.deepEqual([...unshown], [], 'each thing that a line names is on the screen');
+      assert.deepEqual([...touches].filter(([, why]) => why), [], 'one touch on what a line asks for goes on');
+      assert.ok(touches.size >= 4, `the lines that ask for a touch: ${[...touches.keys()].join(', ')}`);
       assert.deepEqual([...nopes], [], 'no press gives the sound of a mistake');
       assert.deepEqual([...far], [], 'the view of a raid shows the raid');
       // The law of the hands (#206), for the child who makes no mistake.

@@ -18,8 +18,15 @@ export const PERSON_PAD_AT_PLACE = -6; // next to a place of a task: only the bo
 export const FRIEND_PAD = 8; // screen pixels around Nghé
 export const ANIMAL_PAD = 8; // screen pixels around an animal of the land
 // The animals of the land that answer a tap (#150): the kind, and the sound of its answer.
-export const ANIMAL_SOUNDS = Object.freeze({ dog: 'bark', chicken: 'cluck', duck: 'quack', buffalo: 'moo', song: 'splash' });
-export const ANIMALS = new Set(Object.keys(ANIMAL_SOUNDS));
+export const ANIMAL_SOUNDS = Object.freeze({ dog: 'bark', chicken: 'cluck', duck: 'quack', duckling: 'peep', buffalo: 'moo', song: 'splash', frog: 'frog', fish: 'splash', kingfisher: 'peep', bird: 'peep', egret: 'peep', owl: 'hoot' });
+// The kind of an animal, by its kind or its figure (the dog of the ferry is a thing of a puzzle with the
+// figure of a dog, #208), or null.
+export function animalOf(e) {
+  if (!e || e.person || e.demo || (e.item && e.item.kind !== 'pz')) return null;
+  if (ANIMAL_SOUNDS[e.kind]) return e.kind;
+  const look = String(e.look ?? '').replace(/-(brown|big|feed|feed-brown)$/, '');
+  return ANIMAL_SOUNDS[look] ? look : null;
+}
 export const PERSON_HEIGHT = 1.8; // blocks: a person when the renderer does not give the height
 export const BODY_DEPTH = 0.4; // blocks: a person this far behind a thing still stands on it
 
@@ -203,7 +210,7 @@ export function bodiesOf(session, at = null) {
     const pal = e.follow?.target === 'hero';
     const rider = e.id === 'hero' && hero.riding;
     const fixed = Boolean(e.item?.fixed) && FIXED_BODY.has(e.item.kind) && tappable(e) && session.openThing(e.id);
-    if (!pal && !rider && !fixed && !e.person && !e.hamletTap && !ANIMALS.has(e.kind)) continue;
+    if (!pal && !rider && !fixed && !e.person && !e.hamletTap && (e.item || !animalOf(e))) continue;
     const target = e.hamletTap ? { hamlet: { ...e.hamletTap, id: e.id } } : pal ? { pet: e.id } : rider ? { pet: hero.riding } : fixed ? { thing: e.id } : e.person ? { person: e.id } : { animal: e.id };
     out.push({ id: e.id, target, key: e.look, look: session.lookOf(e.look), ...placeOf(e, at) });
   }
@@ -293,7 +300,7 @@ function heapThingNear(things, hit, reach = 1) {
 // - cam: the camera (viewCamera, or the view of the renderer, with the same project, screenBox,
 //   and nearness);
 // - things: the entities with an item; persons: [{ id (the entity), x, y, z, height }];
-// - animals: the animals of the land that answer a tap (ANIMALS), as the friends;
+// - animals: the animals of the land that answer a tap (animalOf), as the friends;
 // - friends: the figures of Nghé (and of the hero on the back of Nghé), [{ id (Nghé), x, y, z,
 //   height }]; a tap there pets Nghé; guesses: the plank outlines; hamlet: the things
 //   of the hamlet with a tap ([{ id, hamletTap, x, y, z, height }]);
@@ -479,7 +486,7 @@ export function sessionScreen(session, cam) {
     things: list.filter((e) => e.item && e.position),
     persons: list.filter((e) => (e.person || askingChild(e, session)) && e.position && !e.hidden).map((e) => fig(e)),
     friends: friend ? [fig(friend, { height: 1.1 }), ...(hero.riding ? [{ ...fig(hero), id: friend.id }] : [])] : [],
-    animals: list.filter((e) => ANIMALS.has(e.kind) && e.position && !e.hidden).map((e) => fig(e, { height: 0.8 })),
+    animals: list.filter((e) => animalOf(e) && !e.item && e.position && !e.hidden).map((e) => fig(e, { height: 0.8 })),
     guesses: list.filter((e) => e.guess && e.position),
     hamlet: list.filter((e) => e.hamletTap && e.position).map((e) => fig(e, { hamletTap: e.hamletTap, height: 0.8 })),
     pick: groundPick(cam, session.tileMap),

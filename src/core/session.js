@@ -63,7 +63,7 @@ import { setupTrial, clearTrial, freeSlot, canTakeWork, toHeap, hasRoom, giveRea
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
-import { ANIMAL_SOUNDS } from '../world/hit.js';
+import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, seeThrough, sizeOf } from './world/sight.js';
 import { workRects } from './world/systems/follow.js';
 import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, stakeResult, MODEL_DOSES } from './world/trials.js';
@@ -1261,7 +1261,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function callingMeet(ref) {
     if (call?.asked) return callingSay(ref);
     call = { asked: true, id: null, tick: state.tick };
-    return openScreen({ screen: 'say' }, { speaker: 'teacher', textKey: 'calling.row', params: {} });
+    return say('calling.row', {}, null, 'teacher', data.callings.callings.map((c) => `npc:${c.person}`));
   }
   function callingAct() {
     if (!call?.id || !callingOpen() || (state.tick - call.tick) * STEP < CALL_READ) return null;
@@ -2380,6 +2380,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const line = levelLine(view.speaker, view.textKey);
     openScreen(d, { id: d.id, mark: view.mark, speaker: view.speaker, mood: view.mood ?? 'calm', textKey: line.key, params: { ...trialWords(view.speaker), ...view.params }, choices: view.choices.map((c) => c.textKey), choiceIcons: view.choices.map((c) => c.icon ?? null), calling: view.calling, word: line.word ?? view.word, faces: view.faces, ...(view.marks ? { marks: true } : {}) });
     const names = line.names ?? view.names ?? [];
+    // What a finger can touch now: the things of this line and of the lines before it (#208).
+    d.touch = [...new Set([...(d.touch ?? []), ...names.map((n) => n.id ?? n)])];
+    d.marks = view.marks;
     shown202.line(view.speaker, names.map((n) => n.id ?? n));
     showNames(d, view.speaker, line.names ?? view.names);
   }
@@ -2467,12 +2470,45 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // One line of text (a sign, a ferry, a thing that the hero found, a note with a seal, a line of
   // a person in a raid).
   // names: the ids of the things that the line names: they glow, and the view shows them (#202).
-  function say(textKey, params = {}, mark = null, speaker = 'narrator', names = []) {
+  // touch: more things that the line asks the child to touch (a place of a raid: raid:gate, raid:spot).
+  function say(textKey, params = {}, mark = null, speaker = 'narrator', names = [], touch = []) {
     queue(() => {
-      const s = { screen: 'say' };
+      const s = { screen: 'say', touch: [...names, ...touch] };
       openScreen(s, { speaker, textKey, params, ...(mark ? { mark } : {}) });
       if (names.length) showNames(s, null, names.map((id) => ({ id })));
     });
+  }
+  // Does the target of a tap touch a thing that the open box names (#208: "He said touch, I touch, touch,
+  // touch, and nothing! Why?")? A place counts with all that lies in it. A line about the stars and the
+  // ground (marks) takes each tap.
+  function touches(target) {
+    if (!target || !(screen?.screen === 'dialogue' || screen?.screen === 'say') || screen.runner?.view()?.choices?.length) return false;
+    if (screen.marks) return true;
+    const list = screen.touch ?? [];
+    if (!list.length) return false;
+    const id = target.thing ?? target.pet ?? target.person ?? target.animal ?? null;
+    const e = id ? getEntity(state, id) : null;
+    const g = target.guess;
+    const mine = [id, e?.item?.zone && `zone:${e.item.zone}`, g && `guess:${g.zone}:${g.n}`, target.raid && `raid:${target.raid.what}`];
+    if (list.some((x) => mine.includes(x))) return true;
+    const p = target.ground ? { x: target.ground.x * 2, z: target.ground.y * 2 } : e?.item ? e.position : null;
+    return Boolean(p) && list.some((x) => {
+      const z = getEntity(state, x);
+      const r = z?.zone?.rect;
+      if (r) return p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1;
+      return Boolean(z?.zone && z.position) && distHb(p, z.position) <= TOUCH_NEAR;
+    });
+  }
+  const TOUCH_NEAR = 2.5; // half blocks from the middle of a named heap
+  // A tap on a named thing closes the line. After the last line the act of the tap comes at once; before
+  // it, the next line shows, and the act comes at the end of the talk.
+  function touchLine(cmd) {
+    const s = screen;
+    if (s.runner) showLine(s, s.runner.next(null));
+    else closeScreen();
+    if (!busy) return true;
+    if (screen === s && !cmd.target?.person) s.after = cmd;
+    return false;
   }
   // A screen of a story effect ({ open: 'worldmap' }, Văn Miếu, a trial).
   function openCommand(c) {
@@ -4205,7 +4241,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     for (const l of lines.slice(0, now)) {
       // The pile of the traps glows with its line ("Bẫy ở đống này."), not after it.
       if (l.glowPile) queue(() => emit({ type: 'glowSeq', ids: [...(zoneOf('raid-traps')?.zone.items ?? [])] }));
-      say(l.textKey, l.params, null, l.speaker);
+      say(l.textKey, l.params, null, l.speaker, [], RAID_TOUCH[l.tool ?? l.part] ?? []);
       // The first post glows with the line of the side; with the count of the posts, each post.
       if (l.glow) queue(() => emit({ type: 'glowSeq', ids: ['post:1'] }));
       if (l.glowAll) queue(() => emit({ type: 'glowSeq', ids: raid.posts.map((_, i) => `post:${i + 1}`) }));
@@ -4228,6 +4264,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     profile.flags[`raid.used.${tool}`] = Number(profile.flags[`raid.used.${tool}`] ?? 0) + 1;
   }
   const order = (o) => worldCommand(state, { type: 'raid', id: 'raid', ...o });
+  // What the lines of a tool ask the child to touch (#208).
+  const RAID_TOUCH = { gate: ['raid:gate'], helpers: ['raid:spot'], nghe: ['friend:nghe'] };
   // The elder stands near the wall in a raid with the slingshot (#86): he says where each stone
   // fell, and after two misses in a row he points at the enemy and then at the posts. He stands
   // off the road, across it from the posts, and goes back to his day after the raid.
@@ -5507,7 +5545,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function jump() {
     const h = hero();
     const cfg = data.hero?.jump;
-    if (!cfg || !h || busy || screen || h.fall || h.jump || h.riding || holding() || raidOn() || arrivals.size) return null;
+    if (!cfg || !h || busy || screen || h.fall || h.jump) return null;
+    // On Nghé she hops with the child on her back, and with a thing in the hands or in a raid the hero hops on
+    // the spot (#208: the button of the jump did nothing on Nghé).
+    if (h.riding || holding() || raidOn() || arrivals.size) {
+      for (const e of [h, h.riding ? getEntity(state, h.riding) : null]) if (e) e.hop = { t: 0 };
+      emit({ type: 'hopped', id: h.riding || 'hero', sound: h.riding ? 'moo' : 'step-grass' });
+      return null;
+    }
     const run = (h.motion?.speed ?? 0) > MOVE.walk * 2 * 1.1;
     const len = jumpLength(cfg, profile.grade, { run });
     const f = h.position.facing ?? 0;
@@ -7757,6 +7802,22 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'pulse', id: steed.id });
     return true;
   }
+  // An animal answers a tap, always: its sound, a hop, and its eyes on the hero; the dog wags its tail.
+  // After two taps it shows a heart (#208: "No gâu gâu, no heart.").
+  let animalTaps = null; // { id, n, tick }
+  const HEART_TAPS = 2;
+  const HEART_TIME = 6; // seconds between two taps on the same animal
+  function animalAnswers(a) {
+    const kind = animalOf(a);
+    if (!kind || !a.position || a.act === 'sleep') return;
+    a.hop = { t: 0 };
+    a.gesture = { act: 'happy', t: 2 };
+    a.position.facing = Math.atan2(hero().position.x - a.position.x, hero().position.z - a.position.z);
+    const again = animalTaps?.id === a.id && (state.tick - animalTaps.tick) * STEP <= HEART_TIME;
+    animalTaps = { id: a.id, n: again ? animalTaps.n + 1 : 1, tick: state.tick };
+    emit({ type: 'answer', id: a.id, kind, sound: ANIMAL_SOUNDS[kind] });
+    if (animalTaps.n >= HEART_TAPS) emit({ type: 'petted', id: a.id });
+  }
   function tap(target) {
     tapTick = state.tick;
     emit({ type: 'sound', sound: 'tap' });
@@ -7776,15 +7837,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // buffalo said moo instead."): the dog barks and wags its tail, a chicken clucks, a duck quacks;
     // it hops, and turns to the hero.
     if (target.animal === 'friend:song') return shown202.tapSong();
-    if (target.animal) {
-      const a = getEntity(state, target.animal);
-      if (a?.position) {
-        a.hop = { t: 0 };
-        a.position.facing = Math.atan2(hero().position.x - a.position.x, hero().position.z - a.position.z);
-        emit({ type: 'answer', id: a.id, kind: a.kind, sound: ANIMAL_SOUNDS[a.kind] ?? 'tap' });
-      }
-      return;
-    }
+    // The ducks of a work and the dog of the ferry answer too, and the tap is still a tap on the work (#208).
+    animalAnswers(getEntity(state, tapped ?? target.hamlet?.id ?? null));
+    if (target.animal) return;
     // With a sack in the hands at the share, a tap on Gióng or on Nghé is a tap on their mat (#203).
     const matOf = holding() ? { 'npc:giong-hero': 'zone:share-giong', 'friend:nghe': 'zone:share-nghe' }[tapped] : null;
     if (matOf && chooseMat(matOf)) return;
@@ -9422,12 +9477,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       acted();
       lastChild = state.tick;
     }
-    // A tap on a thing that the open line names (#66: "Chạm vào Bông, rồi bấm nút lớn để cưỡi."):
-    // the talk goes on to its next line (the last line closes the box), and the tap is done.
-    const tapped = type === 'pet' ? cmd.id : type === 'tap' ? (cmd.target?.thing ?? cmd.target?.person ?? cmd.target?.pet ?? null) : null;
-    if (tapped && screen?.screen === 'dialogue' && screen.namedIds?.includes(tapped) && !screen.runner.view()?.choices?.length) {
-      showLine(screen, screen.runner.next(null));
-    }
+    // A tap on a thing that the open line names (#66: "Chạm vào Bông, rồi bấm nút lớn để cưỡi.", #208).
+    if ((type === 'tap' || type === 'pet') && touches(type === 'pet' ? { pet: cmd.id } : cmd.target) && !touchLine(cmd)) return;
     // A scene of the legend (#195): a tap ends it or goes to its next moment, after a moment (the taps
     // of the press before it do nothing), and no other command goes to the world.
     if (legend) {
@@ -9435,8 +9486,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     if (type === 'next' || type === 'choose') {
-      if (screen?.screen === 'dialogue') showLine(screen, screen.runner.next(type === 'choose' ? cmd.n : null));
-      else if (screen?.screen === 'say') closeScreen();
+      const s = screen;
+      if (s?.screen === 'dialogue') showLine(s, s.runner.next(type === 'choose' ? cmd.n : null));
+      else if (s?.screen === 'say') closeScreen();
+      if (s?.after && !busy) command(s.after);
       return;
     }
     if (type === 'closed') {
@@ -9607,6 +9660,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // given): a tap there comes before a person. With no pad: a tap there comes before a thing that
     // only touches the finger with its pad (src/world/hit.js, #47).
     taskPlaceAt: (x, y, pad = ZONE_PAD) => Boolean(workZoneAt(x * 2, y * 2, pad)),
+    // Does the target of a tap touch a thing that the open box names (#208)?
+    touches: (target) => touches(target),
     taskPlaceIdAt: (x, y) => workZoneAt(x * 2, y * 2, 0)?.zone.id ?? null,
     // The turn of the view (radians), from the last command of the view.
     viewAz: () => viewAz,

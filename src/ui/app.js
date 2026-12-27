@@ -352,7 +352,8 @@ export async function startApp(root) {
       [pic('help-btn', img('ui/jump', 'btn-icon')), 'ui.help.jump'],
       [pic('help-btn', h('span', { text: '⟲' })), 'ui.help.turn'],
     ];
-    return h('ul', { class: 'menu-help' }, rows.map(([p, key]) => h('li', {}, [p, h('span', { text: t(key) })])));
+    // The pictures look as the buttons do, so a tap on a row says its line (#208).
+    return h('ul', { class: 'menu-help' }, rows.map(([p, key]) => h('li', { onclick: () => speak(key, {}, { force: true }) }, [p, h('span', { text: t(key) })])));
   };
 
   // The simple menu of the village.

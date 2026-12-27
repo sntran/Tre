@@ -2,10 +2,11 @@
 // (a number pad or choice buttons).
 import { h, img, button } from './dom.js';
 import { t, tg, lang, otherLang, tOther } from './i18n.js';
-import { speak, speakText, stop } from './speak.js';
+import { speak, speakText, stop, whenQuiet } from './speak.js';
 import { otherOnce, otherLineOn } from './dialogue.js';
 import { renderVisual, shapeSvg } from './visuals.js';
 import { formatNumber } from '../core/i18n.js';
+import { helpPictureOf } from '../core/generators.js';
 
 // The text of a problem prompt, hint, or example.
 export function textOf(part, extra = {}) {
@@ -49,6 +50,7 @@ export function choiceText(c) {
 
 // Show a problem. onAnswer(response) gets a number (as text) or a choice index. ctx: with it, the
 // button of the other language shows by the prompt, as in a talk (#112).
+const LONG_ANSWER = 7; // letters: more is a text and not a number
 const LONG_PROMPT = 36; // letters: more than two lines of 22 px on a phone, beside the buttons of the voice
 // fixedVisual: the place of the picture is there also with no picture (#143: in an exam the keypad
 // moved from one question to the next).
@@ -102,6 +104,8 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
     speakPart(problem.prompt, force, problem.kind === 'choice' ? () => sayChoice(0) : null);
   }
 
+  // The person who asks (the portrait of a test) reads the question again after a touch (#208).
+  const askAgain = () => { if (!locked) readAll(true); };
   if (problem.kind === 'choice') {
     const grid = h('div', { class: 'choice-grid' });
     problem.choices.forEach((c, i) => {
@@ -124,8 +128,15 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
     el.append(grid);
   } else {
     let value = '';
+    // Each part that looks like a button does something (#208): the box of the answer reads the question
+    // again, and the two keys for an answer are pale and still while there is no answer.
     const box = h('div', { class: 'answer-box', 'aria-live': 'polite', text: '?' });
-    const update = () => { box.textContent = value === '' ? '?' : value; };
+    box.addEventListener('click', askAgain);
+    const later = [];
+    const update = () => {
+      box.textContent = value === '' ? '?' : value;
+      for (const b of later) b.disabled = value === '';
+    };
     const press = (k) => {
       if (locked) return;
       if (k === 'del') value = value.slice(0, -1);
@@ -147,11 +158,13 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
         pad.append(h('span'));
         continue;
       }
-      if (k === 'ok') pad.append(button(null, () => press('ok'), { cls: 'btn ok', icon: 'ui/check', aria: t('quiz.ok') }));
-      else if (k === 'del') pad.append(button(null, () => press('del'), { cls: 'btn paper', icon: 'ui/clear', aria: t('quiz.clear') }));
+      if (k === 'ok') later.push(button(null, () => press('ok'), { cls: 'btn ok', icon: 'ui/check', aria: t('quiz.ok') }));
+      else if (k === 'del') later.push(button(null, () => press('del'), { cls: 'btn paper', icon: 'ui/clear', aria: t('quiz.clear') }));
       else if (k === 'point') pad.append(button(t('quiz.point'), () => press('point'), { cls: 'btn paper' }));
       else pad.append(button(k, () => press(k), { cls: 'btn paper' }));
+      if (k === 'ok' || k === 'del') pad.append(later.at(-1));
     }
+    update();
     el.append(box, pad);
     // The keyboard of a laptop also works.
     const onKey = (e) => {
@@ -177,7 +190,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
     // A new picture in the place of the picture (#154: the reason of "not learned yet" shows the
     // bar of 1/4 cut into twelfths).
     showVisual(v) {
-      const pic = renderVisual(v);
+      const pic = v ? renderVisual(v) : null;
       if (!pic) return;
       let slot = el.querySelector('.visual');
       if (!slot) {
@@ -188,6 +201,20 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
       slot.replaceChildren(pic);
     },
     lock() { locked = true; },
+    askAgain,
+    // The right answer stands big in the place of the keys, with its picture and one arrow (#208: the
+    // keys stayed after a wrong answer, and four presses did nothing). go(): the child goes on.
+    answer(go) {
+      locked = true;
+      cleanup();
+      this.showVisual(problem.visualNew ?? problem.visual ?? helpPictureOf(problem));
+      const c = problem.kind === 'choice' ? problem.choices[problem.answer] : null;
+      const text = answerText(problem);
+      const big = h('div', { class: text.length > LONG_ANSWER ? 'answer-big long' : 'answer-big' }, [c?.shape ? shapeSvg(c.shape) : h('span', { text })]);
+      const next = button(null, go, { cls: 'btn red answer-next', icon: 'ui/back', aria: t('ui.next') });
+      el.querySelectorAll('.answer-box, .numpad, .choice-grid').forEach((x) => x.remove());
+      el.append(big, next);
+    },
     unlock() { locked = false; if (el.clearValue) el.clearValue(); },
     destroy() { reading += 1; cleanup(); el.remove(); },
   };
@@ -198,15 +225,38 @@ export function feedbackLine() {
   const el = h('div', { class: 'feedback', 'aria-live': 'polite' });
   return {
     el,
-    show(kind, text, speakKey = null) {
+    // more: the next part that the voice says (the reason of an answer).
+    show(kind, text, speakKey = null, more = null) {
       el.className = `feedback ${kind}`;
       el.replaceChildren(img(kind === 'good' ? 'ui/star' : kind === 'example' ? 'ui/quest' : 'ui/hint'), h('span', { text }));
       // The feedback waits for the voice (for example the answer that the player chose).
       if (speakKey) speak(speakKey.key, speakKey.params, { queue: true });
+      if (more?.key) speak(more.key, more.params, { queue: true });
+      else if (more?.text) speakText(more.text, lang(), { queue: true });
     },
     clear() {
       el.className = 'feedback';
       el.replaceChildren();
     },
   };
+}
+
+// After a wrong answer: the right answer with its picture, the voice says it with its reason, and the
+// child goes on at the arrow, or with a tap anywhere on the sheet when the voice is done. sheet: the
+// layer of the question. Return a promise that ends when the child goes on.
+const ANSWER_VOICE = 15000; // milliseconds: the longest wait for the voice before a tap on the sheet counts
+export function showAnswer({ q, sheet, feedback, problem, key, why = null }) {
+  const answer = answerText(problem);
+  feedback.show('example', t(key, { answer }) + (why ? ` ${textOf(why)}` : ''), { key, params: { answer } }, why);
+  return new Promise((resolve) => {
+    let open = true;
+    const go = () => {
+      if (!open) return;
+      open = false;
+      sheet.removeEventListener('click', go);
+      resolve();
+    };
+    q.answer(go);
+    whenQuiet(ANSWER_VOICE).then(() => { if (open) sheet.addEventListener('click', go); });
+  });
 }

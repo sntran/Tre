@@ -112,7 +112,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -152,7 +152,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -192,7 +192,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -232,7 +232,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -272,7 +272,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -312,7 +312,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -352,7 +352,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -392,7 +392,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -432,7 +432,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {
@@ -472,7 +472,7 @@
   },
   {
    "click": "Câu tiếp theo",
-   "if": "window.__wrong && Boolean(document.querySelector('.exam-next'))",
+   "if": "window.__wrong && Boolean(document.querySelector('.answer-next'))",
    "after": 1
   },
   {

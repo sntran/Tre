@@ -23,7 +23,7 @@ import { t, lang, setFigures } from './i18n.js';
 import { formatNumber } from '../core/i18n.js';
 import { practiceLinks } from '../core/practice.js';
 import { C } from '../render/palette.js';
-import { setVoiceEnabled } from './speak.js';
+import { setVoiceEnabled, speak } from './speak.js';
 
 // The gate. Return true when the parent passes it.
 function gate(ctx) {
@@ -66,6 +66,8 @@ function gate(ctx) {
         raf = requestAnimationFrame(tick);
       };
       const up = () => {
+        // A short press: the voice says what to do (#208).
+        if (start !== null) speak('parent.gate.hold', null, { force: true });
         start = null;
         cancelAnimationFrame(raf);
         arc.setAttribute('stroke-dasharray', '0 264');

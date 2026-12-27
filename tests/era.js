@@ -7,6 +7,7 @@ import { runHeadless, data } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { deserialize } from '../src/core/save.js';
 import { TURNS } from '../src/world/sight.js';
+import { asksTouch, touchOf } from '../tools/robot/touch.mjs';
 import { eraChild, MOST } from './era-child.js';
 
 // The hands of a story (src/core/story.js) on a session that runs already: a test goes on from it with
@@ -50,7 +51,7 @@ function pausing(io, seed) {
 }
 
 // hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
-export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null } = {}) {
+export async function playEra({ onTouch = null, hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null } = {}) {
   let session = null;
   const said = [];
   const events = [];
@@ -71,6 +72,25 @@ export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7,
       return send(cmd);
     };
   }
+  // The law of the asked touch (#208): one touch on the thing of the line closes the line. onTouch(key,
+  // why): why is null when the touch went on, or what was wrong.
+  const touched = new Set();
+  io.touch = async (line) => {
+    if (!line || touched.has(line) || line.choices?.length || !asksTouch(line.textKey)) return false;
+    touched.add(line);
+    const at = events.indexOf(line);
+    const names = events.slice(at).findLast((e) => e.type === 'names');
+    const cmd = touchOf(session, [...(names?.things ?? []), ...(/^raid\.tool\./.test(line.textKey) ? session.state.entities.filter((e) => e.raidTap || e.id === 'friend:nghe').map((e) => e.id) : [])], line);
+    if (!cmd) {
+      onTouch?.(line.textKey, 'no place on the screen takes the touch');
+      return false;
+    }
+    const open = events.length;
+    await io.send(cmd);
+    const gone = !session.screen || events.slice(open).some((e) => e.type === 'open' && e.screen !== 'callout');
+    onTouch?.(line.textKey, gone ? null : `the touch ${JSON.stringify(cmd).slice(0, 80)} does nothing`);
+    return gone;
+  };
   // views: the child turns the view after so many turns of the play (#203: Gióng stood in front of a mat).
   let k = 0;
   const watch = async (o) => {

@@ -58,6 +58,11 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       }
       const type = ['dialogue', 'say'].includes(now().screen) ? 'next' : 'closed';
       const last = events.findLast((e) => e.type === 'open' && e.screen !== 'callout');
+      // A line that asks for a touch: one touch on its thing, and no arrow (#208).
+      if (type === 'next' && await io.touch?.(last)) {
+        await wait(0.2);
+        continue;
+      }
       await io.send(last?.choices?.length && type === 'next' ? { type: 'choose', n: slips?.choose(last.textKey, last.choices.length) ?? 0 } : { type });
       await wait(0.2);
     }

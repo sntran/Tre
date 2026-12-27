@@ -17,7 +17,7 @@ export function printOf(ctx, entry, size = 64) {
 
 // The pages of the notebook of a profile, as one element. A print that the child did not meet is a
 // gap with its place on the page (the child sees what is still to find); a tap on a print says its
-// name. curriculum: the parent area shows the name of the curriculum of a skill under the name that
+// name, and a tap on a gap says that the child did not meet it (#208: a card that says nothing looks dead). curriculum: the parent area shows the name of the curriculum of a skill under the name that
 // the child knows (#77).
 export function notebookGrid(ctx, profile, { speakOnTap = true, curriculum = false } = {}) {
   const list = notebookOf(ctx.data.notebook, ctx.data.skills.skills, profile, sentSkills(ctx.data.trials ?? {}));
@@ -25,13 +25,13 @@ export function notebookGrid(ctx, profile, { speakOnTap = true, curriculum = fal
   // The pages in the order of the list (a page with a print first).
   for (const kind of [...new Set(list.map((e) => e.kind))]) {
     const cards = list.filter((e) => e.kind === kind).map((e) => {
-      const card = h(e.met ? 'button' : 'div', { class: `note-card${e.met ? '' : ' gap'}${e.sealed ? ' sealed' : ''}`, ...(e.met ? { type: 'button' } : {}), dataset: { id: e.id } }, [
+      const card = h(speakOnTap ? 'button' : 'div', { class: `note-card${e.met ? '' : ' gap'}${e.sealed ? ' sealed' : ''}`, ...(speakOnTap ? { type: 'button' } : {}), dataset: { id: e.id } }, [
         h('span', { class: 'note-print' }, e.met ? [printOf(ctx, e)] : []),
         h('span', { class: 'note-name', text: e.met ? tn(e.titleKey) : t('note.unknown') }),
         curriculum && e.skillKey && e.skillKey !== e.titleKey ? h('span', { class: 'note-skill', text: t(e.skillKey) }) : null,
         e.sealed ? img('ui/seal', 'note-seal') : null,
       ]);
-      if (e.met && speakOnTap) card.addEventListener('click', () => speak(e.titleKey, {}, { force: true }));
+      if (speakOnTap) card.addEventListener('click', () => speak(e.met ? e.titleKey : 'note.unknown', {}, { force: true }));
       return card;
     });
     // The count of each page with its name (#67), so that the child sees where the prints are.
@@ -50,7 +50,7 @@ function riddlePage(profile, { speakOnTap, curriculum }) {
   const say = (key) => (speakOnTap ? button(t('note.riddle.say'), () => speak('riddle.again', { riddle: { key } }, { force: true }), { cls: 'btn paper small' }) : null);
   const open = r.open ? h('div', { class: 'note-riddle open' }, [h('p', { class: 'note-riddle-head', text: t('note.riddle.open') }), h('p', { class: 'note-riddle-text', text: t(`riddle.${r.open.id}`) }), say(`riddle.${r.open.id}`)])
     : h('p', { class: 'note-riddle-none', text: t('note.riddle.none') });
-  const found = (r.found ?? []).map((f) => h('div', { class: 'note-card riddle' }, [
+  const found = (r.found ?? []).map((f) => h(speakOnTap ? 'button' : 'div', { class: 'note-card riddle', ...(speakOnTap ? { type: 'button', onclick: () => speak(`riddle.${f.id}.name`, {}, { force: true }) } : {}) }, [
     h('span', { class: 'note-name', text: t(`riddle.${f.id}.name`) }),
     curriculum ? h('span', { class: 'note-skill', text: t(`note.riddle.${f.how}`) }) : null,
   ]));

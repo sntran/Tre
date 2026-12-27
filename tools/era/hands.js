@@ -38,6 +38,21 @@ async function tapEl(el, what) {
   return true;
 }
 
+// Go on from the right answer: at the arrow, and the next time with taps on the big number (#208).
+let sheets = 0;
+async function goOn(modal, arrow) {
+  sheets += 1;
+  if (sheets % 2) return tapEl(arrow, 'the arrow of the answer');
+  for (let n = 0; n < 20; n++) {
+    const big = find('.answer-big', modal)[0];
+    if (!big) return true;
+    await tapEl(big, 'the big answer');
+    await sleep(1000);
+  }
+  note('a tap on the sheet of the answer does not go on');
+  return tapEl(arrow, 'the arrow of the answer');
+}
+
 // The part of the screen where a finger touches the world.
 const canvas = () => document.querySelector('canvas');
 function open(p) {
@@ -166,8 +181,8 @@ async function read(shot, slips) {
     if (modal && !talk) {
       const exam = modal.querySelector('.quiz.exam');
       if (exam) {
-        const next = find('.exam-next', exam)[0];
-        if (next) await tapEl(next, 'the next question');
+        const next = find('.answer-next', exam)[0];
+        if (next) await goOn(modal, next);
         else if (window.tre.activeProblem !== asked) {
           asked = window.tre.activeProblem;
           await shot(`exam-${asked.skill}`);
@@ -175,6 +190,14 @@ async function read(shot, slips) {
           if (wrong) slips.exam -= 1;
           await answer(!wrong);
         }
+        await sleep(900);
+        continue;
+      }
+      // After the last wrong answer of a practice: the right answer, and the arrow.
+      const on = find('.answer-next', modal)[0];
+      if (on) {
+        await shot('answer');
+        await goOn(modal, on);
         await sleep(900);
         continue;
       }

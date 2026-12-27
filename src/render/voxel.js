@@ -1111,7 +1111,21 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
     // Compile the shaders of the scene before the first frame, so that the first frame does not
     // wait for them (the loading screen waits).
     prepare() {
-      return Promise.resolve(renderer.compileAsync?.(scene, cam)).catch(() => {});
+      if (!renderer.compile) return Promise.resolve();
+      const left = renderer.compile(scene, cam);
+      // A material that is gone before its shader is done has no program: do not wait for it (the
+      // wait of Three.js stops with an error there, #208).
+      return new Promise((done) => {
+        const look = () => {
+          for (const m of [...left]) {
+            const program = renderer.properties.get(m).currentProgram;
+            if (!program || program.isReady()) left.delete(m);
+          }
+          if (left.size) setTimeout(look, 10);
+          else done();
+        };
+        look();
+      });
     },
     // Before the first frame (the loading screen): build the near chunks whose land is made, for
     // at most ms milliseconds (all of them, with the land made at once, when ms is Infinity).

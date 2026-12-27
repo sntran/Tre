@@ -19,7 +19,7 @@ import { t, tg, has } from './i18n.js';
 import { speak, whenQuiet } from './speak.js';
 import { portrait } from './dialogue.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
-import { renderQuestion, feedbackLine, answerText, textOf } from './question.js';
+import { renderQuestion, feedbackLine, showAnswer } from './question.js';
 import { showMessage } from './quiz.js';
 
 // Back to the world: the hero stands on the road just east of the door of Văn Miếu (the trigger
@@ -73,6 +73,8 @@ function runExam(ctx, kind, ex) {
     );
     layer.append(panel);
     ctx.ui.append(layer);
+    // The portrait of the examiner looks like a button: a touch reads the question again (#208).
+    panel.querySelector('.quiz-top .portrait')?.addEventListener('click', () => q?.askAgain());
     speak(lineOf(ex, 'skip.tell'), {}, { queue: true });
     let q = null;
     const seen = createSeen(ctx.seen);
@@ -103,24 +105,21 @@ function runExam(ctx, kind, ex) {
         ctx.log('exam', { skill: problem.skill, correct: ok, p: ctx.learner.entry(problem.skill).p, ...(skipped ? { skipped } : {}) });
         ctx.learner.record(problem, ok, { choices: !skipped && problem.kind === 'choice' ? problem.choices?.length ?? 0 : 0 });
         ctx.bus.emit('sound', ok ? 'correct' : 'tap');
-        const answer = answerText(problem);
         // After "not learned yet", the reason in the words of a child and its picture, with no term
         // of the lesson (#154: "I don't know what tu so and mau so are").
         const why = skipped && problem.explainNew ? problem.explainNew : problem.explain;
-        const explain = !ok && why ? ` ${textOf(why)}` : '';
-        if (skipped && problem.visualNew) q.showVisual(problem.visualNew);
-        const key = ok ? lineOf(ex, 'right') : skipped ? lineOf(ex, 'skip.done') : lineOf(ex, 'wrong');
-        feedback.show(ok ? 'good' : 'example', t(key, { answer }) + explain, { key, params: { answer } });
         exam.answer(ok, { skipped, what: problem.what ?? null });
         // A right answer goes on by itself; after the right answer of a wrong one (or of "not learned
-        // yet"), the child reads it, and taps "Câu tiếp theo" when ready (#136: the answer after each
-        // question, at the pace of the child).
-        if (ok) await wait(1500);
-        else {
-          await new Promise((go) => {
-            const next = button(t(lineOf(ex, 'go')), go, { cls: 'btn red exam-skip exam-next' });
-            skip.replaceWith(next);
-          });
+        // yet"), the child reads it, and goes on when ready (#136: the answer after each question, at the
+        // pace of the child).
+        if (ok) {
+          feedback.show('good', t(lineOf(ex, 'right')), { key: lineOf(ex, 'right') });
+          // The voice says the number, and then this line: the next question waits for the end of it (#209).
+          await wait(SEEN);
+          await whenQuiet(LINE_MOST);
+        } else {
+          skip.remove();
+          await showAnswer({ q, sheet: layer, feedback, problem, key: lineOf(ex, skipped ? 'skip.done' : 'wrong'), why });
         }
         if (exam.done) {
           q.destroy();
@@ -211,6 +210,8 @@ async function afterExam(ctx, kind, result, ex) {
 // The end of the story (#51, #198): one card. Each line has a small picture, the voice reads the lines
 // one after the other, and the line that it reads is lit. The print of the notebook and the new section
 // of the bamboo are on it too. The button works at any time.
+const SEEN = 900; // milliseconds: a right answer stays at least this long, also with no voice
+const LINE_MOST = 12000; // milliseconds: the longest wait for a voice that does not end
 const LINE_WAIT = 1500; // milliseconds: a line stays lit this long when no voice reads it
 function chapterEnd(ctx) {
   const { data, profile } = ctx;

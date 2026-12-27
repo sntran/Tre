@@ -1008,3 +1008,12 @@ One law: the child shows the idea one time, and then one press does one whole gr
 - **Nghé comes over the river.** A tap on Nghé on the other bank calls her. She walks to the bank, swims, and comes to the hero (`src/core/world/systems/follow.js`). When the hero walks on without her, she comes by herself too.
 - **A card waits.** The card of a new picture of the notebook comes when no work is open and the hands are empty. A tap closes it. The small button on it opens the notebook.
 - **Tests:** `tests/night207.test.js`, `tests/era-signs.test.js`, and the law of the signs in `tests/era-whole.js`.
+
+## Each thing that looks like a button does something (#208)
+
+- **What a line names, a finger can touch.** While a line is open, a tap on a thing that this line or a line before it names closes the line (`touches` in `src/core/session.js`). On the last line, the act of that thing starts at once. On a line before it, the next line shows, and the act comes at the end of the talk, so that the child still hears the work. The line that asks for a touch is the last line of its talk.
+- **The answer sheet of a test:** after an answer, the right answer stands big in the place of the keys, with its picture and one arrow. The box of the answer and the portrait of the messenger read the question again. While the box is empty, the keys "delete" and "ready" look pale.
+- **The five faces** of the helpers say who the person is and what he or she does.
+- **The animals answer.** The dog of the ferry, the ducks, and Nghé make their sound at a tap. After two taps, a heart shows. The tap is still a tap on the work.
+- **The jump on Nghé** is a real jump: she hops with the hero on her back, and the land stays the same.
+- **The checks:** `node tools/robot/buttons.mjs` presses each button of each screen in the browser and lists the ones that do nothing; `tests/touch208.test.js` and the law of the touches in `tests/era-whole.js` touch each thing that a line names in a whole era.
