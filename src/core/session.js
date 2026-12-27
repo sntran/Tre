@@ -1761,6 +1761,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     frontDone = here;
     const cx = Math.sin(viewAz);
     const cz = Math.cos(viewAz);
+    // The person that the child tapped stays in reach (#203: at K, with ten rods on the mat, the hero came to
+    // the teacher and stepped to the far side of the mat, and the button was never the tie).
+    const person = getEntity(state, chosen?.id);
+    const nearPerson = (p) => !person?.person || distHb(p, person.position) <= REACH + 2;
     for (const z of query(state, 'zone')) {
       const r = z.zone.rect;
       // The desks of the share stand close together near the heap: a step to a side of one desk
@@ -1774,8 +1778,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const front = (Math.abs(cx) * (r.x1 - r.x0) + Math.abs(cz) * (r.z1 - r.z0)) / 2;
       const along = (h.position.x - mid.x) * cx + (h.position.z - mid.z) * cz - front;
       if (along > FRONT_NEAR) continue;
-      const to = table ? besideTable(h.position, r, z.zone.task) : besideWork(h.position, r, z.zone.task);
-      if (to === h.position) continue;
+      const to = table ? besideTable(h.position, r, z.zone.task) : besideWork(h.position, r, z.zone.task, nearPerson);
+      if (to === h.position || !nearPerson(to)) continue;
       worldCommand(state, { type: 'walk', id: 'hero', points: [to], token: null, near: null });
       frontDone = `${to.x.toFixed(1)},${to.z.toFixed(1)},${viewAz.toFixed(2)}`;
       return;
@@ -2434,7 +2438,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return Boolean(pathToward(paths, from, { x: Math.floor(t.x / 2), y: Math.floor(t.z / 2) }));
     });
   }
-  function besideWork(stand, r, task = null) {
+  // fits: may the hero stand at this point? Else he goes to the other side, or he stays.
+  function besideWork(stand, r, task = null, fits = () => true) {
     const cx = Math.sin(viewAz);
     const cz = Math.cos(viewAz);
     const mid = { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
@@ -2446,7 +2451,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const k = Math.sign((h ? sideOf(h) : 0) || sideOf(stand)) || 1;
     for (const s of [k, -k]) {
       const p = { x: mid.x + s * cz * (half + SIDE_OUT), z: mid.z - s * cx * (half + SIDE_OUT) };
-      if (tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && (!task || wayBack(p, task))) return p;
+      if (tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && (!task || wayBack(p, task)) && fits(p)) return p;
     }
     return stand;
   }
