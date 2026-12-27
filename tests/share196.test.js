@@ -1,5 +1,5 @@
 // The share (#196): each friend sits behind the mat, so that the sacks show, and a press with a sack
-// and no mat asks for a tap on a mat.
+// and a far mat goes to the mat.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
@@ -49,7 +49,8 @@ for (const name of ['raid-soldiers', 'raid-boss']) for (const turn of [0, 1, 2, 
   });
 }
 
-test('a press with a sack in the hands and no mat asks for a tap on a mat, and the three mats glow', async () => {
+// #206: the sack goes to the first mat with the fewest sacks (before, a press asked for a tap on a mat).
+test('a press with a sack in the hands far from the mats walks to the mat with the fewest sacks, and puts it there', async () => {
   const h = await atShare('raid-soldiers');
   h.run(6);
   h.session.command({ type: 'tap', target: { thing: getEntity(h.session.state, 'zone:loot').zone.items[0] } });
@@ -57,16 +58,10 @@ test('a press with a sack in the hands and no mat asks for a tap on a mat, and t
   h.session.command({ type: 'hands', id: h.session.action()?.id });
   h.run(1.5);
   assert.equal(getEntity(h.session.state, h.session.holding())?.item.kind, 'sack');
-  assert.equal(h.session.action()?.act ?? null, null, 'no mat is in reach');
-  for (const id of [null, h.session.action()?.id ?? null]) {
-    const from = h.events.length;
-    h.session.command({ type: 'hands', id });
-    h.run(0.2);
-    const now = h.events.slice(from);
-    assert.ok(now.some((e) => e.type === 'open' && e.textKey === 'share.choose'), 'the line');
-    assert.deepEqual(now.find((e) => e.type === 'glowSeq')?.ids, ['mat:share-hero', 'mat:share-nghe', 'mat:share-giong']);
-    assert.ok(now.some((e) => e.type === 'nope'), 'the button shakes');
-    assert.equal(getEntity(h.session.state, h.session.holding())?.item.kind, 'sack', 'the sack stays in the hands');
-  }
-  assert.equal(vi['share.choose'], 'Cháu chạm vào một chiếu nhé.');
+  assert.equal(h.session.action()?.target, 'zone:share-hero');
+  const from = h.events.length;
+  h.session.command({ type: 'hands', id: h.session.action().id });
+  h.run(6);
+  assert.ok(!h.events.slice(from).some((e) => e.type === 'nope'), 'the button does not shake');
+  assert.equal(getEntity(h.session.state, 'zone:share-hero').zone.items.length, 1, 'one press: the walk and the put');
 });

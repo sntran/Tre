@@ -5,6 +5,7 @@
 //   head: the head and the neck (the small choice buttons of hero creation).
 //   bust: the head and the shoulders down to the collarbone (the dialogue box, the HUD, the cards).
 //   full: the whole figure (the callings, the notebook of #8).
+//   thing: a whole thing from the usual corner (the big button; a rod is flat, so 'full' cut it).
 // A look { prop, w, h, seed } is a prop of src/world/props/ (the gate and the stele of Văn Miếu),
 // drawn whole, with its flat tones and its ink lines.
 // At most one portrait renders in a frame; the others wait in a queue. pre-render the hero and the
@@ -18,6 +19,7 @@ import { C } from './palette.js';
 
 const SUPER = 2; // render at twice the size, and draw it smaller: soft edges with no multisampling
 const ELEVATION = 0.18; // radians: the camera a little over a whole figure or a prop
+const THING_ELEVATION = 0.65; // radians: a thing on the big button
 const TURN = 0.4; // the three-quarter turn of a whole figure; a face has its own (FACE_FRAMES)
 
 // The meshes of a prop on its own (src/world/portraits.js), turned by `facing`.
@@ -101,6 +103,12 @@ export function createPortraits(canvas) {
       box.setFromObject(fig.group);
       box.getCenter(center);
       half = view.half;
+    } else if (framing === 'thing') {
+      // The thing on the big button (#206): all of it, seen from the height of the camera of the world.
+      box.getCenter(center);
+      const s = box.getSize(new THREE.Vector3());
+      view = { elevation: THING_ELEVATION };
+      half = Math.max(s.x, s.y * Math.cos(THING_ELEVATION) + s.z * Math.sin(THING_ELEVATION)) * 0.54;
     } else if (look.prop) {
       // A prop: all of it, with its footprint.
       box.getCenter(center);

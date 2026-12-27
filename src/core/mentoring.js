@@ -445,6 +445,14 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       if (defOf(key)) doMove(key, 'bundles', ev);
       return;
     }
+    // A bundle of one press (#206) is no new try for the learner, but the person sees that the child is
+    // fast: three fast right bundles in a row still bring a bigger task the next time.
+    if (ev.type === 'tie' && ev.fast) {
+      const key = keyOf(getEntity(world(), ev.id)?.zone?.task);
+      const tr = tracks.get(key);
+      if (defOf(key) && tr && now() - (tr.lastCommit ?? tr.startT) < famOf(key).fastUnit * ev.n) commit(key, { parts: [ev.n], target: ev.n, solved: true, efficient: true, mashing: false, resets: 0, skill: null }, taskOf(key));
+      return;
+    }
     if (!['pick', 'put', 'add', 'back', 'mark', 'drop'].includes(ev.type) || ev.by) return;
     if ((ev.type === 'pick' || ev.type === 'put' || ev.type === 'drop') && ev.id !== 'hero') return;
     const thing = ev.item ? getEntity(world(), ev.item) : null;

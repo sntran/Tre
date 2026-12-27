@@ -45,6 +45,14 @@ test('during the whole share the button never offers the start of the raid, also
   const who = share.who ?? ['hero', 'nghe', 'giong'];
   const acts = new Set();
   for (let i = 0; i < 6 && loot().length; i++) {
+    // After the first round, one press deals one sack to each mat (#206).
+    if (s.action()?.act === 'group') {
+      acts.add('group');
+      s.command({ type: 'hands', id: s.action().id });
+      h.run(3);
+      acts.add(s.action()?.act);
+      break;
+    }
     s.command({ type: 'tap', target: { thing: loot()[0] } });
     h.run(4);
     acts.add(s.action()?.act);
@@ -58,7 +66,7 @@ test('during the whole share the button never offers the start of the raid, also
     h.run(2);
     acts.add(s.action()?.act);
   }
-  assert.ok(!acts.has('raid'), [...acts].join(', '));
+  assert.ok(acts.has('group') && !acts.has('raid'), [...acts].join(', '));
   assert.ok(!h.events.some((e) => e.type === 'raid' && e.on), 'no raid starts');
 });
 

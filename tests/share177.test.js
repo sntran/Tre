@@ -84,17 +84,24 @@ test('a tap on the mat of Gióng and a press put the sack there, also from besid
   assert.equal(vi['share.put'].replace('{who}', vi['share.who.giong']).replace('{n}', vi['num.2']), 'Chiếu của Gióng: hai bao.');
 });
 
-test('with no tap, the press puts the sack on the mat that the hero faces', async () => {
+test('with no tap, the press puts the sack on the first mat with the fewest sacks, also when the hero faces another mat (#206)', async () => {
   const h = await withSack('raid-soldiers');
   const hero = getEntity(h.session.state, 'hero');
   const hz = getEntity(h.session.state, 'zone:share-hero').zone;
   const nz = getEntity(h.session.state, 'zone:share-nghe').zone;
-  // Between the mats of the hero and of Nghé, nearer to the mat of the hero, but facing the mat of Nghé.
+  // Between the mats of the hero and of Nghé, and facing the mat of Nghé.
   Object.assign(hero.position, { x: hz.x + (nz.x - hz.x) * 0.45, z: hz.z + (nz.z - hz.z) * 0.45 + 2.5 });
-  hero.position.facing = Math.atan2(nz.x - hero.position.x, nz.z - hero.position.z);
   h.run(0.3);
   hero.position.facing = Math.atan2(nz.x - hero.position.x, nz.z - hero.position.z);
-  assert.equal(h.session.action()?.target, 'zone:share-nghe');
+  assert.equal(h.session.action()?.target, 'zone:share-hero');
+  h.session.command({ type: 'hands', id: h.session.action().id });
+  h.run(2);
+  assert.equal(hz.items.length, 1);
+  h.session.command({ type: 'tap', target: { thing: getEntity(h.session.state, 'zone:loot').zone.items[0] } });
+  h.run(5);
+  h.session.command({ type: 'hands', id: h.session.action()?.id });
+  h.run(1.5);
+  assert.equal(h.session.action()?.target, 'zone:share-nghe', 'the next sack: the next mat');
 });
 
 test('Gióng sits behind his mat', async () => {
@@ -108,9 +115,9 @@ test('Gióng sits behind his mat', async () => {
 test('after the share, a tap on the farmer and a press give the rest', async () => {
   const h = await atShare('raid-soldiers');
   h.run(6);
-  // The child deals two sacks to each mat (the dealer of the robot does the same).
+  // The child deals one sack to each mat, and then one press deals one more to each (#206).
   const pile = () => getEntity(h.session.state, 'zone:loot').zone;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 3; k++) {
     h.session.command({ type: 'tap', target: { thing: pile().items[0] } });
     h.run(5);
     h.session.command({ type: 'hands', id: h.session.action()?.id });
@@ -121,6 +128,8 @@ test('after the share, a tap on the farmer and a press give the rest', async () 
     h.session.command({ type: 'hands', id: h.session.action()?.id });
     h.run(1.5);
   }
+  assert.equal(h.session.action()?.act, 'group');
+  h.session.command({ type: 'hands', id: h.session.action().id });
   h.run(5);
   const gift = getEntity(h.session.state, h.session.holding());
   assert.equal(gift?.item.kind, 'gift', 'the rest is in the hands');

@@ -469,13 +469,16 @@ export async function mountVillage(ctx, params = {}) {
     actBtn.dataset.act = a ? `${a.act}|${a.target}` : '';
     actBtn.dataset.actId = a ? String(a.id) : '';
     actNow = a;
+    // The thing is the big picture, and the act of the hands is the small one (#206: a rod and a band had the
+    // same button, and a boy took three bands for three rods). A talk with a thing in the hands stays a talk.
     const carry = busy ? actCarry : session.buttonThing();
+    actBtn.classList.toggle('has-thing', Boolean(carry) && icon.startsWith('hand-'));
     if (carry !== actCarry) {
       actCarry = carry;
       actThing.hidden = !carry;
       // The picture of a kind of thing is made one time and kept, so that it does not blink (#60).
       const key = carry ? lookOfKey(carry) : null;
-      if (key && !thingPics.has(key)) thingPics.set(key, portraitCanvas(ctx, key, { framing: 'full', size: 34, cls: 'act-thing-pic' }));
+      if (key && !thingPics.has(key)) thingPics.set(key, portraitCanvas(ctx, key, { framing: 'thing', size: 76, cls: 'act-thing-pic' }));
       actThing.replaceChildren(...(key ? [thingPics.get(key)] : []));
     }
     // The target has a thicker outline and a soft light; a thing on a line shows as a ghost.

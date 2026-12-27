@@ -2,6 +2,7 @@
 // the hopscotch, the riddle of the ferry, and the activities of Xóm Ruộng. Each act is a tap or a press,
 // and the numbers come from the work itself. act(): one act of the open work; false: no such work is open.
 import { getEntity, query } from '../src/core/world/state.js';
+import { duckAt } from '../src/core/hamlet.js';
 import { squareAt } from '../src/core/folkgames.js';
 
 export function dayWorks({ io, wait, press, play, zone, holds, things, trial, data, log }) {
@@ -150,7 +151,11 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
     const r = trial('ducks')?.round;
     if (!r) return false;
     if (r.done || r.eat || r.pouring) return void (await wait(2)), true;
-    const left = r.need - r.poured;
+    // The first duck of a kind gets its share scoop by scoop, and eats; then one press is one share (#206).
+    const { k, left: got } = duckAt(r);
+    const known = r.shares.some((s, i) => s === r.shares[k] && r.eaten[i] === s);
+    const next = r.shares.findIndex((s, i) => i > k && s !== r.shares[k]);
+    const left = known && !got ? (next < 0 ? r.shares.length : next) - k : r.shares[k] - got;
     if (now().action()?.act !== 'pour') await play({ tap: { entity: 'hamlet:jar' } }), await wait(2);
     for (let i = 0; i < left; i++) {
       await hands();

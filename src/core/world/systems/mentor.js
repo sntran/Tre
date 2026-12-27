@@ -92,7 +92,10 @@ function play(world, ent, dt, env) {
     // A line of the next step (ready) never comes after the end of its task (#96: after the give
     // of the basket, "Cháu đưa giỏ cho bà nhé." came, and the big button glowed).
     if (st.say?.ready && taskDone(world, st.say.ready)) continue;
-    if (st.say) world.events.push({ type: 'call', id: st.say.id, key: st.say.key, params: st.say.params ?? {}, ...(st.say.happened ? { happened: true } : {}), ...(st.say.ready ? { ready: st.say.ready } : {}), ...(st.say.asked ? { asked: true } : {}) });
+    // The child went away from the open work: nobody talks to him or her about the mat (#206: "Chiếu còn chỗ
+    // trống." came while the child was with a chicken at the other end of the village).
+    const away = sc.inTask && env.here && !env.here(key);
+    if (st.say && !away) world.events.push({ type: 'call', id: st.say.id, key: st.say.key, params: st.say.params ?? {}, ...(st.say.happened ? { happened: true } : {}), ...(st.say.ready ? { ready: st.say.ready } : {}), ...(st.say.asked ? { asked: true } : {}) });
     // The star of a person pulses (the view shows it, also at the edge of the screen).
     if (st.star) world.events.push({ type: 'starPulse', id: st.star });
     if (st.mark) {

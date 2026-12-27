@@ -71,52 +71,6 @@
       ]
     },
     {
-      "repeat": 10,
-      "steps": [
-        {
-          "press": {
-            "item": "rod"
-          }
-        },
-        {
-          "until": {
-            "event": "put",
-            "timeout": 10
-          }
-        }
-      ]
-    },
-    {
-      "press": {
-        "entity": "npc:teacher"
-      }
-    },
-    {
-      "until": {
-        "event": "tie",
-        "timeout": 10
-      }
-    },
-    {
-      "expect": [
-        {
-          "event": "skill",
-          "with": {
-            "skill": "math.count.120",
-            "solved": true,
-            "efficient": true,
-            "first": true
-          }
-        },
-        {
-          "count": {
-            "entities": "rod-bundle",
-            "min": 1
-          }
-        }
-      ]
-    },
-    {
       "repeat": 9,
       "steps": [
         {
@@ -148,6 +102,7 @@
         {
           "event": "skill",
           "with": {
+            "skill": "math.count.120",
             "solved": false,
             "parts": [
               9
@@ -157,7 +112,7 @@
         {
           "count": {
             "entities": "rod-bundle",
-            "max": 1
+            "max": 0
           }
         }
       ]
@@ -181,6 +136,34 @@
     {
       "press": {
         "entity": "npc:teacher"
+      }
+    },
+    {
+      "until": {
+        "event": "tie",
+        "timeout": 10
+      }
+    },
+    {
+      "expect": [
+        {
+          "event": "skill",
+          "with": {
+            "skill": "math.count.120",
+            "solved": true
+          }
+        },
+        {
+          "count": {
+            "entities": "rod-bundle",
+            "min": 1
+          }
+        }
+      ]
+    },
+    {
+      "press": {
+        "entity": "zone:mat"
       }
     },
     {

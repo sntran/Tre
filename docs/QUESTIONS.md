@@ -330,3 +330,9 @@ I made these choices alone, because the release did not wait. Each one says what
 139. **How long a job rests.** A job of the village comes again after five days, and a job of Xóm Ruộng after two days. The chosen helper comes each day with other numbers. Is one helper each day too much for a child after a week?
 140. **The gifts.** The teacher gives a box of rods, the smith a small hammer for the belt, the fisher a fish trap, bà lang a pot of tía tô, and the woodcutter a bamboo bench. They come one time and have no use in a work. Is this enough, or must a child use them?
 141. **The child who chose another way.** A child can do the jobs of a day in any order, or do none and sleep. The next morning has new jobs, and nobody says a word about the old ones. Is this good?
+
+## Choices for the fast hands (#206)
+
+142. **The end of the teacher at K to grade 2.** When fewer than ten rods are left, the work ends by itself, as before. The child does not decide how many bundles, because ten is always the size and the rods run out. Is this good?
+143. **Smaller numbers at grades 4 and 5.** Some numbers of the teacher and of bà lang are smaller now, so that a work has at most 25 presses. Two digits for 3 to 5 desks and hundredths up to 2,99 stay. Is this enough for a child of grade 5?
+144. **The bowls of rice for Gióng.** The child still takes and puts each tray, because each tray is a new choice (what makes ten?). This is at most 16 presses. Is this good?

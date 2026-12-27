@@ -982,3 +982,20 @@ After the choice of a helper, the game had no mark, no person, and no goal but "
 6. **The check** (`tests/era-days-*.test.js`): a test child plays five days after the story at K and at grades 1 to 5. Each day has its jobs, each job comes to its end, and no two days are the same.
 7. **The practice is a choice** (`src/ui/modals.js`). Up to grade 2 it shows four big pictures with no words, and the voice says each one. From grade 3 it shows six pictures with names. The questions are the set of the last test of the grade, each with its picture, four in a round. After a second wrong answer, the voice asks the child to look at the picture of the same sum. The help never shows another sum.
 8. **The mark of the reading** is a small speaker and a small move, the same in each talk, practice, and test. It is not a light, because a child took the light for the right answer.
+
+## The fast hands (#206)
+
+One law: the child shows the idea one time, and then one press does one whole group. A boy of grade 3 knew that forty rods are five bundles of eight, and then put forty rods on the mat, one press each.
+
+- **The rule:** `groupOf` in `src/core/world/systems/work.js` gives the group that the hands can do now, or null. The big button and the press use this one rule. It never reads the number that the child must find: one bundle, one round, or one dose too many still shows in the world.
+- **The teacher, K to grade 3:** the first bundle is rod by rod, and the child ties it. Then a press brings the rods of a whole bundle and ties them, and the teacher says the sum ("Mười sáu que."). At grade 3 each bundle still takes a band that the child brought. The child ties each bundle; no bundle ties itself.
+- **The teacher, grade 4:** the child puts the first round of bundles on the desks. Then a press gives one bundle to each desk, and later one rod to each desk ("Mỗi bàn mười ba que."). The rest, which is not enough for a round, goes to the box in one handful.
+- **The teacher, grade 5:** the first ten bundles are one by one. Then a press makes a whole big bundle.
+- **The share of the rice:** the child deals the first round. When the mats are equal, a press puts one sack on each mat ("Mỗi chiếu hai bao."). When the pile has fewer sacks than mats, the button takes one sack again: that is the question of the rest. A sack in the hands goes to the mat with the fewest; a tap on another mat still chooses that mat.
+- **Bà lang, grades 3 and 4:** with one whole dose in the basket, a press brings one dose more. A tap on a bed still takes one bunch.
+- **The same carry again:** after the first pick and put to the table or the box of the teacher, one press does both. The hole of the cart keeps two presses: it needs few stones, and a child who taps the hole by habit must not take a stone back.
+- **After a mistake at the desks:** a handful goes to the desks with the fewest rods. The desk of the child's tap gets the first rod.
+- **A fast child:** a bundle of one press is no new try for the learner, but the teacher sees how fast it came. Three fast right bundles in a row still bring a bigger task the next time.
+- **The numbers:** at most 25 presses for each work, and at most 10 times the same act on the same kind of thing in a row (`PRESS_MOST` and `ROW_MOST` in `src/core/world/trials.js`). A raid is not in the law, because each count there is a new question.
+- **The button:** the thing is the big picture, and the act is small in the corner.
+- **Tests:** `tests/hands206.test.js`; the plays of the era and of the days count each work at each grade (`tests/presses.js`).

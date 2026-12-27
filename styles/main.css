@@ -1114,7 +1114,11 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .act-btn { position: relative; }
 .act-thing { position: absolute; right: -6px; top: -6px; width: 40px; height: 40px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); display: grid; place-items: center; overflow: hidden; pointer-events: none; }
 .act-thing[hidden] { display: none; }
-.act-thing canvas, .act-thing img { width: 34px; height: 34px; }
+.act-thing canvas, .act-thing img { width: 34px !important; height: 34px !important; }
+/* The thing big, and the act of the hands small in the corner (issue 206). */
+.act-btn.has-thing .act-thing { inset: 6px; width: auto; height: auto; background: none; border: 0; border-radius: 0; }
+.act-btn.has-thing .act-thing canvas, .act-btn.has-thing .act-thing img { width: 76px !important; height: 76px !important; }
+.act-btn.has-thing .btn-icon { position: absolute; right: -6px; top: -6px; width: 40px; height: 40px; padding: 4px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); z-index: 1; }
 .act-btn.dim .act-thing { opacity: 1; }
 .menu-keys { margin: 12px 0 0; font-size: 14px; line-height: 1.5; }
 .menu-help { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 15px; line-height: 1.35; }

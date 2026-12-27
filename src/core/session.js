@@ -59,7 +59,7 @@ import { CHUNK, chunkOf, chunkKey } from '../world/terrain.js';
 import { ground } from './world/systems/ground.js';
 import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint } from './world/zones.js';
-import { setupTrial, clearTrial, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, DESK_COLORS, marksFor, backHome } from './world/systems/work.js';
+import { setupTrial, clearTrial, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
@@ -79,6 +79,7 @@ import { createPuzzles, STAR_WAIT } from './puzzles.js';
 import { nearHero as talksNear } from './lines.js';
 import { createPlanting } from './planting-session.js';
 import { createHamlet } from './hamlet-session.js';
+import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
@@ -4715,16 +4716,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // With a sack in the hands, a tap on a mat chooses it (#177): the mat glows, and the hero walks to
   // the side of the mat; the press then puts the sack on it.
-  // A press with a sack in the hands and no mat (#196: seven presses did nothing): Nghé asks for a
-  // tap on a mat, and the three mats glow.
-  function askMat(pid) {
-    const share = trialZone('share');
-    if (!share || share.zone.done || getEntity(state, holding())?.item?.kind !== 'sack') return false;
-    emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: 'share.choose', params: {} });
-    emit({ type: 'glowSeq', ids: (trialDef('share').who ?? []).map((w) => `mat:share-${w}`) });
-    nope(pid, 'mat');
-    return true;
-  }
   function chooseMat(zoneId) {
     const wz = zoneId ? getEntity(state, zoneId) : null;
     if (!wz?.zone || wz.zone.rule !== 'share') return false;
@@ -5725,6 +5716,28 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // bundle can go to a desk or to the table too.
     return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone, thing) && !matWaits(z.zone) && distHb(h, nearestPoint(z, h)) <= putReach(z.zone)) ?? null;
   }
+  // The same carry again (#206): { task, kind, zone (the id of the place) } of the last thing that the child
+  // carried by hand from its heap to a place of SAME_PLACE. A tap on another place ends it.
+  const SAME_PLACE = new Set(['zone:table', 'zone:box', 'zone:mat']);
+  let lastCarry = null;
+  let carryNext = null; // { item, zone, t }: the second half of the carry, when the thing is in the hands
+  function samePlace(e) {
+    if (!lastCarry || lastCarry.task !== e.item.task || lastCarry.kind !== e.item.kind) return null;
+    const z = getEntity(state, lastCarry.zone);
+    const other = chosen && chosen.id !== z?.id ? getEntity(state, chosen.id)?.zone : null;
+    if (!z || (other && other.rule !== 'heap') || !canPut(z.zone, e) || !hasRoom(z.zone, e)) return null;
+    return z;
+  }
+  function stepCarry() {
+    if (!carryNext || (state.tick - carryNext.t) * STEP < STEP * 2) return;
+    const { item, zone } = carryNext;
+    carryNext = null;
+    const z = getEntity(state, zone);
+    if (!z || holding() !== item) return;
+    const at = nearestPoint(z, hero().position);
+    if (distHb(hero().position, at) <= putReach(z.zone)) worldCommand(state, { type: 'put', id: 'hero', zone: z.zone.id });
+    else goWork({ act: 'put', target: z.id, at });
+  }
   // The tasks where the child put a thing, and the last thing that the child took from a heap
   // ({ task, kind }).
   const childPut = new Set();
@@ -6426,24 +6439,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const mats = share.zone.who.map((w) => zoneOf(`share-${w}`)?.zone.items.filter((id) => id !== held.id).length ?? 0);
     return mats.every((n) => n === mats[0]) && (zoneOf('loot')?.zone.items.filter((id) => id !== held.id).length ?? 0) + 1 < mats.length;
   }
-  // The mat of the share that the hero faces: of the mats in reach, the one nearest to the line of
-  // the look of the hero (#177).
-  function facedMat(hp) {
-    const f = { x: Math.sin(hp.facing ?? 0), z: Math.cos(hp.facing ?? 0) };
-    let best = null;
-    for (const z of query(state, 'zone')) {
-      if (z.zone.rule !== 'share') continue;
-      const p = nearIn(z, hp);
-      const d = distHb(hp, p);
-      if (d > REACH + 2) continue;
-      const dx = z.zone.x - hp.x;
-      const dz = z.zone.z - hp.z;
-      const n = Math.hypot(dx, dz) || 1;
-      const turn = Math.acos(Math.max(-1, Math.min(1, (dx * f.x + dz * f.z) / n)));
-      const score = turn + d * 0.05;
-      if (!best || score < best.score) best = { id: z.id, score };
-    }
-    return best?.id ?? null;
+  // The mat for the sack in the hands with no tap (#206): the first mat with the fewest sacks. A tap on
+  // another mat still chooses that mat.
+  function nextMat() {
+    const mats = (trialZone('share')?.zone.who ?? []).map((w) => zoneOf(`share-${w}`)).filter(Boolean);
+    return mats.reduce((a, b) => (!a || b.zone.items.length < a.zone.items.length ? b : a), null)?.id ?? null;
   }
 
   // All that the action button can act on now around the hero, with the distance of each: the
@@ -6480,6 +6480,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     kept.far = (out.far ?? []).filter((c) => !other(c));
     return kept;
   }
+  const GROUP_WORK = ['scholar', 'healer', 'share'];
+  let lastGroup = null;
   function allCandidates() {
     const h = hero();
     const hp = h.position;
@@ -6544,6 +6546,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // ducks are in the pen: the press asks the person to check (#191: after the last stone, the
       // button was empty; #203: with all the ducks in, the button was empty until a tap on the farmer,
       // and a child who did not tap could not go on with the story, or sleep).
+      // A full mat of the teacher takes no rod more: the press is the tie, and the teacher counts (#206: with
+      // fourteen rods the button showed the put, and each of 25 presses only shook it).
+      if (fin && !tapped && task === 'trial-scholar' && fin.act === 'tie' && zoneOf('mat') && !hasRoom(zoneOf('mat').zone)) {
+        add({ ...base, ...fin, rank: -2, work: true }, REACH + 3);
+        continue;
+      }
       if (fin && !tapped && task && eventFull(task)) {
         add({ ...base, ...fin, rank: -2, work: true }, REACH + 3);
         continue;
@@ -6584,6 +6592,28 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       else if (tapped || q.kind !== 'npc' || dayTalk(q.ref) || !heard.has(pickTalk(data.npcs.npcs[q.ref] ?? {}, profile))) add({ ...base, act: 'talk', icon: 'talk', rank: goalPeople.has(q.ref) ? -1 : 3, run: () => interact({ kind: q.kind, id: q.ref }, q) }, REACH + 3);
     }
     if (!held) {
+      // The fast hands (#206): after the child did one group right, one press does the next whole group (a
+      // bundle, a round of the share, a dose). A tap on a thing that is not of the group chooses that thing.
+      for (const id of GROUP_WORK) {
+        const tz = open(id);
+        if (!tz || (id === 'scholar' && matWaits(zoneOf('mat').zone))) continue;
+        // While the things of a group are on their way, the picture stays, and a press is the next group.
+        const g = tz.zone.group ? lastGroup : groupOf(state, id);
+        if (!g) continue;
+        // A tap on a bunch in its bed takes that bunch, and not a whole dose.
+        const item = chosen && getEntity(state, chosen.id)?.item;
+        if (g.kind === 'dose' && !tz.zone.group && item?.zone?.startsWith('bed-')) continue;
+        lastGroup = g;
+        const places = g.to.map((to) => zoneOf(to)).filter(Boolean);
+        const from = zoneOf(getEntity(state, g.ids[0])?.item?.zone);
+        const near = groupNear(state, g, hp);
+        // A bunch of a bed is a choice of the child also after the first dose (one dose has too few).
+        const heap = from && g.kind !== 'dose' ? [from.id, ...from.zone.items] : [];
+        const keys = g.kind === 'round' && id === 'scholar' ? heap : [...heap, ...places.flatMap((z) => [z.id, `mat:share-${z.zone.who}`, ...z.zone.items])];
+        // (A band when no band is left: the press said again that the bands are gone, and the band stayed.)
+        const other = item?.task === `trial-${id}` && !keys.includes(chosen.id);
+        add({ act: 'group', icon: 'hand-move', thing: g.look, target: places[0].id, keys, at: near ? { ...hp } : nearIn(places[0], hp), rank: other ? 6 : -14, work: true, run: () => work(id, 'group') }, REACH);
+      }
       // The folk games of the children: join them, and the throw of the shard (a hold).
       folk.candidates(add, REACH);
       // The puzzles of the day: the boat of the ferry, the pots at the well (#104).
@@ -6632,7 +6662,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const ducks = hamlet.round('ducks');
       const jar = getEntity(state, 'hamlet:jar');
       if (ducks && !ducks.done && !ducks.eat && jar) {
-        add({ act: 'pour', icon: 'jar', target: jar.id, at: jar.position, rank: 0, run: () => work('ducks', 'pour') }, REACH + 1);
+        // One press for the share of one duck has the picture of the duck (#206).
+        const duck = scoopsOf(ducks) > 1 ? getEntity(state, `hamlet:duck:${duckAt(ducks).k}`)?.look : null;
+        add({ act: 'pour', icon: 'jar', thing: duck, target: jar.id, at: jar.position, rank: 0, run: () => work('ducks', 'pour') }, REACH + 1);
       }
       // A stake of a plot of a choose round of the planting: the choice of that plot.
       const round = getEntity(state, 'zone:trial-plant')?.zone.round;
@@ -6806,6 +6838,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
             oneMove = e.id;
             worldCommand(state, { type: 'pick', id: 'hero', item: e.id });
             worldCommand(state, { type: 'put', id: 'hero', zone: into.zone.id });
+          } }, REACH);
+          continue;
+        }
+        // The child carried a thing like it to a place before (the table of the teacher):
+        // one press does the same again (#206), with the walk between.
+        const same = rule === 'heap' && openTask(e.item.task) ? samePlace(e) : null;
+        if (same) {
+          const ghost = { look: e.look, x: same.position.x, y: same.position.y, z: same.position.z, facing: 0 };
+          add({ act: 'put', icon: 'hand-move', target: same.id, keys: [same.id, ...keys], at: middleOf(e), size, rank: 1, work: true, ghost, run: () => {
+            oneMove = e.id;
+            carryNext = { item: e.id, zone: same.id, t: state.tick };
+            worldCommand(state, { type: 'pick', id: 'hero', item: e.id });
           } }, REACH);
           continue;
         }
@@ -7014,18 +7058,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         if (zone.rule === 'desk' && zoneOf(chosen?.id?.replace(/^zone:/, ''))?.zone.rule === 'desk' && chosen.id !== z.id) continue;
         // The share (#177: "I put them on Gióng's mat and they jumped to Nghé's mat."): after a tap
         // on a mat, the put goes to that mat (it glows, and the ghost of the sack is on it); with no
-        // tap, to the mat that the hero faces.
+        // tap, to the next mat that has less (#206: a tap on a mat for each of twelve sacks).
         if (zone.rule === 'share') {
           const mat = shareMatOf(chosen?.id);
           if (sackBack && !mat) continue;
-          if (mat ? mat !== z.id : facedMat(hp) !== z.id) continue;
+          if (mat ? mat !== z.id : nextMat() !== z.id) continue;
           add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, `mat:share-${zone.who}`, ...zone.items], at: nearIn(z, hp), work, rank: 0, ghost: { look: held.look, x: zone.x, y: zone.y, z: zone.z, facing: 0 }, run: () => put(null) }, REACH + 2);
           continue;
         }
         // A tap on a thing on the place (the sticks on the wood pile) makes the place the target too.
         // A put on a desk of the share walks the hero to the desk (#116: a put from three cells away
         // with no walk, and the child did not know where the rod went).
-        add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at: nearIn(z, hp), work, rank: 0, run: () => put(null) }, zone.rule === 'desk' && /^desk-/.test(zone.id) ? DESK_REACH : REACH + 2);
+        const tapAtDesk = zone.rule === 'desk' && chosen?.id === z.id ? { x: zone.x, z: zone.z } : null;
+        add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at: nearIn(z, hp), work, rank: 0, run: () => put(tapAtDesk) }, zone.rule === 'desk' && /^desk-/.test(zone.id) ? DESK_REACH : REACH + 2);
       }
     }
     // Anywhere else: put it down on the ground in front of the hero. A thing of a task never goes
@@ -7091,7 +7136,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // (#152: a press put a bunch into the basket between "hai" and "ba", and she counted again): it
     // shows nothing, and the wave stays. A tap walks, and takes nothing until she ends.
     if (getEntity(state, 'script:trial-healer')?.script.move === 'count' || trialZone('healer')?.zone.lay) {
-      const free = (c) => taskOfCandidate(c) !== 'trial-healer' || !['put', 'pick', 'take', 'move'].includes(c.act);
+      const free = (c) => taskOfCandidate(c) !== 'trial-healer' || !['put', 'pick', 'take', 'move', 'group'].includes(c.act);
       const far = list.far.filter(free);
       list = list.filter(free);
       list.far = far;
@@ -7432,7 +7477,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // none (no act).
       const now = button();
       const why = b && b !== now ? 'gone' : now.a ? 'settle' : 'none';
-      if (!waitShow(pid) && !askMat(pid)) {
+      if (!waitShow(pid)) {
         if (now.a || id !== null) nope(pid, why);
         else emit({ type: 'press', id: pid, act: null, done: false, why });
       }
@@ -9084,6 +9129,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepLeaveTask();
     stepPending();
     stepMatAfterPick();
+    stepCarry();
     stepToolHold();
     stepBamboo();
     stepToolLines();
@@ -9226,6 +9272,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       // A new try ends the right work of the last one (#74).
       if (['tie', 'snap', 'nope'].includes(ev.type)) { readyFinish.clear(); saidEnough.clear(); }
+      if (ev.type === 'tie') lastCarry = null;
       if (ev.id !== 'hero') {
         worldEvent(ev);
         continue;
@@ -9237,6 +9284,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (ev.type === 'put' && ev.zone) {
         const task = zoneOf(ev.zone)?.zone.task;
         if (task) childPut.add(task);
+        const thing = getEntity(state, ev.item)?.item;
+        lastCarry = thing?.home && SAME_PLACE.has(`zone:${ev.zone}`) ? { task, kind: thing.kind, zone: `zone:${ev.zone}` } : null;
         // A duck of the small event in the pen: the farmer says the count (#163: "Is it in the pen
         // now? It doesn't say 1 duck or anything.").
         duckCount(ev);
@@ -9605,7 +9654,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // thing of an act (the thing in the boat of the ferry, #110).
     buttonThing() {
       const a = hero()?.carry ? null : button()?.show ?? null;
-      return hero()?.carry ?? (a?.icon === 'hand-move' ? a.ghost?.look ?? null : a?.thing ?? null);
+      return hero()?.carry ?? a?.thing ?? (a?.icon === 'hand-move' ? a.ghost?.look : a?.icon === 'hand-pick' ? getEntity(state, a.target)?.look : null) ?? null;
     },
     get state() { return state; },
     get map() { return map; },

@@ -68,6 +68,31 @@ export function judgePour(task, poured) {
   return { result, eaten, hungry, extra };
 }
 
+// The duck that gets the next feed (the last one, when all have their share), and the scoops that lie in
+// front of it now.
+export function duckAt({ shares, poured }) {
+  let left = poured;
+  const k = shares.findIndex((s) => left < s || ((left -= s), false));
+  return k < 0 ? { k: shares.length - 1, left: left % shares.at(-1) } : { k, left };
+}
+
+// The scoops of the next press (#206). The child gives the first duck of a kind its share scoop by scoop,
+// and that duck eats: then one press is the whole share of the next duck of this kind. The child still
+// decides how many ducks eat, and a share too much stays in the trough. In the middle of a share, a press
+// is one scoop. round: { shares, eaten, poured }.
+export function scoopsOf(round) {
+  const { k, left } = duckAt(round);
+  const share = round.shares[k];
+  return !left && round.shares.some((s, i) => s === share && round.eaten[i] === s) ? share : 1;
+}
+
+// The first duck of a kind has its share, and no duck after it has feed: the child shows the idea.
+export function showsShare({ shares, poured }) {
+  let at = 0;
+  const k = shares.findIndex((s) => (at += s) >= poured);
+  return k >= 0 && k < shares.length - 1 && at === poured && shares.indexOf(shares[k]) === k;
+}
+
 // ---------------------------------------------------------------- The fish traps
 // The fisher uncle says the fish that the feast needs. Traps of sizes (the rings on a trap: the
 // fish that it catches). Forms:

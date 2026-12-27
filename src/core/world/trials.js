@@ -53,6 +53,25 @@ export const tieResult = (count, bundle = 10) => count === bundle;
 // with one band for each bundle (groups, grade 3); a number of two digits shared among desks, with
 // the rest in a box (share, grade 4); or hundredths: a big bundle of ten bundles is one, a bundle
 // one tenth, a rod one hundredth (decimal, grade 5). rng: { int }.
+// The numbers are such that a child who makes no mistake needs at most PRESS_MOST presses with the fast
+// hands (#206; tests/presses206.test.js counts them).
+export const PRESS_MOST = 25;
+export const ROW_MOST = 10; // the most times of the same act on the same kind of thing in a row
+// Grade 4: the bundles of the desks by hand (a child who gives each desk all its bundles has no round), the
+// bundles that open, the rounds of rods, the rest into the box, and the check.
+export function sharePresses(n, k) {
+  const tens = Math.floor(n / 10);
+  const open = tens % k;
+  const rods = open * 10 + (n % 10);
+  const rounds = Math.floor(rods / k);
+  return 2 * (tens - open) + (open ? open + 1 : 0) + (rounds ? rounds + 1 : 0) + (rods % k ? 2 : 0) + 1;
+}
+// Grade 5: ten bundles (the first is a pick and a put) and the tie, a press for each big bundle after it, and the things of the table.
+export function decimalPresses(x) {
+  const [big, ten, one] = [Math.floor(x / 100), Math.floor(x / 10) % 10, x % 10];
+  const carry = (c) => (c ? c + 1 : 0);
+  return 12 + big - 1 + carry(big) + carry(ten) + carry(one) + 1;
+}
 export function rodsPlan(task, rng) {
   if (task.form === 'groups') {
     const g = rng.int(task.group[0], task.group[1]);
@@ -61,13 +80,16 @@ export function rodsPlan(task, rng) {
     return { form: 'groups', g, bundles: b, n: g * b, bands: b + 2 };
   }
   if (task.form === 'share') {
-    const n = rng.int(task.rods[0], task.rods[1]);
+    let n = rng.int(task.rods[0], task.rods[1]);
     const k = rng.int(task.desks[0], task.desks[1]);
+    while (sharePresses(n, k) > PRESS_MOST) n -= 10;
     return { form: 'share', n, k, tens: Math.floor(n / 10), ones: n % 10, each: Math.floor(n / k), rest: n % k };
   }
   if (task.form === 'decimal') {
-    const x = rng.int(task.hundredths[0], task.hundredths[1]);
-    return { form: 'decimal', x, bundles: Math.floor(x / 10) + 3, rods: (x % 10) + 4 };
+    let x = rng.int(task.hundredths[0], task.hundredths[1]);
+    while (decimalPresses(x) > PRESS_MOST) x -= Math.floor(x / 10) % 10 >= x % 10 ? 10 : 1;
+    // Some bundles more than the number, but never ten more for a big bundle that it does not need.
+    return { form: 'decimal', x, bundles: Math.floor(x / 10) + Math.min(3, 9 - (Math.floor(x / 10) % 10)), rods: (x % 10) + 4 };
   }
   return { form: 'tens', n: task.rods };
 }
@@ -229,6 +251,13 @@ export function basketPlan(task, kinds, rng) {
     if (kinds.every((k) => recipe[k] === recipe[kinds[0]])) recipe[kinds[0]] = recipe[kinds[0]] === task.recipe[1] ? task.recipe[0] : recipe[kinds[0]] + 1;
     let doses = rng.int(task.doses[0], task.doses[1]);
     if (task.form === 'model' && doses === MODEL_DOSES) doses += 1;
+    // At most PRESS_MOST bunches, and at most ROW_MOST of one kind (#206): a child can bring dose by dose, and
+    // then the hands go fast, or all of one kind first.
+    const most = () => kinds.reduce((a, k) => (recipe[k] > recipe[a] ? k : a));
+    while (recipe[most()] * doses > ROW_MOST || kinds.reduce((a, k) => a + recipe[k], 0) * doses >= PRESS_MOST || kinds.every((k) => recipe[k] === recipe[kinds[0]])) {
+      if (doses > Math.max(task.doses[0], 3)) doses -= 1;
+      else recipe[most()] -= 1;
+    }
     return { form: task.form, recipe, doses, need: Object.fromEntries(kinds.map((k) => [k, recipe[k] * doses])) };
   }
   if (task.form === 'fraction') {

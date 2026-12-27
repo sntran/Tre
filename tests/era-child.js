@@ -141,6 +141,18 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     } else if (left > 0) await bring('rods', left >= 100 ? 'bigbundle' : left >= 10 ? 'rodbundle' : 'rod', 'table');
     else await check();
   };
+  // The fast hands (#206): after one right group, the button does a whole group. The child presses it while a
+  // whole group is missing, and stops when the work has enough.
+  const fast = async (id, z) => {
+    const a = now().action();
+    if (a?.act !== 'group') return false;
+    const doses = () => Math.min(...Object.entries(z.plan.recipe).map(([k, n]) => zone('basket').items.filter((i) => E(i).item.kind === `herb-${k}`).length / n));
+    if (id === 'healer' && doses() >= z.plan.doses) return false;
+    if (z.plan?.form === 'groups' && !zone('bandrow').items.length) return false;
+    await io.send({ type: 'hands', id: a.id });
+    await wait(1.4);
+    return true;
+  };
   const trialLevel = (id, z) => data.trials.trials.find((t) => t.id === id)?.levels[z.level ?? 0] ?? null;
   const works = {
     async scholar(z) {
@@ -219,7 +231,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     async healer(z) {
       const need = z.plan?.need ?? Object.fromEntries((z.kinds ?? ['ngai', 'tiato', 'rauma']).map((k) => [k, z.each ?? z.plan?.each]));
       const have = (k) => zone('basket').items.filter((id) => E(id)?.item.kind === `herb-${k}`).length;
-      const k = Object.keys(need).find((x) => have(x) < need[x]);
+      // From grade 3 dose by dose, as she says the recipe.
+      const one = z.plan?.recipe ?? need;
+      const k = Object.keys(need).find((x) => have(x) < one[x]) ?? Object.keys(need).find((x) => have(x) < need[x]);
       const over = Object.keys(need).find((x) => have(x) > need[x]);
       if (over && now().action()?.act === 'take') await io.send({ type: 'hands', id: now().action().id });
       else if (k) await press({ item: `herb-${k}` });
@@ -273,7 +287,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       const mats = who.map((w) => ({ w, n: zone(`share-${w}`).items.length }));
       const loot = zone('loot').items.length;
       const fair = Math.floor((mats.reduce((a, m) => a + m.n, 0) + loot + (held ? 1 : 0)) / who.length);
-      const low = mats.find((m) => m.n < fair);
+      // Round by round: the next sack goes to the mat that has the fewest.
+      const least = mats.reduce((a, m) => (m.n < a.n ? m : a));
+      const low = least.n < fair ? least : null;
       const high = mats.find((m) => m.n > fair);
       if (!held && low) await press(loot ? { item: 'sack' } : { thing: zone(`share-${high.w}`).items.at(-1) });
       else if (held && low) await press({ screenOf: `share-${low.w}` });
@@ -355,7 +371,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     if (open && !away) {
       if (E(`script:trial-${open}`)) await wait(3, () => !E(`script:trial-${open}`));
       // In the browser the time goes on in the wait: the task can end there.
-      if (trial(open) && !(await slips?.act(open, trial(open))) && free() && trial(open)) await works[open](trial(open));
+      if (trial(open) && !(await slips?.act(open, trial(open))) && free() && trial(open) && !(await fast(open, trial(open)))) await works[open](trial(open));
       continue;
     }
     if (days && (await daily.act())) continue;

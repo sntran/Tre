@@ -80,8 +80,13 @@ test('the teacher: a talk box in the middle of the count never cuts it (9, 11, a
   const moves = [];
   session.listen((ev) => { if (ev.type === 'mentor') moves.push(ev.move); });
   for (const n of [9, 11, 14]) {
-    // After a wrong tie the extra rods roll back: the presses fill the mat again to n.
-    for (let k = 0; k < 30 && mat() < n; k++) press(session, 1, 1.2);
+    // After a wrong tie the extra rods roll back: the presses fill the mat again to n. With ten rods the
+    // button is the tie, so the child who wants one more taps a rod of the heap first.
+    for (let k = 0; k < 30 && mat() < n; k++) {
+      const more = session.action()?.act === 'tie' && session.state.entities.find((e) => e.item?.kind === 'rod' && e.item.zone === 'rods' && !e.item.held && !e.hidden);
+      if (more) session.command({ type: 'tap', target: { thing: more.id } });
+      press(session, 1, 1.2);
+    }
     run(session, 5, () => mat() >= n);
     assert.equal(mat(), n, 'the rods on the mat');
     tapAndPress(session, { person: 'npc:teacher' });

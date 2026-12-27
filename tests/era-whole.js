@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { playEra } from './era.js';
 import { load } from './helpers.js';
 import { MOST } from './era-child.js';
+import { pressCounter, boring } from './presses.js';
 import { raidViewFar } from './raid-eye.js';
 import { wrongTaps } from '../tools/robot/taps.mjs';
 import { createEye } from '../tools/robot/named.mjs';
@@ -36,11 +37,14 @@ export function wholeEra(plays, { mistakes = false } = {}) {
         const why = seenBy && raidViewFar(seenBy);
         if (why) far.add(why);
       };
-      const r = await playEra({ hear, onStep, grade, seed, mistakes, ...(mistakes ? { turns: MOST * 2 } : {}), onTurn, log: (x) => lines.push(x) });
+      const presses = pressCounter();
+      const r = await playEra({ onSend: presses.send, onPart: presses.part, hear, onStep, grade, seed, mistakes, ...(mistakes ? { turns: MOST * 2 } : {}), onTurn, log: (x) => lines.push(x) });
       assert.ok(r.ok, `stopped: ${lines.slice(-6).join('\n')}`);
       assert.deepEqual([...wrong], [], 'each thing that the child is asked to touch takes the finger');
       assert.deepEqual([...unshown], [], 'each thing that a line names is on the screen');
       assert.deepEqual([...far], [], 'the view of a raid shows the raid');
+      // The law of the hands (#206), for the child who makes no mistake.
+      if (!mistakes) assert.deepEqual(boring(presses.works), [], 'no work has the same press again and again');
       const goals = r.parts.map((p) => p.goal);
       // A child who does not pass goes to the teacher, and then back to the messenger (#198).
       const path = mistakes ? PATH.toSpliced(PATH.indexOf('exam/exam') + 1, 0, 'exam/practice', 'exam/again') : PATH;

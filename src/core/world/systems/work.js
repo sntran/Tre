@@ -24,7 +24,7 @@
 export const WRITES = ['work', 'zone', 'item', 'position', 'hidden', 'look', 'keep', 'glow', 'follow', 'solid', 'slide', 'events'];
 
 import { query, getEntity, addEntity, removeEntity, takeWork } from '../state.js';
-import { REACH, BASKET_FLOOR, ROLL_STEP, ROLL_TIME, LAY_STEP, springTime, layTime, cutCount, badPiece, layCount, SHORT_SHOW, CUT_STAY, CUT_STAY_RIGHT, DIFF_SHOW } from '../zones.js';
+import { REACH, nearestPoint, BASKET_FLOOR, ROLL_STEP, ROLL_TIME, LAY_STEP, springTime, layTime, cutCount, badPiece, layCount, SHORT_SHOW, CUT_STAY, CUT_STAY_RIGHT, DIFF_SHOW } from '../zones.js';
 import { taskOf, basketPlan, rodsPlan, rowPlan, rowAtFloat, boatResult, stemPlan, fracCut, colorAt, colorRight, fairResult, MODEL_DOSES, tieResult, tightSlot, allowedSlots, takeBackSlot, glowAt, quenchResult, stakeResult, basketResult, cutResult, staffResult, trialSkill, feedResult, tenResult, hearthResult, shareResult } from '../trials.js';
 import { exactResult } from '../days.js';
 import { createRng, hashSeed } from '../../rng.js';
@@ -102,6 +102,7 @@ export function work(world, dt, rng, env) {
   }
   if (world.paused) return;
   for (const e of query(world, 'slide', 'position')) tickSlide(e, dt);
+  for (const z of query(world, 'zone')) if (z.zone.rule === 'trial' && !z.zone.done && GROUP_TASKS.has(z.zone.trial)) tickGroup(world, z, dt, env);
   for (const z of query(world, 'zone')) {
     if (z.zone.rule !== 'trial' || z.zone.done) continue;
     if (z.zone.task === 'forge' || z.zone.task === 'horse') tickForge(world, z, dt, env);
@@ -216,7 +217,7 @@ export function setupTrial(world, def, level, env, opts = {}) {
     // The mat of grade 4 opens a bundle into ten rods; the mat of grade 5 ties ten bundles into a
     // big bundle.
     const accepts = plan.form === 'share' ? ['rod', 'rodbundle'] : plan.form === 'decimal' ? 'rodbundle' : 'rod';
-    addEntity(world, { id: 'zone:mat', keep: true, zone: { id: 'mat', task: owner, rule: 'bundle', accepts, items: [], x: m.x, y: m.y, z: m.z, tied: 0, bundle: size, untie: plan.form === 'share', oneMove: !tens, rect: rect(m, 7.5, 3) }, position: { x: m.x - 1.5, y: m.y, z: m.z + 1.6, facing: 0 } });
+    addEntity(world, { id: 'zone:mat', keep: true, zone: { id: 'mat', task: owner, rule: 'bundle', accepts, items: [], x: m.x, y: m.y, z: m.z, tied: 0, bundle: size, shown: tens && opts.again !== undefined, untie: plan.form === 'share', oneMove: !tens, rect: rect(m, 7.5, 3) }, position: { x: m.x - 1.5, y: m.y, z: m.z + 1.6, facing: 0 } });
     // The desks of the pupils around the heap on open ground, each at most 3 cells from it, so that
     // a trip is short (#107: 66 rods were 12 long trips), each with a mat of its own color, so that
     // the child knows each desk after a turn of the view; and the box of the teacher by the heap
@@ -1046,7 +1047,7 @@ export function putWork(world, e, zone, thing, at, env) {
   if (!tz) return false;
   // A handful of the share at a desk: one rod to each desk in turn (#116).
   const hand = handRods(world, thing);
-  if (hand.length && zone.rule === 'desk' && /^desk-/.test(zone.id)) return dealHand(world, e, tz, thing, hand);
+  if (hand.length && zone.rule === 'desk' && /^desk-/.test(zone.id)) return dealHand(world, e, tz, thing, hand, at ? zone.id : null);
   if (hand.length) {
     // At another place (the mat, the box, the heap) the rods of the handful go with the first one.
     const done = putWork(world, e, zone, dropHand(world, thing), at, env);
@@ -1085,6 +1086,7 @@ export function putWork(world, e, zone, thing, at, env) {
         zone.items.push(id);
       }
       packMat(world, zone);
+      tz.zone.opened = true;
       say(world, 'untie', e.id, { zone: zone.id, sound: 'plank-up' });
       return true;
     }
@@ -1205,7 +1207,11 @@ export function gatherHand(world, thing, from) {
   const zone = from ? zoneEnt(world, from)?.zone : null;
   if (!zone || !['heap', 'bundle'].includes(zone.rule)) return;
   const loose = zone.items.map((id) => getEntity(world, id)).filter((r) => r && r.item.kind === 'rod' && !r.item.held && !r.hidden && !r.item.set);
-  if (plan.k < 2 || loose.length < plan.k - 1) return;
+  // The rest of the share, which is not enough for a round, goes in one handful too (#206).
+  const heap = zoneEnt(world, 'rods')?.zone;
+  const all = ['rods', 'mat'].reduce((n, id) => n + freeThings(world, zoneEnt(world, id)?.zone).length, 0);
+  const rest = loose.length < plan.k - 1 && loose.length === all && !freeThings(world, heap, 'rodbundle').length;
+  if (plan.k < 2 || !loose.length || (loose.length < plan.k - 1 && !rest)) return;
   const more = loose.slice(-(plan.k - 1));
   for (const r of more) {
     zone.items = zone.items.filter((id) => id !== r.id);
@@ -1214,7 +1220,7 @@ export function gatherHand(world, thing, from) {
     r.hidden = true;
   }
   thing.item.with = more.map((r) => r.id);
-  thing.look = `rod-hand-${plan.k}`;
+  thing.look = `rod-hand-${more.length + 1}`;
   const holder = getEntity(world, thing.item.held);
   if (holder) holder.carry = thing.look;
   if (zone.rule === 'heap') packHeap(world, zone);
@@ -1254,13 +1260,23 @@ export function inHands(world) {
   return (held.item.value ?? held.item.size ?? 1) + (held.item.with?.length ?? 0);
 }
 // The deal: one rod to each desk in turn, from the first desk; the teacher points at each desk and
-// says its count ("mười ba, mười ba, mười ba").
-function dealHand(world, e, tz, thing, hand) {
+// says its count ("mười ba, mười ba, mười ba"). After a mistake, when a desk has more than another, each
+// rod goes to the desk with the fewest (#206: a deal to each desk kept the difference, and a child who put
+// one bundle too many on a desk needed sixty turns to come out of it). tapped: the desk of the tap of the
+// child gets the first rod, also when it has more.
+function dealHand(world, e, tz, thing, hand, tapped = null) {
   const desks = Array.from({ length: tz.zone.plan.k }, (_, i) => zoneEnt(world, `desk-${i}`)).filter(Boolean);
   const rods = [dropHand(world, thing), ...hand];
   const teacher = query(world, 'person').find((p) => p.person.ref === 'teacher' && !p.hidden);
+  const sums = desks.map((d) => sizeSum(world, d.zone));
+  const equal = sums.every((n) => n === sums[0]);
+  const given = new Set();
   rods.forEach((r, i) => {
-    const d = desks[i % desks.length];
+    const own = i === 0 ? desks.findIndex((x) => x.zone.id === tapped) : -1;
+    const to = own >= 0 && !equal ? own : equal ? i % desks.length : sums.indexOf(Math.min(...sums));
+    const d = desks[to];
+    sums[to] += 1;
+    given.add(d);
     r.hidden = false;
     delete r.item.inHand;
     r.item.held = null;
@@ -1268,14 +1284,224 @@ function dealHand(world, e, tz, thing, hand) {
     d.zone.items.push(r.id);
     packDesk(world, d.zone);
   });
-  say(world, 'put', e.id, { item: thing.id, zone: desks[0].zone.id, sound: 'plank-down', deal: true });
-  desks.forEach((d, i) => {
-    if (i >= rods.length) return;
+  tz.zone.dealt = true;
+  say(world, 'put', e.id, { item: thing.id, zone: [...given][0].zone.id, sound: 'plank-down', deal: true });
+  desks.forEach((d) => {
+    if (!given.has(d)) return;
     const n = sizeSum(world, d.zone);
     if (teacher) say(world, 'call', teacher.id, { key: `num.${Math.min(150, n)}`, params: {}, happened: true });
   });
   world.events.push({ type: 'glowThings', ids: rods.map((r) => r.id) });
   return true;
+}
+
+// The fast hands (#206). One law: the child shows the idea one time, and then one press does one whole
+// group. A boy of grade 3 knew that forty rods are five bundles of eight, and then had to put forty rods
+// on the mat, one press each. groupOf is the group that the hands can do now, or null; the button of the
+// session and the press use this one rule. It never reads the number that the child must find: the child
+// decides how many bundles, rounds, and doses, and one too many still shows in the world.
+//   { kind (tie, round, open, dose), look (the picture of the button), ids (the things), to (their zones) }
+const GROUP_TASKS = new Set(['scholar', 'healer', 'share']);
+const GROUP_TIME = 0.55; // seconds: the things of a group go to their places
+const GROUP_FAR = REACH + 6; // half blocks from the hero to the things or to one of the places
+export function groupOf(world, trial) {
+  const tz = trialZone(world, trial);
+  if (!tz || tz.zone.done || tz.zone.group || tz.zone.spring || tz.zone.ending || tz.zone.lay) return null;
+  if (getEntity(world, 'hero')?.hands?.holds) return null;
+  if (trial === 'scholar') return scholarGroup(world, tz);
+  if (trial === 'healer') return doseGroup(world, tz);
+  return trial === 'share' ? roundGroup(world, tz) : null;
+}
+const freeThings = (world, zone, kind = null) => (zone?.items ?? []).map((id) => getEntity(world, id)).filter((e) => e && !e.hidden && !e.item.held && !e.item.set && (kind === null || e.item.kind === kind));
+const idsOf = (list) => list.map((e) => e.id);
+function scholarGroup(world, tz) {
+  const plan = tz.zone.plan;
+  const heap = zoneEnt(world, 'rods')?.zone;
+  const mat = zoneEnt(world, 'mat')?.zone;
+  if (!plan || !heap || !mat) return null;
+  if (plan.form !== 'share') {
+    // The first bundle is rod by rod, and the child ties it. Then a press brings the rods of a whole
+    // bundle (or what the mat still needs), and ties them.
+    const need = mat.bundle - mat.items.length;
+    const from = freeThings(world, heap, plan.form === 'decimal' ? 'rodbundle' : 'rod');
+    if (!mat.shown || need <= 0 || from.length < need) return null;
+    return { kind: 'tie', look: plan.form === 'decimal' ? 'rod-bigbundle' : 'rod-bundle', ids: idsOf(from.slice(-need)), to: ['mat'] };
+  }
+  // The desks (grade 4). Only while they are equal: a round never hides a desk that has more.
+  const desks = Array.from({ length: plan.k }, (_, i) => zoneEnt(world, `desk-${i}`)?.zone).filter(Boolean);
+  const sums = desks.map((d) => sizeSum(world, d));
+  if (desks.length < 2 || !sums.every((n) => n === sums[0])) return null;
+  const to = desks.map((d) => d.id);
+  const tens = freeThings(world, heap, 'rodbundle');
+  if (sums[0] >= 10 && tens.length >= plan.k) return { kind: 'round', look: 'rod-bundle', ids: idsOf(tens.slice(-plan.k)), to };
+  const rods = [...freeThings(world, mat, 'rod'), ...freeThings(world, heap, 'rod')];
+  if (tz.zone.dealt && rods.length >= plan.k) return { kind: 'round', look: `rod-hand-${plan.k}`, ids: idsOf(rods.slice(0, plan.k)), to };
+  // The child opened a bundle on the mat before: the next bundle that is not enough for a round.
+  if (tz.zone.opened && tens.length && tens.length < plan.k && rods.length < plan.k) return { kind: 'open', look: 'rod-bundle', ids: idsOf(tens.slice(-1)), to: ['mat'] };
+  return null;
+}
+// Bà lang from grade 3: with whole doses in the basket and nothing more, a press brings one dose more. A
+// child who fills the basket kind by kind goes on bunch by bunch.
+function doseGroup(world, tz) {
+  const { plan } = tz.zone;
+  const basket = zoneEnt(world, 'basket')?.zone;
+  if (!basket || !plan?.recipe) return null;
+  const kinds = Object.keys(plan.recipe).filter((k) => plan.recipe[k] > 0);
+  const have = (k) => basket.items.filter((id) => getEntity(world, id)?.item.kind === `herb-${k}`).length;
+  const doses = Math.min(...kinds.map((k) => Math.floor(have(k) / plan.recipe[k])));
+  if (doses < 1 || kinds.some((k) => have(k) !== doses * plan.recipe[k])) return null;
+  const ids = [];
+  for (const k of kinds) {
+    const bed = freeThings(world, zoneEnt(world, `bed-${k}`)?.zone, `herb-${k}`);
+    if (bed.length < plan.recipe[k]) return null;
+    ids.push(...idsOf(bed.slice(-plan.recipe[k])));
+  }
+  return { kind: 'dose', look: `herb-dose-${Object.values(plan.recipe).join('-')}`, ids, to: ['basket'] };
+}
+// The rice: after a round with one sack for each, a press gives one sack more to each mat.
+function roundGroup(world, tz) {
+  const mats = tz.zone.who.map((w) => zoneEnt(world, `share-${w}`)?.zone).filter(Boolean);
+  const pile = freeThings(world, zoneEnt(world, 'loot')?.zone);
+  const n = mats[0]?.items.length ?? 0;
+  if (tz.zone.leave !== null || n < 1 || pile.length < mats.length || !mats.every((m) => m.items.length === n)) return null;
+  return { kind: 'round', look: 'sack', ids: idsOf(pile.slice(-mats.length)), to: mats.map((m) => m.id) };
+}
+// The hero is near enough for the group: near its things or near one of its places.
+export function groupNear(world, g, at) {
+  return [...g.ids.map((id) => getEntity(world, id)?.position), ...g.to.map((id) => nearestPoint(zoneEnt(world, id), at))].some((p) => p && dist(at, p) <= GROUP_FAR);
+}
+// The press of a group: the things go to their places at once in the rules, and in GROUP_TIME seconds for
+// the eyes. A press during that time does the next group after it (no press is lost).
+function doGroup(world, e, tz, env) {
+  const trial = tz.zone.trial;
+  if (tz.zone.group) {
+    tz.zone.group.again = e.id;
+    return;
+  }
+  const g = groupOf(world, trial);
+  if (!g || !groupNear(world, g, e.position)) return;
+  const plan = tz.zone.plan;
+  // Each bundle of grade 3 takes a band of the child; with no band, the teacher says where the bands are.
+  if (g.kind === 'tie' && plan.form === 'groups' && !zoneEnt(world, 'bandrow')?.zone.items.length) return noBand(world);
+  const from = g.ids.map((id) => ({ ...getEntity(world, id).position }));
+  if (g.kind === 'open') {
+    const thing = getEntity(world, g.ids[0]);
+    takeOut(world, thing);
+    putWork(world, e, zoneEnt(world, 'mat').zone, thing, null, env);
+    tz.zone.group = { t: GROUP_TIME, kind: 'open' };
+    return;
+  }
+  g.ids.forEach((id, i) => {
+    const thing = getEntity(world, id);
+    takeOut(world, thing);
+    const zone = zoneEnt(world, g.to[i % g.to.length]).zone;
+    thing.item.zone = zone.id;
+    zone.items.push(id);
+  });
+  for (const id of g.to) packPlace(world, zoneEnt(world, id).zone);
+  g.ids.forEach((id, i) => {
+    const thing = getEntity(world, id);
+    thing.slide = { from: from[i], to: { ...thing.position }, t: 0, time: GROUP_TIME, set: false };
+    thing.item.set = true;
+    thing.position = { ...from[i] };
+  });
+  tz.zone.group = { t: GROUP_TIME, kind: g.kind };
+  say(world, 'group', e.id, { trial, kind: g.kind, item: g.ids[0], zone: g.to[0], sound: 'plank-up' });
+  if (g.kind === 'tie') return;
+  const one = zoneEnt(world, g.to[0]).zone;
+  // The voice counts in groups: "Mỗi chiếu hai bao.", "Mỗi bàn mười ba que.", "Hai thang."
+  if (trial === 'share') say(world, 'call', friendOf(world)?.id ?? 'hero', { key: 'share.each', params: { n: { key: `num.${one.items.length}` } }, happened: true });
+  else if (trial === 'scholar') say(world, 'call', 'npc:teacher', { key: 'scholar.each', params: { n: { key: `num.${Math.min(150, sizeSum(world, one))}` } }, happened: true });
+  else {
+    const doses = Math.min(...Object.keys(plan.recipe).filter((k) => plan.recipe[k]).map((k) => Math.floor(one.items.filter((id) => getEntity(world, id).item.kind === `herb-${k}`).length / plan.recipe[k])));
+    say(world, 'call', 'npc:healer', { key: 'count.dose', params: { n: { key: `num.${doses}` } }, happened: true });
+  }
+}
+const packPlace = (world, zone) => ({ bundle: packMat, desk: packDesk, basket: packBasket, share: packShare }[zone.rule])(world, zone);
+// The end of a group: the bundle is tied; and the first time that a group can come, a person says so.
+function tickGroup(world, tz, dt, env) {
+  const g = tz.zone.group;
+  if (g) {
+    if ((g.t -= dt) > 0) return;
+    delete tz.zone.group;
+    if (g.kind === 'tie') tieBundle(world, tz, true);
+    const e = g.again ? getEntity(world, g.again) : null;
+    if (e && !tz.zone.done) doGroup(world, e, tz, env);
+    return;
+  }
+  const next = groupOf(world, tz.zone.trial);
+  const word = next ? `${next.kind}.${next.look.replace(/-\d.*$/, '')}` : null;
+  if (!word || next.kind === 'open' || (tz.zone.told ?? []).includes(word)) return;
+  tz.zone.told = [...(tz.zone.told ?? []), word];
+  const who = { scholar: 'npc:teacher', healer: 'npc:healer' }[tz.zone.trial] ?? friendOf(world)?.id ?? 'hero';
+  say(world, 'call', who, { key: `hands.${word}`, params: {} });
+}
+// No band for the bundle: the teacher says where the bands are, and they glow.
+function noBand(world) {
+  const teacher = getEntity(world, 'npc:teacher');
+  if (teacher && !teacher.hidden) say(world, 'call', teacher.id, { key: 'scholar.band.none', params: {}, happened: true });
+  world.events.push({ type: 'glowThings', ids: [...(zoneEnt(world, 'bands')?.zone.items ?? [])] });
+}
+
+// A right bundle on the mat: the rods tie. fast: a press of the fast hands (#206), which is no new try of the
+// child; the teacher says the sum ("Mười sáu que.").
+function tieBundle(world, tz, fast = false) {
+  const mat = zoneEnt(world, 'mat');
+  const { plan } = tz.zone;
+  const size = mat.zone.bundle;
+  const row = plan?.form === 'groups' ? zoneEnt(world, 'bandrow') : null;
+  const heapZone = zoneEnt(world, 'rods');
+  const teacher = getEntity(world, 'npc:teacher');
+  const tell = (key, n) => teacher && !teacher.hidden && say(world, 'call', teacher.id, { key, params: { n: { key: `num.${n}` } }, happened: true });
+  mat.zone.shown = true;
+  for (const id of mat.zone.items) removeEntity(world, id);
+  mat.zone.items = [];
+  if (plan?.form === 'decimal') {
+    // Ten bundles tie into a big bundle (#101): it lies on the heap, for the table.
+    addRods(world, heapZone.zone, 'bigbundle', 1, `trial-${tz.zone.trial}`, tz);
+    say(world, 'tie', mat.id, { sound: 'plank-up' });
+    success(world, tz, mat.position);
+    return;
+  }
+  // Ten rods (or g rods, #101) tie into a bundle, and the bundle goes to the row by the teacher.
+  if (row) {
+    removeEntity(world, row.zone.items.pop());
+    packBandRow(world, row.zone);
+  }
+  const k = mat.zone.tied++;
+  // The bundles stand in a row on the side of the mat away from the teacher and the heap, in
+  // view of the work (#48).
+  const r = mat.zone.rect;
+  const bundle = addEntity(world, { id: `bundle:scholar:${k}`, keep: true, position: { x: r.x0 + 1.4 + k * BUNDLE_STEP, y: mat.zone.y, z: r.z1 + 1.2, facing: Math.PI / 2 }, look: 'rod-bundle' });
+  say(world, 'tie', mat.id, { sound: 'plank-up', ...(fast ? { fast, n: size } : {}) });
+  const loose = heapZone?.zone.items.length ?? 0;
+  if (row && !loose) {
+    // All the rods are tied: a band that is left stays, and the teacher counts the bundles and it.
+    // The trial ends after his count (tickEnding, #192: the trial was done before he counted, the
+    // count threw an error, and the child got no thanks).
+    if (row.zone.items.length) {
+      say(world, 'bands', mat.id, { left: row.zone.items.length, loose: 0, g: size, end: true });
+      tz.zone.ending = { t: 0, at: { ...bundle.position } };
+    } else finish(world, tz, bundle.position);
+  } else if (!row && loose < size) finish(world, tz, bundle.position);
+  else if (row && !row.zone.items.length) {
+    // The bands ran out and rods are left: the teacher counts the bundles by g and the rods that
+    // are left, and the child can take more bands.
+    success(world, tz, bundle.position);
+    say(world, 'bands', mat.id, { left: 0, loose, g: size, end: false });
+  } else {
+    success(world, tz, bundle.position);
+    if (fast) return tell('scholar.sum', Math.min(150, (k + 1) * size));
+    // A right part has its line (#74: the pip turned orange, and nobody spoke).
+    tell('scholar.tied', k + 1);
+    // He says at once how many bundles are left, and the heap glows (#96: after the first
+    // bundle nobody spoke, and the children guessed from the goal bar).
+    const left = Math.floor(loose / size);
+    if (left > 0) {
+      tell('scholar.more', left);
+      world.events.push({ type: 'glowThings', ids: [...heapZone.zone.items] });
+    }
+  }
 }
 
 // The sound of a thing that goes down: a duck quacks; other things knock (#100).
@@ -1303,6 +1529,7 @@ function act(world, e, want, env) {
   if (!task) return;
   const near = (p, r = REACH + 2) => p && dist(e.position, p) <= r;
   const thing = want.item ? getEntity(world, want.item) : null;
+  if (want.act === 'group') return doGroup(world, e, tz, env);
   if (want.act === 'tie') {
     // The teacher ties the rods on the mat (the hero stands at the teacher, or at the mat).
     const mat = zoneEnt(world, 'mat');
@@ -1322,11 +1549,7 @@ function act(world, e, want, env) {
     if (row) {
       // Equal bundles (#101): a tie takes a band of the row. With no band, the teacher says where
       // the bands are, and nothing is tied.
-      if (!row.zone.items.length) {
-        if (teacher && !teacher.hidden) say(world, 'call', teacher.id, { key: 'scholar.band.none', params: {}, happened: true });
-        world.events.push({ type: 'glowThings', ids: [...(zoneEnt(world, 'bands')?.zone.items ?? [])] });
-        return;
-      }
+      if (!row.zone.items.length) return noBand(world);
       // The first tie: the bands that the child took are the prediction (one band for each bundle).
       if (!tz.zone.predicted) {
         tz.zone.predicted = row.zone.items.length;
@@ -1335,58 +1558,8 @@ function act(world, e, want, env) {
     }
     const solved = tieResult(n, size);
     commit(world, tz, task, { solved, parts: [n], target: size });
-    if (solved && form === 'decimal') {
-      // Ten bundles tie into a big bundle (#101): it lies on the heap, for the table.
-      for (const id of mat.zone.items) removeEntity(world, id);
-      mat.zone.items = [];
-      const heapZone = zoneEnt(world, 'rods');
-      addRods(world, heapZone.zone, 'bigbundle', 1, `trial-${tz.zone.trial}`, tz);
-      say(world, 'tie', mat.id, { sound: 'plank-up' });
-      success(world, tz, mat.position);
-      return;
-    }
-    if (solved) {
-      // Ten rods (or g rods, #101) tie into a bundle, and the bundle goes to the row by the teacher.
-      for (const id of mat.zone.items) removeEntity(world, id);
-      mat.zone.items = [];
-      if (row) {
-        removeEntity(world, row.zone.items.pop());
-        packBandRow(world, row.zone);
-      }
-      const k = mat.zone.tied++;
-      // The bundles stand in a row on the side of the mat away from the teacher and the heap, in
-      // view of the work (#48).
-      const r = mat.zone.rect;
-      const bundle = addEntity(world, { id: `bundle:scholar:${k}`, keep: true, position: { x: r.x0 + 1.4 + k * BUNDLE_STEP, y: mat.zone.y, z: r.z1 + 1.2, facing: Math.PI / 2 }, look: 'rod-bundle' });
-      say(world, 'tie', mat.id, { sound: 'plank-up' });
-      const heapZone = zoneEnt(world, 'rods');
-      const loose = heapZone?.zone.items.length ?? 0;
-      if (row && !loose) {
-        // All the rods are tied: a band that is left stays, and the teacher counts the bundles and it.
-        // The trial ends after his count (tickEnding, #192: the trial was done before he counted, the
-        // count threw an error, and the child got no thanks).
-        if (row.zone.items.length) {
-          say(world, 'bands', mat.id, { left: row.zone.items.length, loose: 0, g: size, end: true });
-          tz.zone.ending = { t: 0, at: { ...bundle.position } };
-        } else finish(world, tz, bundle.position);
-      } else if (!row && loose < size) finish(world, tz, bundle.position);
-      else if (row && !row.zone.items.length) {
-        // The bands ran out and rods are left: the teacher counts the bundles by g and the rods that
-        // are left, and the child can take more bands.
-        success(world, tz, bundle.position);
-        say(world, 'bands', mat.id, { left: 0, loose, g: size, end: false });
-      } else {
-        success(world, tz, bundle.position);
-        // A right part has its line (#74: the pip turned orange, and nobody spoke).
-        const teacher = getEntity(world, 'npc:teacher');
-        if (teacher && !teacher.hidden) say(world, 'call', teacher.id, { key: 'scholar.tied', params: { n: { key: `num.${k + 1}` } }, happened: true });
-        // He says at once how many bundles are left, and the heap glows (#96: after the first
-        // bundle nobody spoke, and the children guessed from the goal bar).
-        const left = Math.floor((heapZone?.zone.items.length ?? 0) / size);
-        if (teacher && !teacher.hidden && left > 0) say(world, 'call', teacher.id, { key: 'scholar.more', params: { n: { key: `num.${left}` } }, happened: true });
-        if (left > 0) world.events.push({ type: 'glowThings', ids: [...heapZone.zone.items] });
-      }
-    } else {
+    if (solved) tieBundle(world, tz);
+    else {
       // The band snaps (a puff of dust), and the rods stay on the mat in their rows, so that the
       // teacher counts them aloud with the child (#61: before, all the rods went back to the heap,
       // and the count counted nothing). After the count, only the rods over a bundle roll back to

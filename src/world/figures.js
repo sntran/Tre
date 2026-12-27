@@ -750,6 +750,9 @@ export function thingLook(key) {
   // The healer from grade 3 (#101): a leaf for a dose, a small model basket, and a basket with a
   // place for each bunch in rows of six.
   if (k === 'herb-leaf') return { kind: 'herb-leaf' };
+  // One whole dose on its leaf, for the picture of the button (#206): the bunches of each kind.
+  m = /^herb-dose-(\d)-(\d)-(\d)$/.exec(k);
+  if (m) return { kind: 'herb-dose', n: m.slice(1).map(Number) };
   if (k === 'hearth') return { kind: 'hearth' };
   if (k === 'herb-pot' || k === 'bamboo-bench' || k === 'cook-pot') return { kind: k };
   if (k === 'rod-bigbundle' || k === 'rod-box' || k === 'rod-table' || k === 'pile-logs') return { kind: k };
@@ -1328,6 +1331,17 @@ export function workThing(look) {
       return still(parts, 3.4);
     }
     // A banana leaf on the ground: one dose of the healer lies on it (#101).
+    case 'herb-dose': {
+      const parts = [P('leaf', [4.2, 0.1, 3.4], 'green', [0, 0.05, 0])];
+      Object.keys(HERBS).forEach((herb, row) => {
+        for (let i = 0; i < look.n[row]; i++) {
+          const x = -1.2 + i * 1.2;
+          const z = (row - 1) * 1.05;
+          parts.push(P(`low${row}${i}`, [0.8, 0.4, 0.8], HERBS[herb][0], [x, 0.3, z]), P(`top${row}${i}`, [0.45, 0.4, 0.45], HERBS[herb][1], [x, 0.7, z]));
+        }
+      });
+      return still(parts, 1);
+    }
     case 'herb-leaf': return still([P('leaf', [5.2, 0.06, 3.8], 'green', [0, 0.03, 0]), P('rib', [5.0, 0.08, 0.12], 'greenPale', [0, 0.05, 0], { mark: true })], 0.1);
     // A small basket of the model of two doses (#101), with a red band so that it is never taken
     // for the basket of the healer (#108).

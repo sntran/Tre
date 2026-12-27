@@ -109,7 +109,8 @@ test('a bigger task for the next time is said at the end of the task, not after 
     { do: { type: 'mentor', key: 'trial-scholar', move: 'raise' } },
     { wait: 3 },
     { expect: [{ event: 'call', with: { key: 'mentor.scholar.raise' }, not: true }] },
-    put(10), ...tie,
+    // The second bundle is one press (#206).
+    { press: { entity: 'zone:mat' } }, { until: { event: 'tie', timeout: 10 } },
     { until: { event: 'open', with: { screen: 'say', textKey: 'mentor.scholar.raise' }, timeout: 15 } },
     { read: true },
     { until: { event: 'open', with: { screen: 'dialogue' }, timeout: 15 } },

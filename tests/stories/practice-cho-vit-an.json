@@ -150,7 +150,7 @@
       "wait": 2
     },
     {
-      "repeat": 5,
+      "repeat": 1,
       "steps": [
         {
           "do": {

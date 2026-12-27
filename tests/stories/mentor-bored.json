@@ -1,8 +1,8 @@
 {
   "name": "mentor-bored",
   "about": {
-    "vi": "Người giao việc thấy con chán: ba bó que nhanh và đúng liền; thầy đồ sẽ cho việc lớn hơn lần sau; đống que lần này vẫn như cũ, và lượt bó que xong.",
-    "en": "The mentor sees boredom: three bundles in a row, fast and right; the teacher gives a bigger task next time; the heap of this time stays the same, and the round ends."
+    "vi": "Người giao việc thấy con chán: ba bó que nhanh và đúng liền (hai bó sau, mỗi bó một lần bấm); thầy đồ sẽ cho việc lớn hơn lần sau; đống que lần này vẫn như cũ, và lượt bó que xong.",
+    "en": "The mentor sees boredom: three bundles in a row, fast and right (the last two with one press each); the teacher gives a bigger task next time; the heap of this time stays the same, and the round ends."
   },
   "profile": {
     "name": "An",
@@ -122,27 +122,11 @@
       ]
     },
     {
-      "repeat": 6,
-      "steps": [
-        {
-          "press": {
-            "item": "rod"
-          }
-        },
-        {
-          "until": {
-            "event": "put",
-            "with": {
-              "id": "hero"
-            },
-            "timeout": 10
-          }
-        }
-      ]
+      "wait": 1
     },
     {
-      "press": {
-        "entity": "npc:teacher"
+      "do": {
+        "type": "hands"
       }
     },
     {
@@ -152,27 +136,11 @@
       }
     },
     {
-      "repeat": 6,
-      "steps": [
-        {
-          "press": {
-            "item": "rod"
-          }
-        },
-        {
-          "until": {
-            "event": "put",
-            "with": {
-              "id": "hero"
-            },
-            "timeout": 10
-          }
-        }
-      ]
+      "wait": 1
     },
     {
-      "press": {
-        "entity": "npc:teacher"
+      "do": {
+        "type": "hands"
       }
     },
     {

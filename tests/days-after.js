@@ -2,13 +2,16 @@
 // that can be finished, and no two days are the same. The test files era-days-*.test.js use it.
 import assert from 'node:assert/strict';
 import { playDays } from './days.js';
+import { pressCounter, boring } from './presses.js';
 
 const DAYS = 5;
 export async function fiveDays(grade, seed = 7) {
   const lines = [];
   const plans = [];
   const said = new Set();
+  const presses = pressCounter();
   const out = await playDays({
+    onSend: presses.send, onPart: presses.part,
     grade, seed, days: DAYS,
     log: (x) => lines.push(x),
     hear: (e) => { if (e.type === 'open' && e.textKey) said.add(e.textKey); },
@@ -16,6 +19,7 @@ export async function fiveDays(grade, seed = 7) {
   });
   const tail = () => lines.slice(-40).join('\n');
   assert.ok(out.ok, `grade ${grade}: the child comes to the end of the days\n${tail()}`);
+  assert.deepEqual(boring(presses.works), [], `grade ${grade}: no work has the same press again and again (#206)`);
   const jobs = plans.slice(0, DAYS).map((d) => d.jobs);
   assert.equal(jobs.length, DAYS, `grade ${grade}: ${jobs.join(' | ')}`);
   assert.equal(new Set(jobs.map(String)).size, DAYS, `grade ${grade}: no two days are the same: ${jobs.join(' | ')}`);

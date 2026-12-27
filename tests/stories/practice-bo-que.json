@@ -73,7 +73,7 @@
       ]
     },
     {
-      "repeat": 2,
+      "repeat": 1,
       "steps": [
         {
           "repeat": 10,
@@ -100,6 +100,11 @@
           "until": {
             "event": "tie",
             "timeout": 10
+          }
+        },
+        {
+          "press": {
+            "entity": "zone:mat"
           }
         }
       ]
@@ -147,7 +152,7 @@
       ]
     },
     {
-      "repeat": 2,
+      "repeat": 1,
       "steps": [
         {
           "repeat": 10,
@@ -174,6 +179,11 @@
           "until": {
             "event": "tie",
             "timeout": 10
+          }
+        },
+        {
+          "press": {
+            "entity": "zone:mat"
           }
         }
       ]

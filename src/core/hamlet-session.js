@@ -161,8 +161,8 @@ export function createHamlet(deps) {
     if (!r) return;
     const words = (n) => ({ n: { key: `num.${Math.max(1, Math.min(150, n))}` } });
     if (!ev.full) {
-      // Too few: the person waits for the rest.
-      deps.say(`${act}.few`, words(r.need), null, who);
+      // Too few: the person waits for the rest; or the first duck has its share (#206).
+      deps.say(ev.result === 'show' ? 'ducks.shown' : `${act}.few`, words(r.need), null, who);
       return;
     }
     const mem = ((profile.facts ??= {})[memDef.skill] ??= {});

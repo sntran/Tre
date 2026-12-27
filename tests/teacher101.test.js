@@ -17,6 +17,8 @@ const first = s0.steps.findIndex((x) => x.read === true) + 1;
 const start = [...s0.steps.slice(0, first), { until: { event: 'call', with: { key: 'mentor.first.you' }, timeout: 40 } }];
 const press = (item, n) => ({ repeat: n, steps: [{ press: { item } }, { until: { event: 'put', with: { id: 'hero' }, timeout: 15 } }] });
 const tie = [{ press: { entity: 'npc:teacher' } }, { until: { event: 'tie', timeout: 15 } }, { wait: 2 }];
+// After the first bundle, one press brings and ties a whole bundle (#206).
+const again = [{ press: { entity: 'zone:mat' } }, { wait: 2.5 }];
 async function play(grade, steps = []) {
   let session = null;
   const said = [];
@@ -48,8 +50,8 @@ test('grade 3: the bands are the prediction; when they run out the teacher count
   assert.equal(plan.form, 'groups');
   const { session, said, failures } = await play(3, [
     press('band', plan.bundles - 1),
-    ...Array.from({ length: plan.bundles - 1 }, () => [press('rod', plan.g), ...tie]).flat(),
-    { wait: 14 }, press('band', 1), press('rod', plan.g), ...tie, { until: { event: 'trial', timeout: 20 } },
+    press('rod', plan.g), ...tie, ...Array.from({ length: plan.bundles - 2 }, () => again).flat(),
+    { wait: 14 }, press('band', 1), ...again, { until: { event: 'trial', timeout: 20 } },
   ]);
   assert.deepEqual(failures.map((f) => `${f.step}: ${f.message}`), [], said.join(' '));
   assert.ok(said.includes('dlg.teacher.trial.n3.groups'));
@@ -97,9 +99,11 @@ function hands(session) {
       session.command({ type: 'tap', target: { ground: { x: p.x / 2, y: p.z / 2 - 2.2, h: 0, thing: false, object: null, goal: true } } });
       run(4);
     }
+    const before = getEntity(session.state, `zone:${to}`).zone.items.length;
     tapAt(id);
     press();
-    if (held() !== id) return getEntity(session.state, id)?.item.zone === to;
+    // One press can do the take and the put (#206).
+    if (held() !== id) return getEntity(session.state, `zone:${to}`).zone.items.length > before;
     tapAt(`zone:${to}`);
     press();
     // A press far from the tapped desk walks there first (#116).
@@ -115,7 +119,11 @@ test('grade 4: the bundles and rods are shared among the desks, a bundle opens o
   assert.ok(said.includes('dlg.teacher.trial.n3.share'));
   const h = hands(session);
   const heard = [];
-  session.listen((e) => { if (e.type === 'open' && e.textKey) heard.push(e.textKey); });
+  const eachDesk = [];
+  session.listen((e) => {
+    if (e.type === 'open' && e.textKey) heard.push(e.textKey);
+    if (e.type === 'open' && e.textKey === 'scholar.each') eachDesk.push(e.params?.n?.key ?? e.params?.n);
+  });
   const z = (id) => getEntity(session.state, `zone:${id}`).zone;
   const kind = (id) => getEntity(session.state, id)?.item.kind;
   const sum = (id) => z(id).items.reduce((a, i) => a + (getEntity(session.state, i)?.item.value ?? getEntity(session.state, i)?.item.size ?? 0), 0);
@@ -140,7 +148,8 @@ test('grade 4: the bundles and rods are shared among the desks, a bundle opens o
     assert.ok(h.move(from, 'rod', 'desk-0'), 'a handful to the desks');
   }
   for (let i = 0; i < plan.k; i++) assert.equal(sum(`desk-${i}`), each, `desk ${i}`);
-  assert.ok(heard.filter((k) => k === `num.${Math.min(150, each)}`).length >= plan.k, `the count of each desk after the last deal: ${heard.join(' ')}`);
+  // After a round of the fast hands, the teacher says the count of each desk in one line (#206).
+  assert.equal(eachDesk.at(-1), `num.${each}`, `the count of each desk after the last deal: ${heard.join(' ')}`);
   // The rest into the box.
   const loose = () => [...z('rods').items, ...z('mat').items].filter((id) => kind(id) === 'rod');
   while (loose().length + z('rods').items.length > 0) {
@@ -198,8 +207,9 @@ test('grade 5: ten bundles tie into a big bundle; the table makes the number, an
   const z = (id) => getEntity(session.state, `zone:${id}`).zone;
   const big = Math.floor(plan.x / 100);
   for (let b = 0; b < big; b++) {
-    for (let i = 0; i < 10; i++) assert.ok(h.move('rods', 'rodbundle', 'mat'), 'a bundle to the mat');
-    h.tapAt('npc:teacher');
+    // The child ties the first big bundle; then one press makes a whole one (#206).
+    if (b === 0) for (let i = 0; i < 10; i++) assert.ok(h.move('rods', 'rodbundle', 'mat'), 'a bundle to the mat');
+    h.tapAt(b === 0 ? 'npc:teacher' : 'zone:mat');
     h.press();
     h.run(3);
   }
@@ -267,7 +277,7 @@ for (const over of [1, 2]) {
       const { plan } = getEntity(session.state, 'zone:trial-scholar').zone;
       const failures = await playStory({ name: 'ties', steps: [
         press('band', plan.bundles + over),
-        ...Array.from({ length: plan.bundles }, () => [press('rod', plan.g), { press: { entity: 'npc:teacher' } }, { until: { event: 'tie', timeout: 15 } }]).flat(),
+        press('rod', plan.g), ...tie, ...Array.from({ length: plan.bundles - 1 }, () => again).flat(),
         { wait: 16 }, { read: true }, { wait: 1 },
       ] }, ioOf(() => session));
       const at = `seed ${seed}: ${said.slice(-14).join(' ')}`;

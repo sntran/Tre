@@ -1140,7 +1140,6 @@ These lines are new or changed since the section above. I have not checked them 
 
 - `raid.won.boss`: Xong rồi! Quân giặc chạy rồi.
 - `raid.won.cross`: Xong rồi! Ngã tư an toàn rồi.
-- `share.choose`: Cháu chạm vào một chiếu nhé.
 - `raid.miss.short.at`: Cháu đếm tới {n}: {ball} rơi ở cột {n}, trước {who}. Cột của {who} là cột {m}. (Before: "Cháu đếm tới {n}: {ball} rơi ở cột {n}, trước {who}. Cột của {who} xa hơn.")
 - `raid.miss.long.at`: Cháu đếm tới {n}: {ball} bay tới cột {n}, qua {who}. Cột của {who} là cột {m}. (Before: "Cháu đếm tới {n}: {ball} bay tới cột {n}, qua {who}. Cột của {who} gần hơn.")
 
@@ -1306,3 +1305,15 @@ These lines are new or changed since the section above. I have not checked them 
 - `practice.read`: Con muốn luyện gì? Con chạm vào một hình nhé.
 - The pictures of the practice: Đếm số liền trước, liền sau, Tìm hình, Gộp lại, Bớt đi, Chia đều, Bên nào nhiều hơn, Gộp nhiều hơn, Bớt nhiều hơn, Hàng trăm, chục, đơn vị, Bảng nhân, Bảng chia, So sánh phân số, Nhân số có nhiều chữ số, Phân số bằng nhau, Cộng và trừ số thập phân, Cộng phân số khác mẫu.
 - `quiz.count.dots`: Con đếm các chấm trong tranh nhé. `quiz.look.picture`: Con nhìn tranh này nhé.
+
+### The fast hands (#206)
+
+- `scholar.sum`: {n} que.
+- `scholar.each`: Mỗi bàn {n} que.
+- `share.each`: Mỗi chiếu {n} bao.
+- `hands.tie.rod-bundle`: Đúng một bó rồi. Giờ con bấm một cái là được cả bó.
+- `hands.tie.rod-bigbundle`: Đúng mười bó rồi. Giờ con bấm một cái là được cả bó to.
+- `hands.round.rod-bundle`: Bàn nào cũng có một bó. Giờ con bấm một cái là mỗi bàn thêm một bó.
+- `hands.round.rod-hand`: Bàn nào cũng bằng nhau. Giờ con bấm một cái là mỗi bàn thêm một que.
+- `hands.dose.herb-dose`: Đủ một thang rồi. Giờ cháu bấm một cái là được cả thang.
+- `hands.round.sack`: Bằng nhau rồi! Giờ mỗi lần bấm, mỗi chiếu thêm một bao.

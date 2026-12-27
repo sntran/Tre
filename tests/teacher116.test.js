@@ -105,9 +105,11 @@ test('desks equal and the rest on the mat: the check says the box, and no share 
   const move = (from, kind, to) => {
     const id = h.zone(from).items.find((i) => h.kind(i) === kind);
     if (!id) return false;
+    const before = h.sum(to);
     h.tapAt(id);
     h.press();
-    if (h.held() !== id) return false;
+    // One press can do a whole round (#206).
+    if (h.held() !== id) return h.sum(to) > before;
     h.tapAt(`zone:${to}`);
     h.press();
     for (let i = 0; i < 4 && h.held(); i++) h.run(1.5);
@@ -180,6 +182,26 @@ test('a press at the heap takes one rod for each desk, and a press at a desk dea
   for (let i = 0; i < 4 && h.held(); i++) h.run(1.5);
   for (let i = 0; i < h.plan.k; i++) assert.equal(h.sum(`desk-${i}`), before[i] + 1, `desk ${i}`);
   assert.ok(h.said.filter((k) => k === 'num.1').length >= h.plan.k, h.said.join(' '));
+});
+
+test('after one bundle too many on a desk, a handful goes to the desks with the fewest rods (#206)', async () => {
+  const h = await atTeacher();
+  h.tapAt(h.zone('rods').items.find((i) => getEntity(h.session.state, i).item.kind === 'rodbundle'));
+  h.press();
+  h.tapAt('zone:desk-0');
+  h.press();
+  for (let i = 0; i < 4 && h.held(); i++) h.run(1.5);
+  assert.equal(h.sum('desk-0'), 10);
+  openBundle(h);
+  const rest = () => Array.from({ length: h.plan.k - 1 }, (_, i) => h.sum(`desk-${i + 1}`));
+  h.tapAt(h.zone('mat').items[0]);
+  h.press();
+  h.tapAt('zone:desk-1');
+  h.press();
+  for (let i = 0; i < 4 && h.held(); i++) h.run(1.5);
+  assert.equal(h.sum('desk-0'), 10, 'the desk with a bundle gets no rod');
+  assert.equal(rest().reduce((a, b) => a + b, 0), h.plan.k);
+  assert.ok(Math.max(...rest()) - Math.min(...rest()) <= 1, `the others stay equal: ${rest()}`);
 });
 
 for (const grade of [0, 1, 2]) {

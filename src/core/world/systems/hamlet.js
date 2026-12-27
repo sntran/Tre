@@ -3,7 +3,8 @@
 // (setupDucks, setupTraps, setupDrum); this system answers the work of the hands and plays the
 // timed parts. Each activity sends one event at the end of a commit (fed, caught, danced), and the
 // session says the line, records the facts, and makes the next round.
-//   The ducks: each press on the jar (act pour) puts one scoop of feed into the trough (an event
+//   The ducks: each press on the jar (act pour) puts one scoop of feed into the trough, or the share of one
+//   duck when a duck of this kind has eaten (scoopsOf, #206) (an event
 //   scoop, with a notch for each fifth and tenth scoop), and the presses that come quickly are one
 //   pour (#55: a count, not a time). One wait (data ducks.wait) after the last press, the feed runs
 //   along the trough and each duck eats its share in turn. Too few: the
@@ -19,7 +20,7 @@
 export const WRITES = ['work', 'zone', 'item', 'position', 'look', 'keep', 'gesture', 'hop', 'hamletPart', 'hamletTap', 'events'];
 
 import { query, getEntity, addEntity, removeEntity, takeWork } from '../state.js';
-import { judgePour, judgeTraps, createDance, stepDance, tapDance } from '../../hamlet.js';
+import { judgePour, scoopsOf, showsShare, judgeTraps, createDance, stepDance, tapDance } from '../../hamlet.js';
 import { trialSkill } from '../trials.js';
 import { factKey } from '../../planting.js';
 import { packHeap } from './work.js';
@@ -80,19 +81,27 @@ function duckWork(world, e, want) {
   const r = tz?.zone.round;
   if (!r || r.done || r.eat) return;
   if (want.act !== 'pour') return;
-  // One press, one scoop; the pour goes on while the presses come.
+  // One press, one scoop, or one share; the pour goes on while the presses come.
+  const n = scoopsOf(r);
   if (!r.pouring) say(world, 'pour', tz.id, { sound: 'pour' });
   r.pouring = true;
   r.left = r.wait ?? 1;
-  r.poured += 1;
-  const notch = r.poured % 10 === 0 ? 10 : r.poured % 5 === 0 ? 5 : 0;
-  say(world, 'scoop', tz.id, { n: r.poured, notch, sound: notch === 10 ? 'notch-big' : notch === 5 ? 'notch' : 'scoop' });
+  r.poured += n;
+  const notch = r.poured % 10 === 0 ? 10 : r.poured % 5 === 0 || n > 1 ? 5 : 0;
+  say(world, 'scoop', tz.id, { n: r.poured, of: n, notch, sound: notch === 10 ? 'notch-big' : notch === 5 ? 'notch' : 'scoop' });
   feedLook(world, r);
 }
 
 // The end of a pour: the commit of the scoops since the last one, and the ducks eat.
 function endPour(world, tz, r) {
   r.pouring = false;
+  // The first duck of a kind gets its share alone: the child shows the idea, and this is no pour that is
+  // too short (#206).
+  if (showsShare(r) && r.judged < r.poured) {
+    r.shown = r.poured;
+    r.eat = { k: 0, t: 0, eaten: judgePour({ ducks: r.shares.map((share) => ({ share })), need: r.need }, r.poured).eaten, result: 'show', hungry: 0, extra: 0 };
+    return;
+  }
   r.commits += 1;
   tz.zone.commits += 1;
   const res = judgePour({ ducks: r.shares.map((share) => ({ share })), need: r.need }, r.poured);
@@ -135,11 +144,11 @@ function ducks(world, dt) {
   r.eat = null;
   const hero = getEntity(world, 'hero');
   r.eaten.forEach((n, i) => {
-    if (n >= r.shares[i] || !hero) return;
+    if (n >= r.shares[i] || !hero || a.result === 'show') return;
     const duck = getEntity(world, `hamlet:duck:${i}`);
     if (duck) duck.gesture = { act: 'look', x: hero.position.x, z: hero.position.z, t: 2.5 };
   });
-  const full = a.result !== 'few';
+  const full = !['few', 'show'].includes(a.result);
   if (full) {
     r.done = true;
     tz.zone.done = true;
