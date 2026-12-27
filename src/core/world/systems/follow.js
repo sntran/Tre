@@ -300,10 +300,15 @@ function fordNear(env, p, r) {
 function goTo(e, goal, dt, env) {
   const p = e.position;
   const m = e.motion;
-  const dx = goal.x - p.x;
-  const dz = goal.z - p.z;
+  const key = `${Math.round(goal.x)},${Math.round(goal.z)}`;
+  if (e.follow.way && (e.follow.way.key !== key || Math.hypot(goal.x - p.x, goal.z - p.z) < 1)) delete e.follow.way;
+  const points = e.follow.way?.points ?? [];
+  while (points.length && Math.hypot(points[0].x - p.x, points[0].z - p.z) < 0.6) points.shift();
+  const next = points[0] ?? goal;
+  const dx = next.x - p.x;
+  const dz = next.z - p.z;
   const d = Math.hypot(dx, dz);
-  if (d < 0.3) {
+  if (next === goal && d < 0.3) {
     Object.assign(m, { vx: 0, vz: 0, speed: 0 });
     if (goal.face !== undefined) p.facing = goal.face;
     return;
@@ -312,13 +317,16 @@ function goTo(e, goal, dt, env) {
   const speed = Math.min(MOVE.walk * 2 * (goal.fast ? 3 : 1.1), 1.5 + d * 3);
   const stepLen = Math.min(d, speed * dt);
   const body = { x: p.x / 2, y: p.z / 2 };
-  const next = moveCircle(body, (dx / d) * stepLen / 2, (dz / d) * stepLen / 2, MOVE.radius, env.near(body.x, body.y).isBlocked);
-  const moved = Math.hypot(next.x - body.x, next.y - body.y) * 2;
-  if (moved > 1e-4) p.facing = faceOf(next.x - body.x, next.y - body.y);
-  p.x = next.x * 2;
-  p.z = next.y * 2;
-  p.y = env.groundY(next.x, next.y);
+  const to = moveCircle(body, (dx / d) * stepLen / 2, (dz / d) * stepLen / 2, MOVE.radius, env.near(body.x, body.y).isBlocked);
+  const moved = Math.hypot(to.x - body.x, to.y - body.y) * 2;
+  if (moved > 1e-4) p.facing = faceOf(to.x - body.x, to.y - body.y);
+  p.x = to.x * 2;
+  p.z = to.y * 2;
+  p.y = env.groundY(to.x, to.y);
   m.vx = ((dx / d) * moved) / dt;
   m.vz = ((dz / d) * moved) / dt;
   m.speed = moved / dt;
+  // A paddy or a post stops the straight walk: she goes around on a path (#203: at the share she stopped
+  // beside a paddy and did not come to her seat). One path for each goal.
+  if (moved < stepLen * 0.3 && !e.follow.way) e.follow.way = { key, points: env.path?.(p, goal)?.slice(1) ?? [] };
 }

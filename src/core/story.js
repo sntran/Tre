@@ -247,7 +247,10 @@ export function tapTarget(session, spec) {
     if (z.rule === 'heap' || z.rule === 'pile') {
       const e = getEntity(state, z.items[0]);
       if (e) return { target: { thing: e.id }, point: { x: e.position.x / 2, y: e.position.z / 2 } };
-      return { target: { ground: { x: z.x / 2, y: z.z / 2, h: session.env.groundY(z.x / 2, z.z / 2) / 2, thing: false, object: null } }, point: { x: z.x / 2, y: z.z / 2 } };
+      // An empty heap: the middle of its first row, not the corner where the first thing lies (#203).
+      const x = (z.x + (((z.cols ?? 1) - 1) * (z.step ?? 0)) / 2) / 2;
+      const y = z.z / 2;
+      return { target: { ground: { x, y, h: session.env.groundY(x, y) / 2, thing: false, object: null } }, point: { x, y } };
     }
     // The broken part of a bridge (a span that is not solid): a tap on the water of the gap.
     const x = (z.x0 + z.x1 + 1) / 2;
