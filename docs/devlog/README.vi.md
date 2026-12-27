@@ -10,6 +10,7 @@ Chúng tôi viết cho các bậc cha mẹ và cho bất kỳ ai muốn biết v
 
 | Ngày | Bài viết |
 | --- | --- |
+| 27/12/2026 | [Sau tiếng reo mừng](2026-12-27-after-the-cheering.vi.md) |
 | 26/12/2026 | [Đoạn kết mà có em không được nghe](2026-12-26-the-end-that-some-children-never-hear.vi.md) |
 | 25/12/2026 | [Đếm đúng mà vẫn trượt](2026-12-25-right-and-still-a-miss.vi.md) |
 | 21/11/2026 | [Khi bấm mà không có gì xảy ra](2026-11-21-when-a-press-does-nothing.vi.md) |
