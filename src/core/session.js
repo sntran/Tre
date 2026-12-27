@@ -7755,7 +7755,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const step = currentGoal(data.quests.quests, cond())?.step;
       const wanted = new Set([step?.target, ...(step?.targets ?? []).map((tg) => tg.npc)].filter(Boolean));
       const starFar = (q) => Math.hypot(q.x - hit.x, q.y - hit.y);
-      const who = atBed ? null : persons().filter((q) => (q.kind === 'npc' || q.kind === 'way') && starFar(q) < STAR_PERSON)
+      const raidHere = atBed ? null : starOfRaid(hit);
+      // The star of a raid: the big button is the raid, not the talk with a person beside it (#203).
+      if (raidHere) chosen = { id: raidHere, along: null };
+      const who = atBed || raidHere ? null : persons().filter((q) => (q.kind === 'npc' || q.kind === 'way') && starFar(q) < STAR_PERSON)
         .sort((a, b) => Number(wanted.has(b.ref)) - Number(wanted.has(a.ref)) || starFar(a) - starFar(b))[0] ?? null;
       // A star at the hero (#172: a tap on the star of the ore beside the hero did nothing): the big
       // button glows, because the next step is a press.
@@ -7816,6 +7819,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // leg). True when the hero walks or stands at the goal.
   const LEG = 2500; // the most cells of the search of one leg
   const STAR_PERSON = 2.5; // cells: a star this near a person is the star of the person
+  // The enemy (an entity id) when a star (cells) is the star of the raid of the goal, or null. It is never the star of a person beside it (#203:
+  // Gióng came with the hero and stood at the star of the soldiers, and each tap on it was a talk with him).
+  function starOfRaid(p) {
+    if (holding()) return null; // the star is on the person who takes the gift
+    const near = (x, y) => Math.hypot(x - p.x, y - p.y) < STAR_PERSON;
+    for (const tg of currentGoal(data.quests.quests, cond())?.step?.targets ?? []) {
+      const e = tg.encounter && !profile.flags[tg.unless] ? map.encounters.find((q) => q.id === tg.encounter) : null;
+      const wall = data.raids?.raids?.[e?.raid]?.wall;
+      const at = wall ?? [e?.x, e?.y];
+      if (e && getEntity(state, `encounter:${e.id}`) && near(...at)) return `encounter:${e.id}`;
+    }
+    return null;
+  }
   const STAR_HERE = 6; // half blocks: a star this near the hero is the star of the place of the hero (#172)
   const STAR_MEET = 10; // cells: this near the person of a star, the walk to the person takes over
   const RAID_NEAR = 24; // half blocks: in a raid, a tap on a person farther from the wall does nothing
@@ -8102,7 +8118,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const here = { x: from.x + 0.5, y: from.y + 0.5 };
     // A star on a person who was not there at the tap (the person of the way comes with the land,
     // #142): the star is of that person now.
-    if (!final.person) {
+    if (!final.person && !starOfRaid(final)) {
       const who = persons().find((q) => (q.kind === 'npc' || q.kind === 'way') && Math.hypot(q.x - final.x, q.y - final.y) < STAR_PERSON);
       if (who) {
         final = { ...final, person: who };
@@ -9272,6 +9288,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // only touches the finger with its pad (src/world/hit.js, #47).
     taskPlaceAt: (x, y, pad = ZONE_PAD) => Boolean(workZoneAt(x * 2, y * 2, pad)),
     taskPlaceIdAt: (x, y) => workZoneAt(x * 2, y * 2, 0)?.zone.id ?? null,
+    // The turn of the view (radians), from the last command of the view.
+    viewAz: () => viewAz,
     // The row of the open task of the fisher: { x, y, z, length, space } (half blocks), or null.
     line: () => {
       const z = trialZone('fisher') && !trialZone('fisher').zone.done ? zoneOf('line')?.zone : null;

@@ -117,6 +117,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     const from = (low === undefined ? ['rods', 'mat'].find((id) => loose(id, 'rod')) : ['rods', 'mat'].find((id) => zone(id).items.filter((i) => E(i)?.item.kind === 'rod').length >= k));
     // A bundle in the box is not a rest: it goes to the desks.
     if (low !== undefined && loose('box', 'rodbundle') && !loose('mat', 'rod')) await bring('box', 'rodbundle', 'mat');
+    // The mat takes no bundle while rods lie on it, and the teacher says: share those rods first.
+    else if (over !== undefined && low !== undefined && !loose(`desk-${over}`, 'rod') && loose('mat', 'rod')) await bring('mat', 'rod', `desk-${low}`);
     else if (over !== undefined) await bring(`desk-${over}`, loose(`desk-${over}`, 'rod') ? 'rod' : 'rodbundle', 'mat');
     else if (short !== undefined && loose('rods', 'rodbundle')) await bring('rods', 'rodbundle', `desk-${short}`);
     else if (from) await bring(from, 'rod', low === undefined ? 'box' : `desk-${low}`);

@@ -6,6 +6,7 @@
 import { runHeadless, data } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { deserialize } from '../src/core/save.js';
+import { TURNS } from '../src/world/sight.js';
 import { eraChild, MOST } from './era-child.js';
 
 // The hands of a story (src/core/story.js) on a session that runs already: a test goes on from it with
@@ -49,7 +50,7 @@ function pausing(io, seed) {
 }
 
 // hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
-export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null } = {}) {
+export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0 } = {}) {
   let session = null;
   const said = [];
   const events = [];
@@ -62,5 +63,11 @@ export async function playEra({ hear = null, onStep = null, grade = 1, seed = 7,
     });
   } });
   const io = ioOf(() => session, onStep);
-  return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn, mistakes });
+  // views: the child turns the view after so many turns of the play (#203: Gióng stood in front of a mat).
+  let k = 0;
+  const watch = (o) => {
+    onTurn?.(o);
+    if (views && o.turn % views === 0) o.session.command({ type: 'view', az: TURNS[(k += 1) % TURNS.length] });
+  };
+  return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn: watch, mistakes });
 }

@@ -229,7 +229,7 @@ export function tapTarget(session, spec) {
     const [cx, cz] = [Math.floor(base.point.x), Math.floor(base.point.y)];
     const tm = session.tileMap;
     const h = thing ? thing.position.y / 2 + 0.3 : pickTopOf(tm.type(cx, cz), columnTop(tm.heightAt(cx, cz)));
-    const cam = sessionCamera(session, spec.az !== undefined ? { az: spec.az } : {});
+    const cam = sessionCamera(session, { az: spec.az ?? session.viewAz() });
     const at = cam.project(base.point.x, h, base.point.y);
     const target = screenTap(at, sessionScreen(session, cam));
     return target && !target.pet ? { target, point: base.point } : null;
