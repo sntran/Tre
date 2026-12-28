@@ -56,6 +56,15 @@ export function clearSpot(candidates, f, points, az, elevation, free, prefer) {
   return list.find((q) => clearOf(q, f, points, az, elevation)) ?? null;
 }
 
+// The points of a place with a rect (a mat, a bed), one every two half blocks or less, with its edges.
+export function gridOf(r) {
+  const line = (a, b) => {
+    const n = Math.max(1, Math.ceil((b - a) / 2));
+    return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+  };
+  return line(r.x0, r.x1).flatMap((x) => line(r.z0, r.z1).map((z) => ({ x, z })));
+}
+
 // The candidate spots on rings around a point (half blocks).
 export function ringSpots(c, radii, n = 16) {
   const out = [];

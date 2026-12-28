@@ -165,7 +165,7 @@ function play(world, ent, dt, env) {
       // from: where Nghé stands, from the point (the rice ball of a break: from the side, so that
       // Nghé never stands in front of the hero, #94).
       const off = st.nudge.from ?? { x: -2.5, z: 0 };
-      if (friend && !friend.follow.goal) friend.follow.goal = { x: st.nudge.x + off.x, z: st.nudge.z + off.z, face: faceOf(-off.x, -off.z), act: 'stretch', nudge: true };
+      if (friend && (!friend.follow.goal || friend.follow.goal.clear)) friend.follow.goal = { x: st.nudge.x + off.x, z: st.nudge.z + off.z, face: faceOf(-off.x, -off.z), act: 'stretch', nudge: true };
     }
     if (st.unnudge) for (const f of query(world, 'follow')) if (f.follow.goal?.nudge) delete f.follow.goal;
     if (st.end) {

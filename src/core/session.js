@@ -64,7 +64,7 @@ import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
 import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
-import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, seeThrough, sizeOf } from './world/sight.js';
+import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, gridOf, seeThrough, sizeOf } from './world/sight.js';
 import { workRects } from './world/systems/follow.js';
 import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, stakeResult, MODEL_DOSES } from './world/trials.js';
 import { nextLevel } from './practice.js';
@@ -974,18 +974,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const ANIMAL_STAY = 10; // half blocks: an animal this near to the hero does not jump aside
   const RIDER_CLEAR_SPEED = 12; // half blocks per second: Gióng rides out of the way
   const TALK_HOLD = 4; // seconds: the speaker of a line is the person who talks now
+  // Spots with the height of the ground there: on a hill a figure hides more or less than on the flat (#209).
+  const onGround = (spots) => spots.map((q) => ({ ...q, y: env.groundY(q.x / 2, q.z / 2) }));
   // A figure steps to a free spot beside, out of the line from the camera to the points (#158).
-  function stepAside(e, points, radii = [2.5, 4, 5.5]) {
+  function stepAside(e, points, radii = [2.5, 4, 5.5], open = () => true, size = e ? sizeOf(e) : null) {
     // The people of a gathering have good places (goodSpot), and the person who talks to them stays (#203, #209).
     if (e.gathered || e.id === gatherAt) return;
     if (!e?.position || e.hidden || e.route) return;
-    const size = sizeOf(e);
     if (!size) return;
     // A free spot: open ground, no point in the body of the figure, and for an animal of the land not on the
     // road of a raid.
     const raid = e.steer && !e.follow ? raidEnt()?.raid : null;
-    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && !(raid && !raid.result && offRoad(raid.keep, q).d < KEEP_SIDE) && points.every((p) => distHb(p, q) > size.r * 2 + 0.5);
-    const spot = clearSpot(ringSpots(e.position, radii), size, points, viewAz, VIEW.elevation, free, e.position);
+    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && !(raid && !raid.result && offRoad(raid.keep, q).d < KEEP_SIDE) && points.every((p) => distHb(p, q) > size.r * 2 + 0.5) && open(q);
+    const spot = clearSpot(onGround(ringSpots(e.position, radii)), size, points, viewAz, VIEW.elevation, free, e.position);
     if (!spot) return;
     if (e.schedule) e.schedule.aside = { x: spot.x, z: spot.z };
     Object.assign(e.position, { x: spot.x, z: spot.z });
@@ -1000,6 +1001,56 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const fig = { id: nghe.id, position: nghe.position, size };
     if (!size || !points.length || !seeThrough([fig], points, viewAz, VIEW.elevation, () => -1).size) return;
     stepAside(nghe, [...points, { ...hero().position, heights: HERO_HEIGHTS }], [2.5, 4, 5.5, 7.5, 9]);
+  }
+  // The person of the open work and Nghé never stand between the camera and the things of the work (#209:
+  // the child turned the view, and then the iron was behind the smith: nobody could see when it was red).
+  // While the hero stands still, a figure that hides a thing steps to the nearest free spot that hides none.
+  const CLEAR_AFTER = 0.5; // seconds that a figure hides a thing before it steps
+  const CLEAR_RINGS = [2.5, 3.5, 4.5, 5.5, 7];
+  const CLEAR_KEEP = 16; // half blocks: Nghé waits at her clear place while the hero is this near
+  const CLEAR_WALK = 1.5; // seconds: the longest walk of Nghé to her clear place
+  const CLEAR_WIDE = 0.3; // blocks: a thing has a width too, so a figure counts this much wider
+  const wide = (size) => ({ ...size, r: size.r + CLEAR_WIDE });
+  let hidSince = {};
+  function stepClearWork() {
+    if (state.tick % 5 !== 0) return;
+    const key = String(mentoring.activeKey() ?? '');
+    const h = hero();
+    const nghe = getEntity(state, 'friend:nghe');
+    const waits = nghe?.follow?.goal?.clear ? nghe.follow.goal : null;
+    if (waits && (!h || !key.startsWith('trial-') || h.riding || distHb(waits, h.position) > CLEAR_KEEP)) delete nghe.follow.goal;
+    if (!h || !key.startsWith('trial-') || walking() || h.riding || screen || busy) {
+      hidSince = {};
+      return;
+    }
+    const low = [0.3];
+    const rects = query(state, 'zone').filter((e) => e.zone.task === key && e.zone.rect).map((e) => e.zone.rect);
+    const points = [
+      ...query(state, 'item', 'position').filter((e) => e.item.task === key && !e.item.held && !e.hidden).map((e) => e.position),
+      ...rects.flatMap((r) => gridOf(r).map((q) => ({ ...q, y: h.position.y }))),
+    ].filter((p) => distHb(p, h.position) <= SIGHT_NEAR).map((p) => ({ x: p.x, z: p.z, y: p.y, heights: low }));
+    if (!points.length) return;
+    const guard = [...points, { ...h.position, heights: HERO_HEIGHTS }];
+    const open = (q, r) => rects.every((k) => q.x < k.x0 - r || q.x > k.x1 + r || q.z < k.z0 - r || q.z > k.z1 + r);
+    const hidesWork = (e, at) => seeThrough([{ id: e.id, position: at, size: wide(sizeOf(e)) }], points, viewAz, VIEW.elevation, () => -1).size > 0;
+    const late = (e, at) => {
+      if (!hidesWork(e, at)) delete hidSince[e.id];
+      else hidSince[e.id] ??= state.tick;
+      if (hidSince[e.id] === undefined || (state.tick - hidSince[e.id]) * STEP < CLEAR_AFTER) return false;
+      delete hidSince[e.id];
+      return true;
+    };
+    const who = getEntity(state, mentoring.personOf(key));
+    if (who?.position && who.schedule?.hold && !who.hidden && !who.route && sizeOf(who) && late(who, who.position)) stepAside(who, guard, CLEAR_RINGS, (q) => open(q, 1.5), wide(sizeOf(who)));
+    // A thing on her way holds her (the goal has no path around it): then she jumps, as she does behind a far hero.
+    if (waits && distHb(waits, nghe.position) > 1 && (state.tick - waits.since) * STEP > CLEAR_WALK) Object.assign(nghe.position, { x: waits.x, z: waits.z });
+    // Nghé walks to her place and waits there; the follow would bring her back to the hero, in front of the work.
+    if (!nghe?.position || nghe.hidden || nghe.aboard || (nghe.follow.goal && !waits) || nghe.follow.stay || !late(nghe, waits && distHb(waits, nghe.position) > 1 ? onGround([waits])[0] : nghe.position)) return;
+    const size = wide(sizeOf(nghe));
+    const people = query(state, 'person', 'position').filter((e) => !e.hidden);
+    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && open(q, 2) && distHb(q, h.position) > 3 && people.every((e) => distHb(e.position, q) > 3) && points.every((p) => distHb(p, q) > 2.5);
+    const spot = clearSpot(onGround([...ringSpots(nghe.position, CLEAR_RINGS), ...ringSpots(h.position, [5, 7, 9, 11, 13, 15])]), size, guard, viewAz, VIEW.elevation, free, nghe.position);
+    if (spot) nghe.follow.goal = { x: spot.x, z: spot.z, face: Math.atan2(h.position.x - spot.x, h.position.z - spot.z), clear: true, since: state.tick };
   }
   // A person with a mount rides it whenever the person is out of the house (and the mount stands
   // under the person); in a raid the raid has its own companion, so the person waits out of sight.
@@ -6034,7 +6085,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const a = tz.zone.anvil;
       const x = a.x - Math.sin(viewAz) * ANVIL_BACK;
       const z = a.z - Math.cos(viewAz) * ANVIL_BACK;
-      if (!friend.follow.goal || friend.follow.goal.anvil) friend.follow.goal = { x, z, face: Math.atan2(a.x - x, a.z - z), anvil: true };
+      if (!friend.follow.goal || friend.follow.goal.anvil || friend.follow.goal.clear) friend.follow.goal = { x, z, face: Math.atan2(a.x - x, a.z - z), anvil: true };
     } else if (friend.follow.goal?.anvil) delete friend.follow.goal;
   }
   // A line of the smith at the forge of the iron horse.
@@ -9347,6 +9398,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepBamboo();
     stepToolLines();
     stepSeeThrough();
+    stepClearWork();
     stepCoach();
     stepVerdicts();
     stepFarWait();
