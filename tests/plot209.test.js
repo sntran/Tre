@@ -8,6 +8,9 @@ import { STEP } from './restless.js';
 import { load } from './helpers.js';
 import { query, getEntity } from '../src/core/world/state.js';
 import { TURNS } from '../src/world/sight.js';
+import { setupPlant, plotsOf } from '../src/core/world/systems/plant.js';
+import { makePlot, factKey } from '../src/core/planting.js';
+import { createRng } from '../src/core/rng.js';
 import { tapTarget, sessionCamera, sessionScreen } from '../src/world/hit.js';
 import { fingerOn } from '../tools/robot/finger.mjs';
 
@@ -96,4 +99,44 @@ test('a finger on a stake of a plot chooses that plot, from each side of the vie
     }
   }
   assert.deepEqual(wrong, []);
+});
+
+// The other way of the planting: the child sets the row stakes. A long play at grade 3 took one stake out of
+// the rows, tapped the spare stakes, and each press put it back in the rows, for ever.
+test('a stake out of the rows goes to the spare stakes, with a press and after a tap on them; a tap on the rows puts it back', async () => {
+  const h = await atChoose();
+  const levelData = load('data/world/planting.json').levels[2];
+  const range = load('data/skills.json').skills.find((x) => x.id === load('data/world/planting.json').skill).levels[2];
+  let plot = null;
+  for (let seed = 1; seed < 60 && !(plot && plot.rowsStart > plot.parts[0].rows + 1); seed++) plot = makePlot({ key: factKey(6, 7), form: 'divide', range, levelData, rng: createRng(seed) });
+  assert.ok(plot.rowsStart > plot.parts[0].rows + 1, 'too many rows at the start');
+  const { ox, oz } = plotsOf(h.session.state)[0];
+  const bed = h.session.env.places['plant-seedbed'];
+  setupPlant(h.session.state, { index: 1, level: 3, skill: 'math.div.10', offers: [{ plot, ox, oz }], seedbed: [], seedbedAt: { x: bed.x, z: bed.z } }, h.session.env);
+  const pid = plotsOf(h.session.state)[0].pid;
+  const items = (name) => getEntity(h.session.state, `zone:plant-${name}-${pid}`).zone.items;
+  const hero = () => getEntity(h.session.state, 'hero');
+  const press = () => { h.session.command({ type: 'hands', id: h.button()?.id }); h.run(1); h.run(10, () => !hero().route); h.run(1); };
+  const takeRow = () => {
+    h.session.command({ type: 'tap', target: { thing: items('rows').at(-1) } });
+    h.run(0.3);
+    press();
+    assert.match(hero().hands.holds ?? '', /^rowstake/, 'a stake in the hands');
+  };
+  const rows = items('rows').length;
+  const pile = items('stakes').length;
+  takeRow();
+  assert.equal(h.button()?.target, `zone:plant-stakes-${pid}`, 'the next press: the spare stakes');
+  press();
+  assert.deepEqual([items('rows').length, items('stakes').length], [rows - 1, pile + 1]);
+  takeRow();
+  h.session.command({ type: 'tap', target: { thing: items('stakes')[0] } });
+  h.run(8, () => !hero().route);
+  assert.equal(h.button()?.target, `zone:plant-stakes-${pid}`, 'after a tap on a spare stake');
+  press();
+  assert.deepEqual([items('rows').length, items('stakes').length], [rows - 2, pile + 2]);
+  takeRow();
+  h.session.command({ type: 'tap', target: { thing: items('rows').at(-1) } });
+  h.run(8, () => !hero().route);
+  assert.equal(h.button()?.target, `zone:plant-rows-${pid}`, 'after a tap on the rows');
 });

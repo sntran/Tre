@@ -990,6 +990,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!spot) return;
     if (e.schedule) e.schedule.aside = { x: spot.x, z: spot.z };
     Object.assign(e.position, { x: spot.x, z: spot.z });
+    return true;
   }
   // The world stands still while a talk box is open, so Nghé steps out of the way of a named thing when its
   // line opens (#209: she stood on the bar of the smith while the line named it).
@@ -1007,8 +1008,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // While the hero stands still, a figure that hides a thing steps to the nearest free spot that hides none.
   const CLEAR_AFTER = 0.5; // seconds that a figure hides a thing before it steps
   const CLEAR_RINGS = [2.5, 3.5, 4.5, 5.5, 7];
+  const CLEAR_FAR = [8.5, 10]; // half blocks: the last rings, but not for bà lang (the give needs her near)
   const CLEAR_KEEP = 16; // half blocks: Nghé waits at her clear place while the hero is this near
   const CLEAR_WALK = 1.5; // seconds: the longest walk of Nghé to her clear place
+  const CLEAR_REACH = 8; // half blocks: bà lang stays this near to the hero and to her basket
   const CLEAR_WIDE = 0.3; // blocks: a thing has a width too, so a figure counts this much wider
   const wide = (size) => ({ ...size, r: size.r + CLEAR_WIDE });
   let hidSince = {};
@@ -1032,7 +1035,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!points.length) return;
     const guard = [...points, { ...h.position, heights: HERO_HEIGHTS }];
     const open = (q, r) => rects.every((k) => q.x < k.x0 - r || q.x > k.x1 + r || q.z < k.z0 - r || q.z > k.z1 + r);
-    const hidesWork = (e, at) => seeThrough([{ id: e.id, position: at, size: wide(sizeOf(e)) }], points, viewAz, VIEW.elevation, () => -1).size > 0;
+    // In the first view, the place of the person is chosen by hand in the data: there only a true cover counts.
+    const turned = Math.cos(viewAz - Math.PI / 4) < 0.9;
+    const hidesWork = (e, at) => seeThrough([{ id: e.id, position: at, size: turned || !e.person ? wide(sizeOf(e)) : sizeOf(e) }], points, viewAz, VIEW.elevation, () => -1).size > 0;
     const late = (e, at) => {
       if (!hidesWork(e, at)) delete hidSince[e.id];
       else hidSince[e.id] ??= state.tick;
@@ -1041,7 +1046,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return true;
     };
     const who = getEntity(state, mentoring.personOf(key));
-    if (who?.position && who.schedule?.hold && !who.hidden && !who.route && sizeOf(who) && late(who, who.position)) stepAside(who, guard, CLEAR_RINGS, (q) => open(q, 1.5), wide(sizeOf(who)));
+    if (who?.position && who.schedule?.hold && !who.hidden && !who.route && sizeOf(who) && late(who, who.position)) {
+      // Bà lang gets the basket from the hands of the child: she stays near it when a clear place is there.
+      const basket = key === 'trial-healer' ? getEntity(state, 'basket:healer')?.position : null;
+      const near = (q) => !basket || (distHb(q, basket) <= CLEAR_REACH && distHb(q, h.position) <= CLEAR_REACH);
+      // Beside the hero, the person steps away from the hero, never past the hero.
+      const out = { x: who.position.x - h.position.x, z: who.position.z - h.position.z };
+      const beside = Math.hypot(out.x, out.z) < 2.5;
+      const apart = (q) => open(q, 1.5) && distHb(q, h.position) >= 2 && !(beside && (q.x - who.position.x) * out.x + (q.z - who.position.z) * out.z < 0);
+      const moved = stepAside(who, guard, CLEAR_RINGS, (q) => apart(q) && near(q), wide(sizeOf(who)));
+      if (!moved) stepAside(who, guard, basket ? CLEAR_RINGS : CLEAR_FAR, apart, wide(sizeOf(who)));
+    }
     // A thing on her way holds her (the goal has no path around it): then she jumps, as she does behind a far hero.
     if (waits && distHb(waits, nghe.position) > 1 && (state.tick - waits.since) * STEP > CLEAR_WALK) Object.assign(nghe.position, { x: waits.x, z: waits.z });
     // Nghé walks to her place and waits there; the follow would bring her back to the hero, in front of the work.
@@ -7151,9 +7166,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // pile can be empty, with nothing to tap (#199: a child of K could not end the share).
     const sackBack = held.item.kind === 'sack' && equalWithout(held);
     const noPlace = oreBack || sackBack || (Boolean(held.item.home) && (openTask(held.item.task) || doneTask(held.item.task)) && !query(state, 'zone').some(takes));
+    // The child tapped the rows of the paddy (or a stake in them) with a stake in the hands.
+    const onRows = [chosen?.id, `zone:${getEntity(state, chosen?.id)?.item?.zone}`].some((id) => /^zone:plant-rows-/.test(id ?? ''));
     for (const z of query(state, 'zone')) {
       const zone = z.zone;
       if (oreBack && zone.rule !== 'heap') continue;
+      if (rowOut === held.id && zone.rule === 'exact' && !onRows) continue;
       if (!canPut(zone, held) || !hasRoom(zone, held) || matWaits(zone)) continue;
       // A place of a done task is never a target (#54: the forge of the smith and the hearth of the
       // iron horse are at the same place), but a thing of the task goes back to its own heap.
@@ -7239,11 +7257,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
           }
         } }, REACH + 3);
       } else if (zone.rule === 'heap') {
-        if (held.item.home !== zone.id) continue;
+        // A stake that stood in the rows of a paddy at the start has no heap of its own (#209: the child took
+        // one row out and tapped the spare stakes, and each press put it back in the rows, for ever).
+        const loose = held.item.kind === 'rowstake' && zone.task === held.item.task;
+        if (held.item.home !== zone.id && !loose) continue;
+        // A stake out of the rows goes to the spare stakes with the next press too: one row less.
+        const lessRow = loose && rowOut === held.id && !onRows;
         // Back on its own heap: only after a tap on the heap, or when no place takes the thing. A
         // press after a pick never puts the thing back (#44, #54: pick, put back, pick, put back).
-        if (!noPlace && (!chosen || ![z.id, ...zone.items].includes(chosen.id))) continue;
-        add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at: z.position, rank: 4, work: noPlace, run: () => {
+        if (!noPlace && !lessRow && (!chosen || ![z.id, ...zone.items].includes(chosen.id))) continue;
+        add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at: z.position, rank: 4, work: noPlace || lessRow, run: () => {
           put(null);
           if (oreBack) horseSay('horse.back');
         } }, REACH + 2);
@@ -7281,6 +7304,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The target of the action button now (docs/TASKS.md): the thing in reach in front of the hero
   // that the button can act on, the target of the last tap first. On Nghé, the only target is
   // the way down. null: the button is dim.
+  let rowOut = null; // the stake in the hands that the child took out of the rows of a paddy
   let wayTalk = null; // the person of the way with whom the child talks from the back of Nghé
   function action() {
     const h = hero();
@@ -7349,8 +7373,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const tappedNear = list.some(tapped);
     // The help of the give made the person the place of the next press (#131): out of reach of
     // the give, the press walks to the person, and gives at the end of the walk.
-    if (chosen?.help && !tappedNear && getEntity(state, chosen.id)?.person) {
-      const e = getEntity(state, chosen.id);
+    // After "Giỏ đủ rồi" the next step is the give, also from the far side of the basket (#209: bà lang had
+    // stepped out of the view of the herbs, and the button was one more bunch).
+    const toGive = !holding() && mentoring.activeKey() === 'trial-healer' && readyFinish.has('trial-healer') && saidEnough.has('trial-healer') && !list.some((c) => c.act === 'give') ? 'npc:healer' : null;
+    const askHer = chosen?.help ? chosen.id : toGive;
+    if (askHer && !tappedNear && getEntity(state, askHer)?.person) {
+      const e = getEntity(state, askHer);
       const c = { act: 'give', icon: 'basket', target: e.id, at: e.position, keys: [e.id], rank: 0, d: 0, work: true };
       return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
     }
@@ -9546,6 +9574,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       mentoring.worldEvent(ev);
       if (ev.type === 'mount') mountHop(ev);
       if (['put', 'pick', 'take', 'drop'].includes(ev.type)) { readyFinish.clear(); saidEnough.clear(); }
+      if (ev.type === 'pick') rowOut = /^plant-rows-/.test(ev.from ?? '') ? ev.item : null; // a stake out of the rows (#209)
       // The tasks where the child put a thing (#54).
       if (ev.type === 'put' && ev.zone) {
         const task = zoneOf(ev.zone)?.zone.task;

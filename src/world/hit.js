@@ -417,7 +417,9 @@ export function tapTarget(p, w) {
   // hands, a tap within a finger of a rod on the mat chooses it: the mat takes nothing from empty
   // hands, and a rod that lies flat has almost no body on the screen (#116: a girl of grade 4 could
   // not take the last rod of the mat for the box).
-  const nearRod = thing && !w.carrying && NEAR_TAKE.has(thing.e.item.zone) && (w.nearTake ? w.nearTake(thing.e) : false);
+  // A finger on another place (a desk beside the mat) stays there (#209).
+  const elsewhere = thing && inPlace && !onRow && w.placeIdAt && w.placeIdAt(hit.x, hit.y) !== thing.e.item.zone;
+  const nearRod = thing && !w.carrying && !elsewhere && NEAR_TAKE.has(thing.e.item.zone) && (w.nearTake ? w.nearTake(thing.e) : false);
   if (thing && (thing.inside || nearRod || (!inPlace && !PLACED.has(thing.e.item.zone)))) {
     // A person whose body is under the finger and who stands on the thing or in front of it: the
     // tap is for the person (#70: the healer stood on her bed of rau má, and each tap on her chose
