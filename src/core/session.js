@@ -1012,6 +1012,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const CLEAR_KEEP = 16; // half blocks: Nghé waits at her clear place while the hero is this near
   const CLEAR_WALK = 1.5; // seconds: the longest walk of Nghé to her clear place
   const CLEAR_REACH = 8; // half blocks: bà lang stays this near to the hero and to her basket
+  const CLEAR_GIVE = 14.5; // half blocks: bà lang never steps farther from the place of her basket (GIVE_AT_BEDS in work.js)
+  // May the person of a work step to a point? The give of the basket needs bà lang near it (#209: she stepped
+  // aside four times, and then no press gave her the basket).
+  const inGive = (id, q) => id !== 'npc:healer' || !zoneOf('basket')?.position || distHb(q, zoneOf('basket').position) <= CLEAR_GIVE;
   const CLEAR_WIDE = 0.3; // blocks: a thing has a width too, so a figure counts this much wider
   const wide = (size) => ({ ...size, r: size.r + CLEAR_WIDE });
   let hidSince = {};
@@ -1064,7 +1068,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const beside = Math.hypot(out.x, out.z) < 2.5;
       // A person whom the child tapped stays in reach of the talk.
       const talk = (q) => chosen?.id !== who.id || distHb(q, h.position) <= REACH + 2;
-      const apart = (q) => open(q, 1.5) && distHb(q, h.position) >= 2 && talk(q) && !(beside && (q.x - who.position.x) * out.x + (q.z - who.position.z) * out.z < 0);
+      const apart = (q) => open(q, 1.5) && distHb(q, h.position) >= 2 && talk(q) && inGive(who.id, q) && !(beside && (q.x - who.position.x) * out.x + (q.z - who.position.z) * out.z < 0);
       const moved = stepAside(who, guard, CLEAR_RINGS, (q) => apart(q) && near(q), wide(sizeOf(who)));
       if (!moved) stepAside(who, guard, basket ? CLEAR_RINGS : CLEAR_FAR, apart, wide(sizeOf(who)));
     }
@@ -1993,7 +1997,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const onWork = (p) => query(state, 'zone').some((z) => z.zone.rect && p.x > z.zone.rect.x0 - 1.5 && p.x < z.zone.rect.x1 + 1.5 && p.z > z.zone.rect.z0 - 1.5 && p.z < z.zone.rect.z1 + 1.5);
     for (const s of [k, -k]) {
       const to = { x: q.position.x + s * cz * BEHIND.step, z: q.position.z - s * cx * BEHIND.step };
-      if (!tileMap.walkable(Math.floor(to.x / 2), Math.floor(to.z / 2)) || onWork(to)) continue;
+      if (!tileMap.walkable(Math.floor(to.x / 2), Math.floor(to.z / 2)) || onWork(to) || !inGive(q.id, to)) continue;
       q.schedule.aside = to;
       Object.assign(q.position, { x: to.x, z: to.z });
       return;

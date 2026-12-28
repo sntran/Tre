@@ -249,3 +249,30 @@ test('the take of an extra bunch is at the basket: a press next to bà lang walk
   assert.equal(inBasket(session, 'ngai'), n - 1, 'one press takes one bunch out');
   assert.ok(far() <= 9, `the hero is at the basket: ${far()}`);
 });
+
+test('bà lang never steps so far from her basket that the give is lost (#209)', async () => {
+  for (const grade of [0, 3]) {
+    for (const k of [1, 3, 5, 7]) {
+      const session = await afterTalk(grade);
+      putFrom(session, 'ngai', 1);
+      const az = (k * Math.PI) / 4;
+      send(session, { type: 'view', az });
+      const healer = getEntity(session.state, 'npc:healer');
+      const hero = getEntity(session.state, 'hero').position;
+      const basket = getEntity(session.state, 'zone:basket').position;
+      // The hero comes behind her again and again, now a little to her left and now to her right.
+      for (let n = 0; n < 12; n++) {
+        const side = n % 6 < 3 ? 0.6 : -0.6;
+        const at = healer.position;
+        Object.assign(hero, { x: at.x - Math.sin(az) * 1.6 - Math.cos(az) * side, z: at.z - Math.cos(az) * 1.6 + Math.sin(az) * side });
+        run(session, 1.5);
+        const far = Math.hypot(at.x - basket.x, at.z - basket.z);
+        assert.ok(far <= 15, `grade ${grade}, side ${k}, step ${n + 1}: ${far.toFixed(1)} half blocks from the basket`);
+      }
+      send(session, { type: 'tap', target: { person: 'npc:healer' } });
+      run(session, 6, () => !getEntity(session.state, 'hero').route);
+      run(session, 1);
+      assert.equal(session.action()?.act, 'give', `grade ${grade}, side ${k}: the give after a tap on bà lang`);
+    }
+  }
+});
