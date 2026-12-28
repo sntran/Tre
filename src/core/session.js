@@ -54,7 +54,7 @@ import { createWorldState, getEntity, query, addEntity, removeEntity, command as
 import { step as worldStep, STEP } from './world/step.js';
 import { envFor, placesOf } from './world/env.js';
 import { addHero, addFriend, syncPeople, addLifeGroups, addLanterns, addZones, addVillagers, sleepChunk } from './world/populate.js';
-import { placeBySchedule, atWork } from './world/systems/schedule.js';
+import { placeBySchedule, atWork, borrow, giveBack } from './world/systems/schedule.js';
 import { CHUNK, chunkOf, chunkKey } from '../world/terrain.js';
 import { ground } from './world/systems/ground.js';
 import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
@@ -3940,20 +3940,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2))) spot = q;
     }
     if (!spot) return false;
-    comeTalk = { id, then, npc: person.id, mid, t: 0, saved: { spot: person.schedule.spot, hold: person.schedule.hold ?? false } };
-    person.schedule.spot = spot;
-    person.schedule.hold = true;
+    // A walk to another work that did not end: its person gets the own place back first (#209).
+    dropCome();
+    comeTalk = { id, then, npc: person.id, mid, t: 0 };
+    borrow(person, 'come', spot);
     emit({ type: 'open', screen: 'callout', id: person.id, textKey: `dlg.${npc}.trial.come`, params: {} });
     walkToThing({ x: spot.x / 2 + Math.sin(a0) * 1.5, y: spot.z / 2 + Math.cos(a0) * 1.5 });
     return true;
   }
   // The walk of the person to the place of the work ends.
   function dropCome() {
-    const person = comeTalk ? getEntity(state, comeTalk.npc) : null;
-    if (person?.schedule) {
-      person.schedule.spot = comeTalk.saved.spot;
-      if (!comeTalk.saved.hold) delete person.schedule.hold;
-    }
+    if (comeTalk) giveBack(getEntity(state, comeTalk.npc), 'come');
     comeTalk = null;
   }
   // The talk opens when the hero and the person are both at the place.
@@ -4464,18 +4461,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const free = spots.find((p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)));
     if (!free) return;
     const { x, z } = free;
-    e.raidCoach = { spot: e.schedule.spot, hold: e.schedule.hold ?? false };
-    e.schedule.spot = { x, z };
-    e.schedule.hold = true;
+    e.raidCoach = true;
+    borrow(e, 'raid', { x, z });
     e.position = { x, y: env.groundY(x / 2, z / 2), z, facing: Math.atan2(raid.dir.x, raid.dir.z) };
     delete e.route;
   }
   function coachBack() {
-    const e = getEntity(state, coachId());
-    if (!e?.raidCoach) return;
-    e.schedule.spot = e.raidCoach.spot;
-    if (!e.raidCoach.hold) delete e.schedule.hold;
-    delete e.raidCoach;
+    for (const e of state.entities.filter((x) => x.raidCoach)) {
+      giveBack(e, 'raid');
+      delete e.raidCoach;
+    }
   }
   // The person who speaks in a raid: the coach at the wall, or Nghé.
   function raidSpeaker() {
@@ -5891,7 +5886,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // had two rules, and a press did nothing). One rule: giveReady.
     // After a count with extra bunches, the press takes one extra bunch out (#160), not the give.
     // Until the extra is out (or the child puts a bunch again), no give (#160).
-    if (key === 'trial-healer' && open('healer') && extraLeft() && !open('healer').zone.putSince) return takeNow() && basketNear() ? takeAct() : null;
+    if (key === 'trial-healer' && open('healer') && extraLeft() && !open('healer').zone.putSince) return takeNow() ? takeAct() : null;
     if (key === 'trial-healer' && open('healer') && giveReady(state, hero().position)) return { act: 'give', icon: 'basket', run: () => work('healer', 'give') };
     // The knife when the marks are enough for the pieces of the level (#118: after one mark the
     // button was the knife, and a girl of grade 5 cut with one mark two times); a tap on the
@@ -5944,9 +5939,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // bundle can go to a desk or to the table too.
     return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone, thing) && !matWaits(z.zone) && (far || distHb(h, nearestPoint(z, h)) <= putReach(z.zone))) ?? null;
   }
-  // The same carry again (#206): { task, kind, zone (the id of the place) } of the last thing that the child
-  // carried by hand from its heap to a place of SAME_PLACE. A tap on another place ends it.
-  const SAME_PLACE = new Set(['zone:table', 'zone:box', 'zone:mat']);
+  // The same carry again (#206): { task, kind, size, zone (the id of the place) } of the last thing that the child
+  // carried by hand from its heap to a place of SAME_PLACE. A tap on another place ends it, and a thing of
+  // another size is a new choice of the child (#209: a bunch of one after bundles of ten).
+  const SAME_PLACE = /^zone:(table|box|mat|traps-stream|plant-edge-.+)$/;
   let lastCarry = null;
   // The kind of the last thing that went back on its heap after a tap there, until a put at another place. The
   // next tap on a thing of the heap is then not a way back again (#209: a child who tapped the next stake and
@@ -5958,10 +5954,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   let bandFirst = false;
   let carryNext = null; // { item, zone, t }: the second half of the carry, when the thing is in the hands
   function samePlace(e) {
-    if (!lastCarry || lastCarry.task !== e.item.task || lastCarry.kind !== e.item.kind) return null;
+    if (!lastCarry || lastCarry.task !== e.item.task || lastCarry.kind !== e.item.kind || lastCarry.size !== e.item.size) return null;
     const z = getEntity(state, lastCarry.zone);
     const other = chosen && chosen.id !== z?.id ? getEntity(state, chosen.id)?.zone : null;
     if (!z || (other && other.rule !== 'heap') || !canPut(z.zone, e) || !hasRoom(z.zone, e)) return null;
+    // New plots, or a plot that the planter just planted: the child chooses the plot by hand again.
+    if (z.zone.plot && !z.zone.items.length) return null;
     return z;
   }
   function stepCarry() {
@@ -5970,8 +5968,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     carryNext = null;
     const z = getEntity(state, zone);
     if (!z || holding() !== item) return;
-    const at = nearestPoint(z, hero().position);
-    if (distHb(hero().position, at) <= putReach(z.zone)) worldCommand(state, { type: 'put', id: 'hero', zone: z.zone.id });
+    // In the stream, the trap goes to the nearest free stake (#209).
+    const slot = z.zone.rule === 'spots' ? z.zone.slots[freeSlot(state, z.zone, hero().position)] : null;
+    const at = slot ? { x: slot.x, z: slot.z } : nearestPoint(z, hero().position);
+    if (distHb(hero().position, at) <= putReach(z.zone)) worldCommand(state, { type: 'put', id: 'hero', zone: z.zone.id, ...(slot ? { at } : {}) });
     else goWork({ act: 'put', target: z.id, at });
   }
   // The tasks where the child put a thing, and the last thing that the child took from a heap
@@ -6501,6 +6501,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A carry starts at the thing, not at its place (#209: at the mat, a press for a band far away did nothing).
     const e = getEntity(state, c.from ?? c.target);
     if (e?.zone?.rule === 'line') goTo(c.at, e.id, Math.round(c.at.x - e.zone.x), { x: c.at.x, z: standOf(e).z });
+    // The stakes in the stream are a long row: the hero goes to the free stake, not to the middle (#209).
+    else if (e?.zone?.rule === 'spots') goTo(c.at, e.id);
     else if (e?.zone) goTo(c.at, e.id, null, standOf(e));
     // A standing culm: the hero stands at its side of the road (the clump is dense).
     else if (e?.item?.kind === 'culm') goTo(c.at, e.id, null, { x: c.at.x + 2, z: c.at.z });
@@ -9367,15 +9369,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (center && i >= 0 && !e.gathered) {
         const spot = row?.[i] ?? gatherSpot(center);
         if (!spot) continue;
-        e.gathered = { spot: e.schedule.spot, hold: e.schedule.hold ?? false };
-        e.schedule.spot = spot;
-        e.schedule.hold = true;
+        e.gathered = { turn: false };
+        borrow(e, 'gather', spot);
       }
       if (row && i >= 0) {
         delete e.hidden;
         delete e.schedule.aside;
         if (e.gathered && e.schedule.spot !== row[i]) {
-          e.schedule.spot = row[i];
+          borrow(e, 'gather', row[i]);
           e.gathered.turn = true;
         }
         // At the end of the walk to the new place, the person looks at the child again.
@@ -9385,15 +9386,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         }
       }
       // The talk starts: a place that is not good now (the hero or Nghé came to it) is not kept.
-      if (now && !row && center && i >= 0 && e.gathered && !goodSpot(e.schedule.spot, center, p.entity)) e.schedule.spot = gatherSpot(center, p.entity) ?? e.schedule.spot;
+      if (now && !row && center && i >= 0 && e.gathered && !goodSpot(e.schedule.spot, center, p.entity)) borrow(e, 'gather', gatherSpot(center, p.entity) ?? e.schedule.spot);
       if (now && center && i >= 0 && e.gathered && !e.hidden && !(row && (distHb(e.position, row[i]) < 2 || distHb(hero().position, row[i]) < ROW_SEEN))) {
         const q = e.schedule.spot;
         Object.assign(e.position, { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: row ? viewAz : Math.atan2(center.x - q.x, center.z - q.z) });
         dropWay(e);
       }
       if ((!center || i < 0) && e.gathered) {
-        e.schedule.spot = e.gathered.spot;
-        if (!e.gathered.hold) delete e.schedule.hold;
+        giveBack(e, 'gather');
         delete e.gathered;
       }
     }
@@ -9642,7 +9642,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         const task = zoneOf(ev.zone)?.zone.task;
         if (task) childPut.add(task);
         const thing = getEntity(state, ev.item)?.item;
-        lastCarry = thing?.home && SAME_PLACE.has(`zone:${ev.zone}`) ? { task, kind: thing.kind, zone: `zone:${ev.zone}` } : null;
+        lastCarry = thing?.home && SAME_PLACE.test(`zone:${ev.zone}`) ? { task, kind: thing.kind, size: thing.size, zone: `zone:${ev.zone}` } : null;
         // A duck of the small event in the pen: the farmer says the count (#163: "Is it in the pen
         // now? It doesn't say 1 duck or anything.").
         lastBack = thing?.home === ev.zone && zoneOf(ev.zone)?.zone.rule === 'heap' ? thing.kind : null;

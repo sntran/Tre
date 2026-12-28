@@ -35,7 +35,7 @@ After the planting (`docs/PLANTING.md`), Xóm Ruộng has three more activities.
 ## The fish traps
 
 - The talk of the fisher uncle opens a set. In a bubble he says the fish that the feast needs ("Mâm cỗ cần hai mươi con cá."). His traps lie on the bank. A small trap catches two fish, a middle one five, and a big one ten: the rings on a trap show its size.
-- **The child carries traps** to the stakes in the stream (the place system and the zone rule `spots`: one trap at each stake; a ghost of the trap shows at the free stake in front of the hero, and the button puts it there). With empty hands, the button at a trap in the stream takes it up again.
+- **The child carries traps** to the stakes in the stream (the place system and the zone rule `spots`: one trap at each stake; a ghost of the trap shows at the free stake in front of the hero, and the button puts it there). After the first trap, one press takes the next trap and puts it at the nearest free stake (#209). The child still decides how many, and which size. With empty hands, the button at a trap in the stream takes it up again.
 - The action button at the fisher uncle (the weir) opens the gate of the small weir upstream; the fisher uncle opens it. The traps fill one after another, each with its number of fish:
   - **just right:** the fish are what the feast needs, and no trap is empty;
   - **too few:** the full traps stay; the fisher waits for another trap;

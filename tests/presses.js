@@ -55,5 +55,15 @@ export const pressLines = (works, least = 8) => Object.entries(works).filter(([,
 // the dance.
 export const WORK_MOST = 25;
 export const ROW_MOST = 10;
-export const boring = (works) => Object.entries(works).filter(([k, w]) => !k.endsWith(' raid') && (w.presses > WORK_MOST || (w.row > ROW_MOST && w.act !== 'drum hamlet')))
-  .map(([k, w]) => `${k}: ${w.presses} presses, ${w.row} times "${w.act}" in a row`);
+// A job of a day can have some rounds, each with new numbers. For the child it is one job, so its rounds together
+// take at most JOB_MOST presses (#209: each round of the ducks was fine, and the job had 52 presses).
+export const JOB_MOST = 40;
+const DRUM = 'drum hamlet';
+export function boring(works) {
+  const bad = Object.entries(works).filter(([k, w]) => !k.endsWith(' raid') && (w.presses > WORK_MOST || (w.row > ROW_MOST && w.act !== DRUM)))
+    .map(([k, w]) => `${k}: ${w.presses} presses, ${w.row} times "${w.act}" in a row`);
+  const jobs = {};
+  for (const [k, w] of Object.entries(works)) if (!k.endsWith(' raid') && !w.acts[DRUM]) (jobs[k.replace(/#\d+$/, '')] ??= []).push(w.presses);
+  for (const [k, n] of Object.entries(jobs)) if (n.length > 1 && n.reduce((a, b) => a + b) > JOB_MOST) bad.push(`${k}: ${n.join(' + ')} presses in one job`);
+  return bad;
+}

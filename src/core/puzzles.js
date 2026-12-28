@@ -14,6 +14,7 @@
 // hero, half blocks), must(id) (a job of the day: the puzzle comes today).
 import { getEntity, addEntity, removeEntity } from './world/state.js';
 import { hashSeed } from './rng.js';
+import { borrow, giveBack } from './world/systems/schedule.js';
 
 const CELL = 2; // half blocks in a map cell
 const SCENE = 3.5; // seconds: a wrong pair on a bank, before all come back
@@ -482,12 +483,10 @@ export function createPuzzles(deps) {
     // give her the basket).
     const stay = Boolean(well && !h.hidden && !deps.works?.('healer') && ((hour >= WELL_HOURS[0] && hour < WELL_HOURS[1]) || near));
     if (stay && !h.potsWell) {
-      h.potsWell = { spot: h.schedule.spot, hold: h.schedule.hold ?? false };
-      h.schedule.spot = { x: well.x, z: well.z };
-      h.schedule.hold = true;
+      h.potsWell = true;
+      borrow(h, 'pots', { x: well.x, z: well.z });
     } else if (!stay && h.potsWell) {
-      h.schedule.spot = h.potsWell.spot;
-      if (!h.potsWell.hold) delete h.schedule.hold;
+      giveBack(h, 'pots');
       delete h.potsWell;
     }
   }

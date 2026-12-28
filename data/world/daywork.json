@@ -2,7 +2,7 @@
   "_about": "The days after the story (#205; src/core/daywork.js; docs/TASKS.md, 'The days after the story'). Each morning has two or three jobs: first the helper that the child chose (own), then one other person or game of the village, and from hamletGrade a person of Xóm Ruộng. Nothing here is a new work: a job is a work that the game has already. jobs: for each job, kind (trial: the trial of a helper again, with new numbers; event: a small event of the day; folk: a folk game; puzzle: the riddle of the ferry; hamlet: a set of an activity of Xóm Ruộng), the person of the star (npc, or the entity of a person who comes for the day, with who: the face; at: the place from the house of bà, in cells, for the star when the land of the person sleeps), goal (the text of the goal bar), skill (the skill whose P(L) chooses the job; a trial takes the skill of its level), and for a trial from (the line of its talk where the job starts: the child knows the things of the work). rest: a job does not come again in this many days (village, hamlet). gifts: what each helper gives at the first job after the choice, and where it shows: look and at (cells from the place where the hero wakes), or belt (a tool of the hero). pot: the place of the pot of bà at the end of the day. rounds: a set of an activity of Xóm Ruộng is so many rounds when it is a job of the day (a mark is three to five minutes). near: a hero who is this near to the house (cells) sleeps at home.",
   "hamletGrade": 2,
   "rest": { "village": 5, "hamlet": 2 },
-  "rounds": 3,
+  "rounds": 2,
   "near": 240,
   "pot": [0.6, -3.2],
   "jobs": {

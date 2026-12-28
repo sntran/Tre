@@ -140,3 +140,31 @@ test('a stake out of the rows goes to the spare stakes, with a press and after a
   h.run(8, () => !hero().route);
   assert.equal(h.button()?.target, `zone:plant-rows-${pid}`, 'after a tap on the rows');
 });
+
+// The heap of seedlings lay on the dike, in the row of the edges of the plots (#209). At a wide plot, a finger on the
+// edge took a bundle of the heap, the press put the bundles to another plot, and the job never came to its end.
+test('the edge of a plot of each width is free of the heap of seedlings, and a finger on it chooses that plot', async () => {
+  const h = await atChoose();
+  const data = load('data/world/planting.json');
+  const levelData = data.levels[2];
+  const range = load('data/skills.json').skills.find((x) => x.id === data.skill).levels[2];
+  const bed = h.session.env.places['plant-seedbed'];
+  const dike = Math.max(...plotsOf(h.session.state).map((p) => p.oz + p.depth));
+  const wrong = [];
+  for (const [a, b] of [[2, 3], [4, 8], [6, 7], [9, 10], [10, 10]]) for (const dx of [-9, -6, -3, 0]) {
+    const plot = makePlot({ key: factKey(a, b), form: 'product', range, levelData, rng: createRng(3) });
+    const depth = Math.max(...plot.parts.map((r) => r.z + r.rows));
+    setupPlant(h.session.state, { index: 1, level: 3, skill: data.skill, offers: [{ plot, ox: bed.x + dx, oz: dike - depth }], seedbed: [{ size: 10, bundles: 12, loose: 9 }], seedbedAt: { x: bed.x, z: bed.z } }, h.session.env);
+    const { rect } = getEntity(h.session.state, 'zone:plant-edge-p0').zone;
+    const at = { x: (rect.x0 + rect.x1) / 4, y: (rect.z0 + rect.z1) / 4 };
+    for (const id of getEntity(h.session.state, 'zone:plant-seedbed').zone.items) {
+      const p = getEntity(h.session.state, id).position;
+      if (p.x > rect.x0 && p.x < rect.x1 && p.z < rect.z1) wrong.push(`${a} x ${b} at ${dx}: ${id} lies on the edge`);
+      // Between the tall seedlings of the seedbed, nobody sees a bundle.
+      if (!h.session.tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2))) wrong.push(`${id} is not on free ground`);
+    }
+    const target = fingerOn(h.session, { ground: { ...at, h: 0, thing: false, object: null } });
+    if (target?.thing) wrong.push(`${a} x ${b} at ${dx}: the finger takes ${target.thing}`);
+  }
+  assert.deepEqual(wrong, []);
+});

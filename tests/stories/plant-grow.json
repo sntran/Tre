@@ -78,11 +78,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30

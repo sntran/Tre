@@ -51,6 +51,19 @@ function pausing(io, seed) {
   return io;
 }
 
+// The law of the own place (#209: two scenes borrowed bà lang at the same time, and the place of the first scene
+// became her home, far from her basket): a person whom no scene holds has the place of the first day.
+function ownSpots(session, homes) {
+  for (const e of session.state.entities) {
+    const sc = e.person ? e.schedule : null;
+    // Bé Gióng stands up beside his mother in the story, and the grown Gióng goes with the child.
+    if (!sc?.spot || sc.hold || e.id.startsWith('npc:giong')) continue;
+    const at = `${sc.spot.x.toFixed(1)},${sc.spot.z.toFixed(1)}`;
+    if (!homes.has(e.id)) homes.set(e.id, at);
+    else if (homes.get(e.id) !== at) throw new Error(`${e.id} has a new home: ${at}, not ${homes.get(e.id)}`);
+  }
+}
+
 // hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
 export async function playEra({ onTouch = null, hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null, finger = false, calling = null } = {}) {
   let session = null;
@@ -99,7 +112,9 @@ export async function playEra({ onTouch = null, hear = null, onStep = null, grad
   };
   // views: the child turns the view after so many turns of the play (#203: Gióng stood in front of a mat).
   let k = 0;
+  const homes = new Map();
   const watch = async (o) => {
+    ownSpots(o.session, homes);
     await onTurn?.({ ...o, io });
     if (views && o.turn % views === 0) o.session.command({ type: 'view', az: TURNS[(k += 1) % TURNS.length] });
   };

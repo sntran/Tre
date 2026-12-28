@@ -2,7 +2,7 @@
 // camera of the phone (#209, tools/robot/finger.mjs): the finger chooses what it touches. In a browser, a
 // child put the chicken into the boat and out of it again and again, and a play with exact taps never
 // showed it. No step of the story holds the child for more than 45 turns.
-// After the story, one set of the drum or of the traps has three rounds with new numbers, and
+// After the story, one set of the drum or of the traps has two rounds with new numbers, and
 // tests/presses.js reads each round.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

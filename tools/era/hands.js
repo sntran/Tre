@@ -359,7 +359,8 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
       }
     },
   }).catch((e) => {
-    if (e.message !== REST) throw e;
+    // The rest can come in the middle of a step of a work, and then the message names the work too.
+    if (!e.message.endsWith(REST)) throw e;
     // The rest after the end of the story is the end of the day; before it, the child comes back the
     // next day (tools/era/play.mjs).
     // With days to play after the story (after), the child comes back too, until these days are over (#209).

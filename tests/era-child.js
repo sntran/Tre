@@ -128,6 +128,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     else if (over !== undefined) await bring(`desk-${over}`, loose(`desk-${over}`, 'rod') ? 'rod' : 'rodbundle', 'mat');
     else if (short !== undefined && loose('rods', 'rodbundle')) await bring('rods', 'rodbundle', `desk-${short}`);
     else if (from) await bring(from, 'rod', low === undefined ? 'box' : `desk-${low}`);
+    // Fewer loose rods than desks: the child opens the next bundle, as the big button shows (#209: one trip for
+    // each rod was 49 presses).
+    else if (low !== undefined && loose('rods', 'rodbundle') && !loose('mat', 'rod')) await bring('rods', 'rodbundle', 'mat');
     else if (low !== undefined && (loose('mat', 'rod') || loose('rods', 'rod'))) await bring(loose('mat', 'rod') ? 'mat' : 'rods', 'rod', `desk-${low}`);
     // The teacher says which desk has fewer rods: the child takes them out of the box.
     else if (low !== undefined && loose('box', 'rod')) await bring('box', 'rod', `desk-${low}`);

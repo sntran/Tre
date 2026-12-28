@@ -173,3 +173,51 @@ for (const pause of [1, 2]) {
     assert.ok(mats >= 2 && !/loot,loot/.test(puts.join(',')), puts.join(','));
   });
 }
+
+// The traps of Xóm Ruộng: the child carries the first trap by hand, and then one press takes a trap and puts it at
+// the next stake (#209: "take, put, take, put", 40 presses in one job). The child still decides how many.
+test('the traps: after the first trap, one press is one trap in the stream', async () => {
+  let session = null;
+  const failures = await runHeadless({
+    name: 'traps-209', practice: 'dat-lo', profile: { name: 'An', grade: 3, lang: 'vi', seed: 7, flags: {} },
+    steps: [{ until: { event: 'open', with: { screen: 'dialogue' }, timeout: 10 } }, { read: true }, { until: { event: 'example', with: { done: true }, timeout: 60 } }, { wait: 3 }],
+  }, { onSession: (s) => { session = s; } });
+  assert.deepEqual(failures.map((f) => f.message), []);
+  const E = (id) => getEntity(session.state, id);
+  const run = (seconds, until = () => false) => {
+    for (let i = 0; i < seconds / STEP && !until(); i++) {
+      if (session.screen) session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : 'close' });
+      session.step();
+      session.events();
+    }
+  };
+  run(10, () => E('zone:traps-pile') && !session.busy);
+  // A round of nine traps: more traps of the same size lie on the pile.
+  const pile = E('zone:traps-pile').zone.items;
+  const one = E(pile[0]);
+  while (pile.length < 9) {
+    const id = `lo:more-${pile.length}`;
+    session.state.entities.push({ ...structuredClone(one), id });
+    pile.push(id);
+  }
+  const inStream = () => E('zone:traps-stream').zone.items.filter((id) => !E(id).item.held).length;
+  const press = () => {
+    const before = inStream();
+    session.command({ type: 'hands', id: session.action()?.id ?? null });
+    run(8, () => inStream() > before);
+    run(0.5);
+  };
+  // The first trap: a press takes it, and a press puts it.
+  session.command({ type: 'tap', target: { thing: E('zone:traps-pile').zone.items[0] } });
+  run(10, () => !E('hero').route);
+  session.command({ type: 'hands', id: session.action()?.id ?? null });
+  run(3, () => E('hero').hands?.holds);
+  run(0.5);
+  press();
+  assert.equal(inStream(), 1, 'the first trap is in the stream');
+  // To the far end of the row of stakes: all the traps of the pile (from the sixth trap, the walk went to the wrong place).
+  for (let n = 2; n <= 9; n++) {
+    press();
+    assert.equal(inStream(), n, `press ${n}: ${JSON.stringify([session.action()?.act, session.action()?.target, E("hero").hands?.holds])}`);
+  }
+});

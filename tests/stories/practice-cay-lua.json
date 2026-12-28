@@ -76,11 +76,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -158,11 +153,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -178,11 +168,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
       }
     },
     {
@@ -319,11 +304,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -342,11 +322,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -362,11 +337,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
       }
     },
     {
@@ -447,8 +417,21 @@
       }
     },
     {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
       "press": {
-        "screenOf": "plant-edge-p0"
+        "item": "seedling",
+        "size": 4
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
       }
     },
     {
@@ -470,11 +453,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -490,34 +468,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "seedling",
-        "size": 4
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
       }
     },
     {
@@ -598,8 +548,21 @@
       }
     },
     {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
       "press": {
-        "screenOf": "plant-edge-p0"
+        "item": "seedling",
+        "size": 1
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
       }
     },
     {
@@ -621,8 +584,21 @@
       }
     },
     {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
       "press": {
-        "screenOf": "plant-edge-p0"
+        "item": "seedling",
+        "size": 1
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
       }
     },
     {
@@ -644,8 +620,21 @@
       }
     },
     {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
       "press": {
-        "screenOf": "plant-edge-p0"
+        "item": "seedling",
+        "size": 1
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
       }
     },
     {
@@ -667,11 +656,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -687,80 +671,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "seedling",
-        "size": 1
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "seedling",
-        "size": 1
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "seedling",
-        "size": 1
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
       }
     },
     {

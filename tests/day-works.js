@@ -56,9 +56,9 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
     const g = now().folk?.();
     if (g?.kind !== 'loco') return false;
     if (g.phase === 'throw') {
-      // The time of the hold sends the shard to the called square, counted by its place in the court.
-      const k = g.court.indexOf(g.call);
-      const hold = (data.folkgames.loCo.rate * ((k < 0 ? g.call : k) + 0.5));
+      // The time of the hold sends the shard to the called square. call is the place of the square in the
+      // court, from 0, and not its number.
+      const hold = data.folkgames.loCo.rate * (g.call + 0.5);
       if (now().action()?.act !== 'throw') return void (await wait(1)), true;
       await io.send({ type: 'hold', on: true });
       await wait(hold);
@@ -157,6 +157,8 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
     const next = r.shares.findIndex((s, i) => i > k && s !== r.shares[k]);
     const left = known && !got ? (next < 0 ? r.shares.length : next) - k : r.shares[k] - got;
     if (now().action()?.act !== 'pour') await play({ tap: { entity: 'hamlet:jar' } }), await wait(2);
+    // The child looks at the new picture on the button before the count (a press in its first second is too early, #60).
+    await wait(1);
     for (let i = 0; i < left; i++) {
       await hands();
       await wait(0.25);
@@ -174,6 +176,13 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
     if (holds()) await press({ screenOf: 'traps-stream' });
     else if (left > 0) {
       await press({ thing: ofPile('lo', left, r.count === null ? null : r.count - zone('traps-stream').items.length) });
+      // One press takes a trap and carries it to a stake (#209): the child waits until it lies there. The first
+      // trap waits in the hands.
+      const n = zone('traps-stream').items.length;
+      await wait(1);
+// A trap that stays in the hands for a second, with no walk, waits for the next press.
+      let still = 0;
+      await wait(12, () => zone('traps-stream').items.length > n || (still = holds() && !E('hero').route ? still + 1 : 0) > 20);
     } else await press({ entity: 'npc:fisher-uncle' });
     await wait(1.5);
     return true;
@@ -201,7 +210,14 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
     return true;
   }
 
-  const acts = [() => event('duck'), () => event('cart'), loco, ferry, ducks, traps, drum, planting];
+  // While the person of a station shows the small example, the child watches.
+  async function watch() {
+    if (!S().entities.some((e) => e.id.startsWith('script:example-'))) return false;
+    await wait(2);
+    return true;
+  }
+
+  const acts = [watch, () => event('duck'), () => event('cart'), loco, ferry, ducks, traps, drum, planting];
   return {
     async act() {
       if (!free()) return false;

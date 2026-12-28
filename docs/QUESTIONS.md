@@ -345,3 +345,4 @@ I made these choices alone, because the release did not wait. Each one says what
 
 146. **The voice of the faces.** A tap on a face of the five helpers says the person and his or her work. It does not say how many are still to do, because the small row of marks shows it. Is this enough?
 147. **The bar of the iron horse.** The bar of the smith's trial now turns red in a hearth. The big bar of the iron horse still turns red on the anvil, because the friends stand around it with the hammers and the line says so. Must it lie in the fire too?
+148. **Two rounds for a job in Xóm Ruộng.** After the story, a job there (the ducks, the traps, the planting, the drum) had three rounds with new numbers, up to 52 presses. It has two rounds now, so a job has at most 40 presses, and most jobs have fewer than 25, and the child goes on to the next job of the day sooner. The child can talk to the person again for more. Is two right, or do you want three?

@@ -392,8 +392,9 @@ E.npcs = [
     {'id': 'hamlet-head', 'x': 18.2, 'y': 11.6},
 ]
 E.places = {
-    # The bundles of seedlings lie on the dike by the seedbed.
-    'plant-seedbed': {'x': 7.5, 'y': 12.6},
+    # The bundles of seedlings lie on the grass by the seedbed: the edge of each plot is on the dike, and
+    # between the seedlings of the seedbed nobody sees them (#209).
+    'plant-seedbed': {'x': 9.4, 'y': 13.1},
     'yard': {'x': 17.0, 'y': 12.0},
     # The ducks (docs/HAMLET.md): the head of the trough on the shore of the pond, and the jar of
     # feed by it; the ducks stand in a line along the trough, to the east.

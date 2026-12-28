@@ -76,11 +76,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "traps-stream"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -155,11 +150,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "traps-stream"
       }
     },
     {
@@ -214,11 +204,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "traps-stream"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -296,8 +281,21 @@
       }
     },
     {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
       "press": {
-        "screenOf": "traps-stream"
+        "item": "lo",
+        "size": 2
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
       }
     },
     {
@@ -319,11 +317,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "traps-stream"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -339,34 +332,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "traps-stream"
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "lo",
-        "size": 2
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "traps-stream"
       }
     },
     {
@@ -447,8 +412,21 @@
       }
     },
     {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
       "press": {
-        "screenOf": "traps-stream"
+        "item": "lo",
+        "size": 5
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
       }
     },
     {
@@ -470,11 +448,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "traps-stream"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -490,34 +463,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "traps-stream"
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "lo",
-        "size": 5
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "traps-stream"
       }
     },
     {

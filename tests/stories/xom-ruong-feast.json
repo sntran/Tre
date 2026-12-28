@@ -173,11 +173,6 @@
       }
     },
     {
-      "press": {
-        "screenOf": "traps-stream"
-      }
-    },
-    {
       "until": {
         "event": "put",
         "timeout": 30
@@ -270,11 +265,6 @@
       "until": {
         "event": "pick",
         "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "screenOf": "plant-edge-p0"
       }
     },
     {

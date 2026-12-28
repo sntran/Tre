@@ -11,7 +11,8 @@ export async function fiveDays(grade, seed = 7) {
   const said = new Set();
   const presses = pressCounter();
   const out = await playDays({
-    onSend: presses.send, onPart: presses.part,
+    // The same job on another day is another job.
+    onSend: presses.send, onPart: (p) => presses.part({ ...p, goal: `${p.goal}@${plans.length}` }),
     grade, seed, days: DAYS,
     log: (x) => lines.push(x),
     hear: (e) => { if (e.type === 'open' && e.textKey) said.add(e.textKey); },
