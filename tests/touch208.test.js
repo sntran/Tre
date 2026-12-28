@@ -119,3 +119,20 @@ test('each face over a line of the talk says who it is, in the two languages', (
   assert.ok(faces.size >= 5);
   for (const who of faces) for (const text of [vi, en]) assert.ok(text[`face.${who}`], `face.${who}`);
 });
+
+test('a second tap on a person beside the hero answers: the big button glows, and it is the talk with that person', async () => {
+  const h = await village('trial-scholar', []);
+  const bad = [];
+  for (const id of ['npc:teacher', 'npc:smith', 'npc:healer', 'npc:mother', 'npc:elder', 'npc:fisher', 'npc:woodcutter']) {
+    const e = getEntity(h.session.state, id);
+    if (!e?.position || e.hidden) continue;
+    h.session.command({ type: 'tap', target: { person: id } });
+    for (let i = 0; i < 40 && (getEntity(h.session.state, 'hero').route || i < 2); i++) h.run(1);
+    h.events.length = 0;
+    h.session.command({ type: 'tap', target: { person: id } });
+    h.run(0.1);
+    const act = h.session.action();
+    if (act?.target !== id || !h.events.some((x) => x.type === 'actGlow')) bad.push(`${id}: ${act?.act} ${act?.target}, glow ${h.events.some((x) => x.type === 'actGlow')}`);
+  }
+  assert.deepEqual(bad, []);
+});

@@ -5645,6 +5645,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     chosen = { id: person.entity, along: null };
     if (tries === PERSON_FOLLOW) pendingPress = null;
     const p = personNow(person);
+    // The hero is beside the person already: the next step is a press, so the big button glows (#209: a child
+    // tapped the planter six times, and nothing answered).
+    if (tries === PERSON_FOLLOW && Math.hypot(p.x - heroCell().x, p.y - heroCell().y) <= PERSON_NEAR && action()?.target === person.entity) emit({ type: 'actGlow' });
     const way = pathBeside(pathMap(), heroFrom(), p);
     // A walk that hits something on the way plans again from there (#201: the hero stood still at the
     // corner of a house until the next tap).
