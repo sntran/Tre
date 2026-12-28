@@ -196,6 +196,33 @@ test('after the child takes the extra bunch out and the basket is right, the hea
   assert.equal(session.action()?.act, 'give');
 });
 
+// A long play at grade 1 turned the view: the place to stand at the basket was then near the hero, but the basket
+// was too far for the hands. Each press only turned the hero, for ever (#209).
+test('from each side of the view, a press on the take between bà lang and the basket takes a bunch out', async () => {
+  for (const k of [1, 3, 5, 7]) {
+    const session = await afterTalk(1);
+    putFrom(session, 'ngai', 6);
+    putFrom(session, 'tiato', 4);
+    putFrom(session, 'rauma', 5);
+    const lines = linesOf(session, 'npc:healer');
+    send(session, { type: 'view', az: (k * Math.PI) / 4 });
+    run(session, 0.5);
+    send(session, { type: 'tap', target: { person: 'npc:healer' } });
+    send(session, { type: 'hands' });
+    run(session, 80, () => lines.some((l) => l.key.startsWith('healer.take.ask')));
+    const basket = getEntity(session.state, 'basket:healer').position;
+    for (const far of [9.2, 9.6, 10.4]) {
+      Object.assign(getEntity(session.state, 'hero').position, { x: basket.x + far, z: basket.z - 1.4 });
+      run(session, 1.6);
+      if (session.action()?.act !== 'take') continue;
+      const n = getEntity(session.state, 'zone:basket').zone.items.length;
+      send(session, { type: 'hands', id: session.action().id });
+      run(session, 6, () => getEntity(session.state, 'zone:basket').zone.items.length < n);
+      assert.equal(getEntity(session.state, 'zone:basket').zone.items.length, n - 1, `side ${k}, ${far} from the basket: one press, one bunch`);
+    }
+  }
+});
+
 test('the take of an extra bunch is at the basket: a press next to bà lang walks there first (#203)', async () => {
   const session = await afterTalk(0);
   putFrom(session, 'ngai', 7);

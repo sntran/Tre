@@ -3011,9 +3011,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const face = () => worldCommand(state, { type: 'face', id: 'hero', x: p.x, z: p.z });
     // Near enough to act there: only a turn to it. When the act of the target still needs a walk
     // (#117: a tap on the glowing iron turned the hero, and the button showed a walk), the hero
-    // walks.
+    // walks, and to the stand point itself: a walk to a thing ends as soon as the hero is near it (#209: from
+    // one side of the view, no press took the extra bunch out of the basket of bà lang).
     if (distHb(hero().position, stand) <= (exact ? 1 : REACH - 1)) {
-      if (!action()?.walk) return face();
+      if (!action()?.go) return face();
+      exact = true;
     }
     if (exact && walkTo([{ x: stand.x / 2, y: stand.z / 2 }], face)) return;
     walkToThing({ x: stand.x / 2, y: stand.z / 2 }, face);
