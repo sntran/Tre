@@ -30,7 +30,7 @@ import { taskPools } from '../world/light.js';
 import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
-import { tapTarget, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
+import { tapTarget, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button, putText, shownText } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
@@ -948,6 +948,7 @@ export async function mountVillage(ctx, params = {}) {
       friends,
       animals: state.entities.filter((e) => animalOf(e) && !e.item && e.position && !e.hidden).map((e) => figureAt(e.id, { height: 0.8 })).filter(Boolean),
       guesses: query(state, 'guess', 'position'),
+      stakes: plotStakes(state),
       hamlet: query(state, 'hamletTap', 'position').map((e) => figureAt(e.id, { hamletTap: e.hamletTap })).filter(Boolean),
       pick: (px, py) => {
         const hit = view.pick(px, py, { things: true });

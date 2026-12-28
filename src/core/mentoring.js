@@ -284,11 +284,16 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     // and the basket, not the beds, so that a child counts the bunches of one packet (#144); the hero
     // at a bed is in the frame too.
     const form = key === 'trial-healer' ? task.tz?.zone.plan?.form : null;
-    const skip = (z) => (form === 'model' || form === 'doses') && /^bed-/.test(z.zone.id);
+    // At a choose or a divide plot of the planting the seedlings lie at the plot: the bed is not in the
+    // frame, and all the stakes are, so that the child can count the rows (#209).
+    const plot = key === 'trial-plant' ? query(world(), 'plantPlot')[0]?.plantPlot.plot.form : null;
+    const near = plot === 'choose' || plot === 'divide';
+    const skip = (z) => ((form === 'model' || form === 'doses') && /^bed-/.test(z.zone.id)) || (near && z.zone.id === 'plant-seedbed');
     const pts = [task.at, ...query(world(), 'zone').filter((z) => z.zone.task === owner && z.position && !skip(z)).flatMap(zonePoints)];
     // The stem of the woodcutter is on the zone of the trial.
     const trial = getEntity(world(), `zone:${owner}`);
     if (trial?.zone.stem && trial.position) pts.push(...zonePoints(trial));
+    if (key === 'trial-plant') pts.push(...query(world(), 'plotPart').filter((e) => e.position).map((e) => e.position));
     const p = task.person?.position;
     if (p && dist(p, task.at) <= WORK_NEAR) pts.push(p);
     return pts.filter(Boolean).map((q) => (q === p ? q : { x: q.x, y: q.y ?? env()?.groundY(q.x / 2, q.z / 2) ?? 0, z: q.z }));
@@ -302,8 +307,11 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       const person = taskOf(key)?.person?.position;
       // A child who walked away keeps the view around the hero: the hero and the work do not fit on a
       // phone together.
+      // The planter stays at the first band of the plots: with her in the frame, a plot of the second band
+      // was cut at the edge of the phone (#209).
+      const far = key === 'trial-plant' && !points.includes(person);
       const h = getEntity(world(), 'hero')?.position;
-      if (!h || points.some((q) => dist(q, h) <= VIEW_FAR)) emit({ type: 'workView', key, points, sight: person && points.includes(person) ? [person] : [], person: taskOf(key)?.person?.id ?? null });
+      if (!h || points.some((q) => dist(q, h) <= VIEW_FAR)) emit({ type: 'workView', key, points, sight: person && points.includes(person) ? [person] : [], person: far ? null : taskOf(key)?.person?.id ?? null });
     }
     const st = newMentor(key);
     st.round = round;

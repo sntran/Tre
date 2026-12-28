@@ -149,6 +149,25 @@ export function figureUnder(p, cam, figs, pad, r = 0.7) {
   return best?.f ?? null;
 }
 
+// The stakes of the plots of a choose round of the planter (blocks), or none.
+export function plotStakes(state) {
+  const list = state.entities.filter((e) => (e.plotPart?.which === 'plot' || e.plotPart?.which === 'decoy') && e.position);
+  if (!list.some((e) => e.plotPart.which === 'decoy')) return [];
+  return list.map((e) => ({ x: e.position.x / 2, y: e.position.y / 2, z: e.position.z / 2 }));
+}
+// The stake under a finger: the nearest one on the screen, at most STAKE_PAD pixels from it, or null.
+const STAKE_PAD = 14;
+const STAKE_MID = 0.25; // blocks: the middle of the stake over its foot
+function stakeUnder(p, cam, stakes) {
+  let best = null;
+  for (const s of stakes) {
+    const q = cam.project(s.x, s.y + STAKE_MID, s.z);
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d <= STAKE_PAD && (!best || d < best.d)) best = { s, d };
+  }
+  return best?.s ?? null;
+}
+
 // The nearest drawn body under a finger (#199: a person behind Nghé took her taps, and the boat of the
 // fisher took none): Nghé (or the hero on her), a person, an animal, or a fixed thing of a work that is
 // open (the boat, the bellows, the trough). bodies: [{ id, target, key (the look), look, x, y, z
@@ -303,7 +322,7 @@ function heapThingNear(things, hit, reach = 1) {
 // - animals: the animals of the land that answer a tap (animalOf), as the friends;
 // - friends: the figures of Nghé (and of the hero on the back of Nghé), [{ id (Nghé), x, y, z,
 //   height }]; a tap there pets Nghé; guesses: the plank outlines; hamlet: the things
-//   of the hamlet with a tap ([{ id, hamletTap, x, y, z, height }]);
+//   of the hamlet with a tap ([{ id, hamletTap, x, y, z, height }]); stakes: plotStakes(state);
 // - pick(px, py): the ground (or a prop: who) under the point, { x, y (map cells), h, who } or null;
 // - under(px, py): the ground under the point behind the props, { x, y } or null (optional);
 // - placeAt(x, y, pad): a place of a task at a map point (cells), with a pad in half blocks;
@@ -347,6 +366,10 @@ export function tapTarget(p, w) {
   if (front?.target.hamlet) return front.target;
   if (tap) return front?.target.person || front?.target.pet ? front.target : { hamlet: { ...tap.hamletTap, id: tap.id } };
   if (front?.target.thing && !w.carrying) return front.target;
+  // A stake of a plot that the child compares (#209) stands up, so the ground behind it is the ground of
+  // another plot: the finger is on the foot of the stake.
+  const stake = front ? null : stakeUnder(p, w.cam, w.stakes ?? []);
+  if (stake) return { ground: { x: stake.x, y: stake.z, h: stake.y, thing: false, object: null } };
   const hit = w.pick(p.x, p.y);
   // With a sack in the hands, a mat of the share under the finger comes before a person or Nghé in front of
   // it (#203: the child turned the view, Gióng stood in front of the mat of Nghé, and each tap chose him).
@@ -488,6 +511,7 @@ export function sessionScreen(session, cam) {
     friends: friend ? [fig(friend, { height: 1.1 }), ...(hero.riding ? [{ ...fig(hero), id: friend.id }] : [])] : [],
     animals: list.filter((e) => animalOf(e) && !e.item && e.position && !e.hidden).map((e) => fig(e, { height: 0.8 })),
     guesses: list.filter((e) => e.guess && e.position),
+    stakes: plotStakes(session.state),
     hamlet: list.filter((e) => e.hamletTap && e.position).map((e) => fig(e, { hamletTap: e.hamletTap, height: 0.8 })),
     pick: groundPick(cam, session.tileMap),
     placeAt: (x, y, pad) => session.taskPlaceAt(x, y, pad),

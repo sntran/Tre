@@ -134,6 +134,7 @@ export function createPlanting(deps) {
       seedbedAt: { x: bed.x, z: bed.z },
     }, deps.env());
     deps.mentoring?.start('trial-plant', s.index);
+    ask();
     eventOfRound();
     deps.emit({ type: 'hud' });
   }
@@ -156,9 +157,17 @@ export function createPlanting(deps) {
     deps.say(ev.line, {}, null, planter);
   }
 
-  // The talk of the planter opens the planting.
+  // The seedlings lie at the edge, and the child looks for the plot of them, or sets the stakes of its
+  // rows: the planter says so. With no line, the child heard only the end of the last plot (#209).
+  function ask() {
+    const { form } = plotsOf(deps.world())[0]?.plot ?? {};
+    if (form === 'choose' || form === 'divide') deps.say(`plant.${form}.ask`, {}, null, planter);
+  }
+
+  // The talk of the planter opens the planting. In a round that goes on, she says again what to do.
   function start() {
     const s = state();
+    if (tz() && !tz().zone.round?.anim) return ask();
     if (!s.active) newSet();
     // While the example plays, the round of the child waits for its end.
     if (!tz() && wait === null) round();

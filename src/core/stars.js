@@ -35,6 +35,10 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
   const hero = () => getEntity(state, 'hero');
   const figureTop = top;
 
+  // The plots of the planter that are out of the view (#209).
+  const plot = session.farPlot?.();
+  if (plot) return [{ x: plot.x, y: plot.y, h: groundY(plot.x, plot.y) + 3, who: null, thing: 'bundle-10', key: 'star.go.to', name: 'star.thing.plot', main: true }];
+
   const stationIds = session.stations();
   if (stationIds.length) {
     return persons().filter((p) => p.kind === 'npc' && stationIds.includes(p.ref)).map((p) => ({ p, top: figureTop(p.entity) }))

@@ -5605,6 +5605,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const holding = () => hero().hands?.holds ?? null;
   const zoneOf = (id) => (id ? getEntity(state, `zone:${id}`) : null);
   const spans = () => query(state, 'zone').filter((z) => z.zone.rule === 'span');
+  const PLOT_FAR = 26; // half blocks: from here the view does not show the plot
+  const AT_PLOT = 2.5; // half blocks: the hero stands at a stake of the plot
+  // Half blocks: a finger on a stake of a plot is on the water behind it, because the stake stands up.
+  const PLOT_PAD = 2;
   const distHb = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   // A jump of the hero (src/core/world/jump.js), as far as a child of the age of the player. A jump
   // does not interrupt a talk or a task in progress (a thing in the hands, a walk to a thing).
@@ -6808,9 +6812,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A stake of a plot of a choose round of the planting: the choice of that plot.
       const round = getEntity(state, 'zone:trial-plant')?.zone.round;
       if (round && !round.anim && plotsOf(state)[0]?.plot.form === 'choose') {
+        // The plot at which the child stands, or the plot of the last tap. From the place of the planter
+        // the button offered the wrong plot before the child looked at it (#209).
+        const mine = getEntity(state, chosen?.id ?? null)?.plotPart;
         for (const e of query(state, 'plotPart', 'position')) {
           if (e.plotPart.which !== 'plot' && e.plotPart.which !== 'decoy') continue;
-          add({ act: 'choose', icon: 'check', target: e.id, at: e.position, rank: 0, run: () => work('plant', 'choose', { plot: e.plotPart.plot, which: e.plotPart.which }) }, REACH + 1);
+          if (mine && (mine.plot !== e.plotPart.plot || mine.which !== e.plotPart.which)) continue;
+          add({ act: 'choose', icon: 'check', target: e.id, at: e.position, rank: 0, run: () => work('plant', 'choose', { plot: e.plotPart.plot, which: e.plotPart.which }) }, mine ? REACH + 1 : AT_PLOT);
         }
       }
       // The boat of the fisher (#102): a tap on the boat sends it with its load, and a tap on the row or
@@ -7884,6 +7892,23 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'answer', id: a.id, kind, sound: ANIMAL_SOUNDS[kind] });
     if (animalTaps.n >= HEART_TAPS) emit({ type: 'petted', id: a.id });
   }
+  // In a choose round of the planting: the plot of a finger at this point (half blocks), as its stake on
+  // the dike that is nearest to the point; or null.
+  function plotUnder(q) {
+    const r = getEntity(state, 'zone:trial-plant')?.zone.round;
+    if (!r || r.anim || plotsOf(state)[0]?.plot.form !== 'choose') return null;
+    const all = query(state, 'plotPart', 'position').filter((e) => e.plotPart.which === 'plot' || e.plotPart.which === 'decoy');
+    // How far the point is from the plot (0: between its stakes), and its nearest stake on the dike.
+    const at = (which) => {
+      const list = all.filter((e) => e.plotPart.which === which);
+      const off = ['x', 'z'].map((k) => Math.max(0, Math.min(...list.map((e) => e.position[k])) - q[k], q[k] - Math.max(...list.map((e) => e.position[k]))));
+      const near = list.filter((e) => /:c\d+$/.test(e.id)).reduce((a, b) => (Math.abs(b.position.x - q.x) < Math.abs(a.position.x - q.x) ? b : a));
+      return { d: Math.hypot(...off), part: { id: near.id, plot: near.plotPart.plot, which } };
+    };
+    const best = ['plot', 'decoy'].map(at).reduce((a, b) => (b.d < a.d ? b : a));
+    return best.d <= PLOT_PAD ? best.part : null;
+  }
+
   function tap(target) {
     tapTick = state.tick;
     emit({ type: 'sound', sound: 'tap' });
@@ -8012,7 +8037,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     // A stake of a plot, the jar of feed, a bronze drum, or the weir: the hero walks there.
-    const part = target.plotStake ?? target.hamlet;
+    // A finger in a plot, or on a stake of it, chooses the whole plot (#209).
+    const plot = target.plotStake ?? (target.ground && !target.ground.goal ? plotUnder({ x: target.ground.x * 2, z: target.ground.y * 2 }) : null);
+    const part = plot ?? target.hamlet;
     if (part) {
       const e = getEntity(state, part.id);
       // A finger on a bronze drum in reach beats it (#209: with two drums, the button beat the drum of the
@@ -9773,6 +9800,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     waitingEvent,
     // The work leads the child to its place: after the talk of the staffs, the star of the clump
     // shows until the hero is at the clump (#187: "He said he would show me chop, but no chop.").
+    // The place of the plots of the planter now (map cells), when the child is so far away that the view
+    // does not show them; or null. The second band of plots is behind the first one (#209: the child
+    // heard "Cháu tìm ô ruộng", and saw no plot).
+    farPlot: () => {
+      const plots = getEntity(state, 'zone:trial-plant')?.zone.round?.anim ? [] : plotsOf(state);
+      if (!plots.length || !hero()) return null;
+      const at = plots.map((p) => getEntity(state, `zone:plant-edge-${p.pid}`)?.zone.rect).filter(Boolean).map((r) => ({ x: (r.x0 + r.x1) / 2, z: r.z0 + 1 }));
+      const h = hero().position;
+      const [best] = at.sort((a, b) => distHb(a, h) - distHb(b, h));
+      return best && distHb(best, h) > PLOT_FAR ? { x: best.x / 2, y: best.z / 2 } : null;
+    },
     workLead: () => {
       const tz = trialZone('staffs');
       const h = hero()?.position;

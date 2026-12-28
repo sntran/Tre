@@ -20,7 +20,7 @@ function middleOf(session, target, point) {
     if (target.along !== undefined && point) return { x: point.x, y: at.y + 0.3, z: point.y };
     return e.look ? middleOfBody(at, e.position.facing ?? 0, partsOf(e.look, session.lookOf(e.look))) : at;
   }
-  const g = target.ground;
+  const g = target.ground ?? (target.plotStake ? { x: getEntity(session.state, target.plotStake.id).position.x / 2, y: getEntity(session.state, target.plotStake.id).position.z / 2 } : null);
   return g && !g.goal ? { x: g.x, y: session.env.groundY(g.x, g.y) / 2, z: g.y } : null;
 }
 
@@ -33,7 +33,10 @@ export function fingerOn(session, target, point = null) {
   if (p.x < EDGE || p.y < EDGE || p.x > SIZE.width - EDGE || p.y > SIZE.height - EDGE) return target;
   const world = sessionScreen(session, cam);
   const id = idOf(target);
+  // A stake of a plot of the planter is thin: the finger takes the plot under it.
+  const stake = target.plotStake ? getEntity(session.state, target.plotStake.id)?.position : null;
+  const cell = stake ? { x: stake.x / 2, y: stake.z / 2 } : target.ground;
   const hits = AROUND.map(([dx, dy]) => tapTarget({ x: p.x + dx, y: p.y + dy }, world)).filter(Boolean);
-  const good = hits.find((t) => (id ? idOf(t) === id : t.ground && Math.hypot(t.ground.x - target.ground.x, t.ground.y - target.ground.y) < 1.2));
+  const good = hits.find((t) => (id ? idOf(t) === id : t.ground && cell && Math.hypot(t.ground.x - cell.x, t.ground.y - cell.y) < 1.2));
   return good ?? hits[0] ?? target;
 }

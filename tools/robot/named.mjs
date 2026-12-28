@@ -39,6 +39,10 @@ export const THINGS = {
   'hamlet.event.kingfisher': ids('hamlet-event:kingfisher'),
   'plant.event.ducks': ids('plant-event:ducks'),
   'plant.event.heron': ids('plant-event:heron'),
+  // The child compares the plots: each stake of each plot is on the screen (#209). From far away, the
+  // star shows the way to them (farPlot in src/core/session.js).
+  'plant.choose.ask': (s) => (s.farPlot() ? [] : s.state.entities.filter((e) => e.plotPart).map((e) => e.id)),
+  'plant.divide.ask': (s) => (s.farPlot() ? [] : ['zone:plant-stakes-p0', ...s.state.entities.filter((e) => e.plotPart).map((e) => e.id)]),
   'mentor.nghe.bridge.guess': one(like(/^guess:/)),
   'map.gold': one(like(/^find:gold/)),
   'healer.take.ask': ids('basket:healer'),

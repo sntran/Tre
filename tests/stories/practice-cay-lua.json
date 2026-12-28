@@ -806,6 +806,12 @@
       "wait": 3
     },
     {
+      "read": true
+    },
+    {
+      "wait": 1
+    },
+    {
       "press": {
         "entity": "pstake:p0:plot:c0"
       }

@@ -75,13 +75,19 @@ function pointOf(target, point) {
   const g = target.ground ?? point;
   return g ? v.pointOf(g.x, g.y) : null;
 }
+const cellOf = (id) => {
+  const p = getEntity(village().state(), id)?.position;
+  return p ? { x: p.x / 2, y: p.z / 2 } : null;
+};
 // Does a finger at p choose this target?
 function hits(p, target) {
   const t = village().targetUnder(p.x, p.y);
   if (!t) return false;
   if (t.raid?.what === 'post' && String(target.thing).startsWith('post:')) return true;
   if (target.person || target.thing || target.pet) return [t.person, t.thing, t.pet, t.animal].includes(target.person ?? target.thing ?? target.pet);
-  return Boolean(t.ground) && Math.hypot(t.ground.x - target.ground.x, t.ground.y - target.ground.y) < 1.2;
+  // A stake of a plot of the planter is thin: the finger takes the plot under it (#209).
+  const at = target.plotStake ? cellOf(target.plotStake.id) : target.ground;
+  return Boolean(t.ground && at) && Math.hypot(t.ground.x - at.x, t.ground.y - at.y) < 1.2;
 }
 const AROUND = [[0, 0], [0, -8], [8, 0], [-8, 0], [0, 8], [0, -18], [14, -10], [-14, -10], [18, 0], [-18, 0], [0, 16], [0, -28], [0, -40], [24, 12], [-24, 12]];
 
