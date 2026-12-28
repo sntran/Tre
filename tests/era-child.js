@@ -228,6 +228,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       // The row is ready and a stake is left in the hands: it goes back to the pile, as the fisher says.
       if (!slot && holds()) return void (await press({ zone: 'stakes' }), await wait(1));
       if (!slot) return void await wait(30, () => !free());
+      // No stake is left: the child looks at the fisher for a moment, and then takes a stake of the row.
+      if (!holds() && !zone('stakes').items.length && await wait(4, () => zone('stakes').items.length)) return;
       if (!holds()) await press({ item: 'stake' });
       await wait(1);
       await press({ line: slot });

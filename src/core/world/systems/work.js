@@ -48,6 +48,7 @@ const FLOAT_WAIT = 4;
 const FLOAT_RISE = 3;
 // The stakes that the fisher brings to an empty pile (#78).
 const EMPTY_IDLE = 20; // seconds with an empty pile after the marks of the narrow gaps: then the help (#88)
+const SHORT_WAIT = 1; // seconds with an empty pile and a row that is only too short: then the fisher brings stakes (#209)
 const SPARE_WAIT = 10; // seconds with an empty pile, a too wide space, and a stake that is too much in the row (#203)
 const NARROW_MARKS = 12; // seconds that the marks of the narrow gaps show
 const HELP_WAIT = 1.5; // seconds after the end of the demonstration, before the new stakes
@@ -2645,6 +2646,17 @@ function emptyPile(world, tz, line, row, held, dt) {
   // A stake of the row is too much there: the child can take it for the wide space, and gets the time for it.
   if (atFloat && !z.empties && z.emptyT < SPARE_WAIT && spareStake(line, row)) return;
   const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
+  // No stake of the row is too much, and the row needs more: the child did nothing that a mark or a show can
+  // help, so the fisher brings the stakes (#209: a child took the last stake out and put it into the same
+  // place again and again).
+  if (!spareStake(line, row)) {
+    const n = stakesNeeded(line, row);
+    if (n > 0 && z.emptyT >= SHORT_WAIT) {
+      z.emptyT = 0;
+      bringStakes(world, tz, pile, n, fisher);
+    }
+    return;
+  }
   if (!z.empties) {
     z.empties = 1;
     z.refilled = false;

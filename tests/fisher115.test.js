@@ -233,3 +233,18 @@ test('a child who only presses at a narrow place: after the ring shows, each ref
   run(session, 0.3);
   if (said.at(-1) === 'fisher.tight.ring') assert.ok(fisher.gesture && Math.hypot(fisher.gesture.x - ring.position.x, fisher.gesture.z - ring.position.z) < 0.5, 'he points at the ring');
 });
+
+test('a row that is only too short, with an empty pile: the fisher brings the stakes at once, and no stake goes in and out of the same place (#209)', async () => {
+  const { session, said } = await start();
+  const line = setRow(session, [5, 8], { empty: true });
+  session.command({ type: 'tap', target: finger(session, { x: line.x + 11, y: line.y + 1.3, z: line.z }) });
+  run(session, 4);
+  press(session);
+  run(session, 1);
+  assert.deepEqual(slots(session).filter((k) => k > 3), [5, 8, 11]);
+  const pile = getEntity(session.state, 'zone:stakes').zone;
+  run(session, 3, () => pile.items.length > 0);
+  assert.ok(pile.items.length > 0, 'stakes in the pile');
+  assert.equal(said.at(-1), 'fisher.more');
+  assert.ok(!said.includes('fisher.empty'), said.join(', '));
+});

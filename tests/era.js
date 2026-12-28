@@ -8,6 +8,7 @@ import { STEP } from '../src/core/story.js';
 import { deserialize } from '../src/core/save.js';
 import { TURNS } from '../src/world/sight.js';
 import { asksTouch, touchOf } from '../tools/robot/touch.mjs';
+import { fingerOn } from '../tools/robot/finger.mjs';
 import { eraChild, MOST } from './era-child.js';
 
 // The hands of a story (src/core/story.js) on a session that runs already: a test goes on from it with
@@ -51,7 +52,7 @@ function pausing(io, seed) {
 }
 
 // hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
-export async function playEra({ onTouch = null, hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null } = {}) {
+export async function playEra({ onTouch = null, hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null, finger = false, calling = null } = {}) {
   let session = null;
   const said = [];
   const events = [];
@@ -64,6 +65,11 @@ export async function playEra({ onTouch = null, hear = null, onStep = null, grad
     });
   } });
   const io = ioOf(() => session, onStep);
+  // finger: each tap goes through the camera of the phone (#209).
+  if (finger) {
+    const { send } = io;
+    io.send = (cmd, point) => send(cmd.type === 'tap' ? { ...cmd, target: fingerOn(session, cmd.target, point) } : cmd, point);
+  }
   // onSend(command, session): a test that counts the presses (#206), before the world acts.
   if (onSend) {
     const { send } = io;
