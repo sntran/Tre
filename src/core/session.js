@@ -1968,7 +1968,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     still += STEP;
     if (still < 0.6) return;
     const q = getEntity(state, mentoring.personOf(key));
-    if (!q?.position || q.hidden || !q.schedule?.hold || q.route || q.schedule.aside) return;
+    if (!q?.position || q.hidden || !q.schedule?.hold || q.route) return;
     const cx = Math.sin(viewAz);
     const cz = Math.cos(viewAz);
     const dx = q.position.x - h.position.x;
