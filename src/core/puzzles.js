@@ -638,17 +638,20 @@ export function createPuzzles(deps) {
           // case, so that a child can try a wrong move and see why.
           const next = ferry.load ? null : nextCrossing(F, ferry.where, side);
           const t = ferry.load;
-          if (t && chosen === thingId(t)) add({ act: 'unload', icon: 'hand-pick', target: thingId(t), at: boat().position, rank: -1, run: () => unload() }, reach + 4);
-          for (const x of t ? [] : F.things.filter((q) => ferry.where[q] === side)) {
+          // A thing in the boat is a part of the boat: a finger on the boat hits it, and the press crosses
+          // (#209: the press took the chicken out again, and the child put it in and out with no end). A
+          // tap on another thing of the bank puts that thing in its place.
+          const onBoat = chosen === 'ferry:pz' || Boolean(t && chosen === thingId(t));
+          for (const x of F.things.filter((q) => ferry.where[q] === side && (!t || chosen === thingId(q)))) {
             const e = getEntity(w(), thingId(x));
             if (chosen !== e.id && x !== next?.thing) continue;
-            add({ act: 'take', icon: 'hand-pick', thing: LOOK[x], target: e.id, at: e.position, rank: chosen === e.id ? -24 : -20, work: true, run: () => load(x) }, reach + 24);
+            add({ act: 'take', icon: 'hand-pick', thing: LOOK[x], target: e.id, at: e.position, rank: chosen === e.id ? -24 : -20, work: true, run: () => { if (ferry.load) unload(); load(x); } }, reach + 24);
           }
           // The picture is the boat with what it carries (#110: a child pressed the boat to put the
           // dog in). From the bank where all the things wait, an empty boat does not cross.
-          if (t || chosen === 'ferry:pz' || !next?.thing) {
+          if (t || onBoat || !next?.thing) {
             const full = !t && F.things.every((q) => ferry.where[q] === side);
-            add({ act: 'cross', icon: 'boat', thing: t ? LOOK[t] : null, target: 'ferry:pz', at: { x: land.x, y: h.y, z: land.z }, rank: chosen === 'ferry:pz' ? -24 : -2, work: true, run: () => (full ? emptyBoat() : cross()) }, reach + 8);
+            add({ act: 'cross', icon: 'boat', thing: t ? LOOK[t] : null, target: 'ferry:pz', keys: ['ferry:pz', ...(t ? [thingId(t)] : [])], at: { x: land.x, y: h.y, z: land.z }, rank: onBoat ? -24 : -2, work: true, run: () => (full ? emptyBoat() : cross()) }, reach + 8);
           }
         }
       }

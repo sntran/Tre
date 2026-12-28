@@ -132,6 +132,37 @@ test('a tap on the boat crosses with nothing, also when the next move takes a th
   assert.equal(h.said.at(-1), 'puzzle.ferry.chase');
 });
 
+test('a finger on the boat hits the chicken in it: the press crosses, and does not take the chicken out (#209)', async () => {
+  for (const grade of [2, 3]) {
+    const h = await atFerry(grade);
+    h.run(18);
+    h.press();
+    h.run(1);
+    assert.equal(h.ferry().load, 'chicken');
+    h.tap('pz:chicken');
+    assert.equal(h.session.action()?.act, 'cross', `grade ${grade}`);
+    h.press();
+    h.run(1);
+    h.run(12, () => h.boat().state === 'wait' && !h.ferry().scene);
+    assert.equal(h.boat().side, 'b');
+    assert.equal(h.ferry().where.chicken, 'b');
+  }
+});
+
+test('with a thing in the boat, a tap on another thing of the bank puts that thing in its place (#209)', async () => {
+  const h = await atFerry(3);
+  h.run(18);
+  h.press();
+  h.run(1);
+  h.tap('pz:dog');
+  assert.equal(h.session.action()?.target, 'pz:dog');
+  h.press();
+  h.run(1);
+  assert.equal(h.ferry().load, 'dog');
+  assert.equal(h.ferry().where.chicken, 'a');
+  assert.equal(h.session.action()?.act, 'cross');
+});
+
 test('a thing behind an edge of the land is covered; a thing on the road is not', async () => {
   const { session } = await atFerry(3);
   const o = session.map.layers.objects.find((x) => x.id === 'boat' && x.place === 'phu-dong');
