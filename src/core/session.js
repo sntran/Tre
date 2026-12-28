@@ -1035,9 +1035,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!points.length) return;
     const guard = [...points, { ...h.position, heights: HERO_HEIGHTS }];
     const open = (q, r) => rects.every((k) => q.x < k.x0 - r || q.x > k.x1 + r || q.z < k.z0 - r || q.z > k.z1 + r);
-    // In the first view, the place of the person is chosen by hand in the data: there only a true cover counts.
+    // In the first view, the place of bà lang is chosen by hand in the data: there only a true cover counts.
     const turned = Math.cos(viewAz - Math.PI / 4) < 0.9;
-    const hidesWork = (e, at) => seeThrough([{ id: e.id, position: at, size: turned || !e.person ? wide(sizeOf(e)) : sizeOf(e) }], points, viewAz, VIEW.elevation, () => -1).size > 0;
+    const hidesWork = (e, at) => seeThrough([{ id: e.id, position: at, size: turned || e.person?.ref !== 'healer' ? wide(sizeOf(e)) : sizeOf(e) }], points, viewAz, VIEW.elevation, () => -1).size > 0;
     const late = (e, at) => {
       if (!hidesWork(e, at)) delete hidSince[e.id];
       else hidSince[e.id] ??= state.tick;
@@ -6562,11 +6562,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const key = mentoring.activeKey();
     return key && inTaskArea(key, h) ? key : null;
   }
+  // The open work of the thing that the child tapped, while the hero walks to it: the big button shows that work
+  // already (#209: at the staffs, after a tap on a bed of bà lang).
+  function walkWork() {
+    const e = hero()?.route ? getEntity(state, chosen?.id) : null;
+    const task = e?.item?.task ?? e?.zone?.task ?? null;
+    const tz = String(task).startsWith('trial-') ? getEntity(state, `zone:${task}`)?.zone : null;
+    return tz && !tz.done ? task : null;
+  }
   // The work whose place shows no star of the story, or null. A side work (a puzzle, the bridge, a folk
   // game, a small event) hides the stars only while the child works at it: with no tap and no act for
   // STAR_WAIT seconds, the way of the story shows again (#203: at the pots of bà lang no star showed).
   function starsOff() {
-    const here = workHere();
+    const here = walkWork() ?? workHere();
     if (here === 'puzzle') return puzzles.working() ? here : null;
     if (here !== 'bridge' && here !== 'folk' && !String(here).startsWith('event')) return here;
     return (state.tick - Math.max(tapTick, lastDone?.tick ?? -Infinity, sideAt(here))) * STEP < STAR_WAIT ? here : null;
