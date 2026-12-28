@@ -11,16 +11,18 @@ import { seeThrough, sizeOf, gridOf } from '../src/core/world/sight.js';
 import { load } from './helpers.js';
 import { VIEW } from '../src/world/view.js';
 
-const WORKS = { scholar: 'teacher', smith: 'smith', fisher: 'fisher', healer: 'healer', woodcutter: 'woodcutter' };
+const WORKS = { scholar: 'teacher', smith: 'smith', fisher: 'fisher', healer: 'healer', woodcutter: 'woodcutter', horse: 'smith', rice: 'mother' };
+// The iron horse and the rice are no trials of a person: their stories start in the legend.
+const STARTS = { horse: { story: 'forge-horse', steps: 5 }, rice: { story: 'rice-giong', steps: 4 } };
 const SETTLE = 3; // seconds after a turn of the view, and after the step of the hero to the side
 
 for (const [work, who] of Object.entries(WORKS)) {
   test(`${work}: from each side, no figure hides the work, at each grade`, async () => {
     const bad = [];
     for (let grade = 0; grade <= 5; grade++) {
-      const s = load(`tests/stories/trial-${work}.json`);
+      const s = load(`tests/stories/${STARTS[work]?.story ?? `trial-${work}`}.json`);
       let session = null;
-      await runHeadless({ ...s, profile: { ...s.profile, grade }, steps: [{ press: { entity: `npc:${who}` } }, { until: { event: 'open', with: { screen: 'dialogue' }, timeout: 20 } }, { read: true }] }, { onSession: (x) => { session = x; } });
+      await runHeadless({ ...s, profile: { ...s.profile, grade }, steps: STARTS[work] ? s.steps.slice(0, STARTS[work].steps) : [{ press: { entity: `npc:${who}` } }, { until: { event: 'open', with: { screen: 'dialogue' }, timeout: 20 } }, { read: true }] }, { onSession: (x) => { session = x; } });
       const run = (seconds) => {
         for (let i = 0; i < seconds / STEP; i++) {
           if (session.screen) session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : 'close' });
@@ -42,7 +44,7 @@ for (const [work, who] of Object.entries(WORKS)) {
         const things = query(session.state, 'item', 'position').filter((e) => e.item.task === key && !e.item.held && !e.hidden && near(e.position));
         const y = getEntity(session.state, 'hero').position.y;
         const places = query(session.state, 'zone').filter((e) => e.zone.task === key && e.zone.rect && !e.zone.done).flatMap((e) => gridOf(e.zone.rect).map((q) => ({ id: e.id, position: { ...q, y } }))).filter((e) => near(e.position));
-        for (const id of [`npc:${who}`, 'friend:nghe']) {
+        for (const id of [`npc:${who}`, 'friend:nghe', ...(work === 'rice' ? ['npc:giong-boy'] : [])]) {
           const e = getEntity(session.state, id);
           if (!e?.position || e.hidden) continue;
           const fig = { id, position: e.position, size: sizeOf(e) };

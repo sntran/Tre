@@ -1015,9 +1015,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const CLEAR_WIDE = 0.3; // blocks: a thing has a width too, so a figure counts this much wider
   const wide = (size) => ({ ...size, r: size.r + CLEAR_WIDE });
   let hidSince = {};
+  // The works with no mentor, and their people (#209: after a turn of the view the smith stood in front of the
+  // last lumps of the iron horse, and each tap on a lump chose him; the mother and Gióng stood in front of the pot).
+  const TASK_PEOPLE = { 'trial-horse': ['npc:smith'], 'trial-rice': ['npc:mother', 'npc:giong-boy'] };
+  const taskWork = () => Object.keys(TASK_PEOPLE).find((k) => {
+    const tz = trialZone(k.slice(6));
+    return tz && !tz.zone.done && hero() && inTaskArea(k, hero().position);
+  }) ?? null;
   function stepClearWork() {
     if (state.tick % 5 !== 0) return;
-    const key = String(mentoring.activeKey() ?? '');
+    const mentor = mentoring.activeKey();
+    const key = String(zoneTask(mentor) ?? taskWork() ?? '');
     const h = hero();
     const nghe = getEntity(state, 'friend:nghe');
     const waits = nghe?.follow?.goal?.clear ? nghe.follow.goal : null;
@@ -1045,15 +1053,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       delete hidSince[e.id];
       return true;
     };
-    const who = getEntity(state, mentoring.personOf(key));
-    if (who?.position && who.schedule?.hold && !who.hidden && !who.route && sizeOf(who) && late(who, who.position)) {
+    for (const id of TASK_PEOPLE[key] ?? [mentoring.personOf(mentor)]) {
+      const who = getEntity(state, id);
+      if (!who?.position || !who.schedule?.hold || who.hidden || who.route || !sizeOf(who) || !late(who, who.position)) continue;
       // Bà lang gets the basket from the hands of the child: she stays near it when a clear place is there.
       const basket = key === 'trial-healer' ? getEntity(state, 'basket:healer')?.position : null;
       const near = (q) => !basket || (distHb(q, basket) <= CLEAR_REACH && distHb(q, h.position) <= CLEAR_REACH);
       // Beside the hero, the person steps away from the hero, never past the hero.
       const out = { x: who.position.x - h.position.x, z: who.position.z - h.position.z };
       const beside = Math.hypot(out.x, out.z) < 2.5;
-      const apart = (q) => open(q, 1.5) && distHb(q, h.position) >= 2 && !(beside && (q.x - who.position.x) * out.x + (q.z - who.position.z) * out.z < 0);
+      // A person whom the child tapped stays in reach of the talk.
+      const talk = (q) => chosen?.id !== who.id || distHb(q, h.position) <= REACH + 2;
+      const apart = (q) => open(q, 1.5) && distHb(q, h.position) >= 2 && talk(q) && !(beside && (q.x - who.position.x) * out.x + (q.z - who.position.z) * out.z < 0);
       const moved = stepAside(who, guard, CLEAR_RINGS, (q) => apart(q) && near(q), wide(sizeOf(who)));
       if (!moved) stepAside(who, guard, basket ? CLEAR_RINGS : CLEAR_FAR, apart, wide(sizeOf(who)));
     }
@@ -1835,7 +1846,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const h = getEntity(state, 'hero')?.position;
     for (const p of query(state, 'person', 'schedule')) {
       if (p.raidCoach || p.potsWell || p.gathered || comeTalk?.npc === p.id) continue;
-      const task = mentoring.taskOfPerson(p.id);
+      const task = mentoring.taskOfPerson(p.id) ?? (TASK_PEOPLE[taskWork()]?.includes(p.id) ? taskWork() : null);
       const tz = task?.startsWith('trial-') ? trialZone(task.slice(6)) : null;
       const hold = Boolean(tz && !tz.zone.done && h && inTaskArea(task, h));
       if (hold) p.schedule.hold = true;
