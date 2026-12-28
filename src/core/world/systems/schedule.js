@@ -18,6 +18,28 @@ const nearRaid = (world, p) => {
   return Boolean(raid && !raid.result && p && Math.hypot(p.x - raid.wall.x, p.z - raid.wall.z) < RAID_QUIET);
 };
 
+// A scene borrows a person: the person stays at the place of the scene until the scene ends (a talk at a
+// work, a gathering, the well of the jars, the wall of a raid). Two scenes can hold a person at the same
+// time: the last place counts, and the own place comes back when no scene is left (#209: the second scene
+// kept the place of the first one as the home of bà lang).
+export function borrow(e, scene, spot) {
+  const sc = e.schedule;
+  sc.own ??= { spot: sc.spot, hold: sc.hold ?? false };
+  sc.lent = [...(sc.lent ?? []).filter((x) => x.scene !== scene), { scene, spot }];
+  sc.spot = spot;
+  sc.hold = true;
+}
+export function giveBack(e, scene) {
+  const sc = e?.schedule;
+  if (!sc?.lent) return;
+  sc.lent = sc.lent.filter((x) => x.scene !== scene);
+  sc.spot = sc.lent.at(-1)?.spot ?? sc.own.spot;
+  if (sc.lent.length) return;
+  if (!sc.own.hold) delete sc.hold;
+  delete sc.own;
+  delete sc.lent;
+}
+
 export const CLIMB_SECONDS = 2.5;
 
 // The step of a plan at an hour: the last step that started before the hour (the plan wraps
