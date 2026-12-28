@@ -1882,6 +1882,7 @@ export async function mountVillage(ctx, params = {}) {
   function handle(ev) {
     if (ev.type === 'tie') flyToPip(ev.id);
     if (ev.type === 'press') ctx.diary?.answer(ev);
+    if (ev.type === 'petted' || ev.type === 'answer') ctx.diary?.did('pet'); // an animal answers a tap
     switch (ev.type) {
       case 'open': openScreen(ev); return;
       case 'close':

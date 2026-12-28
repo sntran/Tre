@@ -305,3 +305,14 @@ test('the game writes the diary only through ctx.diary, which is null with the s
   // The diary of the device never reads the text of a button, and it goes to no network.
   assert.doesNotMatch(read('src/ui/playdiary.js'), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|\.textContent|\.innerText|\.value\b/);
 });
+
+test('a tap on an animal has the answer of the animal (#209)', () => {
+  const { d, go } = diaryAt();
+  d.touch('tap', { on: 'pet' });
+  d.did('pet');
+  go(3);
+  d.touch('tap', { on: 'pet' });
+  go(3);
+  assert.deepEqual(d.records.filter((r) => r.kind === 'tap').map((r) => r.did), ['pet', 'none']);
+  assert.match(read('src/ui/village.js'), /'petted' \|\| ev\.type === 'answer'\) ctx\.diary\?\.did\('pet'\)/);
+});
