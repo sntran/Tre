@@ -94,6 +94,7 @@ function textOf(key, params = {}) {
 // goal, act, lines (the last four), detail }.
 export const LAWS = {
   deadPress: 'a press that changes nothing, three times in a row',
+  noWay: 'sixty touches with no act of the big button, no result, and no new goal',
   sameLine: 'the same line five times in twelve lines',
   silentTalk: 'a talk with a person in reach that says no line',
   keyInText: 'a text with a key in it',

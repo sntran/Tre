@@ -298,6 +298,20 @@ test('the tool finds each planned stop, run, cut line, slow place, and law', () 
   assert.deepEqual(lawsOf(records).map((x) => x.law), ['deadPress']);
 });
 
+test('sixty touches that lead nowhere are a law of the diary; an act of the button starts the count again (#209)', () => {
+  const { d, go } = diaryAt();
+  const touches = (n) => { for (let i = 0; i < n; i++) { go(2); d.touch('tap', { on: 'ground', did: 'walk' }); } };
+  touches(40);
+  go(1);
+  d.touch('press', { act: 'take', did: 'take' });
+  touches(40);
+  assert.deepEqual(lawsOf(readDiary(d.text())).map((x) => x.law), []);
+  go(1);
+  d.touch('press', { act: 'look', did: 'look' });
+  touches(20);
+  assert.deepEqual(lawsOf(readDiary(d.text())).map((x) => x.law), ['noWay']);
+});
+
 test('the game writes the diary only through ctx.diary, which is null with the switch off', () => {
   for (const f of ['village', 'app', 'quiz']) {
     for (const m of read(`src/ui/${f}.js`).matchAll(/ctx\.diary(\?\.|\b)[^\n]*/g)) assert.match(m[0], /^ctx\.diary\?\./, m[0]);

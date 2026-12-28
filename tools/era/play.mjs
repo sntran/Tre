@@ -14,9 +14,12 @@
 // does nothing for so many seconds, one time at each tenth turn; the log says when.
 // --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
-// not come or when the game has an error.
+// not come, when the game has an error, or when the diary shows a child who finds no way.
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { readDiary } from '../../src/core/playdiary.js';
+import { lawsOf } from '../robot/diary.mjs';
+import { LAWS } from '../robot/robot.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -173,6 +176,7 @@ if (diary) {
   const list = await page.evaluate(() => window.tre.playDiary.list()).catch(() => []);
   list.forEach((d, i) => writeFileSync(`${out}/diary-${list.length - i}.txt`, d.text));
   if (!list.length) problems.push('there is no play diary');
+  for (const d of list) for (const f of lawsOf(readDiary(d.text)).filter((x) => x.law === 'noWay')) problems.push(`${LAWS.noWay} at ${Math.round(f.t)} s: ${f.detail}`);
 }
 writeFileSync(`${out}/play.json`, JSON.stringify({ grade, told, result, problems }, null, 2));
 log(`${result?.ok ? 'OK' : 'NOT OK'} ${JSON.stringify(result?.parts ?? [])}`);

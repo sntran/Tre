@@ -11,6 +11,7 @@ import { createI18n } from '../../src/core/i18n.js';
 
 const vi = createI18n(JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8')), 'vi');
 const SLOW = 15; // frames each second: under it, the place is slow
+const LOST = 60; // touches one after the other that lead nowhere
 const clock = (t) => `${String(Math.floor(t / 60)).padStart(2, ' ')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const textOf = (key) => (key && vi.has(key) ? `${key} (${vi.raw?.(key) ?? vi.t(key)})` : key ?? '-');
 
@@ -18,6 +19,7 @@ const textOf = (key) => (key && vi.has(key) ? `${key} (${vi.raw?.(key) ?? vi.t(k
 export function lawsOf(records) {
   const found = [];
   let dead = 0;
+  let lost = 0;
   let fail = null;
   let tappedAt = -1;
   const lines = [];
@@ -27,6 +29,10 @@ export function lawsOf(records) {
       dead = changedNothing(r) ? dead + 1 : 0;
       if (dead === DEAD) found.push({ t: r.t, law: 'deadPress', detail: whatOf(r) });
     }
+    // A child who finds no way (#209: at the ferry on the wrong bank, 263 touches, and no tool said it): the look
+    // and the talk of the button lead nowhere. The longest row of a good play is 34.
+    if (['goal', 'task', 'result'].includes(r.kind) || (r.kind === 'press' && !changedNothing(r) && !['look', 'talk'].includes(r.act))) lost = 0;
+    else if (isTouch(r) && ++lost === LOST) found.push({ t: r.t, law: 'noWay', detail: whatOf(r) });
     if (r.kind !== 'line' || r.key === 'text') return;
     lines.push(r.key);
     if (lines.length > 12) lines.shift();

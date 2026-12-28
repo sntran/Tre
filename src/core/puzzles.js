@@ -168,6 +168,18 @@ export function createPuzzles(deps) {
     if (!f || !h) return null;
     return dist(h, f.landA) < dist(h, f.landB) ? 'a' : 'b';
   };
+  // The landing of the boat while the hero is on the other bank without it, or null (#209: the child went back
+  // over the river on foot in the middle of the riddle, and no star, no button, and no voice led to the boat).
+  // The boat keeps its bank: the riddle goes on from there.
+  function boatAway() {
+    const f = boat()?.ferry;
+    if (!f || !ferry?.started || ferry.solved || ferry.scene || ferry.demo || f.state !== 'wait' || heroSide() === f.side) return null;
+    return f.side === 'a' ? f.landA : f.landB;
+  }
+  const atOtherLanding = () => {
+    const f = boatAway() ? boat().ferry : null;
+    return Boolean(f && dist(hero().position, f.side === 'a' ? f.landB : f.landA) <= OFFER_NEAR);
+  };
   function load(t) {
     if (!ferry || ferry.load || ferry.scene || boat().ferry.state !== 'wait') return;
     ferry.load = t;
@@ -574,6 +586,13 @@ export function createPuzzles(deps) {
         }
       }
       if (ferry?.offered && !ferry.solved) ferry.idle += dt;
+      // The hero is at the river without the boat: the traveler says it one time, and the view shows the boat.
+      if (ferry && !boatAway()) ferry.awaySaid = false;
+      else if (ferry && !ferry.awaySaid && this.here() && !deps.busy()) {
+        ferry.awaySaid = true;
+        lookBoth(false);
+        deps.say('pz:traveler', 'puzzle.ferry.boat', {});
+      }
       if (pots?.asked && !pots.demo) pots.idle += dt;
       if (pots && h) {
         // The grade changed (in the parent area) before the first move: the need of the new grade,
@@ -713,11 +732,15 @@ export function createPuzzles(deps) {
     // A puzzle goes on near the hero: the faces of the people of the story do not show on the screen
     // (#110: the rice of the ferry was under the arrows at the edge, and a tap on it walked the hero
     // to the woodcutter), as at a task.
-    here: () => Boolean((ferry && ferry.offered && !ferry.solved && (heroNear('pz:traveler', OFFER_NEAR * 2) || heroNear('ferry:pz', OFFER_NEAR))) || (pots && pots.offered && !pots.solved && potsNear())),
+    here: () => Boolean((ferry && ferry.offered && !ferry.solved && (heroNear('pz:traveler', OFFER_NEAR * 2) || heroNear('ferry:pz', OFFER_NEAR) || atOtherLanding())) || (pots && pots.offered && !pots.solved && potsNear())),
     // The next act at the pots as bà lang says it: the big pot, the well, and then her jar. With no tap, a
     // press walks there (#203: the well was out of reach, and each press said the puzzle again). After a
     // time of presses only, the button is as before.
     next() {
+      // The boat waits on the other bank: the press walks back to it.
+      const away = boatAway();
+      const tap = deps.chosen();
+      if (away && !deps.busy() && (!tap || /^(pz:|ferry:pz)/.test(tap))) return { act: 'cross', icon: 'boat', target: 'ferry:pz', at: { x: away.x, y: hero().position.y, z: away.z } };
       if (!pots?.asked || pots.solved || pots.demo || pots.idle >= STAR_WAIT) return null;
       const to = (act, icon, target) => ({ act, icon, target, at: getEntity(w(), target)?.position ?? placeOf(PZ, PZ[target.slice(3)]) });
       const c = pots.held === null ? to('take', 'hand-pick', 'pz:pot:0')
@@ -733,7 +756,13 @@ export function createPuzzles(deps) {
     working() {
       if (!this.here()) return false;
       if (pots && pots.offered && !pots.solved && potsNear()) return Boolean(pots.started) && pots.idle < STAR_WAIT;
-      return !ferry?.offered || ferry.idle < STAR_WAIT;
+      return !boatAway() && (!ferry?.offered || ferry.idle < STAR_WAIT);
+    },
+    // The place where the job of a person goes on, when it is not at the person (map cells), or null: the boat
+    // on the other bank.
+    placeOfJob(entity) {
+      const away = entity === 'pz:traveler' ? boatAway() : null;
+      return away ? { x: away.x / CELL, y: away.z / CELL } : null;
     },
     // The landing of the hero (half blocks) when a point of the map (cells) is on the boat that waits
     // there, or null. The boat is 3 cells long; a finger on its rim meets the water behind it.

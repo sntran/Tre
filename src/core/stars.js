@@ -119,7 +119,9 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
     // of the live chunks, the star is on the place where the person waits.
     if (tg.entity) {
       const e = getEntity(state, tg.entity);
-      if (e?.position && !e.hidden) out.push({ x: e.position.x / 2, y: e.position.z / 2, h: figureTop(tg.entity) ?? e.position.y + 4, id: tg.entity });
+      const work = session.puzzles?.placeOfJob(tg.entity) ?? null;
+      if (work) out.push({ ...work, h: groundY(work.x, work.y) + 3 });
+      else if (e?.position && !e.hidden) out.push({ x: e.position.x / 2, y: e.position.z / 2, h: figureTop(tg.entity) ?? e.position.y + 4, id: tg.entity });
       else {
         const spot = session.jobSpot(tg.entity);
         if (spot) out.push({ x: spot.x, y: spot.y, h: groundY(spot.x, spot.y) + 3 });
