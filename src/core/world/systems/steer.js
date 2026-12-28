@@ -155,8 +155,12 @@ export function steer(world, dt, rng, env) {
     }
     if (keeps && onRoad(p)) {
       const out = offRoad(keep, p);
-      dx = out.x * s.speed * 1.5;
-      dz = out.z * s.speed * 1.5;
+      // With a wall on this side of the road, the way off is over the road to the other side (#209: a buffalo
+      // stood at the wall, on the road, until the end of the raid).
+      const open = (k) => enter(s.medium, p, { x: p.x + out.x * k, z: p.z + out.z * k });
+      const way = !open(KEEP_SIDE - out.d) && open(-KEEP_SIDE - out.d) ? -1 : 1;
+      dx = out.x * way * s.speed * 1.5;
+      dz = out.z * way * s.speed * 1.5;
       if (s.wander) s.wander.on = false;
     }
     // Avoidance: look ahead, and turn to a free side before a wall or the edge of the water.

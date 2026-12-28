@@ -84,7 +84,7 @@ import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
 import { whipScene, bambooScene, farewellScene, forgeScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
-import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
+import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
 import { loadWorld, saveWorld, heroPlace, setHeroPlace } from './world/save.js';
@@ -981,8 +981,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!e?.position || e.hidden || e.route) return;
     const size = sizeOf(e);
     if (!size) return;
-    // A free spot: open ground, and no point in the body of the figure.
-    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && points.every((p) => distHb(p, q) > size.r * 2 + 0.5);
+    // A free spot: open ground, no point in the body of the figure, and for an animal of the land not on the
+    // road of a raid.
+    const raid = e.steer && !e.follow ? raidEnt()?.raid : null;
+    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && !(raid && !raid.result && offRoad(raid.keep, q).d < KEEP_SIDE) && points.every((p) => distHb(p, q) > size.r * 2 + 0.5);
     const spot = clearSpot(ringSpots(e.position, radii), size, points, viewAz, VIEW.elevation, free, e.position);
     if (!spot) return;
     if (e.schedule) e.schedule.aside = { x: spot.x, z: spot.z };
