@@ -3025,7 +3025,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // walks, and to the stand point itself: a walk to a thing ends as soon as the hero is near it (#209: from
     // one side of the view, no press took the extra bunch out of the basket of bà lang).
     if (distHb(hero().position, stand) <= (exact ? 1 : REACH - 1)) {
-      if (!action()?.go) return face();
+      // Only when the act is of this thing: with a stake left over, a tap on the row of the fisher is not a walk to the pile.
+      const act = action();
+      if (!act?.go || !(act.target === id || act.keys?.includes(id))) return face();
       exact = true;
     }
     if (exact && walkTo([{ x: stand.x / 2, y: stand.z / 2 }], face)) return;
