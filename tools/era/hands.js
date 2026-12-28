@@ -356,7 +356,9 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
     if (e.message !== REST) throw e;
     // The rest after the end of the story is the end of the day; before it, the child comes back the
     // next day (tools/era/play.mjs).
-    const ok = Boolean(window.tre.profile.flags['chapter1.end']);
+    // With days to play after the story (after), the child comes back too, until these days are over (#209).
+    const { flags, days: played } = window.tre.profile;
+    const ok = Boolean(flags['chapter1.end']) && (!after || (played?.n ?? 0) > after);
     note(ok ? 'the story ended, and then the time of today was over' : 'the time of today was over: the story goes on the next day');
     return { ok, rested: !ok, parts };
   });

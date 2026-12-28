@@ -1026,3 +1026,4 @@ One law: the child shows the idea one time, and then one press does one whole gr
 - **The messenger** and the people of his talk each take one place on open ground in front of the hall: not in the stairs, not in another person, not in front of a person who speaks. Bà comes near for her line (`gatherSpot` and `comeToTalk` in `src/core/session.js`).
 - **The yellow band:** the morning after the title, each person of the village says one line about it, one time.
 - **The test waits for the voice** before the next question (`whenQuiet`).
+- **The diary hears a late answer.** The hero starts one step after a tap, and the hands act some steps later. The diary now waits for that, and for a line of the voice, before it writes that a tap changed nothing. A long play in the browser found this: 290 of 784 touches stood there as "nothing", and most of them had an answer.

@@ -112,7 +112,7 @@ export function createPlayDiary(meta = {}, { clock = () => 0, isKey = () => true
   let quietFrom = 0; // since when the child touched nothing
   let run = []; // the touches one after the other that changed nothing
   let deadRun = null; // the line of this run
-  let open = []; // the touches that can still change something: { r, until, id }
+  let open = []; // the touches that can still change something: { r, until, id, route (the way of the hero at the touch), said }
   let voice = []; // the lines that the voice says, or that wait for it: { r, until }
   let lastKey = null; // the last line
   let state = {};
@@ -144,8 +144,8 @@ export function createPlayDiary(meta = {}, { clock = () => 0, isKey = () => true
   // The touches settle in their order: a run is a run of touches as the child made them.
   const settle = (all = false) => {
     while (open.length && (all || open[0].r.did || now >= open[0].until)) {
-      const { r } = open.shift();
-      r.did ??= 'none';
+      const { r, said } = open.shift();
+      r.did ??= said ? 'say' : 'none';
       if (NOTHING.has(r.did)) grow(r);
       else endRun();
     }
@@ -167,13 +167,14 @@ export function createPlayDiary(meta = {}, { clock = () => 0, isKey = () => true
     get seconds() { return now; },
     // The time goes on.
     step: sync,
-    // A touch of the child. id: the id of a press, for its answer. Return its record.
-    touch(kind, fields = {}, id = null) {
+    // A touch of the child. id: the id of a press, for its answer. route: the way that the hero walks
+    // now, for a touch of the world (see walks). Return its record.
+    touch(kind, fields = {}, id = null, route = undefined) {
       sync();
       stopped();
       quietFrom = now;
       const r = add(kind, fields);
-      if (r && !r.did) open.push({ r, id, until: now + SETTLE });
+      if (r && !r.did) open.push({ r, id, until: now + SETTLE, route });
       else if (r) settle();
       return r;
     },
@@ -188,14 +189,21 @@ export function createPlayDiary(meta = {}, { clock = () => 0, isKey = () => true
       if (o && !o.r.did) o.r.did = clean('press', { did: what }).did ?? 'yes';
       sync();
     },
+    // The way that the hero walks now: a new way is the answer to the last touch of the world. The hero
+    // starts one step of the world after the tap (#209).
+    walks(route) {
+      const o = open.at(-1);
+      if (o && !o.r.did && route && o.route !== undefined && o.route !== route) diary.did('walk', o.r);
+    },
     // The finger leaves the screen after s seconds (a hold, the stick).
     lasted(r, s) {
       if (r && Number.isFinite(s)) r.s = round(s);
       diary.active();
     },
-    // The answer of the game to a press of the big button (the event "press" of the session).
+    // The answer of the game to a press of the big button, or to a tap on a thing that the hands then
+    // take or use (the event "press" of the session). It can come some steps after the touch.
     answer({ id = null, act = null, done = false, wait = false, nope = false, arrive = null, again = false } = {}) {
-      const o = open.find((x) => x.id !== null && x.id === id && !x.r.did) ?? open.findLast((x) => x.r.kind === 'press' && !x.r.did);
+      const o = open.find((x) => x.id !== null && x.id === id && !x.r.did) ?? open.findLast((x) => (x.r.kind === 'press' || x.route !== undefined) && !x.r.did);
       if (!o) return;
       if (done) o.r.did = clean('press', { did: act }).did ?? 'yes';
       else if (nope) o.r.did = 'nope';
@@ -210,6 +218,9 @@ export function createPlayDiary(meta = {}, { clock = () => 0, isKey = () => true
       const r = add('line', { key: keyOf(key) });
       if (keyOf(key) !== 'text') lastKey = key;
       voice = voice.filter((v) => v.until > now);
+      // A line at once after a tap is an answer to it, when nothing else is.
+      const o = open.at(-1);
+      if (o?.r.kind === 'tap' && now - o.r.t < 0.5) o.said = true;
       const v = { r, until: Math.max(now, voice.at(-1)?.until ?? 0) + seconds };
       voice.push(v);
       return () => { voice = voice.filter((x) => x !== v); };

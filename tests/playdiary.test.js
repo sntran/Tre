@@ -4,9 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createPlayDiary, readDiary, checkDiary, sumDiary, keepDiaries, hearTouch, errorFields, planText, wayOf, HEAD, MAX_BYTES } from '../src/core/playdiary.js';
+import { createPlayDiary, changedNothing, readDiary, checkDiary, sumDiary, keepDiaries, hearTouch, errorFields, planText, wayOf, HEAD, MAX_BYTES } from '../src/core/playdiary.js';
 import { wayOfPlay, lawsOf } from '../tools/robot/diary.mjs';
 import { runHeadless } from './story-run.js';
+import { playEra } from './era.js';
+import { STEP } from './restless.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const texts = new Set(Object.keys(JSON.parse(read('i18n/vi.json'))));
@@ -134,6 +136,71 @@ test('three touches one after the other that change nothing are a run; a change 
   go(5);
   d.answer({ id: 9, act: 'take', done: true });
   assert.equal(kinds(d, 'press').at(-1).did, 'take');
+});
+
+test('a tap whose answer comes some steps later is no dead tap: the walk, the act of the hands, and a line (#209)', () => {
+  const { d, go } = diaryAt();
+  const tap = (fields, route = null) => d.touch('tap', fields, null, route);
+  // The hero starts one step after the tap; a new tap turns the way that the hero walks.
+  const way = {};
+  const star = tap({ on: 'star', who: 'teacher' });
+  d.walks(null); go(0.05); d.walks(way);
+  assert.equal(star.did, 'walk');
+  const again = tap({ on: 'ground' }, way);
+  d.walks(way); go(0.05);
+  assert.equal(again.did, undefined, 'the old way is no answer');
+  d.walks({});
+  assert.equal(again.did, 'walk');
+  // The hands take the rod after the tap on it.
+  const rod = tap({ on: 'thing', who: 'rod' }, null);
+  go(0.2);
+  d.answer({ id: null, act: 'take', done: true });
+  assert.equal(rod.did, 'take');
+  // A line at once is an answer; a line that comes much later is not.
+  const said = tap({ on: 'person', who: 'healer' });
+  go(0.1); d.say('quest.horse.iron'); go(3);
+  assert.equal(said.did, 'say');
+  const late = tap({ on: 'place' });
+  go(1.5); d.say('quest.horse.iron'); go(3);
+  assert.equal(late.did, 'none');
+  // The hero does not take the answer of the world for a tap beside it.
+  const miss = d.touch('tap', { on: 'miss' });
+  d.walks({}); go(3);
+  assert.equal(miss.did, 'none');
+  assert.equal(kinds(d, 'dead').length, 0);
+});
+
+test('in a play of a child, no tap that moves the hero or the hands goes into the diary as a tap that changes nothing (#209)', async () => {
+  let now = 0;
+  let session = null;
+  const d = createPlayDiary({ grade: 1, lang: 'vi', version: 'dev' }, { clock: () => now });
+  const hero = () => session.state.entities.find((e) => e.id === 'hero');
+  const taps = [];
+  await playEra({ grade: 1, turns: 40, finger: true, mistakes: true,
+    onSend: (cmd, s) => {
+      session = s;
+      if (cmd.type !== 'tap') return;
+      const { x, z } = hero().position;
+      taps.push({ r: d.touch('tap', { on: cmd.target.person ? 'person' : cmd.target.thing ? 'thing' : 'ground' }, null, hero().route ?? null), t: now, x, z, target: JSON.stringify(cmd.target) });
+    },
+    hear: (e) => {
+      if (e.type !== 'press') return;
+      d.answer(e);
+      const last = taps.at(-1);
+      if (last && e.done && now - last.t < 1) last.acted = e.act;
+    },
+    onStep: () => {
+      if (!session) return;
+      now += STEP;
+      d.step();
+      d.walks(hero().route);
+      const last = taps.at(-1);
+      if (last && now - last.t < 1 && Math.hypot(hero().position.x - last.x, hero().position.z - last.z) > 1) last.moved = true;
+    } });
+  now += 5;
+  d.step();
+  assert.ok(taps.length > 25, `${taps.length} taps`);
+  assert.deepEqual(taps.filter((x) => (x.moved || x.acted) && changedNothing(x.r)).map((x) => `${x.t.toFixed(1)} ${x.target} ${x.acted ?? 'walk'}`), []);
 });
 
 test('a line that the next line or a touch cuts has a mark; a line that ends has none', () => {

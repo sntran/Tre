@@ -297,18 +297,14 @@ export async function mountVillage(ctx, params = {}) {
     session.command(cmd);
     flush();
   };
-  // A touch of the world for the play diary (#204, src/core/playdiary.js), with what it changed. walk: a
-  // walk that starts is a change.
+  // A touch of the world for the play diary (#204, src/core/playdiary.js), with what it changed at once.
+  // What comes later (the walk, the act of the hands) goes to the diary from handle and from frameBody.
   function touched(kind, fields, id, act) {
     const { diary } = ctx;
-    const r = diary?.touch(kind, fields, id) ?? null;
-    const route = hero()?.route;
+    const r = diary?.touch(kind, fields, id, hero()?.route ?? null) ?? null;
     session.command(act);
     const events = session.events();
-    if (r) {
-      hearTouch(diary, r, events);
-      if (!r.did && hero()?.route && hero().route !== route) diary.did('walk', r);
-    }
+    if (r) hearTouch(diary, r, events);
     for (const ev of events) handle(ev);
     return r;
   }
@@ -1157,6 +1153,7 @@ export async function mountVillage(ctx, params = {}) {
       flush();
     }
     ctx.diary?.frame();
+    ctx.diary?.walks(hero()?.route);
     const real = Math.max(0, (now - last) / 1000);
     const dt = Math.min(0.05, real);
     stepSeq(real);
@@ -1883,6 +1880,7 @@ export async function mountVillage(ctx, params = {}) {
   }
   function handle(ev) {
     if (ev.type === 'tie') flyToPip(ev.id);
+    if (ev.type === 'press') ctx.diary?.answer(ev);
     switch (ev.type) {
       case 'open': openScreen(ev); return;
       case 'close':
