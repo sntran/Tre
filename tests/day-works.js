@@ -196,7 +196,7 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
     await wait(40, () => at() >= next || Boolean(now().screen));
     log(`      drum at ${at().toFixed(2)} next ${next} of ${r.targets} hit ${d.hit} act ${now().action()?.act}`);
     const g = r.groups.findIndex((n) => next % n === 0);
-    if (free() && r.dance) await (g > 0 ? press({ entity: `hamlet:drum:${g}` }) : hands());
+    if (free() && r.dance) await (r.groups.length > 1 ? press({ entity: `hamlet:drum:${g}` }) : hands());
     await wait(0.2);
     return true;
   }

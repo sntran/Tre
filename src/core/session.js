@@ -8013,7 +8013,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const part = target.plotStake ?? target.hamlet;
     if (part) {
       const e = getEntity(state, part.id);
-      if (e) goTo(e.position, e.id);
+      // A finger on a bronze drum in reach beats it (#209: with two drums, the button beat the drum of the
+      // last tap, and each jump of the other drum was wrong).
+      const drums = part.act === 'drum' ? hamlet.round('drum') : null;
+      if (e && drums && !drums.done && distHb(e.position, hero().position) <= REACH + 1 && !hero().riding) {
+        chosen = { id: e.id, along: null };
+        work('drum', 'tap', { which: part.which ?? 0 });
+      } else if (e) goTo(e.position, e.id);
       return;
     }
     // A child of a folk game, out of the game: a trick question sometimes (#103), and the hero walks

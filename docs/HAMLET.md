@@ -48,6 +48,7 @@ After the planting (`docs/PLANTING.md`), Xóm Ruộng has three more activities.
 
 - The talk of the old drummer opens a set. The dancers stand in a line in the đình yard, and the number of dancers in a group is its number. In a bubble, the drummer says the group ("Nhóm này có ba người. Cứ ba nhịp thì nhảy một lần.").
 - The first press of the button at the bronze drum starts the slow beat of the drummer on his small drum. **The child presses the button at the bronze drum on the beats where the dancers jump** (three, six, nine, and on, up to ten times the number). A press counts for a beat in the window of the beat.
+- **A finger on a bronze drum in reach beats that drum** (#209). With two drums, the button beats the drum of the last tap, so a child who only pressed the button made each jump of the other group wrong. A second beat of a fast hand on the same jump, or just after the start, is no wrong beat (`drumWork` in `src/core/world/systems/hamlet.js`, `tests/drum209.test.js`).
   - On a right beat, the dancers of the group jump.
   - On a missed or wrong beat, the dancers stop with a laugh, and the drummer starts again from the last good jump, a little slower.
   - When the child does not press for two targets, the drummer stops and waits; the next press starts again from the last good jump.

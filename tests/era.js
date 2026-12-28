@@ -44,8 +44,8 @@ function pausing(io, seed) {
     return r / 2147483648;
   };
   const { send } = io;
-  io.send = async (cmd) => {
-    await send(cmd);
+  io.send = async (cmd, point) => {
+    await send(cmd, point);
     if (cmd.type !== 'hold' && !io.session().screen) await io.advance(next() * 2.5);
   };
   return io;
@@ -73,9 +73,9 @@ export async function playEra({ onTouch = null, hear = null, onStep = null, grad
   // onSend(command, session): a test that counts the presses (#206), before the world acts.
   if (onSend) {
     const { send } = io;
-    io.send = (cmd) => {
+    io.send = (cmd, point) => {
       onSend(cmd, session);
-      return send(cmd);
+      return send(cmd, point);
     };
   }
   // The law of the asked touch (#208): one touch on the thing of the line closes the line. onTouch(key,

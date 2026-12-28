@@ -314,6 +314,7 @@ function danceEvents(world, tz, out) {
   }
 }
 
+const FAST_HAND = 0.4; // seconds after the start of the beat
 function drumWork(world, want) {
   const tz = tzOf(world, 'drum');
   const r = tz?.zone.round;
@@ -327,6 +328,9 @@ function drumWork(world, want) {
     return say(world, 'dance', tz.id, { sound: 'bronze' });
   }
   r.idle = 0;
+  // A second beat of a fast hand on the same jump, or just after the start, is no wrong beat (#209).
+  const beat = r.dance.start + r.dance.time / r.dance.period;
+  if (r.dance.time < FAST_HAND || (r.dance.last !== null && Math.abs(beat - r.dance.last) <= r.beat.window)) return;
   danceEvents(world, tz, tapDance(r.dance, danceTask(r), want.which ?? 0, r.beat));
 }
 

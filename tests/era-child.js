@@ -7,7 +7,7 @@ import { getEntity, query } from '../src/core/world/state.js';
 import { storyStars } from '../src/core/stars.js';
 import { goalOfNow } from '../src/core/daywork.js';
 import { conditionState } from '../src/core/game.js';
-import { serialize } from '../src/core/save.js';
+import { serialize, deserialize } from '../src/core/save.js';
 import { giveTitle } from '../src/core/profile.js';
 import { colorAt, colorRight } from '../src/core/world/trials.js';
 import { missExam, eraExam } from '../src/core/exam.js';
@@ -82,7 +82,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     const p = now().profile;
     const { ladder } = eraExam(createSkillGraph(data.skills), data.learning.exam.era1, p.grade, data.learning.rating);
     const items = ladder.map((it) => ({ ...it, correct: false, skipped: false }));
-    p.learning.exams = [...(p.learning.exams ?? []), { id: 'era1', passed: false, score: 0 }];
+    p.learning.exams = [...(p.learning.exams ?? []), { kind: 'era1', at: 0, ability: 0, asked: ladder.length, correct: 0, passed: false }];
     missExam(p, { ladder, items, perSkill: Object.fromEntries(ladder.map((it) => [it.skill, { asked: 1, correct: 0 }])), practice: [ladder[0].skill] });
   };
   // The ties of grade 3 are a prediction: this child takes one too many, the usual mistake (#192).
@@ -143,7 +143,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
         await press({ entity: 'npc:teacher' });
         await wait(4);
       }
-    } else if (left > 0) await bring('rods', left >= 100 ? 'bigbundle' : left >= 10 ? 'rodbundle' : 'rod', 'table');
+    } else if (loose('table', 'rod') && zone('table').items.filter((i) => E(i)?.item.kind === 'rod').length > x % 10) await bring('table', 'rod', 'rods'); // a rod too many (a slip): it goes back
+    else if (left > 0) await bring('rods', left >= 100 ? 'bigbundle' : left >= 10 ? 'rodbundle' : 'rod', 'table');
     else await check();
   };
   // The fast hands (#206): after one right group, the button does a whole group. The child presses it while a
@@ -348,7 +349,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     parts.push({ goal, turn, clock: Math.round(S().clock.minutes) });
     log(`== turn ${turn} ${goal} clock ${(S().clock.minutes / 60).toFixed(1)} at ${now().map?.id}`);
     now().syncSave();
-    await onPart?.({ goal, text: serialize(now().profile, 0), session: now() });
+    const text = serialize(now().profile, 0);
+    deserialize(text); // each save of the play loads again (#209)
+    await onPart?.({ goal, text, session: now() });
   };
   let dayN = 0; // the number of the day after the story
   let afar = 0; // the turns with the child away from the open work
@@ -364,7 +367,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     dayN = plan?.n ?? 0;
     if (flags()['chapter1.home'] && dayN > days) return { ok: true, parts, said, session: now(), slips: slips?.list ?? [] };
     const r = E('raid')?.raid;
-    const open = Object.keys(works).find((id) => trial(id) && id !== 'staffs' || (id === 'staffs' && trial('staffs')?.clump));
+    const opens = Object.keys(works).filter((id) => trial(id) && id !== 'staffs' || (id === 'staffs' && trial('staffs')?.clump));
+    // With two works open (the child left one of them), the child does the work where the child stands.
+    const open = opens.find((id) => now().taskHere() === `trial-${id}`) ?? opens[0];
     log(`   ${turn} ${r && !r.result ? 'raid' : open ?? 'star'} hero ${(hero().position.x / 2).toFixed(1)},${(hero().position.z / 2).toFixed(1)} act ${now().action()?.act}|${now().action()?.target} ${said.slice(-2)} h${((S().clock.minutes / 60) % 24).toFixed(1)}`);
     await onTurn?.({ turn, raid: r, session: now(), events });
     if (r && !r.result) {
