@@ -9,7 +9,7 @@ import { playEra } from './era.js';
 import { load } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createI18n, FRAC_BAR } from '../src/core/i18n.js';
-import { FIGURES, HERO_HEIGHTS, seeThrough } from '../src/core/world/sight.js';
+import { FIGURES, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, seeThrough } from '../src/core/world/sight.js';
 import { VIEW } from '../src/world/view.js';
 import { fracWord } from '../src/core/fracword.js';
 
@@ -126,4 +126,15 @@ test('fractions on the screen: figures from grade 4, words and figures the first
   assert.match(createI18n(en, 'en').t('dlg.woodcutter.trial.n3.unlike'), /^One third of the bamboo .*, one fourth for/);
   // The figures stand one over the other.
   assert.match(read('styles/main.css'), /\.frac \{[^}]*flex-direction: column/);
+});
+
+// A figure that steps aside on a hill stands clear of the point too: the height of the ground counts.
+test('on ground above the height zero, the free spot of a figure does not hide the point', () => {
+  for (const y of [0, 6]) {
+    const thing = { x: 0, y, z: 0 };
+    const nghe = { x: 1.5, y, z: 1 };
+    const spot = clearSpot(ringSpots(nghe, [2.5, 4, 5.5]), FIGURES.nghe, [thing], Math.PI / 4, VIEW.elevation, () => true, nghe);
+    assert.ok(spot, `height ${y}`);
+    assert.ok(clearOf({ x: spot.x, y, z: spot.z }, FIGURES.nghe, [thing], Math.PI / 4, VIEW.elevation), `height ${y}: ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`);
+  }
 });

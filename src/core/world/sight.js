@@ -45,9 +45,12 @@ export function clearOf(q, f, points, az, elevation) {
 
 // The spot for a figure of size f near the hero: the first free spot of the candidates, in the
 // order of `prefer` (a spot near it first). candidates: [{ x, z, y }]; free(q): the ground there is
-// open; points: what the figure must not hide. Return null when no spot is free.
+// open; points: what the figure must not hide. Return null when no spot is free. A candidate with no
+// height stands on the ground of `prefer` (#209: at the height zero each spot looked clear, and Nghé
+// stepped in front of the bar again).
 export function clearSpot(candidates, f, points, az, elevation, free, prefer) {
   const list = candidates
+    .map((q) => ({ ...q, y: q.y ?? prefer.y }))
     .filter((q) => free(q))
     .sort((a, b) => Math.hypot(a.x - prefer.x, a.z - prefer.z) - Math.hypot(b.x - prefer.x, b.z - prefer.z));
   return list.find((q) => clearOf(q, f, points, az, elevation)) ?? null;

@@ -981,7 +981,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!e?.position || e.hidden || e.route) return;
     const size = sizeOf(e);
     if (!size) return;
-    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2));
+    // A free spot: open ground, and no point in the body of the figure.
+    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && points.every((p) => distHb(p, q) > size.r * 2 + 0.5);
     const spot = clearSpot(ringSpots(e.position, radii), size, points, viewAz, VIEW.elevation, free, e.position);
     if (!spot) return;
     if (e.schedule) e.schedule.aside = { x: spot.x, z: spot.z };
@@ -996,7 +997,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const points = things.map((e) => e.position).filter((p) => distHb(p, nghe.position) <= SIGHT_NEAR);
     const fig = { id: nghe.id, position: nghe.position, size };
     if (!size || !points.length || !seeThrough([fig], points, viewAz, VIEW.elevation, () => -1).size) return;
-    stepAside(nghe, [...points, { ...hero().position, heights: HERO_HEIGHTS }]);
+    stepAside(nghe, [...points, { ...hero().position, heights: HERO_HEIGHTS }], [2.5, 4, 5.5, 7.5, 9]);
   }
   // A person with a mount rides it whenever the person is out of the house (and the mount stands
   // under the person); in a raid the raid has its own companion, so the person waits out of sight.
