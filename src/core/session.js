@@ -2062,6 +2062,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const here = heaps.map((z) => ({ z, d: distHb(h.position, z.position) })).filter((x) => x.d <= REACH).sort((a, b) => a.d - b.d)[0]?.z ?? null;
     if (!here || here.id === nearHeap) return;
     nearHeap = here.id;
+    // Not while bà lang waits for the bunches that are too many (#209: the bed next to the basket was chosen,
+    // and the button put a bunch in again).
+    if (takeNow()) return;
     const kind = getEntity(state, here.zone.items[0])?.item.kind;
     if (want && kind && kind !== want && !chosen) chosen = { id: here.id, along: null };
   }

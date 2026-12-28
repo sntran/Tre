@@ -158,3 +158,38 @@ test('during her count, bà lang and the hero stand beside the leaves of the dos
   assert.ok(seen > 0, 'the leaves of her count');
   assert.deepEqual([...new Set(on)], []);
 });
+
+// A play in the browser at grade 1 (#209): the hero walked to the basket, near the bed of another herb than the
+// last one that the child took. When the take came at the last step of the walk, the game chose that bed, and the
+// button put a bunch in again: the child tapped bà lang again for each extra bunch. The step of the take changes
+// with the start of the walk, so the child starts from places a little apart.
+test('bunches to take out: from each place beside bà lang the button goes on with the take, and then comes the give', async () => {
+  for (const shift of [0, 0.05, 0.1]) {
+    const h = await atHealer(1);
+    const need = h.zone('basket').need;
+    const extra = h.zone('bed-rauma').items.length - need.rauma;
+    h.fill('rauma', need.rauma + extra);
+    h.fill('tiato', need.tiato);
+    // By presses: the game knows the herb of the last carry.
+    h.session.command({ type: 'tap', target: { thing: h.zone('bed-ngai').items[0] } });
+    h.run(3);
+    for (let i = 0; i < need.ngai; i++) h.press(2.5);
+    assert.equal(h.count('ngai'), need.ngai);
+    const from = h.said.length;
+    h.give();
+    for (let i = 0; i < 120 && !h.said.slice(from).some((l) => /^healer\.take\.ask/.test(l.key)); i++) h.run(0.5);
+    for (let i = 0; i < 40 && getEntity(h.session.state, 'script:trial-healer')?.script.move === 'count'; i++) h.run(0.5);
+    const wrong = [];
+    for (let i = 0; i < extra; i++) {
+      h.session.command({ type: 'tap', target: { person: 'npc:healer' } });
+      h.run(3);
+      getEntity(h.session.state, 'hero').position.x += shift + i * 0.15;
+      h.run(1);
+      h.press(3);
+      assert.equal(h.count('rauma'), need.rauma + extra - i - 1, 'one press, one bunch');
+      const act = h.session.action()?.act;
+      if (act !== (i < extra - 1 ? 'take' : 'give')) wrong.push(`${i}: ${act}`);
+    }
+    assert.deepEqual(wrong, [], `from ${shift}`);
+  }
+});
