@@ -5936,16 +5936,26 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // takes the thing, when the hero stands in reach of it. Null: the press only picks.
   // The hearth of the iron horse too (#188: twelve presses for six lumps, a pick and a put each).
   const ONE_MOVE = new Set(['bundle', 'basket', 'leaf', 'bandrow', 'boat', 'hearth']);
-  function oneMovePlace(thing) {
+  // far (the teacher): the place is out of reach, and the press carries the thing there with a short walk (#209: beside the
+  // heap of rods, a press only took a rod, and the tap on the next rod put it back, 38 rods long).
+  function oneMovePlace(thing, far = false) {
     const h = hero().position;
     // The mats of the teacher at grades 4 and 5 take a thing only by a put at the mat (#101): a
     // bundle can go to a desk or to the table too.
-    return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone, thing) && !matWaits(z.zone) && distHb(h, nearestPoint(z, h)) <= putReach(z.zone)) ?? null;
+    return query(state, 'zone').find((z) => ONE_MOVE.has(z.zone.rule) && z.zone.oneMove !== false && !(z.zone.rule === 'hearth' && (trialZone('horse')?.zone.heat ?? null) !== null) && z.zone.task === thing.item.task && canPut(z.zone, thing) && hasRoom(z.zone, thing) && !matWaits(z.zone) && (far || distHb(h, nearestPoint(z, h)) <= putReach(z.zone))) ?? null;
   }
   // The same carry again (#206): { task, kind, zone (the id of the place) } of the last thing that the child
   // carried by hand from its heap to a place of SAME_PLACE. A tap on another place ends it.
   const SAME_PLACE = new Set(['zone:table', 'zone:box', 'zone:mat']);
   let lastCarry = null;
+  // The kind of the last thing that went back on its heap after a tap there, until a put at another place. The
+  // next tap on a thing of the heap is then not a way back again (#209: a child who tapped the next stake and
+  // pressed took a stake and put it back, without end).
+  let lastBack = null;
+  const carryOn = (held) => held.id === oneMove || lastBack === held.item.kind;
+  // The teacher said to take a band first (grade 3, #209): the button is a band until the child takes one. A tap
+  // on a rod or on the teacher still chooses that.
+  let bandFirst = false;
   let carryNext = null; // { item, zone, t }: the second half of the carry, when the thing is in the hands
   function samePlace(e) {
     if (!lastCarry || lastCarry.task !== e.item.task || lastCarry.kind !== e.item.kind) return null;
@@ -6488,13 +6498,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The press walks the hero to a work of the task out of reach, and does its act at the end of
   // the walk (as after a tap on the place).
   function goWork(c) {
-    const e = getEntity(state, c.target);
+    // A carry starts at the thing, not at its place (#209: at the mat, a press for a band far away did nothing).
+    const e = getEntity(state, c.from ?? c.target);
     if (e?.zone?.rule === 'line') goTo(c.at, e.id, Math.round(c.at.x - e.zone.x), { x: c.at.x, z: standOf(e).z });
     else if (e?.zone) goTo(c.at, e.id, null, standOf(e));
     // A standing culm: the hero stands at its side of the road (the clump is dense).
     else if (e?.item?.kind === 'culm') goTo(c.at, e.id, null, { x: c.at.x + 2, z: c.at.z });
     else if (e?.item?.kind === 'stem') goTo(c.at, e.id, Math.round(c.at.x - e.position.x), besideStem(e, c.at), { exact: true });
-    else goTo(c.at, c.target);
+    else goTo(c.at, e?.id ?? c.target);
     // The work of the same task at the end of the walk (#66: a press walked to the heap of rods,
     // and at the mat the act of the button puts a rod of the heap on the mat).
     if (walking()) pendingPress = { key: null, task: taskOfCandidate(c), t: null, n: 1, id: btn?.id ?? null, from: { x: hero().position.x, z: hero().position.z } };
@@ -6835,7 +6846,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // bundle, a round of the share, a dose). A tap on a thing that is not of the group chooses that thing.
       for (const id of GROUP_WORK) {
         const tz = open(id);
-        if (!tz || (id === 'scholar' && matWaits(zoneOf('mat').zone))) continue;
+        if (!tz || (id === 'scholar' && (bandFirst || matWaits(zoneOf('mat').zone)))) continue;
         // While the things of a group are on their way, the picture stays, and a press is the next group.
         const g = tz.zone.group ? lastGroup : groupOf(state, id);
         if (!g) continue;
@@ -7050,10 +7061,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // tap on it takes it (#9: presses alone put a brown duck in the pen, and the farmer never
         // counted). A press takes a duck of the farmer.
         if (e.item.stray && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
-        if (fromHeap && e.item.task === fromHeap.task && rule === 'heap' && zone?.zone.id !== fromHeap.id) continue;
+        const asked = bandFirst && e.item.kind === 'band';
+        if (bandFirst && e.item.kind === 'rod' && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
+        if (!asked && fromHeap && e.item.task === fromHeap.task && rule === 'heap' && zone?.zone.id !== fromHeap.id) continue;
         // Of the things of a task, the kind of the last pick first, while a heap has that kind. A
         // tap on a thing chooses it.
-        if (want !== null && chosen?.id !== e.id && chosen?.id !== zone?.id && e.item.task === lastPick?.task && e.item.kind !== want && (wantLeft || SAME_KIND.has(lastPick.task))) continue;
+        if (!asked && want !== null && chosen?.id !== e.id && chosen?.id !== zone?.id && e.item.task === lastPick?.task && e.item.kind !== want && (wantLeft || SAME_KIND.has(lastPick.task))) continue;
         // Of the planks of the bridge, the length of the last pick, while the pile has one.
         if (sizeLeft && rule === 'pile' && e.item.task === plankTask && e.item.size !== plankSize) continue;
         // While the plank before glows (each length went after it), a press takes it back first.
@@ -7086,10 +7099,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         }
         // The child carried a thing like it to a place before (the table of the teacher):
         // one press does the same again (#206), with the walk between.
-        const same = rule === 'heap' && openTask(e.item.task) ? samePlace(e) : null;
+        const same = rule === 'heap' && openTask(e.item.task) ? samePlace(e) ?? (e.item.task === 'trial-scholar' ? oneMovePlace(e, true) : null) : null;
         if (same) {
           const ghost = { look: e.look, x: same.position.x, y: same.position.y, z: same.position.z, facing: 0 };
-          add({ act: 'put', icon: 'hand-move', target: same.id, keys: [same.id, ...keys], at: middleOf(e), size, rank: 1, work: true, ghost, run: () => {
+          add({ act: 'put', icon: 'hand-move', target: same.id, from: e.id, keys: [same.id, ...keys], at: middleOf(e), size, rank: 1, work: true, ghost, run: () => {
             oneMove = e.id;
             carryNext = { item: e.id, zone: same.id, t: state.tick };
             worldCommand(state, { type: 'pick', id: 'hero', item: e.id });
@@ -7183,6 +7196,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // (#115): the press goes back to the pile.
     const lineRoom = (zone) => {
       const row = query(state, 'item').filter((e) => e.item.zone === zone.id && !e.item.held && e.item.slot != null).map((e) => e.item.slot);
+      // A row that holds the fish takes no more stake: the press puts it back, as the fisher says (#209). But a
+      // tap on the free float closes the row there (#115).
+      const atFloat = chosen?.id === `zone:${zone.id}` && chosen.along === zone.length && !row.includes(zone.length);
+      if (!atFloat && stakeResult(row, zone.length, zone.space).solved) return false;
       return allowedSlots(row, zone.length, zone.space).length > 0;
     };
     const takes = (z) => canPut(z.zone, held) && hasRoom(z.zone, held) && !matWaits(z.zone) && !['heap', 'pile', 'road'].includes(z.zone.rule) && !doneTask(z.zone.task) && (z.zone.rule !== 'line' || lineRoom(z.zone));
@@ -7295,7 +7312,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         const lessRow = loose && rowOut === held.id && !onRows;
         // Back on its own heap: only after a tap on the heap, or when no place takes the thing. A
         // press after a pick never puts the thing back (#44, #54: pick, put back, pick, put back).
-        if (!noPlace && !lessRow && (!chosen || ![z.id, ...zone.items].includes(chosen.id))) continue;
+        // A tap on the next thing of the heap, while the hero still carries this one to its place, is not a way
+        // back: the carry goes on (#209).
+        if (!noPlace && !lessRow && ((carryOn(held) && chosen?.id !== z.id) || !chosen || ![z.id, ...zone.items].includes(chosen.id))) continue;
         add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at: z.position, rank: 4, work: noPlace || lessRow, run: () => {
           put(null);
           if (oreBack) horseSay('horse.back');
@@ -8135,6 +8154,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       // A tap on a bed of the healer: she says the name of its herb (#61).
       if (thing?.item?.kind?.startsWith('herb-') && zoneOf(thing.item.zone)?.zone.rule === 'heap') nameBed(thing);
+      // The next thing of the heap, while the hero carries one like it to its place (#209): the walk goes on, or
+      // the button shows the put.
+      if (thing?.item && held?.item && carryOn(held) && thing.item.kind === held.item.kind && thing.item.zone === held.item.home) {
+        if (walking() && (pendingPress || getEntity(state, chosen?.id)?.zone)) return;
+        chosen = null;
+        emit({ type: 'actGlow' });
+        return;
+      }
       if (thing?.item) tapThing(thing, target.along ?? null);
       return;
     }
@@ -9597,6 +9624,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A new try ends the right work of the last one (#74).
       if (['tie', 'snap', 'nope'].includes(ev.type)) { readyFinish.clear(); saidEnough.clear(); }
       if (ev.type === 'tie') lastCarry = null;
+      if (ev.type === 'tie' || (ev.type === 'pick' && getEntity(state, ev.item)?.item?.kind === 'band')) bandFirst = false;
+      if (ev.type === 'call' && ev.key === 'scholar.band.none') {
+        bandFirst = true;
+        chosen = null;
+      }
       if (ev.id !== 'hero') {
         worldEvent(ev);
         continue;
@@ -9613,6 +9645,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         lastCarry = thing?.home && SAME_PLACE.has(`zone:${ev.zone}`) ? { task, kind: thing.kind, zone: `zone:${ev.zone}` } : null;
         // A duck of the small event in the pen: the farmer says the count (#163: "Is it in the pen
         // now? It doesn't say 1 duck or anything.").
+        lastBack = thing?.home === ev.zone && zoneOf(ev.zone)?.zone.rule === 'heap' ? thing.kind : null;
         duckCount(ev);
         eventCount(ev);
         // A put after her count of the extra: the child tries again, and the give is free (#160).

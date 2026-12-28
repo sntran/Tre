@@ -59,6 +59,30 @@ test('bà lang: three presses during the walk to a bed each put a bunch in the b
   assert.deepEqual(h.lost(), []);
 });
 
+// The way to the heap can end on the side away from the mat: then each press has its own short walk to the mat (#209).
+test('the teacher: three presses during the walk to the rods each put a rod on the mat, from each side', async () => {
+  for (const [dx, dz] of [[16, 8], [-14, -6], [-14, 6], [-4, -14], [-4, 14]]) {
+    const h = await playTo('trial-scholar', (steps) => [...steps.slice(0, steps.findIndex((x) => x.read === true) + 1), { until: { event: 'call', with: { key: 'mentor.first.you' }, timeout: 90 } }], 1);
+    const s = h.session;
+    h.run(1);
+    const mat = getEntity(s.state, 'zone:mat').zone;
+    const heap = getEntity(s.state, 'zone:rods');
+    Object.assign(getEntity(s.state, 'hero').position, { x: heap.position.x + dx, z: heap.position.z + dz });
+    h.run(0.3);
+    const before = mat.items.length;
+    s.command({ type: 'tap', target: { thing: heap.zone.items[0] } });
+    h.run(0.3);
+    assert.ok(getEntity(s.state, 'hero').route, `the hero walks from ${dx},${dz}`);
+    for (let i = 0; i < 3; i++) {
+      h.press();
+      h.run(0.3);
+    }
+    h.run(12);
+    assert.equal(mat.items.length - before, 3, `one rod for each press, from ${dx},${dz}`);
+    assert.deepEqual(h.lost(), []);
+  }
+});
+
 test('the staffs: a hold while the woodcutter shows the first cut says "not now", and he says to wait; never silence', async () => {
   const h = await playTo('staffs-bamboo', (steps) => steps.slice(0, steps.findIndex((x) => x.read === true) + 1), 1);
   const s = h.session;

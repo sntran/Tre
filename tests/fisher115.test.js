@@ -22,7 +22,7 @@ const talk = [
 async function start(opts = {}) {
   let session = null;
   const said = [];
-  const story = opts.profile ? { name: 'fisher-115', steps: [{ wait: 2 }] } : { name: 'fisher-115', profile, clock: 540, at: ['phu-dong', 27, 64.5], steps: talk };
+  const story = opts.profile ? { name: 'fisher-115', steps: [{ wait: 2 }] } : { name: 'fisher-115', profile: { ...profile, grade: opts.grade ?? profile.grade }, clock: 540, at: ['phu-dong', 27, 64.5], steps: talk };
   const failures = await runHeadless(story, {
     ...(opts.profile ? { profile: opts.profile } : {}),
     onSession: (s) => {
@@ -47,7 +47,7 @@ const press = (session) => {
 const slots = (session) => query(session.state, 'item').filter((e) => e.item.zone === 'line' && e.item.slot != null && !e.item.held).map((e) => e.item.slot).sort((a, b) => a - b);
 // A finger on a point of the world (half blocks), through the camera of the game on a phone.
 function finger(session, p) {
-  const cam = sessionCamera(session);
+  const cam = sessionCamera(session, { az: session.viewAz() });
   const s = cam.project(p.x / 2, p.y / 2, p.z / 2);
   return tapTarget(s, sessionScreen(session, cam));
 }
@@ -247,4 +247,37 @@ test('a row that is only too short, with an empty pile: the fisher brings the st
   assert.ok(pile.items.length > 0, 'stakes in the pile');
   assert.equal(said.at(-1), 'fisher.more');
   assert.ok(!said.includes('fisher.empty'), said.join(', '));
+});
+
+// A row that holds the fish can have a free point for one more stake (#209). In the long play of grade 1, the
+// fisher said to put the stake back on the pile, but the press put it in the row, and then the fisher sent
+// the child to a ring in the ready row, 48 turns long. The water waited all that time.
+test('a ready row with a free point and a stake in the hands: each press puts the stake back, from each side of the view', async () => {
+  for (const az of [1, 3, 5, 7]) {
+    for (const tap of [null, 2, 9]) {
+      const { session, said } = await start({ grade: 1 });
+      // The gap of the fisher again and again to the float, and one stake more in the middle.
+      const line = getEntity(session.state, 'zone:line').zone;
+      const at = [];
+      for (let k = line.space; k < line.length; k += line.space) at.push(k, ...(at.length === 1 ? [k + 1] : []));
+      at.push(line.length);
+      assert.ok(allowedSlots(at, line.length, line.space).length, `a free point: ${at}`);
+      const name = `side ${az}, row ${at}, tap ${tap}`;
+      setRow(session, at);
+      session.command({ type: 'view', az: (az * Math.PI) / 4 });
+      run(session, 1);
+      if (tap !== null) {
+        session.command({ type: 'tap', target: finger(session, { x: line.x + tap, y: line.y + 1, z: line.z }) });
+        run(session, 4);
+      }
+      assert.ok(said.includes('fisher.pile'), `${name}: ${said.join(', ')}`);
+      assert.equal(session.action()?.target, 'zone:stakes', `${name}: ${JSON.stringify(session.action())}`);
+      press(session);
+      run(session, 6);
+      assert.equal(getEntity(session.state, 'hero').hands?.holds ?? null, null, `${name}: the stake went back`);
+      run(session, 60, () => getEntity(session.state, 'zone:trial-fisher').zone.done);
+      assert.ok(getEntity(session.state, 'zone:trial-fisher').zone.done, `${name}: ${said.join(', ')}`);
+      assert.ok(!said.includes('fisher.tight.ring'), `${name}: no ring in a ready row`);
+    }
+  }
 });

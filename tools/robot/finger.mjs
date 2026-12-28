@@ -28,7 +28,8 @@ function middleOf(session, target, point) {
 export function fingerOn(session, target, point = null) {
   const m = middleOf(session, target, point);
   if (!m) return target;
-  const cam = sessionCamera(session, SIZE);
+  // The view as the child turned it (#209: the taps went through the first view after each turn).
+  const cam = sessionCamera(session, { az: session.viewAz(), ...SIZE });
   const p = cam.project(m.x, m.y, m.z);
   if (p.x < EDGE || p.y < EDGE || p.x > SIZE.width - EDGE || p.y > SIZE.height - EDGE) return target;
   const world = sessionScreen(session, cam);

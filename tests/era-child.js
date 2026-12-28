@@ -86,7 +86,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     missExam(p, { ladder, items, perSkill: Object.fromEntries(ladder.map((it) => [it.skill, { asked: 1, correct: 0 }])), practice: [ladder[0].skill] });
   };
   // The ties of grade 3 are a prediction: this child takes one too many, the usual mistake (#192).
-  let tied = false;
+  let tied = null; // the plan of the last tie: new numbers need new bands
   const loose = (id, kind) => (zone(id)?.items ?? []).find((i) => E(i)?.item.kind === kind);
   const worth = (id) => zone(id).items.reduce((a, i) => a + (E(i)?.item.value ?? { rod: 1, rodbundle: 10, bigbundle: 100 }[E(i)?.item.kind] ?? 0), 0);
   // A thing from a heap or from the mat to a place, as a child does it: a thing on a place is next to
@@ -167,11 +167,12 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       const mat = zone('mat');
       const ten = (z.plan?.g ?? z.plan?.bundle ?? 10);
       const row = zone('bandrow'); // grade 3: one band for each bundle
-      if (row && !tied && row.items.length <= z.plan.bundles) await press({ item: 'band' });
+      const plan = JSON.stringify(z.plan ?? null);
+      if (row && tied !== plan && row.items.length <= z.plan.bundles) await press({ item: 'band' });
       else if (mat.items.length < ten) await press({ item: 'rod' });
       else if (mat.items.length > ten) await bring('mat', 'rod', 'rods');
       else {
-        tied = true;
+        tied = plan;
         await press({ entity: 'npc:teacher' });
         await wait(6);
       }
