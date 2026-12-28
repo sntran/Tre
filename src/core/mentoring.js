@@ -299,19 +299,29 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     return pts.filter(Boolean).map((q) => (q === p ? q : { x: q.x, y: q.y ?? env()?.groundY(q.x / 2, q.z / 2) ?? 0, z: q.z }));
   }
 
+  // Frame the work of a task. false: the child is too far from it, and the view stays around the hero, because
+  // the hero and the work do not fit on a phone together.
+  function showWork(key) {
+    const points = workPoints(key);
+    const person = taskOf(key)?.person?.position;
+    // The planter stays at the first band of the plots: with her in the frame, a plot of the second band
+    // was cut at the edge of the phone (#209).
+    const far = key === 'trial-plant' && !points.includes(person);
+    const h = getEntity(world(), 'hero')?.position;
+    if (h && !points.some((q) => dist(q, h) <= VIEW_FAR)) return false;
+    emit({ type: 'workView', key, points, sight: person && points.includes(person) ? [person] : [], person: far ? null : taskOf(key)?.person?.id ?? null });
+    return true;
+  }
+  // The task that started while the child was far from it: its view comes when the child comes (#209: a
+  // planting round began, the child walked to the new plots, and one of them was off the screen).
+  let farView = null;
+
   // A mentor starts again for a task (a new trial, a new event, a new round of the bridge).
   function start(key, round = 0) {
     if (!defOf(key)) return null;
     if (key !== 'bridge') {
-      const points = workPoints(key);
-      const person = taskOf(key)?.person?.position;
-      // A child who walked away keeps the view around the hero: the hero and the work do not fit on a
-      // phone together.
-      // The planter stays at the first band of the plots: with her in the frame, a plot of the second band
-      // was cut at the edge of the phone (#209).
-      const far = key === 'trial-plant' && !points.includes(person);
-      const h = getEntity(world(), 'hero')?.position;
-      if (!h || points.some((q) => dist(q, h) <= VIEW_FAR)) emit({ type: 'workView', key, points, sight: person && points.includes(person) ? [person] : [], person: far ? null : taskOf(key)?.person?.id ?? null });
+      farView = null;
+      if (!showWork(key)) farView = key;
     }
     const st = newMentor(key);
     st.round = round;
@@ -579,6 +589,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
   // One step: the moves that waited, the idle time (a child who does not know what to do, and a
   // stuck child who does not ask), and a hero who leaves the station soon after a miss.
   function tick() {
+    if (farView && (!taskOf(farView) || taskOf(farView).tz?.zone.done || (activeKey() === farView && showWork(farView)))) farView = null;
     const t = now();
     // While a screen is open (a talk box), the world and the scripts wait, and so do the moves that
     // wait. A move that is due while the count of the child's work still plays waits for the end of
