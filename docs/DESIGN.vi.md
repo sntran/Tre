@@ -33,8 +33,8 @@ Người chơi đi qua 13 chương truyện về truyền thuyết và lịch s�
 | # | Chương | Thời gian | Người bình thường trở thành anh hùng | Ý tưởng khoa học và toán |
 | --- | --- | --- | --- | --- |
 | 1 | Lạc Long Quân và Âu Cơ | Truyền thuyết | Trăm người con | Đếm, nhóm, biển và núi |
-| 2 | Các vua Hùng | Truyền thuyết | Lang Liêu (bánh chưng), Mai An Tiêm (đảo dưa hấu), Chử Đồng Tử (một người đánh cá nghèo) | Cây cối, thức ăn, sinh tồn trên đảo |
-| 3 | Thánh Gióng | Truyền thuyết | Một cậu bé không biết nói | Sắt và lửa |
+| 2 | Thánh Gióng | Truyền thuyết | Một cậu bé không biết nói | Sắt và lửa |
+| 3 | Đất nước yên bình của các vua Hùng | Truyền thuyết | Lang Liêu (bánh chưng), Mai An Tiêm (đảo dưa hấu), Chử Đồng Tử (một người đánh cá nghèo) | Lúa gạo, hình khối, thời gian và phân số; cây cối, sinh tồn trên đảo |
 | 4 | An Dương Vương và Cổ Loa | Thế kỷ 3 TCN, một phần là truyền thuyết | Cao Lỗ, người chế ra nỏ | Thành xoắn ốc, lực của nỏ |
 | 5 | Hai Bà Trưng và Bà Triệu | 40–43 và 248 | Hai chị em, và một thiếu nữ từ làng quê | Voi, cân nặng, đo lường |
 | 6 | Ngô Quyền và Đinh Bộ Lĩnh | 938 và 968 | Đinh Bộ Lĩnh thuở chăn trâu chơi trận giả với cờ lau | Thủy triều, nổi và chìm |
@@ -174,8 +174,8 @@ Thế giới là Việt Nam với địa lý thật: bờ biển, sông, núi v�
 | # | Vùng | Vị trí trên bản đồ đất nước | Bản đồ hiện có |
 | --- | --- | --- | --- |
 | 1 | Núi và biển | Vùng núi cao phía bắc (Tây Bắc, Việt Bắc) | Còn khóa |
-| 2 | Văn Lang | Trung du phía tây đồng bằng, Phong Châu (Phú Thọ) | Còn khóa |
-| 3 | Đất Thánh Gióng | Phù Đổng và Sóc Sơn, đông bắc Hà Nội | Làng Phù Đổng; đồng ruộng và dòng sông; đường ra sông Hồng; chân núi Trâu Sơn |
+| 2 | Đất Thánh Gióng | Phù Đổng và Sóc Sơn, đông bắc Hà Nội | Làng Phù Đổng; đồng ruộng và dòng sông; đường ra sông Hồng; chân núi Trâu Sơn |
+| 3 | Văn Lang | Trung du phía tây đồng bằng, Phong Châu (Phú Thọ) | Còn khóa |
 | 4 | Cổ Loa | Phía bắc Hà Nội | Còn khóa |
 | 5 | Mê Linh | Phía tây bắc Hà Nội | Còn khóa |
 | 6 | Bạch Đằng | Bờ biển đông bắc: Hải Phòng và Quảng Ninh | Còn khóa |
@@ -244,7 +244,7 @@ Báo cáo nghiên cứu trong `docs/research/learning-by-doing.md` tập hợp c
 
 **Nhiệm vụ**
 
-1. **Khái niệm là con đường duy nhất dẫn tới mục tiêu.** Một nhiệm vụ phải không thể giải được nếu thiếu phép toán đó. Một engine vật lý với mục tiêu không cần đến khái niệm thì không dạy được gì (các nghiên cứu về Angry Birds). Cùng một nội dung toán, khi là hành động thay vì là câu đố, cho kết quả 58 phần trăm so với 41 phần trăm trong bài kiểm tra trì hoãn, và trẻ chọn chơi phiên bản hành động lâu gấp bảy lần (Zombie Division). Nút lớn cũng là một con đường: một lần bấm không bao giờ đọc con số mà trẻ phải tự tìm, nên chỉ bấm nút thì không giải được nhiệm vụ nào. Trong một lần thử chơi, các lần bấm biết số bó cần cho giỏ và khoảng cách của hàng cọc, nên chúng làm phần toán thay cho trẻ ([nhật ký](devlog/2026-10-08-the-button-knew-the-answer.vi.md)). Khái niệm cũng phải là đủ: dùng khái niệm đúng thì luôn tới được mục tiêu. Một mục tiêu đi tiếp trong lúc trẻ đếm biến phép đếm thành một cuộc chạy đua với đồng hồ, và đếm đúng vẫn trượt. Ở lớp K đến lớp 3, mục tiêu đứng yên trong lúc trẻ ngắm; mục tiêu di động đến sau, và chỉ sau khi người hướng dẫn chỉ cách ngắm vào phía trước nó. Trong một lần thử chơi, một bé trai lớp 2 đếm đúng cột của thuồng luồng ba lần, trượt cả ba, và thua trận ([nhật ký](devlog/2026-10-24-right-and-still-a-miss.vi.md)). Số mà trẻ đếm được bằng mắt là số đúng: trong một trận giữ làng, mục tiêu chỉ đứng ở chỗ có cột chỉ khoảng cách. Trong một lần thử chơi sau đó, một bé trai lớp K đếm bốn cột, và người lính đứng sau cột cuối cần năm lần bấm (#135). Không mục tiêu nào đứng, hoặc trông như đứng, sau cột cuối: một lần đếm xong mà không có mục tiêu nào ở cột thì không ném gì và nói lý do. Trong lần thử chơi tiếp theo, một người lính đi sau cột thứ tư suốt 20 giây, và số đếm của một bé gái lớp 1 và một bé trai lớp 2 rơi trước rồi bay qua (#141).
+1. **Khái niệm là con đường duy nhất dẫn tới mục tiêu.** Một nhiệm vụ phải không thể giải được nếu thiếu phép toán đó. Một engine vật lý với mục tiêu không cần đến khái niệm thì không dạy được gì (các nghiên cứu về Angry Birds). Cùng một nội dung toán, khi là hành động thay vì là câu đố, cho kết quả 58 phần trăm so với 41 phần trăm trong bài kiểm tra trì hoãn, và trẻ chọn chơi phiên bản hành động lâu gấp bảy lần (Zombie Division). Nút lớn cũng là một con đường: một lần bấm không bao giờ đọc con số mà trẻ phải tự tìm, nên chỉ bấm nút thì không giải được nhiệm vụ nào. Trong một lần thử chơi, các lần bấm biết số bó cần cho giỏ và khoảng cách của hàng cọc, nên chúng làm phần toán thay cho trẻ ([nhật ký](devlog/2026-10-08-the-button-knew-the-answer.vi.md)). Khái niệm cũng phải là đủ: dùng khái niệm đúng thì luôn tới được mục tiêu. Một mục tiêu đi tiếp trong lúc trẻ đếm biến phép đếm thành một cuộc chạy đua với đồng hồ, và đếm đúng vẫn trượt. Ở lớp K đến lớp 3, mục tiêu đứng yên trong lúc trẻ ngắm; mục tiêu di động đến sau, và chỉ sau khi người hướng dẫn chỉ cách ngắm vào phía trước nó. Trong một lần thử chơi, một bé trai lớp 2 đếm đúng cột của thuồng luồng ba lần, trượt cả ba, và thua trận ([nhật ký](devlog/2026-10-24-right-and-still-a-miss.vi.md)). Số mà trẻ đếm được bằng mắt là số đúng: trong một trận giữ làng, mục tiêu chỉ đứng ở chỗ có cột chỉ khoảng cách. Trong một lần thử chơi sau đó, một bé trai lớp K đếm bốn cột, và người lính đứng sau cột cuối cần năm lần bấm (#135). Không mục tiêu nào đứng, hoặc trông như đứng, sau cột cuối: một lần đếm xong mà không có mục tiêu nào ở cột thì không ném gì và nói lý do. Trong lần thử chơi tiếp theo, một người lính đi sau cột thứ tư suốt 20 giây, và số đếm của một bé gái lớp 1 và một bé trai lớp 2 rơi trước rồi bay qua (#141). Sau đợt gỡ các ngõ cụt (#191 đến #210), một người máy chỉ biết bấm nút, không chạm vào vật nào và không đếm, vẫn được ghi "đúng ngay lần đầu" ở cây cầu, đàn vịt và điệu múa trống với mọi lớp, và ở xe bò cùng con nước lên đến lớp 2. Cái nút tự chọn đúng tấm ván và đúng chồng đá. Có lối ra cho em đang bí là tốt, nhưng đó là sự giúp đỡ, không phải là em làm được: nhật ký học chỉ ghi "đúng ngay lần đầu" khi chính em đã chọn (#215).
 2. **Một phép toán, một cử chỉ.** Kéo một tấm ván để ghép thành chiều dài. Chia các bao gạo để làm phép chia. Xoay bánh răng để nhân. Mọi trò chơi toán có nghiên cứu đối chứng cho kết quả tích cực đều làm như vậy (DragonBox, Slice Fractions, Wuzzit Trouble, Motion Math).
 3. **Hình dạng của hành động là hình dạng của ý tưởng.** Các chiều dài nằm trên một đường thẳng với khoảng cách đều nhau. Các nhóm là các hàng. Một trò chơi bàn cờ tuyến tính dạy được cảm quan số cho trẻ 4 tuổi; cùng trò chơi đó trên vòng tròn thì không (Siegler and Ramani).
 4. **Dự đoán, rồi chốt.** Trước khi chốt, trẻ chỉ xem mũi tên sẽ rơi ở đâu hoặc cần bao nhiêu tấm ván. Sau đó trẻ hành động. Một lời dự đoán biến món đồ chơi vật lý thành một bài học (Angry Birds với mục tiêu tri thức; mẫu "đặt cược của bạn").
@@ -681,6 +681,25 @@ Phiên bản đầu tiên là một phần nhỏ, hoàn chỉnh của Thời k�
 10. Lưu, cổng phụ huynh và giới hạn thời gian.
 
 Lát cắt hoàn thành khi người chơi đầu tiên chơi nó ba lần trong một tuần mà không cần trợ giúp.
+
+## Bản phát hành 1: thời các vua Hùng
+
+Bản phát hành đầu tiên không phải là một câu chuyện. Đó là một thời: đời Hùng Vương thứ sáu và những năm sau đó. Sách *Lĩnh Nam chích quái* kể ba truyện liền nhau, và Tre kể theo đúng thứ tự ấy. Mỗi truyện dạy một phần toán của các lớp từ mẫu giáo đến lớp 5, để ba truyện hợp lại thành một bộ trọn vẹn.
+
+| Truyện | Trẻ giúp ai | Phần toán | Tình trạng |
+| --- | --- | --- | --- |
+| Thánh Gióng | một ngôi làng trước giặc giã | đếm, nhóm, bốn phép tính, phân số đầu tiên | đã xong |
+| Lang Liêu và bánh chưng ([kế hoạch](BANHCHUNG.md)) | một hoàng tử không có ai giúp | hình khối, đo lường, thời gian, dữ liệu, phân số | tiếp theo; phần Tết ra mắt ngày 30 tháng 1 năm 2027 |
+| Mai An Tiêm và quả dưa hấu | một gia đình đơn độc trên đảo | hàng và cột, độ dài và diện tích, cây cần gì để sống, biểu đồ của một mùa | sau đó |
+
+**Ngoài các câu chuyện, những gì làm nên một trò chơi trọn vẹn**
+
+- Nhạc và âm thanh cho ban ngày, ban đêm, ngày hội và trận đánh, chứ không phải một đoạn nhạc ngắn.
+- Một mái nhà: trẻ luôn trở về Phù Đổng, về với bà và mâm cơm của bà, và ngôi làng cho thấy những gì trẻ đã làm trong mỗi truyện.
+- Sau mỗi truyện, một dòng cho cha mẹ: con đã làm được gì, và một việc cả nhà cùng làm ở bàn ăn thật ("Cắt một cái bánh thành các phần bằng nhau cho cả nhà").
+- Một người am hiểu lịch sử xem lại, một giáo viên xem lại tiếng Việt, và một lần chơi trên điện thoại thật và máy tính bảng thật.
+
+**Trẻ em thật quyết định tốc độ.** Sau mỗi truyện, trẻ em thật chơi trước khi truyện tiếp theo hoàn thành, và nhật ký chơi cho biết các em dừng ở đâu. Một truyện mà các em không muốn chơi lại thì phải sửa trước khi làm truyện mới.
 
 ## Câu hỏi còn mở
 

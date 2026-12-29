@@ -33,8 +33,8 @@ The player travels through 13 story chapters of Vietnamese legend and history, i
 | # | Chapter | Time | Ordinary person who became a hero | Science and math idea |
 | --- | --- | --- | --- | --- |
 | 1 | Lạc Long Quân and Âu Cơ | Legend | The hundred children | Counting, groups, sea and mountains |
-| 2 | Hùng Kings | Legend | Lang Liêu (bánh chưng), Mai An Tiêm (the watermelon island), Chử Đồng Tử (a poor fisher) | Plants, food, survival on an island |
-| 3 | Thánh Gióng | Legend | A boy who did not speak | Iron and fire |
+| 2 | Thánh Gióng | Legend | A boy who did not speak | Iron and fire |
+| 3 | The peace of the Hùng Kings | Legend | Lang Liêu (bánh chưng), Mai An Tiêm (the watermelon island), Chử Đồng Tử (a poor fisher) | Rice, shapes, time, and fractions; plants, survival on an island |
 | 4 | An Dương Vương and Cổ Loa | 3rd century BC, partly legend | Cao Lỗ, maker of the crossbow | The spiral citadel, crossbow force |
 | 5 | Hai Bà Trưng and Bà Triệu | 40–43 and 248 AD | Two sisters, and a young woman from a village | Elephants, weight, measuring |
 | 6 | Ngô Quyền and Đinh Bộ Lĩnh | 938 and 968 | Đinh Bộ Lĩnh played war games with reed flags as a buffalo boy | Tides, floating and sinking |
@@ -174,8 +174,8 @@ The world is Vietnam with its real geography: real coast, rivers, mountains, and
 | # | Region | Place on the country map | Maps now |
 | --- | --- | --- | --- |
 | 1 | Mountains and sea | The high mountains of the north (Tây Bắc, Việt Bắc) | Locked |
-| 2 | Văn Lang | The midlands west of the delta, Phong Châu (Phú Thọ) | Locked |
-| 3 | The land of Thánh Gióng | Phù Đổng and Sóc Sơn, north-east of Hà Nội | The village of Phù Đổng; the fields and the river; the road to the Red River; the foot of Trâu Sơn |
+| 2 | The land of Thánh Gióng | Phù Đổng and Sóc Sơn, north-east of Hà Nội | The village of Phù Đổng; the fields and the river; the road to the Red River; the foot of Trâu Sơn |
+| 3 | Văn Lang | The midlands west of the delta, Phong Châu (Phú Thọ) | Locked |
 | 4 | Cổ Loa | North of Hà Nội | Locked |
 | 5 | Mê Linh | North-west of Hà Nội | Locked |
 | 6 | Bạch Đằng | The north-east coast: Hải Phòng and Quảng Ninh | Locked |
@@ -245,7 +245,7 @@ The research report in `docs/research/learning-by-doing.md` collects the evidenc
 
 **The task**
 
-1. **The concept is the only route to the goal.** A task must be unsolvable without the operation. A physics engine with a goal that does not need the concept teaches nothing (Angry Birds studies). The same math as an action instead of as a quiz gave 58 percent against 41 percent on a delayed test, and children chose to play the action version seven times longer (Zombie Division). The big button is a route too: a press never reads the number that the child must find, so presses alone never solve a task. In a play test, presses that knew the count of the basket and the space of the stakes did the math for the child ([devlog](devlog/2026-10-08-the-button-knew-the-answer.md)). The concept must also be enough: a right use of it always reaches the goal. A target that walks while the child counts makes the count a race against a clock, and a right count misses. At grades K to 3 the target stands while the child aims; a moving target comes later, and only after the coach shows how to aim in front of it. In a play test, a boy of grade 2 counted the post of the river serpent right three times, missed three times, and lost the raid ([devlog](devlog/2026-10-24-right-and-still-a-miss.md)). The count that the child can see is the right count: in a raid, a target stands only where a post shows its distance. In a later play test, a boy of K counted four posts, and the soldier behind the last post needed five presses (#135). No target stands, or seems to stand, past the last post: a count that ends while no target is at a post throws nothing and says why. In the next play test, a soldier walked past the fourth post for 20 seconds, and the counts of a girl of grade 1 and a boy of grade 2 fell short and then went over (#141).
+1. **The concept is the only route to the goal.** A task must be unsolvable without the operation. A physics engine with a goal that does not need the concept teaches nothing (Angry Birds studies). The same math as an action instead of as a quiz gave 58 percent against 41 percent on a delayed test, and children chose to play the action version seven times longer (Zombie Division). The big button is a route too: a press never reads the number that the child must find, so presses alone never solve a task. In a play test, presses that knew the count of the basket and the space of the stakes did the math for the child ([devlog](devlog/2026-10-08-the-button-knew-the-answer.md)). The concept must also be enough: a right use of it always reaches the goal. A target that walks while the child counts makes the count a race against a clock, and a right count misses. At grades K to 3 the target stands while the child aims; a moving target comes later, and only after the coach shows how to aim in front of it. In a play test, a boy of grade 2 counted the post of the river serpent right three times, missed three times, and lost the raid ([devlog](devlog/2026-10-24-right-and-still-a-miss.md)). The count that the child can see is the right count: in a raid, a target stands only where a post shows its distance. In a later play test, a boy of K counted four posts, and the soldier behind the last post needed five presses (#135). No target stands, or seems to stand, past the last post: a count that ends while no target is at a post throws nothing and says why. In the next play test, a soldier walked past the fourth post for 20 seconds, and the counts of a girl of grade 1 and a boy of grade 2 fell short and then went over (#141). After the work against dead ends (#191 to #210), a robot that only presses, never touches a thing, and never counts got "right at the first try" at the bridge, the ducks, and the drum at each grade, and at the cart and the flood up to grade 2. The button chose the plank and the tray that fit. A way out for a child who is stuck is good, and it is help, not a success of the child: the log writes "right at the first try" only when the child chose (#215).
 2. **One operation, one gesture.** Drag a plank to compose a length. Deal sacks to divide. Turn a gear to multiply. Every math game with a positive controlled study does this (DragonBox, Slice Fractions, Wuzzit Trouble, Motion Math).
 3. **The shape of the action is the shape of the idea.** Lengths lie on a straight line with equal spacing. Groups are rows. A linear board game taught number sense to 4-year-olds; the same game on a circle did not (Siegler and Ramani).
 4. **Predict, then commit.** Before the commit, the child points where the arrow will land or how many planks it will take. Then the child acts. A prediction turns a physics toy into a lesson (Angry Birds with epistemic goals; the "place your bets" pattern).
@@ -683,6 +683,25 @@ The first version is one small, complete part of Era 1. It tests the fun and the
 10. Save, parent gate, and time limit.
 
 The slice is ready when the first player plays it three times in one week without help.
+
+## Release 1: the time of the Hùng Kings
+
+The first public release is not one story. It is one time: the sixth Hùng King and the years after him. The old book *Lĩnh Nam chích quái* tells three stories one after the other, and Tre tells them in the same order. Each one has its own part of the math of the grades K to 5, so that the three together are a whole.
+
+| Story | The child helps | The math | State |
+| --- | --- | --- | --- |
+| Thánh Gióng | a village before a war | counting, groups, the four operations, first fractions | built |
+| Lang Liêu and the bánh chưng ([plan](BANHCHUNG.md)) | a prince whom nobody helps | shapes, measures, time, data, fractions | next; the Tết part is live on 30 January 2027 |
+| Mai An Tiêm and the watermelon | a family alone on an island | rows and columns, length and area, plants and what they need, graphs of a season | after that |
+
+**What makes it whole, besides the stories**
+
+- Music and sounds for the day, the night, the festival, and the raid, not one short tune.
+- One home: the child always comes back to Phù Đổng, to bà and her mat, and the village shows what the child did in each story.
+- One line for the parents after each story: what the child can now do, and one thing to do together at the real table ("Cut a cake for the family into equal pieces").
+- A check by a person who knows the history, a check of the Vietnamese by a teacher, and a play on a real phone and a real tablet.
+
+**Real children decide the speed.** After each story, real children play it before the next one is finished, and the play diary shows where they stop. A story that they do not want to play again comes before a new story.
 
 ## Open questions
 
