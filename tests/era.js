@@ -65,7 +65,7 @@ function ownSpots(session, homes) {
 }
 
 // hear(event), onStep(): a test that watches each line and each step (the law of the line, #202).
-export async function playEra({ onTouch = null, hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null, finger = false, calling = null } = {}) {
+export async function playEra({ onTouch = null, hear = null, onStep = null, grade = 1, seed = 7, name = 'An', onPart = null, log = () => {}, turns = MOST, from = null, onTurn = null, mistakes = false, pauses = null, views = 0, days = 0, onDay = null, onSend = null, finger = false, calling = null, sides = [] } = {}) {
   let session = null;
   const said = [];
   const events = [];
@@ -118,5 +118,5 @@ export async function playEra({ onTouch = null, hear = null, onStep = null, grad
     await onTurn?.({ ...o, io });
     if (views && o.turn % views === 0) o.session.command({ type: 'view', az: TURNS[(k += 1) % TURNS.length] });
   };
-  return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn: watch, mistakes, days, onDay });
+  return eraChild({ io: pauses === null ? io : pausing(io, pauses), data, events, said, onPart, log, turns, onTurn: watch, mistakes, days, onDay, sides });
 }

@@ -9,7 +9,8 @@
 // When the time limit of the day comes before the end, the child presses the button of the rest, and
 // comes back the next day from the title screen, with the save of the game (--days: at most so many).
 // --after 2: the child plays also so many days after the story (#205), and --calling smith
-// is the helper that the child chooses.
+// is the helper that the child chooses. --sides bridge,loco,ferry,cart: the child also goes to these works by
+// itself, and touches each red circle (tests/side-works.js, #214). --seed 7: the seed of the world.
 // --diary: the play diary is on (#204), and out/diary-<n>.txt gets it at the end. --stops 20,30: the child
 // does nothing for so many seconds, one time at each tenth turn; the log says when.
 // --story: a start of tests/stories, for one task. --every: a frame each so
@@ -30,6 +31,8 @@ const base = opt('--base', 'http://127.0.0.1:8123/');
 const three = opt('--three', null);
 const from = opt('--from', null);
 const story = opt('--story', null);
+const seed = Number(opt('--seed', 0));
+const sides = opt('--sides', '').split(',').filter(Boolean);
 const every = Number(opt('--every', 1));
 const days = Number(opt('--days', 4));
 const diary = args.includes('--diary');
@@ -137,6 +140,11 @@ for (let k = 0; k < 20 && !(await inWorld()); k++) {
   } else if (await page.locator('.grade-actions:visible').count()) {
     await heardAfter(page.locator(`.option-grid button[aria-label$=" ${grade}"]:visible`).first(), 'grade');
     await shot('create-grade');
+    // The world of the play is known before the play: its seed comes from the clock at the last touch.
+    if (seed) await page.evaluate((n) => {
+      const now = Date.now;
+      Date.now = () => (window.tre.profile ? (Date.now = now)() : Math.floor(now() / 2 ** 32) * 2 ** 32 + n);
+    }, seed);
   } else if (await page.locator('.create:visible').count()) await shot('create-look');
   await tap(page.locator('.btn.big.red:visible').last());
 }
@@ -146,7 +154,7 @@ await page.waitForTimeout(2000);
 let result = null;
 try {
   for (let day = 1, before = { turns: 0, parts: [], notes: [] }; day <= days; day++) {
-    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes'), stops: day === 1 ? stops : [], after: Number(opt('--after', 0)), calling: opt('--calling', null) });
+    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes'), stops: day === 1 ? stops : [], after: Number(opt('--after', 0)), calling: opt('--calling', null), sides });
     if (result.errors) problems.push(`${result.errors} errors in the frames: ${result.lastError}`);
     result.parts = [...before.parts, ...result.parts.map((p) => ({ ...p, turn: p.turn + before.turns, day }))];
     result.notes = [...before.notes, ...result.notes];

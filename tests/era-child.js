@@ -14,10 +14,11 @@ import { missExam, eraExam } from '../src/core/exam.js';
 import { createSkillGraph } from '../src/core/skills.js';
 import { eraSlips } from './era-slips.js';
 import { dayWorks } from './day-works.js';
+import { sideWorks } from './side-works.js';
 
 export const MOST = 340; // turns of the child: a play that needs more is stuck (grade 3 needs up to about 260)
 
-export async function eraChild({ io, data, events, said, onPart = null, log = () => {}, turns = MOST, onTurn = null, mistakes = false, days = 0, onDay = null, calling = null }) {
+export async function eraChild({ io, data, events, said, onPart = null, log = () => {}, turns = MOST, onTurn = null, mistakes = false, days = 0, onDay = null, calling = null, sides = [] }) {
   const now = () => io.session();
   const S = () => now().state;
   const E = (id) => getEntity(S(), id);
@@ -338,6 +339,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
   };
   // The works of the days after the story (#205; tests/day-works.js).
   const daily = dayWorks({ io, wait, press, play, zone, holds, things, trial, data, log });
+  // The side works that the child goes to by itself (#214; tests/side-works.js).
+  const side = sides.length ? sideWorks({ io, wait, press, daily, data, events, flags, log, list: sides }) : null;
   const slips = mistakes ? eraSlips({ io, wait, press, play, zone, holds, loose, bring, log }) : null;
   const parts = [];
   let part = null;
@@ -369,7 +372,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     const plan = now().profile.days;
     if (plan && plan.n !== dayN) onDay?.({ days: plan, session: now(), turn });
     dayN = plan?.n ?? 0;
-    if (flags()['chapter1.home'] && dayN > days) return { ok: true, parts, said, session: now(), slips: slips?.list ?? [] };
+    if (flags()['chapter1.home'] && dayN > days) return { ok: true, parts, said, session: now(), slips: slips?.list ?? [], sides: side?.done ?? [] };
     const r = E('raid')?.raid;
     const opens = Object.keys(works).filter((id) => trial(id) && id !== 'staffs' || (id === 'staffs' && trial('staffs')?.clump));
     // With two works open (the child left one of them), the child does the work where the child stands.
@@ -385,11 +388,13 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     afar = open && !holds() && now().taskHere() !== `trial-${open}` ? afar + 1 : 0;
     const away = afar > 2;
     if (open && !away) {
+      if (!E(`script:trial-${open}`) && (await side?.red())) continue;
       if (E(`script:trial-${open}`)) await wait(3, () => !E(`script:trial-${open}`));
       // In the browser the time goes on in the wait: the task can end there.
       if (trial(open) && !(await slips?.act(open, trial(open))) && free() && trial(open) && !(await fast(open, trial(open)))) await works[open](trial(open));
       continue;
     }
+    if (goal !== 'home/calling' && (await side?.act())) continue;
     if (days && (await daily.act())) continue;
     // The row of the five helpers (#198): a tap on one of them, and the big button chooses.
     if (goal === 'home/calling' && now().calling()?.asked) {

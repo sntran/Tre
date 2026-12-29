@@ -252,7 +252,7 @@ async function read(shot, slips) {
 
 // wrong: how many answers of the first last test are wrong; the practice then has one wrong answer too.
 // mistakes: the mistakes of tests/era-slips.js at each work too.
-export async function start({ turns = 400, wrong = 0, mistakes = false, stops = [], after = 0, calling = null } = {}) {
+export async function start({ turns = 400, wrong = 0, mistakes = false, stops = [], after = 0, calling = null, sides = [] } = {}) {
   const slips = { exam: wrong, practice: wrong ? 1 : 0, choices: mistakes ? new Set() : null };
   const events = [];
   const said = [];
@@ -339,7 +339,7 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
   const t0 = performance.now();
   const parts = [];
   const out = await eraChild({
-    io, data: window.tre.data, events, said, turns, mistakes, days: after, calling,
+    io, data: window.tre.data, events, said, turns, mistakes, days: after, calling, sides,
     log: (x) => window.__log(`${((performance.now() - t0) / 1000).toFixed(0)} ${x}`),
     onPart: ({ goal, text }) => {
       parts.push({ goal, turn: turnNow });
@@ -371,5 +371,5 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
   });
   clearInterval(watching);
   await shot(out.rested ? 'the-rest' : 'the-end');
-  return { ok: out.ok, rested: out.rested ?? false, turns: turnNow, parts: out.parts, notes, slips: out.slips ?? [], errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
+  return { ok: out.ok, rested: out.rested ?? false, turns: turnNow, parts: out.parts, notes, slips: out.slips ?? [], sides: out.sides ?? [], errors: window.tre.errors ?? 0, lastError: window.tre.lastError ?? '', spoken: window.__spoken?.length ?? 0 };
 }

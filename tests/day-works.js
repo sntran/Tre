@@ -224,6 +224,8 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
 
   const acts = [watch, () => event('duck'), () => event('cart'), loco, ferry, ducks, traps, drum, planting];
   return {
+    // Is this side work open now?
+    open: (id) => (id === 'loco' ? now().folk?.()?.kind === 'loco' : id === 'ferry' ? Boolean(now().puzzles?.state().ferry?.offered) : Boolean(trial(`event-${id}`) ?? trial(id))),
     async act() {
       if (!free()) return false;
       for (const a of acts) if (await a()) return true;
