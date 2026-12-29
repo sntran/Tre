@@ -53,12 +53,12 @@ const placeOf = (state, zone, id) => {
   return `${zone}:${z.round ?? 0}:${before}`;
 };
 
-export async function playSigns(work, grade, { seed = 7, minutes = 20, log = null, steps = null, probe = null } = {}) {
+export async function playSigns(work, grade, { seed = 7, minutes = 20, log = null, steps = null, probe = null, clock = null } = {}) {
   const def = WORKS[work];
   const story = {
     name: `signs-${work}`,
     profile: { name: 'An', grade, lang: 'vi', seed, flags: { ...seen, ...def.flags }, ...(def.items ? { items: def.items } : {}) },
-    ...(def.practice ? { practice: def.practice } : { clock: def.clock, at: def.at }),
+    ...(def.practice ? { practice: def.practice } : { clock: clock ?? def.clock, at: def.at }),
     steps: steps ?? def.steps ?? [],
   };
   let s = null;

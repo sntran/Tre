@@ -114,3 +114,19 @@ test('a child who presses the check again and again crosses the new row: each pr
   }
   assert.ok(heard.some((e) => e.type === 'solid'), 'solid after 12 s of presses');
 });
+
+test('at night the child mends the bridge too, and a press of the sleep during the last count ends the count', async () => {
+  const r = await playSigns('bridge', 2, { clock: 1290 });
+  assert.ok(r.done, 'the bridge at night');
+  const s = r.session;
+  const run = (sec, until = () => false) => { for (let i = 0; i < sec * 30 && !until(); i += 1) { s.step(); s.events(); } };
+  const from = r.heard.length;
+  run(8, () => r.heard.some((e) => e.type === 'open' && e.textKey === 'num.3') && s.action()?.act === 'sleep');
+  assert.equal(s.action()?.act, 'sleep');
+  s.command({ type: 'hands', id: s.action().id });
+  run(20);
+  const heard = r.heard.slice(from);
+  const slept = heard.findIndex((e) => e.type === 'sleep');
+  assert.ok(slept >= 0, 'the child sleeps');
+  assert.deepEqual(heard.slice(slept).filter((e) => /^num\./.test(e.textKey ?? '')).map((e) => e.textKey), [], 'no number in the morning');
+});

@@ -4636,6 +4636,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // came at 6:00, and the screen stayed dark blue).
   function sleep() {
     // After the story each day starts at the house of bà.
+    // The count of the bridge ends with the day (#210: in the morning the voice still counted the planks).
+    mentoring.hush('bridge');
+    checkAt = null;
     if (inDays() && nearHome()) return supper();
     const from = state.clock.minutes;
     state.clock.minutes = nextDawn(from, (env.day ?? DEFAULT_DAY).dawn[1]);
