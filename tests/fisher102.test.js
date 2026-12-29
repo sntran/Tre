@@ -63,7 +63,7 @@ test('each grade gets its row: the talk says the poles, and a right load of the 
     const n4 = first.said.find((l) => l.key.startsWith('dlg.fisher.trial.n4'));
     assert.equal(n4.key, `dlg.fisher.trial.n4.${form}`);
     assert.ok(!/\{/.test(n4.text), n4.text);
-    assert.match(n4.text, form === 'half' ? /sào rưỡi\.$/ : new RegExp(`dài ${vi.t(`num.${plan.k}`)} sào`), n4.text);
+    assert.match(n4.text, form === 'half' ? /gậy rưỡi\.$/ : new RegExp(`dài ${vi.t(`num.${plan.k}`)} gậy`), n4.text);
     assert.ok(!/\d/.test(n4.text), `no numeral: ${n4.text}`);
     const { session, events, failures } = await play(grade, [load1(plan.need), ...send, { until: { event: 'trial', timeout: 60 } }]);
     assert.deepEqual(failures.map((f) => `${f.step}: ${f.message}`), [], `grade ${grade}: ${JSON.stringify(plan)}`);

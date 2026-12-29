@@ -60,7 +60,7 @@ import { ground } from './world/systems/ground.js';
 import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
 import { guideWay, GUIDE_FAILS, GUIDE_PRESSES } from './guide.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint, nextPlank } from './world/zones.js';
-import { setupTrial, clearTrial, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome } from './world/systems/work.js';
+import { setupTrial, clearTrial, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
@@ -85,7 +85,7 @@ import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
-import { whipScene, bambooScene, farewellScene, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
+import { blow, whipScene, bambooScene, farewellScene, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
 import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
@@ -250,9 +250,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A plot is full: a sheaf of the new rice goes to the feast table.
     sheaf: () => hamlet.sheaf(),
     // The end of a set of a practice of the planting: the practice ends there.
-    rounds: (act) => (dayJobs().includes(act) ? dayDefs.rounds : null),
-    setDone: () => {
-      dayDone('planting');
+    rounds: (act) => dayRounds(act),
+    setDone: (why) => {
+      if (setOfDay('planting', why)) return true;
       if (practice?.task !== 'planting') return false;
       practiceEnd('planter');
       return true;
@@ -266,9 +266,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     grow: (kind) => grow(kind),
     callout: (textKey, params, who, extra = {}) => emit({ type: 'open', screen: 'callout', id: `npc:${who}`, textKey, params, ...extra }),
     // The end of a set of a practice of an activity: the practice ends there.
-    rounds: (act) => (dayJobs().includes(act) ? dayDefs.rounds : null),
-    setDone: (act) => {
-      dayDone(act);
+    rounds: (act) => dayRounds(act),
+    setDone: (act, why) => {
+      if (setOfDay(act, why)) return true;
       if (practice?.task !== act) return false;
       practiceEnd(hamlet.personOf(act));
       return true;
@@ -1440,6 +1440,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const dayDefs = data.daywork ?? { jobs: {}, gifts: {} };
   const inDays = () => Boolean(data.daywork && profile.days && !practice && daysOpen(profile.flags));
   const dayJobs = () => (inDays() ? openJobs(profile.days) : []);
+  // The rounds of a set of Xóm Ruộng in a job of the day: two, and one more each time when the child asks for it
+  // after the job (#214, answer 148). Null: a set as long as the data say.
+  const dayRounds = (act) => (dayJobs().includes(act) ? dayDefs.rounds : inDays() && profile.days.done.includes(act) ? 1 : null);
   // The trial of a person that is a job of today, or null.
   const dayJobOf = (ref) => dayJobs().find((id) => dayDefs.jobs[id].kind === 'trial' && dayDefs.jobs[id].npc === ref) ?? null;
   const dayTrial = (id) => dayJobs().includes(id) && dayDefs.jobs[id].kind === 'trial';
@@ -1453,6 +1456,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const h = heroCell();
     return Boolean(map.spawn) && Math.hypot(map.spawn.x - h.x, map.spawn.y - h.y) <= dayDefs.near;
   };
+  // The end of a set of Xóm Ruộng in a day after the story: the job is done, and the person thanks the child and
+  // says that the child can ask for more.
+  function setOfDay(act, why) {
+    const own = inDays() && dayRounds(act) !== null;
+    dayDone(act);
+    if (!own || !['done', 'field'].includes(why)) return false;
+    say(`day.${act}.third`, {}, null, dayDefs.jobs[act].npc);
+    return true;
+  }
   // P(L) of the skill of a job, from the learner; null with no evidence.
   function dayMastery(id) {
     const def = trialDef(id);
@@ -1509,6 +1521,46 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!data.daywork || !map.spawn) return;
     for (const [id, g] of Object.entries(dayDefs.gifts)) if (g.look) show(`gift:${id}`, id === 'fisher' && profile.days?.fish ? 'lo-10' : g.look, g.at, Boolean(profile.days?.gifts?.[id]));
     show('home:pot', 'cook-pot', dayDefs.pot, supperNow());
+    freshThings();
+  }
+  // The one new thing in the work of the chosen helper (#214, answer 139; fresh in daywork.json): a person who came
+  // to the helper today (at the start), or the thing that the child helped to make (at the end). It stays beside the
+  // helper until the next morning. profile.days.fresh: { <job>: { k, made } }.
+  const FRESH_NEAR = [3, 8]; // half blocks from the helper
+  const FRESH_LOOK = 30; // steps between two looks at the place of the thing
+  const freshOf = (id) => dayDefs.fresh?.[id]?.[profile.days?.fresh?.[id]?.k ?? -1] ?? null;
+  const freshShows = (id) => Boolean(freshOf(id) && (freshOf(id).comes || profile.days.fresh[id].made));
+  function freshThings() {
+    for (const id of Object.keys(dayDefs.fresh ?? {})) {
+      const was = getEntity(state, `fresh:${id}`);
+      const by = getEntity(state, `npc:${dayDefs.jobs[id].npc}`);
+      if (!freshShows(id) || !by) {
+        if (was) removeEntity(state, was.id);
+        continue;
+      }
+      if (was && (by.route || distHb(was.position, by.position) >= 2)) continue;
+      if (was) removeEntity(state, was.id);
+      const at = freshSpot(by);
+      addEntity(state, { id: `fresh:${id}`, keep: false, look: freshOf(id).look, position: { ...at, y: env.groundY(at.x / 2, at.z / 2), facing: freshOf(id).comes ? Math.atan2(by.position.x - at.x, by.position.z - at.z) : 0 } });
+    }
+  }
+  // Open ground beside the helper, off the things of the work and off the hero.
+  function freshSpot(by) {
+    const p = by.position;
+    // The way of the helper to and fro between the place of the day and the work stays open.
+    const spot = by.schedule?.spot && distHb(by.schedule.spot, p) < 24 ? by.schedule.spot : p;
+    const places = Object.values(trialDef(by.person.ref === 'teacher' ? 'scholar' : by.person.ref)?.places ?? {}).flat().map((n) => env.places[n]).filter((q) => q && distHb(q, p) < 24);
+    const way = [spot, ...places].flatMap((q) => [0, 0.25, 0.5, 0.75, 1].map((k) => ({ x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k })));
+    const others = [...query(state, 'position').filter((e) => e.id !== by.id && !/^(life|fresh):/.test(e.id) && !e.hidden && distHb(e.position, p) < 24).map((e) => e.position), ...way];
+    const zones = query(state, 'zone').map((z) => z.zone).filter((z) => z.rect);
+    let best = null;
+    for (let r = FRESH_NEAR[0]; r <= FRESH_NEAR[1]; r += 1) for (let i = 0; i < 16; i += 1) {
+      const q = { x: p.x + Math.cos(i * Math.PI / 8) * r, z: p.z + Math.sin(i * Math.PI / 8) * r };
+      if (!tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2))) continue;
+      const free = Math.min(3, ...others.map((o) => distHb(o, q)), ...zones.map((z) => Math.hypot(Math.max(z.rect.x0 - q.x, 0, q.x - z.rect.x1), Math.max(z.rect.z0 - q.z, 0, q.z - z.rect.z1))));
+      if (!best || free > best.free + 0.2) best = { ...q, free };
+    }
+    return best ? { x: best.x, z: best.z } : { x: p.x + 2, z: p.z + 2 };
   }
   // The gifts in the yard answer a touch (#213): the hero goes to the thing, and it does what it is for. The trap
   // has a fish each morning, and bà cooks it in the evening.
@@ -1528,6 +1580,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (pot && (target.thing === pot.id || (target.ground && distHb(pot.position, { x: target.ground.x * 2, z: target.ground.y * 2 }) <= GIFT_NEAR))) {
       chosen = null;
       walkToThing({ x: pot.position.x / 2, y: pot.position.z / 2 }, supper);
+      return true;
+    }
+    const fresh = query(state, 'position').find((e) => String(e.id).startsWith('fresh:') && !e.hidden && (target.thing === e.id || (target.ground && distHb(e.position, { x: target.ground.x * 2, z: target.ground.y * 2 }) <= GIFT_NEAR)));
+    if (fresh) {
+      const id = fresh.id.slice(6);
+      chosen = null;
+      walkToThing({ x: fresh.position.x / 2, y: fresh.position.z / 2 }, () => {
+        worldCommand(state, { type: 'face', id: 'hero', x: fresh.position.x, z: fresh.position.z });
+        emit({ type: 'pulse', id: fresh.id });
+        if (freshOf(id)) emit({ type: 'open', screen: 'callout', id: `npc:${dayDefs.jobs[id].npc}`, textKey: freshOf(id).touch, params: {} });
+      });
       return true;
     }
     const e = giftAt(target);
@@ -1572,6 +1635,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'open', screen: 'callout', id: near ? grandma.id : 'hero', textKey: key, params: {} });
   }
   function stepGifts() {
+    // The land of the helper wakes and sleeps, and the helper walks to the work.
+    if (state.tick % FRESH_LOOK === 0) freshThings();
     if (boxOpen && state.tick >= boxOpen) {
       boxOpen = 0;
       const e = getEntity(state, 'gift:scholar');
@@ -1604,8 +1669,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const old = trialZone(id);
     if (!old || old.zone.done) startTrial(id);
     const more = trialZone(id)?.zone.more;
+    const list = dayDefs.fresh[id];
+    if (!profile.days.fresh?.[id]) profile.days = { ...profile.days, fresh: { ...profile.days.fresh, [id]: { k: (profile.days.count[id] ?? 0) % list.length } } };
+    freshThings();
     bandLine(def.npc);
-    say(`day.${id}.${more ? 'more' : 'new'}`, {}, null, def.npc);
+    say(freshOf(id).line, {}, null, def.npc);
+    if (more) say(`day.${id}.more`, {}, null, def.npc);
     talk(`${def.npc}.trial`, def.npc, dayDefs.jobs[id].from);
   }
   // The end of the job: thanks, and the first time a gift that shows by the house of bà or on the belt.
@@ -1619,8 +1688,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const g = dayDefs.gifts[id];
     const first = Boolean(g && !profile.days.gifts[id]);
     if (first) profile.days = { ...profile.days, gifts: { ...profile.days.gifts, [id]: true } };
+    if (freshOf(id)) profile.days = { ...profile.days, fresh: { ...profile.days.fresh, [id]: { ...profile.days.fresh[id], made: true } } };
     dayDone(id);
     say(`day.${id}.done`, {}, null, def.npc);
+    // The thing that they made stands beside the helper, and the helper says its name.
+    if (freshOf(id) && !freshOf(id).comes) {
+      queue(() => emit({ type: 'pulse', id: `fresh:${id}` }));
+      say(freshOf(id).touch, {}, null, def.npc);
+    }
     if (!first) return;
     queue(() => {
       // The person holds the gift while the line says it.
@@ -2039,7 +2114,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     anvilStill += STEP;
-    if (anvilStill < (on ? 0.2 : 0.4)) return;
+    // Beside a thing that the child touched, the calm begins at the end of the walk (#211: he came to the bucket and
+    // walked away from it at once).
+    const at = chosen && chosen.id !== iron?.id ? getEntity(state, chosen.id) : null;
+    const beside = at?.position && distHb(h.position, at.zone ? nearestPoint(at, h.position) : at.position) <= REACH + 1;
+    if (anvilStill < (on ? 0.2 : beside ? ANVIL_CALM : 0.4)) return;
     anvilStill = 0;
     const p = anvilStand(a);
     walkTo([{ x: p.x / 2, y: p.z / 2 }], null);
@@ -2160,8 +2239,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const cz = Math.cos(viewAz);
     // The person that the child tapped stays in reach (#203: at K, with ten rods on the mat, the hero came to
     // the teacher and stepped to the far side of the mat, and the button was never the tie).
-    const person = getEntity(state, chosen?.id);
-    const nearPerson = (p) => !person?.person || distHb(p, person.position) <= REACH + 2;
+    // So does a thing that the child tapped (#211: beside the bucket the hero stepped to the anvil, and the button
+    // was no longer the bucket).
+    const touched = getEntity(state, chosen?.id);
+    const nearPerson = (p) => !touched?.position || (touched.person ? distHb(p, touched.position) <= REACH + 2 : distHb(p, touched.zone ? nearestPoint(touched, p) : touched.position) <= REACH);
     for (const z of query(state, 'zone')) {
       const r = z.zone.rect;
       // The desks of the share stand close together near the heap: a step to a side of one desk
@@ -3985,6 +4066,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       at: { target: hb(placeAt), pile: hb(pileAt), lost: lost.map(hb), strays: strays.map(hb), ...(trayAt ? { wares: hb(trayAt) } : {}) }, strayLook: def.strayLook,
       give: task.goods ? { [task.goods]: task.k } : null,
     }, 0, env);
+    // The person of an open work never sleeps with her chunk (#211: the child went to the river and came back, and
+    // the farmer of the buckets was gone, so the work had no end). A new day clears her.
+    for (const e of query(state, 'dayEvent')) if (e.dayEvent.id === id) e.keep = true;
     emit({ type: 'workStart', key: `event-${id}` });
     mentoring.start(`event-${id}`);
     const num = (n) => ({ key: `num.${n}` });
@@ -6003,7 +6087,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // person the view stays: the child saw the person, and at the mat the view is close (#69).
   // A press during the walk waits also when the person moved on and the walk goes on (#9: Gióng rides
   // with the hero, and the press on the way to him was lost with no line).
-  function meetPerson(person, tries = PERSON_FOLLOW, star = false) {
+  // done: what the hero does there (the talk of a small event at the place of rest).
+  function meetPerson(person, tries = PERSON_FOLLOW, star = false, done = null) {
     chosen = { id: person.entity, along: null };
     if (tries === PERSON_FOLLOW) pendingPress = null;
     const p = personNow(person);
@@ -6013,11 +6098,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const way = pathBeside(pathMap(), heroFrom(), p);
     // A walk that hits something on the way plans again from there (#201: the hero stood still at the
     // corner of a house until the next tap).
-    const again = tries > 0 ? () => meetPerson(person, tries - 1, star) : null;
+    const again = tries > 0 ? () => meetPerson(person, tries - 1, star, done) : null;
     const go = (cb) => (way ? walkPath(way, null, cb, { x: p.x, y: p.y, d: 2.2 }, again) : walkToThing(p, cb));
     go(() => {
       const now = personNow(person);
-      if (tries > 0 && Math.hypot(now.x - heroCell().x, now.y - heroCell().y) > PERSON_NEAR) return meetPerson(person, tries - 1, star);
+      if (tries > 0 && Math.hypot(now.x - heroCell().x, now.y - heroCell().y) > PERSON_NEAR) return meetPerson(person, tries - 1, star, done);
+      if (done) return done();
       worldCommand(state, { type: 'face', id: 'hero', x: now.x * 2, z: now.y * 2 });
       const e = getEntity(state, person.entity);
       // In the open work of the person, the view stays the view of the work (#203: after a tap on the star of
@@ -6480,6 +6566,30 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const z = a.z - Math.cos(viewAz) * ANVIL_BACK;
       if (!friend.follow.goal || friend.follow.goal.anvil || friend.follow.goal.clear) friend.follow.goal = { x, z, face: Math.atan2(a.x - x, a.z - z), anvil: true };
     } else if (friend.follow.goal?.anvil) delete friend.follow.goal;
+  }
+  // Two smiths of the village stand behind the anvil with their hammers while the iron horse is in work, and hit the
+  // red bar in turn (#214, answer 147).
+  const MATES = [[-2.9, -1.6], [2.9, -1.6]]; // half blocks from the anvil: to the right on the screen, to the camera
+  function matesAtAnvil() {
+    const tz = trialZone('horse');
+    const a = tz && !tz.zone.done && !raidOn() ? tz.zone.anvil : null;
+    MATES.forEach(([r, f], i) => {
+      const id = `mate:horse:${i + 1}`;
+      const e = getEntity(state, id);
+      if (!a || legend) {
+        if (e) removeEntity(state, id);
+        return;
+      }
+      const at = { x: a.x + Math.cos(viewAz) * r + Math.sin(viewAz) * f, z: a.z - Math.sin(viewAz) * r + Math.cos(viewAz) * f };
+      const mate = e ?? addEntity(state, { id, keep: false, look: `forge-mate-${i + 1}`, position: { ...at, y: env.groundY(at.x / 2, at.z / 2), facing: 0 } });
+      Object.assign(mate.position, at, { facing: Math.atan2(a.x - at.x, a.z - at.z) });
+      // The blow of now: the first and the third of one mate, the second of the other.
+      const t = tz.zone.hammer ? HAMMER - tz.zone.hammer : null;
+      const hit = t === null ? undefined : HAMMER_HITS.find((x, k) => k % 2 === i && t > x - 1.05 && t < x + 0.25);
+      mate.carry = 'sledge';
+      if (hit === undefined) mate.arm = { right: -0.9, both: false, tool: 0 };
+      else mate.arm = { right: Math.min(-0.9, blow(t, hit).arm), both: false, tool: 0 };
+    });
   }
   // A line of the smith at the forge of the iron horse.
   function horseSay(key, params = {}) {
@@ -7729,7 +7839,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A tapped thing of a work (#211: at the end of the ride to a plank with a red circle, the button was only
       // "get off"): the button is the act on foot, and one press gets the child off and does it.
       const at = chosen ? getEntity(state, chosen.id) : placeTap ? getEntity(state, placeTap) : null;
-      const ofWork = at && (at.item || at.zone || at.guess) && workOpen(at.item?.task ?? at.zone?.task ?? at.guess?.zone);
+      const ofWork = at && (puzzles.potThing(at.id) || ((at.item || at.zone || at.guess) && workOpen(at.item?.task ?? at.zone?.task ?? at.guess?.zone)));
       if (at && !at.follow && !talks.some((c) => c.target === chosen?.id)) {
         const mount = h.riding;
         delete h.riding;
@@ -7821,7 +7931,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // crossing (#193: a press walked the hero away from the boat).
     if (puzzles.riddle()) list = list.filter((c) => String(c.target).includes('pz') || tapped(c));
     // The next act at the pots of bà lang, out of reach: the press walks there. At night the sleep stays first.
-    const pot = puzzles.here() && !list.some((c) => c.act === 'sleep') ? puzzles.next() : null;
+    const touched = puzzles.potThing(chosen?.id);
+    const pot = touched || (puzzles.here() && !list.some((c) => c.act === 'sleep')) ? puzzles.next() : null;
     if (pot && !list.some((c) => c.target === pot.target)) {
       const c = { keys: [pot.target], rank: 0, d: 0, ...pot };
       return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
@@ -8073,7 +8184,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const old = btnAll[btnAll.indexOf(b) - 1];
       // The first press of a count of the slingshot always counts (#194: after the trap, the first of
       // three presses did nothing, and a right count was one short). So does a throw or a hop of a folk game.
-      return (old?.a ? candidates().find((c) => matches(c, old.key)) : null) ?? (PLAY_ACTS.has(b.a.act) ? b.a : null);
+      // So does the first press of a work after the talk that gave it, or after an empty button (#214: the man of
+      // the cart asked for stones, the stones came on the button, and the first press did nothing).
+      const fresh = !WORKLESS.has(b.a.act) && (!old?.a || old.a.act === 'talk');
+      return (old?.a ? candidates().find((c) => matches(c, old.key)) : null) ?? (PLAY_ACTS.has(b.a.act) || fresh ? b.a : null);
     }
     if (b.deferred) return { wait: true, key: b.key };
     return b.a;
@@ -8437,6 +8551,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return best.d <= PLOT_PAD ? best.part : null;
   }
 
+  // A small event at the place of rest (#214, answer 145): the button is the sleep there, so a touch on the event (its
+  // person, its cart, or the ground beside them) goes there and opens it.
+  const EVENT_TOUCH = 3; // half blocks from the person or the thing of the event
+  function eventAtRest(target, tapped) {
+    if (!sleepNow() || holding()) return false;
+    const p = target.ground ? { x: target.ground.x * 2, z: target.ground.y * 2 } : null;
+    const near = query(state, 'dayEvent', 'position').filter((e) => !e.hidden && (e.id === tapped || (p && distHb(e.position, p) <= EVENT_TOUCH)))
+      .sort((a, b) => (p ? distHb(a.position, p) - distHb(b.position, p) : 0))[0];
+    const who = near ? persons().find((q) => q.entity === `event:${near.dayEvent.id}`) : null;
+    if (!who || getEntity(state, `zone:trial-event-${near.dayEvent.id}`)) return false;
+    emit({ type: 'tapfx', x: who.x, y: who.y, h: groundY(who.x, who.y) });
+    meetPerson(who, PERSON_FOLLOW, false, () => tapEvent(near.dayEvent.id));
+    return true;
+  }
   function tap(target) {
     tapTick = state.tick;
     placeTap = target.ground ? workPlaceAt({ x: target.ground.x * 2, z: target.ground.y * 2 }) : null;
@@ -8494,6 +8622,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (raidOn() && /^post:\d+$/.test(String(target.thing ?? '')) && tapPost(Number(target.thing.slice(5)))) return;
     const atPost = raidOn() ? postOfTap(target.person ?? target.pet ?? target.animal ?? target.thing ?? target.enemy ?? null) : 0;
     if (atPost && tapPost(atPost)) return;
+    if (eventAtRest(target, tapped)) return;
     if (target.thing) {
       const work = getEntity(state, target.thing)?.item?.task;
       if (work && trialZone(work.replace(/^trial-/, '')) && !trialZone(work.replace(/^trial-/, '')).zone.done) onlyHelpOf(work);
@@ -9861,6 +9990,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       stepLie();
     }
     if (state.tick % 15 === 0) friendAtAnvil();
+    matesAtAnvil();
     worldStep(state, STEP, env);
     // The picture of the button, as the child sees it (about each 0.1 seconds).
     if (state.tick % 3 === 0 && !screen) button();
@@ -10008,6 +10138,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       // The fire of the iron horse: the step of the anvil (#126).
       if (ev.type === 'fire' && ev.id === 'zone:trial-horse') horseStep(ev.again ? 'wait' : 'anvil');
+      // The red bar lies on the anvil, and the smiths hit it (#214, answer 147).
+      if (ev.type === 'anvil' && horseOpen()) horseSay('horse.step.hammer');
       // The bar turns red: the smith says it at the moment, and the bar and the water glow (#179:
       // "Đỏ rực thì nhúng ngay" came while the bar was grey).
       if (ev.type === 'glow' && ev.id === trialZone('horse')?.zone.iron && horseOpen()) {

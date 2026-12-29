@@ -16,7 +16,7 @@ export const PLANK_TONES = Object.freeze({ 1: ['ash', 'ashLight'], 2: ['green', 
 // The tools of the people: a person holds one in the hand, and it has no look of its own on the
 // ground. A thing that the hero picks up has its own look: the hands draw that look
 // (src/world/carry.js).
-export const TOOLS = new Set(['staff', 'pole', 'hammer', 'sledge', 'axe', 'net', 'fish', 'basket', 'scroll', 'fan', 'lantern', 'drum', 'torch', 'shield', 'whip', 'whip-half', 'bamboo']);
+export const TOOLS = new Set(['staff', 'pole', 'hammer', 'sledge', 'axe', 'net', 'fish', 'basket', 'scroll', 'fan', 'lantern', 'drum', 'torch', 'shield', 'whip', 'whip-half', 'bamboo', 'rods']);
 
 // A tool in the hands. at(dx, dy, dz): the place in the part that holds it, from the hand; k: the
 // size of one unit of the list below in the units of the figure (1 for a coarse figure, 2 for a
@@ -57,6 +57,8 @@ export function heldItem(item, at, k, hand = 'armR', off = 'armL') {
     for (const [i, dx, h] of [[0, -0.5, 9], [1, 0, 10.5], [2, 0.5, 8]]) out.push(G(`stem${i}`, [0.5, h, 0.5], i === 1 ? 'green' : 'greenDeep', dx, h / 2 - 2.6, (i % 2) * 0.4));
     out.push(G('leaves', [2.8, 1.8, 2.8], 'greenPale', 0, 7.6, 0.1), G('leavesLow', [2.1, 1, 2.1], 'green', 0, 5.4, 0.1), G('roots', [1.9, 1.2, 1.9], 'wood', 0, -3, 0.1), G('rootTips', [1.2, 0.8, 1.2], 'ochre', 0, -3.9, 0.1));
   }
+  // A bundle of counting rods with its red band (#214: the pupil on the card of the word).
+  if (item === 'rods') out.push(R('item', [1.2, 2.4, 1.2], 'yellow', 0, 0.2, 0.5), R('rodA', [0.35, 2.9, 0.35], 'ochre', -0.35, 0.3, 0.75), R('rodB', [0.35, 2.7, 0.35], 'yellowPale', 0.35, 0.3, 0.85), R('bandRed', [1.4, 0.45, 1.4], 'vermilion', 0, 0.1, 0.5));
   if (item === 'shield') out.push(L('item', [0.3, 2.2, 2.2], 'indigo', -0.3, 0.4, 0.5), L('boss', [0.35, 0.6, 0.6], 'indigoPale', -0.5, 0.4, 0.5));
   return out;
 }

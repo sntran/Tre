@@ -37,7 +37,7 @@ test('a short plank says that it is short, and the count of the deck ends with w
 });
 
 test('while the bridge is open and not the work of the child, the river says only where it flows', () => {
-  assert.equal(vi['map.river.plain'], 'Sông Đuống chảy về phía đông.');
+  assert.equal(vi['map.river.plain'], 'Sông Đuống chảy ra biển.');
   const map = load('data/maps/phu-dong.json');
   const river = map.layers.triggers.find((t) => t.id === 'river');
   assert.deepEqual(river.action.openText, { bridge: 'map.river.plain' });

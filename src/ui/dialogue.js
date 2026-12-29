@@ -92,7 +92,7 @@ function callingCard(ctx, id) {
   const c = id ? ctx.data.callings?.callings.find((x) => x.id === id) : null;
   if (!c) return null;
   return h('div', { class: 'calling-card talk-calling', 'aria-hidden': 'true' }, [
-    portraitCanvas(ctx, ctx.data.figures.figures[c.look], { framing: 'full', size: 64 }),
+    portraitCanvas(ctx, ctx.data.figures.figures[c.wordLook ?? c.look], { framing: 'full', size: 64 }),
     // Who they were, for a name that a child does not know (#81: "Nho sinh").
     h('span', { class: 'calling-words' }, [h('strong', { text: t(c.nameKey) }), c.whoKey ? h('small', { text: t(c.whoKey) }) : null]),
   ]);

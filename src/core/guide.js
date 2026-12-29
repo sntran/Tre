@@ -136,13 +136,15 @@ function forgeWay(world, task, person, held) {
   const look = getEntity(world, iron);
   // The fair test: one bar into the water, and the other one onto the rack.
   if (!held && z.test && z.test.check == null) return z.test.tries.length === 1 && z.test.tries[0].how === 'water' ? { id: 'rack:smith' } : null;
-  if (held || !look || z.heat === null || z.heat === undefined || z.bent || z.demo || z.reheat) return null;
+  if (held || !look || z.heat === null || z.heat === undefined || z.bent || z.demo || z.reheat || z.hammer) return null;
   return (look.color ? look.color === 'cherry' : look.look === 'iron-hot') ? { id: iron } : null;
 }
 
 // The drum of the group that jumps next.
 function drumWay(world, task) {
   const r = zoneOf(world, task).round;
+  // The stick is up already: the drum sounds with the jump.
+  if (r?.stick !== undefined) return null;
   const next = r?.dance ? nextBeat(r.dance, r) : null;
   const g = next === null ? 0 : r.groups.findIndex((n) => next % n === 0);
   return { id: `hamlet:drum:${Math.max(0, g)}` };

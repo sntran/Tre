@@ -707,6 +707,7 @@ export function unitGlow() {
 // The things of the Five Trials (src/core/world/systems/work.js). Plain things with flat colors
 // (rule 9 of the design: the content object is plain; the village is rich). Units: half blocks.
 const still = (parts, height, shadow = 0) => ({ kind: 'still', parts, scale: 1, height, shadow });
+const catchBasket = () => [P('basket', [2.2, 0.9, 1.9], 'ochre', [0, 0.45, 0]), P('rim', [2.4, 0.2, 2.1], 'yellow', [0, 0.9, 0])];
 // The row of the stones in the hole of a cart, in blocks: ROW_STEP and ROW_LONG of
 // src/core/world/systems/work.js (tests/loops191.test.js keeps them equal).
 export const HOLE_ROW = Object.freeze({ step: 0.8, long: 6 });
@@ -773,7 +774,7 @@ export function thingLook(key) {
   m = /^meal-([fegr]+)-(\d)$/.exec(k);
   if (m) return { kind: 'meal', food: m[1], bowl: Number(m[2]) };
   if (k === 'meal-night') return { kind: 'meal', food: null, bowl: 0 };
-  if (k === 'little-anvil') return { kind: k };
+  if (k === 'little-anvil' || /^(made|catch)-[a-z]+$/.test(k)) return { kind: k };
   // A handful of loose rods for the deal of the share (#116): one rod for each desk.
   const hand = /^rod-hand-(\d)$/.exec(k);
   if (hand) return { kind: 'rod-hand', n: Number(hand[1]) };
@@ -1389,6 +1390,17 @@ export function workThing(look) {
     }
     // The small anvil that the smith gives (#213): the hero hits it with the hammer of the belt.
     case 'little-anvil': return still([P('block', [1, 0.8, 1], 'wood', [0, 0.4, 0]), P('foot', [0.5, 0.25, 0.5], 'ink', [0, 0.92, 0]), P('top', [1.2, 0.3, 0.6], 'ash', [0, 1.18, 0]), P('horn', [0.4, 0.18, 0.3], 'ash', [0.75, 1.2, 0])], 1.4);
+    // The things that the child helped to make in the days after the story (#214; fresh in data/world/daywork.json).
+    case 'made-hoe': return still([P('stick', [3.4, 0.25, 0.25], 'wood', [0, 0.3, 0]), P('neck', [0.4, 0.4, 0.5], 'ink', [1.7, 0.35, 0]), P('blade', [0.3, 0.25, 1.5], 'ash', [1.8, 0.3, 0.9]), P('edge', [0.32, 0.15, 0.2], 'paper', [1.8, 0.3, 1.7])], 0.7);
+    case 'made-sickle': return still([P('grip', [1.2, 0.3, 0.3], 'wood', [-1.2, 0.25, 0]), P('a', [0.9, 0.2, 0.35], 'ash', [-0.2, 0.25, 0.1]), P('b', [0.8, 0.2, 0.35], 'ash', [0.55, 0.25, 0.4]), P('c', [0.4, 0.2, 0.8], 'ash', [1.05, 0.25, 0.9]), P('d', [0.3, 0.2, 0.6], 'paper', [0.95, 0.25, 1.5])], 0.6);
+    case 'made-plow': return still([P('beam', [4, 0.3, 0.3], 'wood', [0.5, 1.1, 0]), P('post', [0.35, 2.2, 0.35], 'wood', [-1.4, 1.1, 0]), P('hand', [0.9, 0.25, 0.3], 'ochre', [-1.8, 2.2, 0]), P('sole', [1.8, 0.35, 0.5], 'wood', [-0.8, 0.2, 0]), P('share', [0.9, 0.5, 0.8], 'ash', [0.4, 0.3, 0]), P('tip', [0.5, 0.3, 0.4], 'paper', [1, 0.2, 0])], 2.4);
+    case 'made-ladder': return still([P('left', [4.6, 0.3, 0.3], 'yellow', [0, 0.25, -0.7]), P('right', [4.6, 0.3, 0.3], 'yellow', [0, 0.25, 0.7]), ...[-1.8, -0.9, 0, 0.9, 1.8].map((x, i) => P(`rung${i}`, [0.25, 0.25, 1.6], 'green', [x, 0.4, 0]))], 0.6);
+    case 'made-fence': return still([...[-1.8, -1.08, -0.36, 0.36, 1.08, 1.8].map((x, i) => P(`post${i}`, [0.35, i % 2 ? 2 : 2.3, 0.35], i % 2 ? 'yellow' : 'green', [x, 1.1, 0])), P('low', [4.2, 0.25, 0.25], 'ochre', [0, 0.7, 0.25]), P('high', [4.2, 0.25, 0.25], 'ochre', [0, 1.5, 0.25])], 2.3);
+    case 'made-bed': return still([...[0, 1, 2, 3, 4, 5].map((i) => P(`slat${i}`, [4.4, 0.2, 0.34], i % 2 ? 'yellow' : 'ochre', [0, 1, -0.95 + i * 0.38])), ...[[-1.9, -0.8], [1.9, -0.8], [-1.9, 0.8], [1.9, 0.8]].map(([x, z], i) => P(`leg${i}`, [0.35, 0.9, 0.35], 'green', [x, 0.45, z]))], 1.2);
+    // A basket with the fish, the crabs, or the shrimps of the row of stakes.
+    case 'catch-fish': return still([...catchBasket(), ...[-0.5, 0, 0.5].flatMap((z, i) => [P(`fish${i}`, [1.5, 0.4, 0.4], i % 2 ? 'ash' : 'indigoPale', [i % 2 ? 0.1 : -0.1, 1.05 + i * 0.05, z]), P(`tail${i}`, [0.3, 0.55, 0.2], 'indigo', [i % 2 ? 1 : -1, 1.05 + i * 0.05, z])])], 1.4);
+    case 'catch-crab': return still([...catchBasket(), ...[[-0.45, -0.35], [0.45, -0.3], [0, 0.45]].flatMap(([x, z], i) => [P(`crab${i}`, [0.7, 0.35, 0.5], 'wood', [x, 1.05, z]), P(`clawA${i}`, [0.22, 0.3, 0.3], 'vermilion', [x - 0.4, 1.15, z + 0.25]), P(`clawB${i}`, [0.22, 0.3, 0.3], 'vermilion', [x + 0.4, 1.15, z + 0.25])])], 1.4);
+    case 'catch-shrimp': return still([...catchBasket(), ...[-0.55, -0.18, 0.18, 0.55].flatMap((z, i) => [P(`shrimp${i}`, [0.8, 0.28, 0.24], 'vermilionPale', [i % 2 ? 0.3 : -0.3, 1.05, z]), P(`tail${i}`, [0.25, 0.4, 0.2], 'vermilion', [i % 2 ? 0.8 : -0.8, 1, z])])], 1.3);
     // A reed mat (chiếu) to lie on (#113: Gióng lies by the house of his mother): long along x.
     case 'sleep-mat': return still([P('mat', [3.6, 0.06, 2], 'yellowPale', [0, 0.03, 0]), P('edgeW', [0.2, 0.08, 2], 'ochre', [-1.7, 0.04, 0]), P('edgeE', [0.2, 0.08, 2], 'ochre', [1.7, 0.04, 0])], 0.08);
     // The mat of the model basket and its two leaves (#108): pale, with red edges.

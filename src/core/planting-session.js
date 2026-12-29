@@ -122,6 +122,7 @@ export function createPlanting(deps) {
     for (const { plot } of placed) {
       const b = seedbedFor(plot, levelData, def.extra);
       if (!b.bundles && !b.loose) continue;
+      if (b.fives) sizes.set(5, { size: 5, bundles: b.fives, loose: 0 });
       const had = sizes.get(b.size) ?? { size: b.size, bundles: 0, loose: 0 };
       sizes.set(b.size, { size: b.size, bundles: Math.max(had.bundles, b.bundles), loose: Math.max(had.loose, b.loose) });
     }

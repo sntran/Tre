@@ -264,8 +264,9 @@ export function judgeChoice(plot, tapped) {
   return cells > plot.given ? { result: 'few', planted: plot.given, empty: cells - plot.given, extra: 0 } : { result: 'many', planted: cells, empty: 0, extra: plot.given - cells };
 }
 
-// The seedbed for a plot: bundles of one size, and loose bunches of one. Always enough to make the
-// answer, and more, so that the child can bring too many.
+// The seedbed for a plot: bundles of one size, bundles of five (fives), and loose bunches of one. Always enough to
+// make the answer, and more, so that the child can bring too many. With the bundles of five no round has more than
+// 25 presses (#214, answer 148: nine loose bunches were nine presses).
 export function seedbedFor(plot, levelData, extra) {
   if (plot.form === 'choose' || plot.form === 'divide') return { size: 10, bundles: 0, loose: 0 };
   if (levelData.bundle === 'row') {
@@ -273,7 +274,7 @@ export function seedbedFor(plot, levelData, extra) {
     return { size: cols, bundles: Math.ceil(plot.need / cols) + extra.bundles, loose: 0 };
   }
   const size = levelData.bundle;
-  return { size, bundles: Math.floor(plot.need / size) + extra.bundles, loose: extra.loose };
+  return { size, bundles: Math.floor(plot.need / size) + extra.bundles, fives: extra.fives, loose: extra.loose };
 }
 
 // The bundles at the edge of a choose or divide plot: tens and ones of the given number.

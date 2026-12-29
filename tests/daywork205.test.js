@@ -82,7 +82,7 @@ test('each job has its goal and its words in both languages, and each gift has a
     for (const [id, j] of Object.entries(defs.jobs)) {
       assert.ok(texts[j.goal], j.goal);
       if (j.where === 'village') assert.ok(texts[`day.who.${id}`], id);
-      if (j.kind === 'trial') for (const x of ['more', 'new', 'done', 'gift']) assert.ok(texts[`day.${id}.${x}`], `${id} ${x}`);
+      if (j.kind === 'trial') for (const x of ['more', 'done', 'gift', 'fresh.0', 'fresh.1', 'fresh.2', 'fresh.0.it', 'fresh.1.it', 'fresh.2.it']) assert.ok(texts[`day.${id}.${x}`], `${id} ${x}`);
     }
   }
   assert.deepEqual(Object.keys(defs.gifts).sort(), [...CALLINGS].sort());

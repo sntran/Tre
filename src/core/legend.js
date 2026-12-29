@@ -57,7 +57,7 @@ function rider(ids, p, seat, { arm = -0.5, tool = 0.3, hold = null, both = false
 }
 // The arm and the thing in the hand at a blow: from a rest, up and back, then forward and down at the
 // time of the hit. arm: radians (up is negative); tool: 0 stands up, more leans forward.
-function blow(t, hit, rest = { arm: -0.9, tool: 0.2 }) {
+export function blow(t, hit, rest = { arm: -0.9, tool: 0.2 }) {
   const up = ease(part(t, hit - SWING - 0.7, hit - SWING));
   const down = part(t, hit - SWING, hit);
   return { arm: mix(mix(rest.arm, -2.5, up), -1.35, down), tool: mix(mix(rest.tool, -0.6, up), 1.5, down) };

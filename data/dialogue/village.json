@@ -130,7 +130,7 @@
         "n4": {
           "speaker": "fisher",
           "textKey": "dlg.fisher.trial.n4",
-          "names": [{ "id": "mark:fisher:end", "act": "bob" }],
+          "names": ["pole:fisher", { "id": "mark:fisher:end", "act": "bob" }],
           "next": "n5"
         },
         "n5": {

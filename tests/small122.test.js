@@ -39,7 +39,7 @@ async function river(flags, before = () => {}) {
 test('the river does not say that the bridge is broken, and after the bridge it says the third text', async () => {
   assert.ok(!/gãy/.test(vi['map.river']), vi['map.river']);
   assert.ok(!/broken/.test(en['map.river']), en['map.river']);
-  assert.equal(vi['map.river.fixed'], 'Sông Đuống chảy về phía đông. Cây cầu tre cháu sửa đã vững rồi.');
+  assert.equal(vi['map.river.fixed'], 'Sông Đuống chảy ra biển. Cây cầu tre cháu sửa đã vững rồi.');
   assert.deepEqual(await river({}), ['map.river']);
   // The bridge done: the gap is solid (the world state that the save keeps).
   const fixed = await river(open, (x) => Object.assign(getEntity(x.state, 'zone:bridge-gap').zone, { set: true, done: true, day: Math.floor(x.state.clock.minutes / 1440) }));

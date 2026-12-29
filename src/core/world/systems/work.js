@@ -1494,6 +1494,13 @@ function tieBundle(world, tz, fast = false) {
       tz.zone.ending = { t: 0, at: { ...bundle.position } };
     } else finish(world, tz, bundle.position);
   } else if (!row && loose < size) finish(world, tz, bundle.position);
+  else if (row && k === 0) {
+    // Equal bundles: after the first one he says how many he needs, and the next thing glows (#214: "I need
+    // twenty-five rods, five rods in each bundle" was too much in one line).
+    success(world, tz, bundle.position);
+    tell('scholar.bundles', plan.bundles);
+    world.events.push({ type: 'glowThings', ids: [...((row.zone.items.length ? heapZone : zoneEnt(world, 'bands'))?.zone.items ?? [])] });
+  }
   else if (row && !row.zone.items.length) {
     // The bands ran out and rods are left: the teacher counts the bundles by g and the rods that
     // are left, and the child can take more bands.
@@ -1560,10 +1567,11 @@ function act(world, e, want, env) {
       // Equal bundles (#101): a tie takes a band of the row. With no band, the teacher says where
       // the bands are, and nothing is tied.
       if (!row.zone.items.length) return noBand(world);
-      // The first tie: the bands that the child took are the prediction (one band for each bundle).
+      // The first tie: more than one band is a prediction of the child (one band for each bundle). With one
+      // band the child does what the teacher asked: the first bundle (#214).
       if (!tz.zone.predicted) {
         tz.zone.predicted = row.zone.items.length;
-        say(world, 'skill', tz.id, { ...trialSkill({ ...task, skill: task.band ?? 'math.div.10', level: 1 }, { solved: row.zone.items.length === plan.bundles, parts: [row.zone.items.length], target: plan.bundles, first: true, resets: 0 }), predict: true });
+        if (row.zone.items.length > 1) say(world, 'skill', tz.id, { ...trialSkill({ ...task, skill: task.band ?? 'math.div.10', level: 1 }, { solved: row.zone.items.length === plan.bundles, parts: [row.zone.items.length], target: plan.bundles, first: true, resets: 0 }), predict: true });
       }
     }
     const solved = tieResult(n, size);
@@ -1668,11 +1676,11 @@ function act(world, e, want, env) {
     tz.zone.blows += 1;
     commit(world, tz, { ...task, ...task.count }, { solved: r.solved, first: tz.zone.blows === 1, parts: [count], target: task.ore });
     if (r.solved) {
-      // The fire burns high: the lumps melt, and the iron lies on the anvil.
+      // The fire burns high: the lumps melt, and the bar turns red in the hearth (#214, answer 147: iron turns red
+      // in a fire, and not on an anvil).
       for (const id of hearth.zone.items) removeEntity(world, id);
       hearth.zone.items = [];
-      const a = tz.zone.anvil;
-      addEntity(world, { id: tz.zone.iron, keep: true, item: { kind: 'iron', size: 2, task: `trial-${tz.zone.trial}`, zone: null, held: null, set: true, fixed: true }, position: { x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 }, look: 'iron-0', solid: { rect: { x0: a.x - 0.8, x1: a.x + 0.8, z0: a.z - 0.8, z1: a.z + 0.8 } } });
+      addEntity(world, { id: tz.zone.iron, keep: true, item: { kind: 'iron', size: 2, task: `trial-${tz.zone.trial}`, zone: null, held: null, set: true, fixed: true }, position: inHearth(world), look: 'iron-0' });
       tz.zone.heat = 0;
       // The first iron waits for the child at the anvil before it starts to cool (#126: a boy walked
       // over to look, and the iron was cold).
@@ -1726,6 +1734,8 @@ function act(world, e, want, env) {
       if (look) look.look = `trough-steam-${Math.min(3, trough.zone.warm)}`;
     }
     // Out of the fire: what the water made lies on the anvil.
+    delete tz.zone.pulled;
+    delete tz.zone.hammer;
     iron.position = onAnvil(tz.zone.anvil);
     if (solved) {
       iron.look = task.made ?? 'blade';
@@ -2066,6 +2076,14 @@ function feed(world, tz, thing, env) {
 const FIRE_SPOT = { x: -2.8, z: -2.8 }; // half blocks from the anvil to the hearth: behind it in the first view
 const fireSpot = (a) => ({ x: a.x + FIRE_SPOT.x, y: a.y, z: a.z + FIRE_SPOT.z });
 const inFire = (a) => ({ ...fireSpot(a), y: a.y + 1, facing: Math.PI / 2 });
+// The bar of the iron horse in the big hearth, on the side of the anvil. After the red it lies on the anvil, and the
+// smiths hit it HAMMER seconds long; its heat waits, so the child has the same time to dip it as before.
+const inHearth = (world) => {
+  const h = getEntity(world, 'hearth:horse')?.position ?? zoneEnt(world, 'hearth').position;
+  return { x: h.x, y: h.y + 1.2, z: h.z, facing: Math.PI / 2 };
+};
+export const HAMMER = 2.6;
+export const HAMMER_HITS = [0.8, 1.6, 2.4]; // seconds of each blow
 const onAnvil = (a) => ({ x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 });
 // The iron in the fire (the demo piece of the smith, or the iron of the child).
 function addIron(world, tz, id) {
@@ -2109,26 +2127,18 @@ function tickForge(world, tz, dt, env) {
     // The bent bar of the trial goes back into the fire.
     if (tz.zone.reheat !== true) Object.assign(iron, { position: inFire(tz.zone.anvil), look: 'iron-0' });
     // The bar of the iron horse goes back into the fire for REHEAT seconds (#179: "Mình nung lại
-    // nhé."), and then onto the anvil again.
+    // nhé."), and then it turns red there again.
     if (tz.zone.reheat === true) {
-      const hearth = zoneEnt(world, 'hearth');
-      if (hearth) {
-        tz.zone.reheat = REHEAT;
-        iron.position = { x: hearth.zone.x, y: hearth.zone.y + 0.6, z: hearth.zone.z, facing: Math.PI / 2 };
-        iron.look = 'iron-0';
-        return;
-      }
-      delete tz.zone.reheat;
+      tz.zone.reheat = REHEAT;
+      Object.assign(iron, { position: inHearth(world), look: 'iron-0' });
+      return;
     }
   }
   if (typeof tz.zone.reheat === 'number') {
     tz.zone.reheat -= dt;
     if (tz.zone.reheat > 0) return;
-    // Out of the fire onto the anvil: its heat waits for the child at the anvil (#179: the red came
-    // while the child was away at the pile of ore).
+    // Its heat waits for the child at the anvil (#179: the red came while the child was away at the pile of ore).
     delete tz.zone.reheat;
-    const a = tz.zone.anvil;
-    iron.position = { x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 };
     iron.glow = 0;
     iron.look = 'iron-0';
     tz.zone.heat = 0;
@@ -2139,6 +2149,16 @@ function tickForge(world, tz, dt, env) {
     const h = getEntity(world, 'hero');
     if (!h || Math.hypot(h.position.x - tz.zone.anvil.x, h.position.z - tz.zone.anvil.z) > REACH + 3) return;
     delete tz.zone.waitHero;
+  }
+  // The blows on the red bar: its heat waits.
+  if (tz.zone.hammer) {
+    const from = HAMMER - tz.zone.hammer;
+    tz.zone.hammer -= dt;
+    for (const t of HAMMER_HITS) if (t > from && t <= from + dt) world.events.push({ type: 'forgehit', x: tz.zone.anvil.x, z: tz.zone.anvil.z, sound: 'keng' });
+    if (tz.zone.hammer > 0) return;
+    delete tz.zone.hammer;
+    say(world, 'glow', iron.id, { sound: 'lantern' });
+    return;
   }
   // With his help, the red stays until the child dips the bar (at most RED_STAY seconds).
   if (forgeHelped(tz) && forgeRed(tz.zone, task) && (tz.zone.redFor ?? 0) < RED_STAY) tz.zone.redFor = (tz.zone.redFor ?? 0) + dt;
@@ -2156,7 +2176,19 @@ function tickForge(world, tz, dt, env) {
   } else {
     const value = glowAt(tz.zone.heat, task.glow, task.hold);
     // The iron turns hot: a sound, so that the child hears the moment too.
-    if ((iron.glow ?? 0) < task.glow.hot && quenchResult(value, task.glow)) say(world, 'glow', iron.id, { sound: 'lantern' });
+    if ((iron.glow ?? 0) < task.glow.hot && quenchResult(value, task.glow)) {
+      if (tz.id === 'zone:trial-horse') {
+        Object.assign(tz.zone, { pulled: true, hammer: HAMMER });
+        iron.position = onAnvil(tz.zone.anvil);
+        say(world, 'anvil', iron.id, { sound: 'plank-down' });
+      } else say(world, 'glow', iron.id, { sound: 'lantern' });
+    }
+    // The red went out on the anvil, and no dip came: the bar goes back into the fire.
+    if (tz.zone.pulled && value <= 0) {
+      delete tz.zone.pulled;
+      iron.position = inHearth(world);
+      say(world, 'fire', tz.id, { sound: 'lantern', again: true });
+    }
     // Round down, so that a glow at or over hot is truly hot (the cue reads it).
     iron.glow = Math.floor(value * 100) / 100;
     iron.look = ironLook(value, task.glow);

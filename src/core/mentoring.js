@@ -86,8 +86,14 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     // After the fair test of the smith, the help is the step of the rest (#120: the wave gave the
     // fair test again, after "make the rest the hard way").
     if (zone?.tested && lines[`${move}.rest`]) return lines[`${move}.rest`];
+    // A heap with things of two sizes has its own line, with the two numbers (#214: "Lấy một hòn đá", and one press
+    // took five).
+    if (lines[`${move}.sizes`] && sizesIn(key).length > 1) return lines[`${move}.sizes`];
     return (form && lines[`${move}.${form}`]) || lines[move] || cfg.lines[move];
   };
+  // The sizes of the things of the work of a small event, the small one first.
+  const sizesIn = (key) => (world()?.entities ? [...new Set(query(world(), 'item').filter((e) => e.item.task === `trial-${key}`).map((e) => e.item.size))].sort((a, b) => a - b) : []);
+  const sizeWords = (key) => { const s = sizesIn(key); return s.length > 1 ? { a: { key: `num.${s[0]}` }, b: { key: `num.${s.at(-1)}` } } : {}; };
   // The gesture of a task (#105): carry (a thing from a heap to a place), cut, quench, or load (the
   // boat of the fisher from grade 3). A level with a form can have its own gesture (gestures.<form>).
   const gestureOf = (key) => {
@@ -860,7 +866,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       keyAt = out.keyAt;
     } else if (move === 'show' && form === 'share') {
       // The share: the heap, and then each desk (#107: not the mat).
-      say(t, lineOf(key, 'show'));
+      say(t, lineOf(key, 'show'), sizeWords(key));
       const pile = task.piles[0]?.position ?? task.at;
       point(t, pile, 1.4);
       mark(t, pile, 2.5);
@@ -968,7 +974,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       // With ducks in the pen, the line points at the nearest lost duck of her flock, and the view
       // shows it (#113: "Kia, một con vịt trắng của cô.").
       const some = itemsOf(task.place).some((e) => !e.item.fixed) && defOf(key).lines?.lost;
-      say(t, some ? defOf(key).lines.lost : lineOf(key, 'show'));
+      say(t, some ? defOf(key).lines.lost : lineOf(key, 'show'), sizeWords(key));
       if (some) steps.push({ at: t, view: { key: `${key}-lost`, points: [{ ...duck.position }, { ...getEntity(w, 'hero').position }] } });
       steps.push({ at: t, glow: { ids: [duck.id] } });
       point(t, duck.position, 1.4);
@@ -978,7 +984,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       t += 3;
     } else if (move === 'show') {
       const pile = task.piles[0]?.position ?? task.at;
-      say(t, lineOf(key, 'show'));
+      say(t, lineOf(key, 'show'), sizeWords(key));
       point(t, pile, 1.4);
       mark(t, pile, 2.5);
       point(t + 1.6, task.at, 1.4);
@@ -1295,7 +1301,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     // A form that is a new gesture (the boat of the fisher: only) shows its own part in place of
     // the first step of the lower levels.
     if (form?.only) {
-      s.say(t, lineOf(task.key, 'show'));
+      s.say(t, lineOf(task.key, 'show'), sizeWords(task.key));
       t = formSteps(task, form, s, t + 0.6);
       s.say(t, 'mentor.first.you');
       return t + 1.5;
@@ -1311,7 +1317,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     const knows = knowsGesture(task.key);
     const deal = Boolean(form?.steps?.some((x) => x.deal));
     if ((def.first === 'point' || deal || (knows && !Array.isArray(def.first))) && task.piles[0] && task.place) {
-      s.say(t, lineOf(task.key, 'show'));
+      s.say(t, lineOf(task.key, 'show'), sizeWords(task.key));
       s.point(t, task.piles[0].position, 1.4);
       s.mark(t, task.piles[0].position, 2.5);
       s.point(t + 1.6, task.at, 1.4);
@@ -1324,18 +1330,21 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     const pairs = (task.byNghe ? [] : Array.isArray(def.first) ? def.first : task.piles[0] && task.place ? [{ from: task.piles[0].zone.id, to: task.place.zone.id }] : [])
       .map((p) => ({ heap: getEntity(w, `zone:${p.from}`), place: getEntity(w, `zone:${p.to}`) }))
       .filter((p) => p.heap && p.place);
-    s.say(t, lineOf(task.key, 'first'));
+    // The smith shows the quench on his own piece at the first time only. On a later day he says when (#214:
+    // "He said watch me but he did not do anything").
+    const shows = !defOf(task.key)?.lines?.again || task.tz?.zone.demo;
+    s.say(t, lineOf(task.key, shows ? 'first' : 'again'));
     if (!pairs.length) {
       s.point(t, task.at, 2);
       s.mark(t, task.at, 3);
       if (!form) return t + 2.5;
-      s.say(t + 2.5, lineOf(task.key, 'show'));
+      s.say(t + 2.5, lineOf(task.key, 'show'), sizeWords(task.key));
       return formSteps(task, form, s, t + 3.1);
     }
     t += 0.6;
     for (const { heap, place } of pairs) t = putBackSteps(task, heap, place, null, s, t);
     if (form) {
-      s.say(t, lineOf(task.key, 'show'));
+      s.say(t, lineOf(task.key, 'show'), sizeWords(task.key));
       t = formSteps(task, form, s, t + 0.6);
     }
     s.say(t, 'mentor.first.you');

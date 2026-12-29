@@ -82,7 +82,8 @@
   "chance": 0.6,
   "extra": {
     "bundles": 2,
-    "loose": 9
+    "fives": 2,
+    "loose": 4
   },
   "bands": [
     {

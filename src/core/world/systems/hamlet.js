@@ -77,6 +77,9 @@ function feedLook(world, r) {
   if (e) e.look = `trough-feed-${Math.min(60, r.poured - r.eaten.reduce((a, b) => a + b, 0))}`;
 }
 
+// The trough is full with so many scoops too many: the pour ends there (#214: a child who presses all the time
+// poured on and on, and no duck ate).
+const TOO_MANY = 5;
 function duckWork(world, e, want) {
   const tz = tzOf(world, 'ducks');
   const r = tz?.zone.round;
@@ -90,6 +93,7 @@ function duckWork(world, e, want) {
   r.poured += n;
   const notch = r.poured % 10 === 0 ? 10 : r.poured % 5 === 0 || n > 1 ? 5 : 0;
   say(world, 'scoop', tz.id, { n: r.poured, of: n, notch, sound: notch === 10 ? 'notch-big' : notch === 5 ? 'notch' : 'scoop' });
+  if (r.poured >= r.need + TOO_MANY) r.left = 0;
   feedLook(world, r);
 }
 
