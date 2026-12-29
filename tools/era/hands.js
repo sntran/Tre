@@ -126,9 +126,10 @@ async function tapTarget(target, point) {
       if (!good && (target.person || target.thing)) note(`a finger does not find ${target.person ?? target.thing}: ${JSON.stringify(village().targetUnder(spots[0].x, spots[0].y))?.slice(0, 100)}`);
       return void await finger(good ?? spots[0]);
     }
-    // Off the screen: a child taps the star, when it goes there (two times; the hero can stop short).
+    // Off the screen: a child taps the star, when it goes there (two times; the hero can stop short). To a side
+    // work (tests/side-works.js) the child taps the ground on the way.
     const off = p.x < 0 || p.y < 0 || p.x > window.innerWidth || p.y > window.innerHeight;
-    const star = off && k < 6 ? starAt({ x: (point ?? target.ground)?.x ?? 0, y: (point ?? target.ground)?.y ?? 0 }) : null;
+    const star = off && k < 6 && !target.ground?.side ? starAt({ x: (point ?? target.ground)?.x ?? 0, y: (point ?? target.ground)?.y ?? 0 }) : null;
     if (k === 0) window.__log(`      off the screen: ${JSON.stringify(target).slice(0, 80)} at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, star ${Boolean(star)}`);
     if (star) {
       await finger(star);

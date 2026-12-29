@@ -85,7 +85,7 @@ export function sideWorks({ io, wait, press, daily, data, events, flags, log, li
       log(`   side ${going} ${tries[going]} far ${d.toFixed(0)} act ${now().action()?.act}|${now().action()?.target}`);
       const open = daily.open(going) || (going === 'bridge' && gap()?.zone.items.length > 0);
       if (!open && d > NEAR) {
-        await io.send({ type: 'tap', target: { ground: { x: p.x / 2, y: p.z / 2, h: (p.y ?? 6) / 2, thing: false, object: null } } });
+        await io.send({ type: 'tap', target: { ground: { x: p.x / 2, y: p.z / 2, h: (p.y ?? 6) / 2, thing: false, object: null, side: true } } });
         await wait(1);
         await wait(60, () => !hero().route || Boolean(now().screen));
         return true;
