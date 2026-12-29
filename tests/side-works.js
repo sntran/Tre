@@ -7,7 +7,8 @@ import { getEntity, query } from '../src/core/world/state.js';
 const TURNS = 90; // turns at one side work; then the child goes on with the day
 const NEAR = 14; // half blocks: the child is at the work
 
-export function sideWorks({ io, wait, press, daily, data, events, flags, log, list }) {
+// done: the works that are done; a play that goes on the next day gives the list of the day before (#214).
+export function sideWorks({ io, wait, press, daily, data, events, flags, log, list, done = [] }) {
   const now = () => io.session();
   const E = (id) => getEntity(now().state, id);
   const hero = () => E('hero');
@@ -22,7 +23,6 @@ export function sideWorks({ io, wait, press, daily, data, events, flags, log, li
     cart: { ready: () => Boolean(E('event:cart')), at: () => E('event:cart')?.position ?? null, meet: 'event:cart', over: () => events.some((e) => e.type === 'trial' && e.trial === 'event-cart' && e.done) },
   };
   const played = {};
-  const done = [];
   const circles = []; // each thing in a red circle that the child touched
   const tries = {};
   const after = () => (now().profile.days?.n ?? 0) > 0;

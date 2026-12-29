@@ -3,6 +3,7 @@
 // screen is read and closed with taps. No command goes to the session from here.
 import { eraChild } from '../../tests/era-child.js';
 import { STEP } from '../../src/core/story.js';
+import { STEP as TICK } from '../../src/core/world/step.js';
 import { getEntity } from '../../src/core/world/state.js';
 
 const sleep = (ms) => new Promise((go) => setTimeout(go, ms));
@@ -25,6 +26,7 @@ const note = (text) => { notes.push({ turn: turnNow, text }); window.__log(`    
 
 const LOST = 5; // seconds
 const EDGE = 0.15; // of the screen: a hero nearer to a border than this stands at the edge
+const WAY = 600; // pixels: a touch on the way to a place that is far off the screen looks at this part of the way
 const LOST_ROOM = 60; // pixels: a hero at the border, on the way back into the view, is not lost
 const finger = (p) => window.__finger(p.x, p.y);
 async function tapEl(el, what) {
@@ -142,9 +144,12 @@ async function tapTarget(target, point) {
     const h = getEntity(village().state(), 'hero').position;
     const a = village().pointOf(h.x / 2, h.z / 2);
     let t = 1;
+    // Only the first part of a long way: with steps of 2 % of 5000 pixels, no step was on the screen, and the child
+    // turned the view again and again (#214).
+    const near = Math.min(1, WAY / Math.max(1, Math.hypot(p.x - a.x, p.y - a.y)));
     // The next tries go a little to each side: a thing on the way (a basket) can take the finger.
     const side = [0, 60, -60, 110, -110][k % 5];
-    const at = (q) => ({ x: a.x + (p.x - a.x) * q, y: a.y + (p.y - a.y) * q + side });
+    const at = (q) => ({ x: a.x + (p.x - a.x) * near * q, y: a.y + (p.y - a.y) * near * q + side });
     while (t > 0.02 && !(open(at(t)) && at(t).y > 170 && at(t).y < window.innerHeight - 190)) t -= 0.02;
     if (t <= 0.04) {
       note(`${target.person ?? target.thing ?? 'the ground'} is under a button`);
@@ -254,7 +259,7 @@ async function read(shot, slips) {
 
 // wrong: how many answers of the first last test are wrong; the practice then has one wrong answer too.
 // mistakes: the mistakes of tests/era-slips.js at each work too.
-export async function start({ turns = 400, wrong = 0, mistakes = false, stops = [], after = 0, calling = null, sides = [] } = {}) {
+export async function start({ turns = 400, wrong = 0, mistakes = false, stops = [], after = 0, calling = null, sides = [], sidesDone = [] } = {}) {
   const slips = { exam: wrong, practice: wrong ? 1 : 0, choices: mistakes ? new Set() : null };
   const events = [];
   const said = [];
@@ -276,6 +281,7 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
   // the screen for LOST seconds is a problem, and the play fails.
   let lost = 0;
   let edge = 0;
+  let edgeTick = 0;
   const watching = setInterval(() => {
     const v = village();
     const s = v?.session;
@@ -289,8 +295,13 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
     const raid = p ? getEntity(v.state(), 'raid')?.raid : null;
     const free = p && !s.work() && !(raid && !raid.result) && !v.state().entities.some((e) => e.demo);
     const inside = p && p.x > window.innerWidth * EDGE && p.x < window.innerWidth * (1 - EDGE) && p.y > window.innerHeight * EDGE && p.y < window.innerHeight * (1 - EDGE);
-    edge = free && !inside ? edge + 0.5 : 0;
-    if (edge === LOST) console.error(`the hero stays at the edge of the screen at turn ${turnNow}: ${Math.round(p.x)}, ${Math.round(p.y)}`);
+    // In the time of the game: on a slow machine 5 seconds of the clock are 2 seconds of the game, and the frame
+    // of a talk ends after 2 seconds of the game.
+    const tick = v ? v.state().tick : 0;
+    const was = edge;
+    edge = free && !inside ? edge + Math.max(0, tick - edgeTick) * TICK : 0;
+    edgeTick = tick;
+    if (was < LOST && edge >= LOST) console.error(`the hero stays at the edge of the screen at turn ${turnNow}: ${Math.round(p.x)}, ${Math.round(p.y)}`);
   }, 500);
   const shot = (name) => window.__shot(turnNow, name);
   const io = {
@@ -349,7 +360,7 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
   const t0 = performance.now();
   const parts = [];
   const out = await eraChild({
-    io, data: window.tre.data, events, said, turns, mistakes, days: after, calling, sides,
+    io, data: window.tre.data, events, said, turns, mistakes, days: after, calling, sides, sidesDone,
     log: (x) => window.__log(`${((performance.now() - t0) / 1000).toFixed(0)} ${x}`),
     onPart: ({ goal, text }) => {
       parts.push({ goal, turn: turnNow });
@@ -377,7 +388,7 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
     const { flags, days: played } = window.tre.profile;
     const ok = Boolean(flags['chapter1.end']) && (!after || (played?.n ?? 0) > after);
     note(ok ? 'the story ended, and then the time of today was over' : 'the time of today was over: the story goes on the next day');
-    return { ok, rested: !ok, parts };
+    return { ok, rested: !ok, parts, sides: sidesDone };
   });
   clearInterval(watching);
   await shot(out.rested ? 'the-rest' : 'the-end');

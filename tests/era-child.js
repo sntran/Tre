@@ -18,7 +18,7 @@ import { sideWorks } from './side-works.js';
 
 export const MOST = 340; // turns of the child: a play that needs more is stuck (grade 3 needs up to about 260)
 
-export async function eraChild({ io, data, events, said, onPart = null, log = () => {}, turns = MOST, onTurn = null, mistakes = false, days = 0, onDay = null, calling = null, sides = [] }) {
+export async function eraChild({ io, data, events, said, onPart = null, log = () => {}, turns = MOST, onTurn = null, mistakes = false, days = 0, onDay = null, calling = null, sides = [], sidesDone = [] }) {
   const now = () => io.session();
   const S = () => now().state;
   const E = (id) => getEntity(S(), id);
@@ -340,7 +340,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
   // The works of the days after the story (#205; tests/day-works.js).
   const daily = dayWorks({ io, wait, press, play, zone, holds, things, trial, data, log });
   // The side works that the child goes to by itself (#214; tests/side-works.js).
-  const side = sides.length ? sideWorks({ io, wait, press, daily, data, events, flags, log, list: sides }) : null;
+  const side = sides.length ? sideWorks({ io, wait, press, daily, data, events, flags, log, list: sides, done: sidesDone }) : null;
   const slips = mistakes ? eraSlips({ io, wait, press, play, zone, holds, loose, bring, log }) : null;
   const parts = [];
   let part = null;

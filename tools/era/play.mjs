@@ -152,9 +152,11 @@ log(`the voice at the choices: ${JSON.stringify(told)}`);
 await page.waitForFunction(() => window.tre.activeVillage, null, { timeout: 120000 });
 await page.waitForTimeout(2000);
 let result = null;
+const sidesDone = []; // the side works that are done, also on an earlier day of the play
 try {
   for (let day = 1, before = { turns: 0, parts: [], notes: [] }; day <= days; day++) {
-    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes'), stops: day === 1 ? stops : [], after: Number(opt('--after', 0)), calling: opt('--calling', null), sides });
+    result = await page.evaluate(async (o) => (await import('/tools/era/hands.js')).start(o), { turns: Number(opt('--turns', 400)) - before.turns, wrong: Number(opt('--wrong', 0)), mistakes: args.includes('--mistakes'), stops: day === 1 ? stops : [], after: Number(opt('--after', 0)), calling: opt('--calling', null), sides, sidesDone });
+    sidesDone.splice(0, sidesDone.length, ...(result.sides ?? []));
     if (result.errors) problems.push(`${result.errors} errors in the frames: ${result.lastError}`);
     result.parts = [...before.parts, ...result.parts.map((p) => ({ ...p, turn: p.turn + before.turns, day }))];
     result.notes = [...before.notes, ...result.notes];
