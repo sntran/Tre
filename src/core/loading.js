@@ -148,13 +148,13 @@ export function startTarget(data, { profile = null, practice = null, map = null,
 }
 
 // The road on the map to a start ([longitude, latitude] points): the way of the travel from the
-// region `from`; for a start with no travel, the way from the region of the chapter before (the
-// hero comes from there). The last point is the place of the start.
+// region `from`; for a start with no travel, the way from the region before (from), or of the
+// chapter before (the hero comes from there). The last point is the place of the start.
 export function roadTo(world, target, from = null) {
   const here = world.region(target.region);
   const before = from && from !== target.region
     ? from
-    : world.regions.filter((r) => r.chapter < here.chapter).sort((a, b) => b.chapter - a.chapter)[0]?.id ?? world.regions.find((r) => r.id !== target.region)?.id;
+    : here.from ?? world.regions.filter((r) => r.chapter < here.chapter).sort((a, b) => b.chapter - a.chapter)[0]?.id ?? world.regions.find((r) => r.id !== target.region)?.id;
   const way = before ? world.travelWay(before, target.region) : null;
   const line = way ? way.legs.flatMap((l, i) => (i ? l.line.slice(1) : l.line)) : [];
   const last = line[line.length - 1];

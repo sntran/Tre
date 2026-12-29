@@ -81,6 +81,7 @@ import { createPuzzles, STAR_WAIT } from './puzzles.js';
 import { nearHero as talksNear } from './lines.js';
 import { createPlanting } from './planting-session.js';
 import { createHamlet } from './hamlet-session.js';
+import { createWorks } from '../works/index.js';
 import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
@@ -312,6 +313,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       dayDone(game);
       return first;
     },
+  });
+  // The works that live in their own folders (#218): src/works/<id>. This is all that they can use of the game.
+  const works = createWorks({
+    data, profile, emit, say, queue: (fn) => queue(fn), world: () => state, env: () => env, hero: () => hero(), busy: () => busy || Boolean(screen),
+    add: (e) => addEntity(state, e), chunkOf: (x, y) => chunkOf(x, y), walkable: (x, y) => tileMap.walkable(x, y),
+    callout: (id, textKey, params = {}, extra = {}) => emit({ type: 'open', screen: 'callout', id, textKey, params, ...extra }),
+    // A work of a heap of things and one place for them, as the small events have it.
+    heap: (o) => { heapWork(o); emit({ type: 'hud' }); }, work: (id, act, o) => work(id, act, o), clear: (id) => clearEvent(id),
+    helped: (task) => guideOn(task), help: (key) => mentoring.wave(key),
   });
   // Sóng in the river, the ore on its rock, and the iron horse at the forge (#202).
   const shown202 = createShown({
@@ -3887,9 +3897,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         solid: { r: 1.8 },
         look: def.person,
       });
-      if (def.prop === 'cart') {
-        addEntity(state, { id: `event:${ev.id}:cart`, chunk: chunkOf(ev.at[0], ev.at[1]), dayEvent: { id: ev.id, day, at: ev.at }, position: { x: ev.at[0] * 2 + 1, y: env.groundY(ev.at[0], ev.at[1]) - 0.5, z: ev.at[1] * 2 + 1, facing: 0.3 }, solid: { r: 2.2 }, look: 'cart' });
-      }
+      works.arrive(ev.id, { at: ev.at, day });
     }
     clearWay();
   }
@@ -4180,6 +4188,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const lift = mem?.lift ?? 0;
     if (mem) mem.lift = 0;
     const level = Math.max(0, Math.min(def.levels.length - 1, eventLevel(data.events, levelFor(data.trials ?? { grades: {} }, profile.grade), p) + lift));
+    if (works.has(id)) return works.open(id, { def, ent, level, day, rng });
     // A market day is barter: the rice of the basket of the hero lies by the mat; it leaves the
     // basket only at the end.
     const task = def.barter ? barterTask(def, level, rng, profile.inventory.rice ?? 0) : eventTask(def, level, rng);
@@ -4187,6 +4196,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       say(def.lines.poor, {}, null, def.person);
       return;
     }
+    heapWork({ id, def, ent, task, day, rng });
+    const num = (n) => ({ key: `num.${n}` });
+    if (task.goods) {
+      // The seller says the rate and her goods as words: one for one, one for more, or more for more.
+      const [a, b] = task.rate;
+      const form = b > 1 ? 'many' : a > 1 ? 'one' : 'same';
+      say(`${def.lines.start}.${task.goods}.${form}`, { a: num(a), b: num(b), k: num(task.k) }, null, def.person);
+    } else say(def.lines.start, { need: num(task.need) }, null, def.person);
+    emit({ type: 'hud' });
+  }
+  // The things of a work of an event: its pile, and the place where they go (the task exact of
+  // src/core/world/systems/work.js).
+  function heapWork({ id, def, ent, task, day, rng }) {
     let pile = task.pile;
     // The places: the work at the spot, the pile a few cells away, and each lost duck further. No
     // place of the work lies where another person stands (#42).
@@ -4236,14 +4258,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     for (const e of query(state, 'dayEvent')) if (e.dayEvent.id === id) e.keep = true;
     emit({ type: 'workStart', key: `event-${id}` });
     mentoring.start(`event-${id}`);
-    const num = (n) => ({ key: `num.${n}` });
-    if (task.goods) {
-      // The seller says the rate and her goods as words: one for one, one for more, or more for more.
-      const [a, b] = task.rate;
-      const form = b > 1 ? 'many' : a > 1 ? 'one' : 'same';
-      say(`${def.lines.start}.${task.goods}.${form}`, { a: num(a), b: num(b), k: num(task.k) }, null, def.person);
-    } else say(def.lines.start, { need: num(task.need) }, null, def.person);
-    emit({ type: 'hud' });
   }
   // An event is done: the reward flies to the counter, the person says thanks, and the event goes.
   function eventDone(id) {
@@ -4287,75 +4301,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       for (let k = 0; k < ducks.length; k += per) hops.push(ducks.slice(k, k + per));
       queue(() => openScreen({ screen: 'say' }, { speaker: def.person, textKey: def.lines.counted, params: { list }, ...(hops.length ? { hops } : {}) }));
     } else say(def.lines.done, {}, null, def.person);
-    queue(() => { if (!rollAway(id)) clearEvent(id); });
+    queue(() => { if (works.has(id)) works.end(id); else clearEvent(id); });
   }
-  // The cart goes out of the hole and away over the stones of the child, in view (#217: after "Xe lên rồi!" the
-  // cart was gone). The man goes beside it, and near the end he turns to the hero and waves.
-  const ROLL_FAR = 20; // half blocks
-  const ROLL_TIME = 4.5; // seconds
-  const WAVE_FROM = 2.4; // seconds from the start
-  let rolling = null;
-  function rollAway(id) {
-    const cart = getEntity(state, `event:${id}:cart`);
-    const man = getEntity(state, `event:${id}`);
-    if (!cart || !man || !hero()) return false;
-    const from = { ...cart.position };
-    // The way with the most open ground, and then the smallest turn of the cart.
-    const free = (a) => {
-      let d = 0;
-      while (d < ROLL_FAR && tileMap.walkable(Math.floor((from.x + Math.sin(a) * (d + 2)) / 2), Math.floor((from.z + Math.cos(a) * (d + 2)) / 2))) d += 2;
-      return d;
-    };
-    const ways = Array.from({ length: 16 }, (_, i) => {
-      const turn = ((i + 1) >> 1) * (i % 2 ? 1 : -1) * (Math.PI / 8);
-      return { a: (from.facing ?? 0) + turn, turn: Math.abs(turn), d: free((from.facing ?? 0) + turn) };
-    }).sort((p, q) => q.d - p.d || p.turn - q.turn);
-    const { a, d } = ways[0];
-    if (d < 4) return false;
-    const to = { x: from.x + Math.sin(a) * d, z: from.z + Math.cos(a) * d };
-    rolling = { id, t: 0, from, to, a, man: { ...man.position } };
-    delete cart.solid;
-    delete man.solid;
-    const mid = { x: from.x + Math.sin(a) * (d / 2), y: from.y, z: from.z + Math.cos(a) * (d / 2) };
-    emit({ type: 'workView', key: 'cart-goes', points: [from, mid, { ...hero().position }], sight: [mid], turn: false });
-    emit({ type: 'cartGoes', id: cart.id, sound: 'clatter' });
-    return true;
-  }
-  function stepRoll(dt) {
-    if (!rolling || busy) return;
-    const r = rolling;
-    const cart = getEntity(state, `event:${r.id}:cart`);
-    const man = getEntity(state, `event:${r.id}`);
-    r.t += dt;
-    if (!cart || !man || r.t >= ROLL_TIME) {
-      rolling = null;
-      clearEvent(r.id);
-      return;
-    }
-    const at = (t) => (Math.min(1, t / ROLL_TIME) ** 1.5); // it starts slowly, out of the hole
-    const k = at(r.t);
-    const turned = Math.min(1, r.t / 0.8);
-    const spin = Math.atan2(Math.sin(r.a - r.from.facing), Math.cos(r.a - r.from.facing));
-    const x = r.from.x + (r.to.x - r.from.x) * k;
-    const z = r.from.z + (r.to.z - r.from.z) * k;
-    Object.assign(cart.position, { x, z, y: Math.max(env.groundY(x / 2, z / 2) - (k < 0.15 ? 0.5 * (1 - k / 0.15) : 0), 0), facing: r.from.facing + spin * turned });
-    // The place of the man: at the left side of the cart, one step behind its middle.
-    const beside = { x: x + Math.cos(r.a) * 2.6 - Math.sin(r.a) * 1, z: z - Math.sin(r.a) * 2.6 - Math.cos(r.a) * 1 };
-    const waves = r.t >= WAVE_FROM;
-    if (!waves) {
-      const near = Math.min(1, r.t / 1.2);
-      const q = { x: r.man.x + (beside.x - r.man.x) * near, z: r.man.z + (beside.z - r.man.z) * near };
-      const go = Math.hypot(q.x - man.position.x, q.z - man.position.z);
-      Object.assign(man.position, { ...q, y: env.groundY(q.x / 2, q.z / 2), facing: r.a });
-      man.motion = { ...man.motion, speed: go / dt };
-    } else {
-      const h = hero().position;
-      man.position.facing = Math.atan2(h.x - man.position.x, h.z - man.position.z);
-      man.motion = { ...man.motion, speed: 0 };
-      man.gesture = { act: 'wave', t: 1 };
-    }
-  }
-
   // The ferries of the map (layers.ferries): a boat that waits at the landing of side a. The boat
   // never sleeps (it is not of a chunk), so that it is where it was left.
   function addFerries() {
@@ -6614,6 +6561,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const fresh = (zoneOf('traps-stream')?.zone.items ?? []).some((i) => !getEntity(state, i)?.item.set);
       if (r && !r.done && !r.fill && fresh) return { act: 'open', icon: 'weir', run: () => work('traps', 'open') };
     }
+    if (works.has(key?.slice(6)) && open(key)) return works.commit(key.slice(6));
     if (key?.startsWith('event-') && open(key)) {
       const place = zoneOf(`${key}-place`);
       if (place?.zone.items.some((i) => !getEntity(state, i)?.item.fixed)) return { act: 'check', icon: 'check', run: () => work(key, 'exact') };
@@ -7146,13 +7094,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // hole, not IN the hole… Nobody said good job."); a put over the count says that it is too many (#9).
   // A bucket pours with a splash, and the water
   // rises in the ditch.
-  const EVENT_COUNTS = { 'event-cart-place': 'event.cart.put', 'event-flood-place': 'event.flood.put' };
+  // (The cart says its own: src/works/cart.)
+  const EVENT_COUNTS = { 'event-flood-place': 'event.flood.put' };
+  const SUMS = new Set(['event-cart-place', 'event-flood-place']);
   const eventSum = (zone) => zone.items.reduce((a, x) => a + (getEntity(state, x)?.item.size ?? 0), 0);
   const ownDucks = (zone) => zone.items.filter((id) => !getEntity(state, id)?.item.stray).length;
   // The work of an event has all its things: the next step is the person, who counts them.
   const eventFull = (task) => {
     const z = zoneOf(`${task.replace(/^trial-/, '')}-place`)?.zone;
-    const n = !z ? 0 : z.id === 'event-duck-place' ? ownDucks(z) : EVENT_COUNTS[z.id] ? eventSum(z) : 0;
+    const n = !z ? 0 : z.id === 'event-duck-place' ? ownDucks(z) : SUMS.has(z.id) ? eventSum(z) : 0;
     return n > 0 && n >= (getEntity(state, `zone:${z.task}`)?.zone.need ?? Infinity);
   };
   function eventCount(ev) {
@@ -7663,6 +7613,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       // The folk games of the children: join them, and the throw of the shard (a hold).
       folk.candidates(add, REACH);
+      // The works in their own folders (src/works, #218).
+      works.act(add, REACH);
       // The puzzles of the day: the boat of the ferry, the pots at the well (#104).
       puzzles.candidates(add, REACH);
       // The acts of things: the glowing iron (quench), the bellows on the lumps (blow), a bronze
@@ -10392,7 +10344,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepRooms();
     stepLater();
     stepStow();
-    stepRoll(STEP);
     stepOutOfPerson();
     stepFromBehind();
     stepFromFront();
@@ -10610,6 +10561,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         lastBack = thing?.home === ev.zone && zoneOf(ev.zone)?.zone.rule === 'heap' ? thing.kind : null;
         duckCount(ev);
         eventCount(ev);
+        works.event(ev);
         // A put after her count of the extra: the child tries again, and the give is free (#160).
         if (ev.zone === 'basket' && trialZone('healer')?.zone.extraTold) trialZone('healer').zone.putSince = true;
         deskPut(ev);
@@ -10635,6 +10587,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     planting.tick(STEP);
     hamlet.tick(STEP);
     folk.tick(STEP);
+    works.tick(STEP);
     riddles.tick(STEP);
     puzzles.tick(STEP);
     checkFound();
@@ -10805,6 +10758,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // In a raid and in a folk game the wave is there too (#99, rule 41).
       if (raidOn() && !raidEnt().raid.result) raidWave();
       else if (folk.wave()) return;
+      else if (!mentoring.activeKey() && works.help('hand')) return;
       // Near Bà with an open riddle and no task: the clue, or on a later day the answer (#103).
       else if (!mentoring.activeKey() && riddles.wave()) return;
       // Near the person of a puzzle: the next hint (#104).

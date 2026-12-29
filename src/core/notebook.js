@@ -31,7 +31,8 @@ export function isMet(rule, profile) {
 // A skill of a later era that a task of this era sends (sent: a set of skill ids), or that the child
 // met, has a print in this era too (#67: the bundle of a child of grade 2 sends math.place.1000).
 export function notebookSkills(def, skills, grade = 1, learned = {}, sent = new Set()) {
-  return skills.filter((s) => ((s.era ?? 1) <= (def.skillEra ?? 1) || sent.has(s.id) || learned[s.id]?.n > 0) && (s.grade <= grade || learned[s.id]?.n > 0));
+  // A skill of a later story (chapter, #218) has a print only when the child met it: no gap that no work can fill now.
+  return skills.filter((s) => ((!s.chapter && (s.era ?? 1) <= (def.skillEra ?? 1)) || sent.has(s.id) || learned[s.id]?.n > 0) && (s.grade <= grade || learned[s.id]?.n > 0));
 }
 
 // The skills that the tasks of the trials send: every "skill" value in data/trials.json.

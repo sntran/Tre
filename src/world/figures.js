@@ -9,6 +9,7 @@ const BENT_STEPS = 5;
 const BENT_STEP = 0.22;
 import { carriedParts } from './carry.js';
 import { BASKET_FLOOR } from '../core/world/zones.js';
+import { tetLook, tetThing } from './tetthings.js';
 
 const BASKET_WALL = 1; // blocks: the back wall of the basket of the healer (#89)
 import { personFine, ngheFine, buffaloFine, dogFine, chickenFine, duckFine, fishFine, coatOf, hairStyleOf, TALL } from './fine.js';
@@ -739,6 +740,9 @@ export function lookOfKey(key, looks = {}, mapLooks = {}) {
 
 export function thingLook(key) {
   const k = String(key);
+  // The things of the second story (#218).
+  const tet = tetLook(k);
+  if (tet) return tet;
   let m = /^seedlings-(\d+)-([a-z]+)$/.exec(k);
   if (m) return { kind: 'seedlings', n: Number(m[1]), stage: m[2] };
   m = /^(bundle|bunch)-(\d+)$/.exec(k);
@@ -1712,7 +1716,7 @@ export function figureOf(look, detail = 'fine') {
     const thing = figureOf(look.carried, 'coarse');
     if (thing.kind !== 'biped') look = { ...look, carriedFigure: thing };
   }
-  const thing = workThing(look) ?? raidThing(look);
+  const thing = workThing(look) ?? raidThing(look) ?? tetThing(look);
   if (thing) return thing;
   if (look.kind === 'plank') return plank(look.n);
   if (look.kind === 'plank-ghost') return plankGhost(Boolean(look.on));

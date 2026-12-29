@@ -1,5 +1,5 @@
 {
- "_about": "Hand-written questions. Each text is a key in i18n. The first choice is the correct one (answer 0); the game shuffles the choices.",
+ "_about": "The hand-written questions: of science, and of the skills of the second story (#218), for the exam of that story. Each text is a key in i18n. The first choice is the correct one (answer 0); the game shuffles the choices.",
  "questions": [
   {
    "id": "states.ice.sun",
@@ -1023,6 +1023,501 @@
     "q.legend.rice.c1",
     "q.legend.rice.c2",
     "q.legend.rice.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "sort.rows.beans",
+   "skill": "math.sort.rows",
+   "level": 1,
+   "promptKey": "q.sort-rows.beans.prompt",
+   "hintKey": "q.sort-rows.beans.hint",
+   "explainKey": "q.sort-rows.beans.explain",
+   "type": "choice",
+   "choices": [
+    "q.sort-rows.beans.c1",
+    "q.sort-rows.beans.c2",
+    "q.sort-rows.beans.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "sort.rows.ducks",
+   "skill": "math.sort.rows",
+   "level": 2,
+   "promptKey": "q.sort-rows.ducks.prompt",
+   "hintKey": "q.sort-rows.ducks.hint",
+   "explainKey": "q.sort-rows.ducks.explain",
+   "type": "choice",
+   "choices": [
+    "q.sort-rows.ducks.c1",
+    "q.sort-rows.ducks.c2",
+    "q.sort-rows.ducks.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "sort.rows.three",
+   "skill": "math.sort.rows",
+   "level": 3,
+   "promptKey": "q.sort-rows.three.prompt",
+   "hintKey": "q.sort-rows.three.hint",
+   "explainKey": "q.sort-rows.three.explain",
+   "type": "choice",
+   "choices": [
+    "q.sort-rows.three.c1",
+    "q.sort-rows.three.c2",
+    "q.sort-rows.three.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "graph.picture.leaf",
+   "skill": "math.graph.picture",
+   "level": 1,
+   "promptKey": "q.graph-picture.leaf.prompt",
+   "hintKey": "q.graph-picture.leaf.hint",
+   "explainKey": "q.graph-picture.leaf.explain",
+   "type": "choice",
+   "choices": [
+    "q.graph-picture.leaf.c1",
+    "q.graph-picture.leaf.c2",
+    "q.graph-picture.leaf.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "graph.picture.two",
+   "skill": "math.graph.picture",
+   "level": 2,
+   "promptKey": "q.graph-picture.two.prompt",
+   "hintKey": "q.graph-picture.two.hint",
+   "explainKey": "q.graph-picture.two.explain",
+   "type": "choice",
+   "choices": [
+    "q.graph-picture.two.c1",
+    "q.graph-picture.two.c2",
+    "q.graph-picture.two.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "graph.picture.all",
+   "skill": "math.graph.picture",
+   "level": 3,
+   "promptKey": "q.graph-picture.all.prompt",
+   "hintKey": "q.graph-picture.all.hint",
+   "explainKey": "q.graph-picture.all.explain",
+   "type": "choice",
+   "choices": [
+    "q.graph-picture.all.c1",
+    "q.graph-picture.all.c2",
+    "q.graph-picture.all.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "shape.compose.tri",
+   "skill": "math.shape.compose",
+   "level": 1,
+   "promptKey": "q.shape-compose.tri.prompt",
+   "hintKey": "q.shape-compose.tri.hint",
+   "explainKey": "q.shape-compose.tri.explain",
+   "type": "choice",
+   "choices": [
+    "q.shape-compose.tri.c1",
+    "q.shape-compose.tri.c2",
+    "q.shape-compose.tri.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "shape.compose.four",
+   "skill": "math.shape.compose",
+   "level": 2,
+   "promptKey": "q.shape-compose.four.prompt",
+   "hintKey": "q.shape-compose.four.hint",
+   "explainKey": "q.shape-compose.four.explain",
+   "type": "choice",
+   "choices": [
+    "q.shape-compose.four.c1",
+    "q.shape-compose.four.c2",
+    "q.shape-compose.four.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "shape.compose.rect",
+   "skill": "math.shape.compose",
+   "level": 3,
+   "promptKey": "q.shape-compose.rect.prompt",
+   "hintKey": "q.shape-compose.rect.hint",
+   "explainKey": "q.shape-compose.rect.explain",
+   "type": "choice",
+   "choices": [
+    "q.shape-compose.rect.c1",
+    "q.shape-compose.rect.c2",
+    "q.shape-compose.rect.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "shape.shares.half",
+   "skill": "math.shape.shares",
+   "level": 1,
+   "promptKey": "q.shape-shares.half.prompt",
+   "hintKey": "q.shape-shares.half.hint",
+   "explainKey": "q.shape-shares.half.explain",
+   "type": "choice",
+   "choices": [
+    "q.shape-shares.half.c1",
+    "q.shape-shares.half.c2",
+    "q.shape-shares.half.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "shape.shares.four",
+   "skill": "math.shape.shares",
+   "level": 2,
+   "promptKey": "q.shape-shares.four.prompt",
+   "hintKey": "q.shape-shares.four.hint",
+   "explainKey": "q.shape-shares.four.explain",
+   "type": "choice",
+   "choices": [
+    "q.shape-shares.four.c1",
+    "q.shape-shares.four.c2",
+    "q.shape-shares.four.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "shape.shares.more",
+   "skill": "math.shape.shares",
+   "level": 3,
+   "promptKey": "q.shape-shares.more.prompt",
+   "hintKey": "q.shape-shares.more.hint",
+   "explainKey": "q.shape-shares.more.explain",
+   "type": "choice",
+   "choices": [
+    "q.shape-shares.more.c1",
+    "q.shape-shares.more.c2",
+    "q.shape-shares.more.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "rows.columns.34",
+   "skill": "math.rows.columns",
+   "level": 1,
+   "promptKey": "q.rows-columns.34.prompt",
+   "hintKey": "q.rows-columns.34.hint",
+   "explainKey": "q.rows-columns.34.explain",
+   "type": "choice",
+   "choices": [
+    "q.rows-columns.34.c1",
+    "q.rows-columns.34.c2",
+    "q.rows-columns.34.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "rows.columns.25",
+   "skill": "math.rows.columns",
+   "level": 2,
+   "promptKey": "q.rows-columns.25.prompt",
+   "hintKey": "q.rows-columns.25.hint",
+   "explainKey": "q.rows-columns.25.explain",
+   "type": "choice",
+   "choices": [
+    "q.rows-columns.25.c1",
+    "q.rows-columns.25.c2",
+    "q.rows-columns.25.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "rows.columns.turn",
+   "skill": "math.rows.columns",
+   "level": 3,
+   "promptKey": "q.rows-columns.turn.prompt",
+   "hintKey": "q.rows-columns.turn.hint",
+   "explainKey": "q.rows-columns.turn.explain",
+   "type": "choice",
+   "choices": [
+    "q.rows-columns.turn.c1",
+    "q.rows-columns.turn.c2",
+    "q.rows-columns.turn.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "perimeter.sq",
+   "skill": "math.perimeter",
+   "level": 1,
+   "promptKey": "q.perimeter.sq.prompt",
+   "hintKey": "q.perimeter.sq.hint",
+   "explainKey": "q.perimeter.sq.explain",
+   "type": "choice",
+   "choices": [
+    "q.perimeter.sq.c1",
+    "q.perimeter.sq.c2",
+    "q.perimeter.sq.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "perimeter.rect",
+   "skill": "math.perimeter",
+   "level": 2,
+   "promptKey": "q.perimeter.rect.prompt",
+   "hintKey": "q.perimeter.rect.hint",
+   "explainKey": "q.perimeter.rect.explain",
+   "type": "choice",
+   "choices": [
+    "q.perimeter.rect.c1",
+    "q.perimeter.rect.c2",
+    "q.perimeter.rect.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "perimeter.knot",
+   "skill": "math.perimeter",
+   "level": 3,
+   "promptKey": "q.perimeter.knot.prompt",
+   "hintKey": "q.perimeter.knot.hint",
+   "explainKey": "q.perimeter.knot.explain",
+   "type": "choice",
+   "choices": [
+    "q.perimeter.knot.c1",
+    "q.perimeter.knot.c2",
+    "q.perimeter.knot.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "volume.box",
+   "skill": "math.volume",
+   "level": 1,
+   "promptKey": "q.volume.box.prompt",
+   "hintKey": "q.volume.box.hint",
+   "explainKey": "q.volume.box.explain",
+   "type": "choice",
+   "choices": [
+    "q.volume.box.c1",
+    "q.volume.box.c2",
+    "q.volume.box.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "volume.layers",
+   "skill": "math.volume",
+   "level": 2,
+   "promptKey": "q.volume.layers.prompt",
+   "hintKey": "q.volume.layers.hint",
+   "explainKey": "q.volume.layers.explain",
+   "type": "choice",
+   "choices": [
+    "q.volume.layers.c1",
+    "q.volume.layers.c2",
+    "q.volume.layers.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "volume.high",
+   "skill": "math.volume",
+   "level": 3,
+   "promptKey": "q.volume.high.prompt",
+   "hintKey": "q.volume.high.hint",
+   "explainKey": "q.volume.high.explain",
+   "type": "choice",
+   "choices": [
+    "q.volume.high.c1",
+    "q.volume.high.c2",
+    "q.volume.high.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "time.hour.next",
+   "skill": "math.time.hour",
+   "level": 1,
+   "promptKey": "q.time-hour.next.prompt",
+   "hintKey": "q.time-hour.next.hint",
+   "explainKey": "q.time-hour.next.explain",
+   "type": "choice",
+   "choices": [
+    "q.time-hour.next.c1",
+    "q.time-hour.next.c2",
+    "q.time-hour.next.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "time.hour.two",
+   "skill": "math.time.hour",
+   "level": 2,
+   "promptKey": "q.time-hour.two.prompt",
+   "hintKey": "q.time-hour.two.hint",
+   "explainKey": "q.time-hour.two.explain",
+   "type": "choice",
+   "choices": [
+    "q.time-hour.two.c1",
+    "q.time-hour.two.c2",
+    "q.time-hour.two.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "time.hour.order",
+   "skill": "math.time.hour",
+   "level": 3,
+   "promptKey": "q.time-hour.order.prompt",
+   "hintKey": "q.time-hour.order.hint",
+   "explainKey": "q.time-hour.order.explain",
+   "type": "choice",
+   "choices": [
+    "q.time-hour.order.c1",
+    "q.time-hour.order.c2",
+    "q.time-hour.order.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "time.passes.ten",
+   "skill": "math.time.passes",
+   "level": 1,
+   "promptKey": "q.time-passes.ten.prompt",
+   "hintKey": "q.time-passes.ten.hint",
+   "explainKey": "q.time-passes.ten.explain",
+   "type": "choice",
+   "choices": [
+    "q.time-passes.ten.c1",
+    "q.time-passes.ten.c2",
+    "q.time-passes.ten.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "time.passes.from",
+   "skill": "math.time.passes",
+   "level": 2,
+   "promptKey": "q.time-passes.from.prompt",
+   "hintKey": "q.time-passes.from.hint",
+   "explainKey": "q.time-passes.from.explain",
+   "type": "choice",
+   "choices": [
+    "q.time-passes.from.c1",
+    "q.time-passes.from.c2",
+    "q.time-passes.from.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "time.passes.back",
+   "skill": "math.time.passes",
+   "level": 3,
+   "promptKey": "q.time-passes.back.prompt",
+   "hintKey": "q.time-passes.back.hint",
+   "explainKey": "q.time-passes.back.explain",
+   "type": "choice",
+   "choices": [
+    "q.time-passes.back.c1",
+    "q.time-passes.back.c2",
+    "q.time-passes.back.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "multiples.common.23",
+   "skill": "math.multiples.common",
+   "level": 1,
+   "promptKey": "q.multiples-common.23.prompt",
+   "hintKey": "q.multiples-common.23.hint",
+   "explainKey": "q.multiples-common.23.explain",
+   "type": "choice",
+   "choices": [
+    "q.multiples-common.23.c1",
+    "q.multiples-common.23.c2",
+    "q.multiples-common.23.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "multiples.common.34",
+   "skill": "math.multiples.common",
+   "level": 2,
+   "promptKey": "q.multiples-common.34.prompt",
+   "hintKey": "q.multiples-common.34.hint",
+   "explainKey": "q.multiples-common.34.explain",
+   "type": "choice",
+   "choices": [
+    "q.multiples-common.34.c1",
+    "q.multiples-common.34.c2",
+    "q.multiples-common.34.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "multiples.common.46",
+   "skill": "math.multiples.common",
+   "level": 3,
+   "promptKey": "q.multiples-common.46.prompt",
+   "hintKey": "q.multiples-common.46.hint",
+   "explainKey": "q.multiples-common.46.explain",
+   "type": "choice",
+   "choices": [
+    "q.multiples-common.46.c1",
+    "q.multiples-common.46.c2",
+    "q.multiples-common.46.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "frac.division.38",
+   "skill": "math.frac.division",
+   "level": 1,
+   "promptKey": "q.frac-division.38.prompt",
+   "hintKey": "q.frac-division.38.hint",
+   "explainKey": "q.frac-division.38.explain",
+   "type": "choice",
+   "choices": [
+    "q.frac-division.38.c1",
+    "q.frac-division.38.c2",
+    "q.frac-division.38.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "frac.division.54",
+   "skill": "math.frac.division",
+   "level": 2,
+   "promptKey": "q.frac-division.54.prompt",
+   "hintKey": "q.frac-division.54.hint",
+   "explainKey": "q.frac-division.54.explain",
+   "type": "choice",
+   "choices": [
+    "q.frac-division.54.c1",
+    "q.frac-division.54.c2",
+    "q.frac-division.54.c3"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "frac.division.23",
+   "skill": "math.frac.division",
+   "level": 3,
+   "promptKey": "q.frac-division.23.prompt",
+   "hintKey": "q.frac-division.23.hint",
+   "explainKey": "q.frac-division.23.explain",
+   "type": "choice",
+   "choices": [
+    "q.frac-division.23.c1",
+    "q.frac-division.23.c2",
+    "q.frac-division.23.c3"
    ],
    "answer": 0
   }

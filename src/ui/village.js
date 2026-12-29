@@ -2875,22 +2875,23 @@ export async function mountVillage(ctx, params = {}) {
       dusk.globalCompositeOperation = 'lighter';
       // The lit posts and the ring of the pull of the slingshot are lights too (#55).
       // The lamp of the basket of the healer too (#64: a child finds the basket also at night).
-      const lights = state.entities.filter((e) => e.look === 'lantern-lit' || e.carry === 'lantern' || e.look === 'pull-ring' || /^post-\d-on$/.test(e.look ?? '') || e.id === 'basket:healer' || e.look === 'song' || WORK_LAMPS.has(e.look));
+      const lights = state.entities.filter((e) => e.look === 'lantern-lit' || e.carry === 'lantern' || e.look === 'pull-ring' || /^post-\d-on$/.test(e.look ?? '') || e.id === 'basket:healer' || e.look === 'song' || WORK_LAMPS.has(e.look) || (e.lamp && !e.hidden));
       // Sóng too: a dark body in the dark water (#202).
       // The bursts of a success are lights too, for a moment (#62).
       const nowMs = performance.now();
       cheerLights = cheerLights.filter((c) => nowMs - c.t < CHEER_LIGHT * 1000);
+      // A thing of a work in its own folder says its light itself: lamp: { y (half blocks), size (of a lantern) } (#218).
       for (const c of cheerLights) lights.push({ id: null, cheer: c, look: 'cheer' });
       for (const e of lights) {
         const f = e.cheer ?? figures.placeOf(e.id);
         if (!f) continue;
-        const lampAt = e.id === 'basket:healer' ? BASKET_LAMP : LAMP_AT[e.look];
+        const lampAt = e.id === 'basket:healer' ? BASKET_LAMP : e.lamp ? { x: 0, y: e.lamp.y ?? 1 } : LAMP_AT[e.look];
         const q = lampAt ? view.project(f.x + lampAt.x / 2, f.y + lampAt.y / 2, f.z) : view.project(f.x + (e.lantern ? 0.8 : 0), f.y + (e.lantern ? 1 : 0.6), f.z);
         // A light with no full point on the screen is not drawn (#65: createRadialGradient threw).
         if (!Number.isFinite(q.x) || !Number.isFinite(q.y)) continue;
         const flicker = e.lantern?.flicker ? 0.7 + Math.abs(Math.sin(time * 40)) * 0.5 : 1;
         // A post or the ring of the pull: a small light.
-        const size = e.look === 'lantern-lit' || e.carry === 'lantern' || e.id === 'basket:healer' ? 1 : e.look === 'song' ? 0.9 : e.cheer ? 0.8 * (1 - (nowMs - e.cheer.t) / (CHEER_LIGHT * 1000)) : 0.45;
+        const size = e.lamp ? e.lamp.size ?? 1 : e.look === 'lantern-lit' || e.carry === 'lantern' || e.id === 'basket:healer' ? 1 : e.look === 'song' ? 0.9 : e.cheer ? 0.8 * (1 - (nowMs - e.cheer.t) / (CHEER_LIGHT * 1000)) : 0.45;
         const r = (view.state.level ? 70 : 100) * size * (0.95 + Math.sin(time * 6 + q.x) * 0.05) * flicker;
         const hole = dusk.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
         hole.addColorStop(0, `rgba(160, 140, 110, ${0.8 * night})`);

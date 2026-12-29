@@ -1120,3 +1120,11 @@ A child who only pressed the big button was right at the first try in five works
 - **The good word first**: "Đủ hàng rồi!", and then a remark about a stake too many.
 - **The children of the games**: beside them the talk wins over the ride, and Nghé waits outside their group.
 - **The third round** of a job in Xóm Ruộng is the last one of the day (`days.more`, `days.enough`).
+
+## The ground for the second story (#218)
+
+- **A work lives in its own folder** (`src/works/<id>/`: `rules.js`, `data.js`, `view.js`, `index.js`), and not in `src/core/session.js`. `src/works/index.js` tells the interface in its comment: arrive, open, active, act (the button), targets and touch (the finger), commit, event, help, tick, view, end, save, load. The session has one list of works and does not name a work. The cart is the first one; the older works stay where they are.
+- **The things of Tết** (`src/world/tetthings.js`): a leaf (lá dong), a string (lạt), the sack and the bowls, the open frame with its leaves, the cake with its strings, the long bánh tét, the pot with its fire, the torch with notches, a piece of a cake from the side, and the white round cake. Each has a key with its numbers (`tetKey`, `pieceKey`), so a work can ask for any size. They are on `docs/reference/figures.html`.
+- **A light of a work**: a thing with `lamp: { y, size }` lights the night around it (`src/ui/village.js`).
+- **The skills of the second story** (`chapter: 3` in `data/skills.json`): sort in rows, picture graph, put shapes together, equal shares, rows and columns, perimeter, volume, the hour, time that goes by, common multiples, and a fraction as a division. A child shows them with the hands. No exam asks them until the exam of that story, and the notebook shows them only when the child met them. Three questions for each are ready in `data/questions/science.json`.
+- **The order of the chapters**: the land of Thánh Gióng is chapter 2, and Văn Lang (the peace of the Hùng Kings) is chapter 3. A save knows its place by the name of the land, so an old save stays where it was.
