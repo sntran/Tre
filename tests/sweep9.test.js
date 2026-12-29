@@ -116,9 +116,18 @@ test('the drum and the jump rope: many presses off the beat never make the beat 
   assert.ok(old.period <= 2);
   const rope = load('data/world/folkgames.json').rope;
   const st = createRope({ group: 2, target: 10, to: 5 }, rope.period);
+  // Early presses: after some of them the jump waits for the right moment (#210), and the rope is no slower.
   for (let i = 0; i < 60; i++) {
     st.wait = 0;
     jumpRope(st, rope);
+    assert.ok(st.period <= rope.slowest);
+  }
+  assert.ok(st.ready, 'an early press waits');
+  // Presses between two turns are misses for ever: the rope comes to its slowest turn and not further.
+  for (let i = 0; i < 60; i++) {
+    st.wait = 0;
+    st.time = st.period * 1.5;
+    assert.equal(jumpRope(st, rope)[0].type, 'miss');
   }
   assert.equal(st.period, rope.slowest);
 });

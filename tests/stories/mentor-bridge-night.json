@@ -1,8 +1,8 @@
 {
   "name": "mentor-bridge-night",
   "about": {
-    "vi": "Ở cầu lúc đêm: chú đánh cá đã về nhà, nên Nghé nói thay: trước hết Nghé chỉ những tấm ván giả để đoán, rồi Nghé đếm từng vạch trên ván, mỗi vạch sáng lên, và chỉ chỗ thiếu.",
-    "en": "At the bridge at night: the fisher is at home, so Nghé speaks: first Nghé shows the planks for the guess, then Nghé counts the marks of the planks one by one, each mark lights up, and Nghé marks the empty part."
+    "vi": "Ở cầu lúc đêm: chú đánh cá đã về nhà, nên Nghé nói thay: trước hết Nghé chỉ những tấm ván giả để đoán, rồi Nghé chỉ chỗ trống và nói còn thiếu bao nhiêu; khi ván vừa khít, Nghé đếm từng vạch, mỗi vạch sáng vàng.",
+    "en": "At the bridge at night: the fisher is at home, so Nghé speaks: first Nghé shows the planks for the guess, then Nghé marks the empty part and says how much is missing; when the row fits, Nghé counts the marks one by one, and each mark turns gold."
   },
   "profile": {
     "name": "An",
@@ -120,38 +120,147 @@
       }
     },
     {
-      "wait": 3.2
+      "wait": 3.6
     },
     {
       "expect": [
-        {
-          "count": {
-            "entities": "unit-glow",
-            "min": 4
-          }
-        },
-        {
-          "text": {
-            "shown": "num.4"
-          }
-        }
-      ]
-    },
-    {
-      "wait": 3.2
-    },
-    {
-      "expect": [
-        {
-          "count": {
-            "entities": "unit-glow",
-            "min": 8
-          }
-        },
         {
           "count": {
             "entities": "mentor-mark",
             "min": 1
+          }
+        },
+        {
+          "count": {
+            "entities": "unit-glow",
+            "max": 0
+          }
+        },
+        {
+          "text": {
+            "shown": "mentor.bridge.missing"
+          }
+        },
+        {
+          "event": "open",
+          "with": {
+            "textKey": "num.1"
+          },
+          "not": true
+        }
+      ]
+    },
+    {
+      "until": {
+        "event": "float",
+        "timeout": 15
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "press": {
+        "plank": 4
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 20
+      }
+    },
+    {
+      "press": {
+        "screenOf": "bridge-gap"
+      }
+    },
+    {
+      "until": {
+        "event": "put",
+        "timeout": 20
+      }
+    },
+    {
+      "wait": 1.5
+    },
+    {
+      "press": {
+        "plank": 4
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 20
+      }
+    },
+    {
+      "press": {
+        "screenOf": "bridge-gap"
+      }
+    },
+    {
+      "until": {
+        "event": "put",
+        "timeout": 20
+      }
+    },
+    {
+      "wait": 1.5
+    },
+    {
+      "press": {
+        "screenOf": "bridge-gap"
+      }
+    },
+    {
+      "until": {
+        "event": "solid",
+        "timeout": 20
+      }
+    },
+    {
+      "expect": [
+        {
+          "event": "mentor",
+          "with": {
+            "key": "bridge",
+            "diagnosis": "ok",
+            "move": "wait",
+            "level": 0
+          }
+        },
+        {
+          "zone": "bridge-gap",
+          "state": "solid"
+        }
+      ]
+    },
+    {
+      "until": {
+        "event": "open",
+        "with": {
+          "textKey": "num.12"
+        },
+        "timeout": 20
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "expect": [
+        {
+          "count": {
+            "entities": "unit-glow",
+            "min": 12,
+            "max": 12
+          }
+        },
+        {
+          "text": {
+            "shown": "num.12"
           }
         }
       ]

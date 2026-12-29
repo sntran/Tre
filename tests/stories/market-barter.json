@@ -2,7 +2,7 @@
   "name": "market-barter",
   "about": {
     "vi": "Phiên chợ là đổi hàng: cô bán hàng đổi ba quả trứng lấy bốn bát gạo, và cô có chín quả trứng. Em mang mười một bát ra chiếu: chưa đủ. Em mang thêm một bát: đủ mười hai. Gạo chỉ rời thúng khi đổi xong, và trứng vào thúng.",
-    "en": "Market day is barter: the seller trades three eggs for four bowls of rice, and she has nine eggs. The hero puts eleven bowls on the mat: not enough. One more bowl makes twelve. The rice leaves the basket only when the trade is done, and the eggs go to the basket."
+    "en": "Market day is barter: the seller trades three eggs for four bowls of rice, and she has nine eggs. The hero puts two trays of five and one bowl on the mat: eleven, not enough. One more bowl makes twelve. The rice leaves the basket only when the trade is done, and the eggs go to the basket."
   },
   "profile": {
     "name": "An",
@@ -58,8 +58,15 @@
         },
         {
           "count": {
+            "entities": "rice-5",
+            "min": 2,
+            "max": 2
+          }
+        },
+        {
+          "count": {
             "entities": "rice-1",
-            "min": 16
+            "min": 6
           }
         },
         {
@@ -71,31 +78,68 @@
       ]
     },
     {
-      "repeat": 11,
-      "steps": [
-        {
-          "press": {
-            "item": "rice"
-          }
-        },
-        {
-          "until": {
-            "event": "pick",
-            "timeout": 30
-          }
-        },
-        {
-          "press": {
-            "screenOf": "event-market-place"
-          }
-        },
-        {
-          "until": {
-            "event": "put",
-            "timeout": 30
-          }
-        }
-      ]
+      "press": {
+        "item": "rice",
+        "size": 5
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
+      }
+    },
+    {
+      "press": {
+        "screenOf": "event-market-place"
+      }
+    },
+    {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
+      "press": {
+        "item": "rice",
+        "size": 5
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
+      }
+    },
+    {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
+    },
+    {
+      "press": {
+        "item": "rice",
+        "size": 1
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
+      }
+    },
+    {
+      "press": {
+        "screenOf": "event-market-place"
+      }
+    },
+    {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
     },
     {
       "press": {
@@ -136,31 +180,22 @@
       "read": true
     },
     {
-      "repeat": 1,
-      "steps": [
-        {
-          "press": {
-            "item": "rice"
-          }
-        },
-        {
-          "until": {
-            "event": "pick",
-            "timeout": 30
-          }
-        },
-        {
-          "press": {
-            "screenOf": "event-market-place"
-          }
-        },
-        {
-          "until": {
-            "event": "put",
-            "timeout": 30
-          }
-        }
-      ]
+      "press": {
+        "item": "rice",
+        "size": 1
+      }
+    },
+    {
+      "until": {
+        "event": "pick",
+        "timeout": 30
+      }
+    },
+    {
+      "until": {
+        "event": "put",
+        "timeout": 30
+      }
     },
     {
       "press": {

@@ -6211,9 +6211,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A press on the way goes on from here (#210: each press took the hero back to the bank first).
     const h = hero().position;
     const onWay = Math.abs(h.x - z.zone.lane) <= 2 && h.z > z.zone.from - 2 && h.z < to;
-    const pts = onWay ? [] : [reachCell(z)];
-    if (to > z.zone.from) pts.push({ x: z.zone.lane / 2, y: to / 2 });
-    walkTo(pts, null);
+    const out = to > z.zone.from ? [{ x: z.zone.lane / 2, y: to / 2 }] : [];
+    // Over the planks no way of the map goes: the walk there is a line from the hero.
+    if (onWay && out.length) walkPath([], out, null);
+    else walkTo([reachCell(z), ...out], null);
   }
   function tapSpan(z) {
     const covered = z.zone.items.reduce((a, id) => a + (getEntity(state, id)?.item.size ?? 0), 0);

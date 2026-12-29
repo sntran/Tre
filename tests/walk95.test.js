@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
 import { getEntity } from '../src/core/world/state.js';
+import { REACH } from '../src/core/world/zones.js';
 
 const profile = { name: 'An', grade: 1, lang: 'vi', seed: 7, flags: { 'intro.seen': true, 'prologue.started': true } };
 const start = [
@@ -106,5 +107,9 @@ test('a tap on a rod at the end of the talk walks the hero to it: the first step
   assert.ok(taken.length, 'the teacher shows the first step');
   assert.ok(!taken.includes(tapped), `the teacher took another rod: ${taken.join(', ')}`);
   const rod = getEntity(s.state, tapped);
-  assert.ok(rod.item.zone === 'rods' && near(hero.position, rod.position) < 4, 'the hero is at the rod of the tap');
+  // At the heap, and that rod is in reach: the big button moves a rod of this heap, and the tapped rod is one of them
+  // (the hero stands beside the teacher during the talk (#213), so the walk ends at another side of the heap).
+  const act = s.action();
+  assert.ok(rod.item.zone === 'rods' && near(hero.position, rod.position) < REACH, `the hero is at the rod of the tap: ${near(hero.position, rod.position)}`);
+  assert.ok(act?.act === 'put' && act.keys.includes(tapped), `the button takes it: ${act?.act} ${act?.target}`);
 });

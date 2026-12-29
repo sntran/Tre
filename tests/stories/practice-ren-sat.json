@@ -192,18 +192,6 @@
     },
     {
       "until": {
-        "event": "bend",
-        "timeout": 10
-      }
-    },
-    {
-      "wait": 4.5
-    },
-    {
-      "press": true
-    },
-    {
-      "until": {
         "event": "hiss",
         "timeout": 10
       }

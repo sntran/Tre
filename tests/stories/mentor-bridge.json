@@ -1,8 +1,8 @@
 {
   "name": "mentor-bridge",
   "about": {
-    "vi": "Người giao việc ở cầu: hai tấm ván bốn còn thiếu một tấm, chú đánh cá đếm từng vạch trên ván, mỗi vạch sáng lên khi chú đếm, rồi chú chỉ chỗ thiếu; lần sau đúng, chú chỉ đứng xem.",
-    "en": "The mentor at the bridge: two planks of four are one plank short; the fisher counts the marks of the planks one by one, each mark lights up at its word, and he marks the empty part; the next try is right, and the fisher only watches."
+    "vi": "Người hướng dẫn ở cầu: hai tấm bốn còn thiếu một tấm; chú đánh cá chỉ chỗ trống và nói còn thiếu bao nhiêu, chưa đếm và chưa sáng vàng; lần sau đúng, chú đếm từng vạch trên ván, mỗi vạch sáng vàng theo tiếng đếm.",
+    "en": "The mentor at the bridge: two planks of four are one plank short; the fisher marks the empty part and says how much is missing, with no gold and no count (#210); the next try is right, and he counts the marks of the planks one by one, and each mark turns gold at its word."
   },
   "profile": {
     "name": "An",
@@ -121,39 +121,33 @@
       }
     },
     {
-      "wait": 3.2
+      "wait": 3.6
     },
     {
       "expect": [
-        {
-          "count": {
-            "entities": "unit-glow",
-            "min": 4
-          }
-        },
-        {
-          "text": {
-            "shown": "num.4"
-          }
-        }
-      ]
-    },
-    {
-      "wait": 3.2
-    },
-    {
-      "expect": [
-        {
-          "count": {
-            "entities": "unit-glow",
-            "min": 8
-          }
-        },
         {
           "count": {
             "entities": "mentor-mark",
             "min": 1
           }
+        },
+        {
+          "count": {
+            "entities": "unit-glow",
+            "max": 0
+          }
+        },
+        {
+          "text": {
+            "shown": "mentor.bridge.missing"
+          }
+        },
+        {
+          "event": "open",
+          "with": {
+            "textKey": "num.1"
+          },
+          "not": true
         }
       ]
     },
@@ -241,6 +235,34 @@
         {
           "zone": "bridge-gap",
           "state": "solid"
+        }
+      ]
+    },
+    {
+      "until": {
+        "event": "open",
+        "with": {
+          "textKey": "num.12"
+        },
+        "timeout": 20
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "expect": [
+        {
+          "count": {
+            "entities": "unit-glow",
+            "min": 12,
+            "max": 12
+          }
+        },
+        {
+          "text": {
+            "shown": "num.12"
+          }
         }
       ]
     }

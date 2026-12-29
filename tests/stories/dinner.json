@@ -62,8 +62,8 @@
       "wait": 1
     },
     {
-      "tap": {
-        "npc": "grandma"
+      "press": {
+        "entity": "npc:grandma"
       }
     },
     {

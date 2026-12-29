@@ -118,6 +118,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
   const places = new Set();
   const found = [];
   let touches = 0;
+  let whole = 0; // the things with a touch from every place (the work can go on after the first touch)
   const probe = ({ s, circle, heard, targetOf, run, isFor, say }) => {
     // What the child can want to touch now: the thing in the circle, the things that the last line named, and the thing
     // on the picture of the big button.
@@ -126,7 +127,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
     const mine = act?.target && !['ride', 'ride-off', 'look', 'sleep'].includes(act.act) && act.target !== 'hero' ? act.target : null;
     const wants = () => [...new Set([...circle(), ...names, mine])].filter(Boolean);
     const id = wants().find((x) => targetOf(x) && !done.has(kindOfThing(s, x)));
-    if (!id || done.size >= most || s.screen || s.busy) return false;
+    if (!id || whole >= most || s.screen || s.busy) return false;
     done.add(kindOfThing(s, id));
     const h = getEntity(s.state, 'hero');
     const nghe = getEntity(s.state, 'friend:nghe');
@@ -178,6 +179,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         if (heard.length === lines && !went && here && !a) say('   nothing at all');
       }
     }
+    whole += 1;
     Object.assign(h.position, back);
     // The hour of before: the law is long, and an event of the day goes at night.
     s.state.clock.minutes = hour;

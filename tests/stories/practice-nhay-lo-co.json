@@ -1,8 +1,8 @@
 {
   "name": "practice-nhay-lo-co",
   "about": {
-    "vi": "Luyện tập nhảy lò cò: đường link đưa An đến sân lò cò bên nhà làng Phù Đổng. Tụi trẻ gọi ô; An nhấn giữ để ném mảnh sành, rồi nhảy lò cò từng ô, nhảy xa qua ô có mảnh sành, và tụi trẻ đọc số của ô An đứng (đếm tiếp). Lần đầu An nhảy xa ở chỗ không có mảnh sành, lượt sang bạn khác, rồi An chơi lại (ở lớp mẫu giáo đến lớp 2, bấm vội thì chờ hết bước nhảy, #132). Một lượt về đích là xong một ván (#203); Tí cảm ơn, An về chỗ cũ.",
-    "en": "Practice of hopscotch: the link takes An to the court by the village hall of Phù Đổng. The children call a square; An holds the button to throw the shard, then hops square by square, takes a big hop over the square of the shard, and the children say the number of each square where An lands (count on). The first time An takes a big hop where there is no shard; the turn goes to another child, and An plays again (a quick press waits for the hop at grades K to 2, #132). One round home is a full game (#203); Tí says thank you, and An goes back."
+    "vi": "Luyện tập nhảy lò cò: đường link đưa An đến sân lò cò bên nhà làng Phù Đổng. Các bạn gọi một ô; An giữ nút để ném mảnh sành, rồi nhảy từng ô, lên bên này, về bên kia. An nhảy ngắn ở ô có mảnh sành: An lùi lại một ô và nhảy tiếp, không mất lượt. Các bạn đọc số của mỗi ô An đặt chân. Đi một vòng về đến nơi là hết một ván; Tí cảm ơn, An về chỗ cũ.",
+    "en": "Practice of hopscotch: the link takes An to the court by the village hall of Phù Đổng. The children call a square; An holds the button to throw the shard, then hops square by square, up on this side and home on the other side. A short hop at the square of the shard costs one square and no turn (#212), and An takes the big hop. The children say the number of each square where An lands (count on). One round home is a full game (#203); Tí says thank you, and An goes back."
   },
   "profile": {
     "name": "An",
@@ -72,11 +72,34 @@
       }
     },
     {
-      "until": {
-        "event": "turn",
-        "with": {
-          "end": "skip"
+      "wait": 1.2
+    },
+    {
+      "expect": [
+        {
+          "event": "hopPress",
+          "with": {
+            "long": true,
+            "events": [
+              "land"
+            ]
+          }
         },
+        {
+          "event": "hopSlip",
+          "not": true
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "jumpUp",
+        "held": 0.1
+      }
+    },
+    {
+      "until": {
+        "event": "hopSlip",
         "timeout": 3
       }
     },
@@ -84,68 +107,17 @@
       "expect": [
         {
           "text": {
-            "shown": "loco.fail.skip"
+            "shown": "loco.fail.shard"
           }
-        }
-      ]
-    },
-    {
-      "until": {
-        "event": "folkCall",
-        "timeout": 20
-      }
-    },
-    {
-      "wait": 1
-    },
-    {
-      "do": {
-        "type": "hold",
-        "on": true
-      }
-    },
-    {
-      "wait": 0.63
-    },
-    {
-      "do": {
-        "type": "hold",
-        "on": false
-      }
-    },
-    {
-      "until": {
-        "event": "throw",
-        "timeout": 5
-      }
-    },
-    {
-      "expect": [
+        },
         {
-          "event": "throw",
-          "with": {
-            "result": "in"
-          }
+          "event": "turn",
+          "not": true
         }
       ]
     },
     {
-      "until": {
-        "event": "hops",
-        "timeout": 5
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
+      "wait": 2.6
     },
     {
       "do": {
@@ -154,7 +126,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -163,7 +135,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -172,7 +144,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -181,7 +153,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -190,7 +162,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -199,7 +171,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -208,7 +180,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -217,7 +189,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -226,7 +198,7 @@
       }
     },
     {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "do": {
@@ -235,88 +207,7 @@
       }
     },
     {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.5
-      }
-    },
-    {
-      "wait": 0.6
-    },
-    {
-      "do": {
-        "type": "jumpUp",
-        "held": 0.1
-      }
-    },
-    {
-      "wait": 0.6
+      "wait": 1.2
     },
     {
       "until": {
@@ -338,6 +229,10 @@
     },
     {
       "expect": [
+        {
+          "event": "turn",
+          "not": true
+        },
         {
           "event": "practice",
           "with": {

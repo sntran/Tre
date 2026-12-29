@@ -371,7 +371,8 @@ test('the heap and the place of a task stand close, and two targets that the chi
   }
 });
 
-test('the guess at the bridge: a tap on an outline only walks there; the outline in front gets the light, and the button chooses it', async () => {
+// #210: a child touched a row, and thirty touches later the fisher said "Cháu đoán bốn tấm". The touch is the guess.
+test('the guess at the bridge: a tap on an outline is the guess, with no press, and the fisher answers at once', async () => {
   const story = {
     name: 'task-guess', profile: { name: 'An', grade: 2, lang: 'vi', seed: 7, flags: { 'intro.seen': true, 'trial.fisher.done': true } }, clock: 540, at: ['phu-dong', 46, 61],
     steps: [
@@ -379,11 +380,8 @@ test('the guess at the bridge: a tap on an outline only walks there; the outline
       // The fisher starts the bridge with a short talk (#66).
       { read: true },
       { tap: { guess: 4 } },
-      { wait: 4 },
-      { expect: [{ event: 'guess', not: true }, { action: { act: 'guess', icon: 'check' } }] },
-      { press: true },
-      { until: { event: 'guess', timeout: 3 } },
-      { expect: [{ event: 'guess', with: { n: 4 } }] },
+      { until: { event: 'guess', timeout: 1 } },
+      { expect: [{ event: 'guess', with: { n: 4 } }, { text: { shown: 'mentor.bridge.guessed' } }, { event: 'pick', not: true }] },
     ],
   };
   const failures = await runHeadless(story);
