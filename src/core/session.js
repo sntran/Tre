@@ -9743,6 +9743,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function worldEvent(ev) {
     // A try after the help showed the way is no first try, and it has the level of the help (#215).
     if (ev.type === 'skill' && !ev.predict && ev.task && !raidOn() && (guideOn(ev.task) || (spanOf(ev.id) && guideOn(spanOf(ev.id))))) Object.assign(ev, { first: false, efficient: false, hint: Math.max(ev.hint ?? 0, GUIDE_HINT) });
+    // The horse of iron has two parts: the help of the lumps ends with the fire, and the iron in the water is a
+    // new thing to find.
+    if (ev.type === 'skill' && !ev.predict && ev.task === 'trial-horse' && ev.solved && horsePart() === 'quench') trialZone('horse').zone.fails = 0;
     // Over the river: the far walk has no ferry to keep any more.
     if (ev.type === 'ferried' && (ev.riders ?? []).includes('hero')) farPlan = null;
     puzzles.worldEvent(ev);

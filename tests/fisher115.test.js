@@ -219,19 +219,23 @@ test('the line of the see-through stake keeps its place in the voice when a hint
 test('a child who only presses at a narrow place: after the ring shows, each refused press says the ring and points at it, not the narrow line again', async () => {
   const { session, said } = await start();
   run(session, 1);
-  // Presses from where the hero stands (beside the first stakes of the fisher).
+  // Presses from where the hero stands (beside the first stakes of the fisher). After two tries that do not fit,
+  // the stake goes into the ring (#215), so the ring shows for a few presses only: each one of them counts.
+  const fisher = getEntity(session.state, 'npc:fisher');
+  let rings = 0;
   for (let i = 0; i < 8; i++) {
     if (session.action()?.act === 'pick' || session.action()?.act === 'put') press(session);
-    run(session, 1.6);
+    run(session, 0.3);
+    const ring = getEntity(session.state, 'why:fisher:next');
+    if (ring) {
+      rings += 1;
+      if (said.at(-1) === 'fisher.tight.ring') assert.ok(fisher.gesture && Math.hypot(fisher.gesture.x - ring.position.x, fisher.gesture.z - ring.position.z) < 0.5, 'he points at the ring');
+    }
+    run(session, 1.3);
   }
-  const ring = getEntity(session.state, 'why:fisher:next');
-  assert.ok(ring, `the ring: ${said.join(', ')}`);
+  assert.ok(rings > 0, `the ring: ${said.join(', ')}`);
   const after = said.slice(said.indexOf('fisher.tight.ring') + 1);
   assert.ok(!after.includes('fisher.tight.here'), said.join(', '));
-  const fisher = getEntity(session.state, 'npc:fisher');
-  press(session);
-  run(session, 0.3);
-  if (said.at(-1) === 'fisher.tight.ring') assert.ok(fisher.gesture && Math.hypot(fisher.gesture.x - ring.position.x, fisher.gesture.z - ring.position.z) < 0.5, 'he points at the ring');
 });
 
 test('a row that is only too short, with an empty pile: the fisher brings the stakes at once, and no stake goes in and out of the same place (#209)', async () => {
