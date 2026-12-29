@@ -592,85 +592,18 @@
     {
       "press": {
         "item": "seedling",
-        "size": 1
+        "size": 5
       }
     },
     {
       "until": {
         "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "until": {
-        "event": "put",
         "timeout": 30
       }
     },
     {
       "press": {
-        "item": "seedling",
-        "size": 1
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "seedling",
-        "size": 1
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "seedling",
-        "size": 1
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
-      }
-    },
-    {
-      "until": {
-        "event": "put",
-        "timeout": 30
-      }
-    },
-    {
-      "press": {
-        "item": "seedling",
-        "size": 1
-      }
-    },
-    {
-      "until": {
-        "event": "pick",
-        "timeout": 30
+        "screenOf": "plant-edge-p0"
       }
     },
     {
