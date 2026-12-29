@@ -268,7 +268,8 @@ test('too long: the plank wobbles, its part over the far bank is red, the fisher
   assert.ok(pile(w).items.includes(id), 'it is back on the pile');
   assert.equal(query(w, 'item').length, 9, 'all nine planks are still there');
   assert.equal(gap(w).items.length, 2);
-  assert.equal(gap(w).fails, 1);
+  // The rest that no plank fits, and the plank that is too long: two tries that did not fit (#215).
+  assert.equal(gap(w).fails, 2);
 });
 
 test('too short: the plank dips, the hero falls, the empty part of the gap shows for two seconds, and Nghé pulls the hero out', () => {

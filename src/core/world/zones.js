@@ -246,10 +246,10 @@ export function nearestPoint(zoneEnt, p) {
   return r ? { x: Math.max(r.x0, Math.min(r.x1, p.x)), z: Math.max(r.z0, Math.min(r.z1, p.z)) } : zoneEnt.position;
 }
 
-// Can the hero take this thing out of the zone? From a span only the last thing, and not
-// while the span is solid or something happens on it.
+// Can the hero take this thing out of the zone? From a span each thing (the child chooses the plank that goes
+// back, #215), but not while the span is solid or something happens on it.
 export function canTake(zone, id) {
-  if (zone.rule === 'span') return !zone.set && !zone.effect && zone.items[zone.items.length - 1] === id;
+  if (zone.rule === 'span') return !zone.set && !zone.effect && zone.items.includes(id);
   return true;
 }
 
@@ -336,7 +336,8 @@ export function minParts(target, sizes) {
 //   child saw), and hintSeen (the seconds of the hint before the next action, or null).
 export function skillEvents(zone, def, parts, { solved, mashing, attempt = {} }) {
   const s = def.skills ?? {};
-  const first = zone.commits === 1;
+  // A plank that was too long, or a rest that nothing fits, was a try too (#215).
+  const first = zone.commits === 1 && !zone.fails;
   const efficient = solved && first && parts.length === minParts(zone.gap, zone.sizes);
   const info = {
     correct: solved, solved, efficient, first, mashing, evidence: !mashing, parts: [...parts], target: zone.gap, task: zone.task,

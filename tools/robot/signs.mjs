@@ -25,8 +25,8 @@ const small = (id, at) => ({ at, clock: 540, steps: [{ do: { type: 'event', id }
 // Each work and each side work: where the child stands when it starts, and when it is done.
 export const WORKS = {
   bridge: { at: ['phu-dong', 46, 61], clock: 540, flags: { 'trial.fisher.done': true }, done: (s, heard) => heard.some((e) => e.type === 'solid') },
-  ferry: { at: ['phu-dong', 3, 62], clock: 13660, done: (s) => Boolean(s.puzzles?.state().ferry?.solved) },
-  pots: { at: ['phu-dong', 42, 28], clock: 13660, flags: { 'trial.healer.done': true }, done: (s) => Boolean(s.puzzles?.state().pots?.solved) },
+  ferry: { at: ['phu-dong', 3, 62], clock: 13660, steps: [{ do: { type: 'puzzle', id: 'ferry' } }], done: (s) => Boolean(s.puzzles?.state().ferry?.solved) },
+  pots: { at: ['phu-dong', 42, 28], clock: 13660, flags: { 'trial.healer.done': true }, steps: [{ do: { type: 'puzzle', id: 'pots' } }], done: (s) => Boolean(s.puzzles?.state().pots?.solved) },
   cart: small('cart', ['phu-dong', 14.5, 80.5]),
   duck: small('duck', ['phu-dong', 22.5, 28.5]),
   flood: small('flood', ['phu-dong', 57.5, 85.5]),
@@ -53,7 +53,9 @@ const placeOf = (state, zone, id) => {
   return `${zone}:${z.round ?? 0}:${before}`;
 };
 
-export async function playSigns(work, grade, { seed = 7, minutes = 20, log = null, steps = null, probe = null, clock = null } = {}) {
+// touch: false is the masher (#215, tools/robot/masher.mjs): it touches nothing but one of two plots, where the touch
+// is the work and the button has no picture.
+export async function playSigns(work, grade, { seed = 7, minutes = 20, log = null, steps = null, probe = null, clock = null, touch = true } = {}) {
   const def = WORKS[work];
   const story = {
     name: `signs-${work}`,
@@ -150,7 +152,11 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     }
     // 1. The thing in the red circle.
     // A touch that gave no act: the child looks for some seconds before the same touch again.
-    const id = circle.find((x) => targetOf(x) && !(x === touched && (s.state.tick - touchedAt) * STEP < 5));
+    const fresh = circle.filter((x) => targetOf(x) && !(x === touched && (s.state.tick - touchedAt) * STEP < 5));
+    // The choice of one of two plots is a touch: after some seconds with no picture on the button, the masher
+    // touches one of the two circles.
+    const pick = !touch && quiet >= 5 && fresh.every((x) => x.startsWith('pstake:')) ? fresh[seed % Math.max(1, fresh.length)] : undefined;
+    const id = touch ? fresh[0] : pick;
     // The law of the touch (tools/robot/touch.mjs) touches the things of the work from strange places first.
     if (probe?.({ s, circle: () => circle, heard, targetOf, run, isFor, say })) continue;
     if (id) {

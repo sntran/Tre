@@ -1,5 +1,5 @@
-// The ferry (#193): each thing is in sight from each turn of the view, the button is the next move
-// that the voice names, presses alone win and never lose, a tap still tries a wrong move, and the
+// The ferry (#193): each thing is in sight from each turn of the view; with the help on (#215), the button is the next
+// move that the voice names, and presses alone win and never lose; a tap still tries a wrong move, and the
 // hero stays at the boat.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,10 +49,11 @@ async function atFerry(grade) {
   return h;
 }
 
-test('the button is the next move that the voice names, presses alone win the riddle and never lose, and each thing is in sight at each crossing', async () => {
+test('with the help on, the button is the next move that the voice names, presses alone win the riddle and never lose, and each thing is in sight at each crossing', async () => {
   for (const grade of [0, 2, 3]) {
     const h = await atFerry(grade);
     h.run(18);
+    h.ferry().helped = true;
     const things = h.ferry().where;
     let crossings = 0;
     for (let k = 0; k < 40 && !h.ferry().solved; k++) {
@@ -85,7 +86,7 @@ test('the button is the next move that the voice names, presses alone win the ri
   }
 });
 
-test('a tap still tries a wrong move: the dog first, and the chicken pecks; then all is as it was, and the button is the next right move', async () => {
+test('a tap still tries a wrong move: the dog first, and the chicken pecks; then all is as it was, and the button is the nearest thing', async () => {
   const h = await atFerry(3);
   h.run(18);
   h.tap('pz:dog');
@@ -103,13 +104,18 @@ test('a tap still tries a wrong move: the dog first, and the chicken pecks; then
   h.run(12, () => h.boat().state === 'wait' && !h.ferry().scene);
   assert.deepEqual(h.ferry().where, { dog: 'a', chicken: 'a', rice: 'a' });
   h.run(6);
-  assert.equal(h.session.action()?.target, 'pz:chicken');
+  // One pair that went wrong is no help yet (#215): the button is the thing that is nearest to the hero.
+  const hero = getEntity(h.session.state, 'hero').position;
+  const far = (id) => { const p = getEntity(h.session.state, id).position; return Math.hypot(p.x - hero.x, p.z - hero.z); };
+  const nearest = ['pz:dog', 'pz:chicken', 'pz:rice'].sort((a, b) => far(a) - far(b))[0];
+  assert.equal(h.session.action()?.target, nearest);
   assert.ok(h.far <= 8, `${h.far}`);
 });
 
 test('a tap on the boat crosses with nothing, also when the next move takes a thing', async () => {
   const h = await atFerry(2);
   h.run(18);
+  h.ferry().helped = true;
   const cross = () => {
     h.press();
     h.run(1);
@@ -136,6 +142,7 @@ test('a finger on the boat hits the chicken in it: the press crosses, and does n
   for (const grade of [2, 3]) {
     const h = await atFerry(grade);
     h.run(18);
+    h.tap('pz:chicken');
     h.press();
     h.run(1);
     assert.equal(h.ferry().load, 'chicken');
@@ -152,8 +159,10 @@ test('a finger on the boat hits the chicken in it: the press crosses, and does n
 test('with a thing in the boat, a tap on another thing of the bank puts that thing in its place (#209)', async () => {
   const h = await atFerry(3);
   h.run(18);
+  h.tap('pz:chicken');
   h.press();
   h.run(1);
+  assert.equal(h.ferry().load, 'chicken');
   h.tap('pz:dog');
   assert.equal(h.session.action()?.target, 'pz:dog');
   h.press();

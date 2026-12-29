@@ -121,6 +121,8 @@ test('a child who presses the check again and again crosses the new row: each pr
     steps: [{ until: { event: 'open', with: { screen: 'dialogue' }, timeout: 5 } }, { read: true }, { wait: 1 }, ...plank(5), ...plank(4), ...plank(3)],
   }, { onSession: (x) => { s = x; x.listen((e) => heard.push(e)); } });
   assert.deepEqual(failures, []);
+  // "Enough" is the choice of the child (#215): a tap on the planks, and then the presses.
+  s.command({ type: 'tap', target: { thing: getEntity(s.state, 'zone:bridge-gap').zone.items[0] } });
   let last = -Infinity;
   for (let k = 0; k < 24 && !heard.some((e) => e.type === 'solid'); k++) {
     const a = s.action();

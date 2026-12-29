@@ -274,6 +274,11 @@ test('at the ferry, a wave after a wrong crossing with the chicken already over 
     delete hero().route;
     run(1.5);
   };
+  // With nothing in it, the boat goes after a tap on it (#215).
+  const tapBoat = () => {
+    const at = getEntity(session.state, 'ferry:pz').position;
+    session.command({ type: 'tap', target: { ground: { x: at.x / 2, y: at.z / 2, h: 0, thing: false, object: null } } });
+  };
   const over = (side) => run(40, () => boat().state === 'wait' && boat().side === side && !ferry().scene && !ferry().back);
   run(10);
   // The chicken over, and back with nothing.
@@ -282,6 +287,7 @@ test('at the ferry, a wave after a wrong crossing with the chicken already over 
   press('cross');
   over('b');
   atLanding();
+  tapBoat();
   press('cross');
   over('a');
   // The dog over, and back with nothing: the dog chases the chicken; all come back.
@@ -291,8 +297,7 @@ test('at the ferry, a wave after a wrong crossing with the chicken already over 
   over('b');
   atLanding();
   // The wrong move is a choice of the child: a tap on the boat (#193).
-  const at = getEntity(session.state, 'ferry:pz').position;
-  session.command({ type: 'tap', target: { ground: { x: at.x / 2, y: at.z / 2, h: 0, thing: false, object: null } } });
+  tapBoat();
   press('cross');
   run(40, () => !ferry().scene && !ferry().back && boat().state === 'wait');
   assert.ok(said.some((l) => l.key === 'puzzle.ferry.chase'), said.map((l) => l.key).join(', '));

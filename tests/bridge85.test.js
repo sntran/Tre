@@ -20,8 +20,10 @@ const plank = (size) => [
   { press: { screenOf: 'bridge-gap' } },
 ];
 
-test('after a plank that is too long, the fisher says to take a shorter one, and the shorter planks glow until the child takes one', async () => {
+// #215: the first miss has no help, and the second one brings it.
+test('after two planks that are too long, the fisher says to take a shorter one, and the shorter planks glow until the child takes one', async () => {
   let s = null;
+  let early = null; // the lines and the circles after the first miss
   let pile = []; // when the long plank is back on it
   const lines = [];
   const cues = [];
@@ -39,6 +41,10 @@ test('after a plank that is too long, the fisher says to take a shorter one, and
       { until: { event: 'float', timeout: 15 } },
       { wait: 8 },
       { expect: [{ zone: 'bridge-gap', planks: 2 }] },
+      ...plank(5), { until: { event: 'long', timeout: 20 } },
+      { until: { event: 'float', timeout: 15 } },
+      { wait: 8 },
+      { expect: [{ zone: 'bridge-gap', planks: 2 }] },
       // A tap on a plank of four and a press: the gap is solid.
       ...plank(4), { until: { event: 'put', timeout: 20 } }, { wait: 1 },
       { press: { screenOf: 'bridge-gap' } },
@@ -49,6 +55,7 @@ test('after a plank that is too long, the fisher says to take a shorter one, and
       s = x;
       x.listen((e) => {
         if (e.type === 'open') lines.push(e.textKey);
+        if (e.type === 'long' && getEntity(s.state, 'zone:bridge-gap').zone.fails > 1) early ??= { lines: [...lines], cues: cues.length };
         if (e.type === 'float') pile = getEntity(s.state, 'zone:bridge-pile').zone.items.map((id) => getEntity(s.state, id));
         if (e.type === 'cue') {
           cues.push(e.ids);
@@ -58,6 +65,8 @@ test('after a plank that is too long, the fisher says to take a shorter one, and
     },
   });
   assert.deepEqual(failures, []);
+  assert.ok(early && !early.lines.includes('mentor.bridge.shorter'), 'after the first miss, no line of a shorter plank');
+  assert.ok(!cues.slice(0, early.cues).some((ids) => ids.some((id) => /plank/.test(id) && pile.some((p) => p.id === id && p.item.size === 4))), 'after the first miss, no plank glows');
   assert.ok(lines.includes('mentor.bridge.shorter'), `the line of a shorter plank: ${lines.join(', ')}`);
   const shorter = pile.filter((p) => p.item.size < 5).map((p) => p.id).sort();
   assert.ok(shorter.length > 0);
@@ -240,8 +249,10 @@ test('a demonstration is next to the child', async () => {
   assert.ok(worst <= 16, `the demonstration is next to the hero (${worst.toFixed(1)} half blocks at most)`);
 });
 
-test('when the planks fill the gap to the far bank, a press with empty hands walks out on them and the bridge is solid', async () => {
+// #215: "enough" is the choice of the child. A press alone brings one more plank, and a tap on the gap tries the bridge.
+test('when the planks fill the gap to the far bank, a press alone does not try the bridge, and a tap on the gap walks out on them and the bridge is solid', async () => {
   let s = null;
+  const heard = [];
   const failures = await runHeadless({
     name: 'bridge-press-cross', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61],
     steps: [
@@ -250,9 +261,16 @@ test('when the planks fill the gap to the far bank, a press with empty hands wal
       ...plank(4), { until: { event: 'put', timeout: 20 } }, { wait: 1.5 },
       ...plank(4), { until: { event: 'put', timeout: 20 } }, { wait: 1.5 },
       { press: true },
+      { until: { event: 'pick', timeout: 20 } },
+      { wait: 1 },
+      { press: { screenOf: 'bridge-pile' } },
+      { until: { event: 'put', timeout: 20 } }, { wait: 1 },
+      { press: { screenOf: 'bridge-gap' } },
       { until: { event: 'solid', timeout: 30 } },
     ],
-  }, { onSession: (x) => { s = x; } });
+  }, { onSession: (x) => { s = x; x.listen((e) => heard.push(e.type)); } });
   assert.deepEqual(failures, []);
+  assert.equal(heard.filter((t) => t === 'pick').length, 4, 'the press took a fourth plank');
+  assert.ok(heard.indexOf('solid') > heard.lastIndexOf('pick'), 'the bridge was tried only after the tap');
   assert.ok(getEntity(s.state, 'zone:bridge-gap').zone.set);
 });

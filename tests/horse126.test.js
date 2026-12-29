@@ -55,15 +55,15 @@ test('the talk says the goal and the first step only, and a tap on the smith say
   assert.equal(h.said.at(-1)?.key, 'horse.step.lumps');
   h.lump();
   assert.equal(h.zone('hearth').items.length, 1);
-  // At grade 1 the bellows come after "Đủ rồi!" and not before (#200).
-  assert.ok(!h.said.some((x) => x.key.startsWith('horse.step.bellows')), h.said.map((x) => x.key).join(', '));
+  // The first lump tells how the work ends, at each grade: "enough" is the choice of the child (#215).
+  assert.equal(h.said.filter((x) => x.key === 'horse.step.bellows.word').length, 1, h.said.map((x) => x.key).join(', '));
   // With one lump of six, the step of now is still the lumps (a play of #126).
   h.tap({ person: 'npc:smith' });
   h.press();
   assert.equal(h.said.at(-1)?.key, 'horse.step.lumps');
   // With the lumps of the level, the step of the bellows, and the word line one time only.
   while (h.zone('hearth').items.length < 6 && h.zone('horse-ore').items.length) h.lump();
-  assert.ok(h.said.some((x) => x.key === 'horse.lump.enough.word'), 'the word of the bellows');
+  assert.ok(!h.said.some((x) => x.key.startsWith('horse.lump.enough')), 'the smith does not say that it is enough');
   h.tap({ person: 'npc:smith' });
   h.press();
   assert.equal(h.said.at(-1)?.key, 'horse.step.bellows', 'the word line comes one time');

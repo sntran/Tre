@@ -359,3 +359,8 @@ I made these choices alone, because the release did not wait. Each one says what
 153. **A touch on the event at night.** At the place of rest, a touch on the ground within one and a half blocks of the person of a small event opens the event and not the sleep. A tired child then presses the big button away from the event, and the button is the sleep again. Is this near enough, or too near?
 154. **The third round.** Each talk after the two rounds gives one more round, so a child can also have a fourth and a fifth one. Must the person stop after the third?
 
+## Choices for the button that does not know the number (#215)
+
+155. **What the twelve presses count.** The help comes after two tries that did not fit, or after twelve presses. I count only the presses that bring nothing new to the place: a child at grade 1 who lays fourteen rods one at a time works well and needs no help. Is this what you want, or must the help come after twelve presses of each kind?
+156. **"Enough" at the bridge.** When the planks fill the gap, the big button still offers one more plank. The child says "enough" with a touch on the bridge, and the fisher tells this one time, after the first plank. A fifth plank gets "Chỗ gãy kín ván rồi. Tấm này thừa." Is this clear for a child of five, or must the fisher say it two times?
+157. **The two plots of the planting.** At grades 4 and 5 the child touches one of two plots, and the button is empty before that touch. There the touch is the work, so the robot that only presses touches one of the two. Is this good?

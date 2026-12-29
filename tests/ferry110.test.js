@@ -112,7 +112,7 @@ test('after a tap on a thing, the button takes it; from the full bank the press 
   assert.equal(p.boat().state, 'wait');
 });
 
-test('after a crossing, the view frames the things of both banks, and the traveler says the next move (#182)', async () => {
+test('after a crossing, the view frames the things of both banks, and the traveler says what is on each bank (#215)', async () => {
   const p = await at([3, 62]);
   p.run(10);
   p.standAt('pz:chicken');
@@ -129,7 +129,8 @@ test('after a crossing, the view frames the things of both banks, and the travel
     return pts.some((q) => Math.hypot(q.x - e.x, q.z - e.z) < 1);
   };
   assert.ok(near('pz:chicken') && near('pz:dog') && near('pz:rice'), 'the things of both banks are points of the view');
-  assert.ok(p.said.some((k) => /^puzzle\.ferry\.next\./.test(k)), p.said.join(', '));
+  assert.ok(p.said.includes('puzzle.ferry.sides'), p.said.join(', '));
+  assert.ok(!p.said.some((k) => /^puzzle\.ferry\.next\./.test(k)), p.said.join(', '));
 });
 
 test('no ford and no stepping stones within the frame of the puzzle', () => {

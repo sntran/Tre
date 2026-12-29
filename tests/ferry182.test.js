@@ -72,13 +72,14 @@ test('at K and grade 1 the riddle has two things that do not fight; from grade 2
   assert.equal(ferryLevel(data.ferry, 2).pairs.length, 2);
 });
 
-test('the robot child at K finishes the riddle of the ferry in 40 commands', async () => {
+// Two trips that bring all back, and then the help (#215): four commands more than with the help from the start.
+test('the robot child at K, who touches nothing of the riddle, finishes the riddle of the ferry in 44 commands', async () => {
   const story = load('tests/stories/puzzle-ferry.json');
-  const out = await playScene(story, { kind: 'star', commands: 40, grade: 0, scene: 'puzzle-ferry' });
+  const out = await playScene(story, { kind: 'star', commands: 44, grade: 0, scene: 'puzzle-ferry' });
   assert.ok(out.lines.some((l) => l.key === 'puzzle.ferry.easy.done'), out.lines.map((l) => l.key).join(', '));
 });
 
-test('on the far bank with nothing in the hands, the button at the boat is the crossing', async () => {
+test('on the far bank with nothing in the hands, a tap on the boat makes the button the crossing; with the help on, no tap is necessary', async () => {
   const p = await at([3, 62], 0);
   p.run(10);
   p.standAt('pz:dog');
@@ -86,7 +87,22 @@ test('on the far bank with nothing in the hands, the button at the boat is the c
   assert.equal(p.press(), 'cross');
   p.run(30, () => p.boat().state === 'wait' && p.boat().side === 'b');
   p.run(1);
+  const b = getEntity(p.session.state, 'ferry:pz').position;
+  p.session.command({ type: 'tap', target: { ground: { x: b.x / 2, y: b.z / 2, h: 0, thing: false, object: 'ferry:pz' } } });
+  p.run(1.5);
   assert.equal(p.session.action()?.act, 'cross', JSON.stringify(p.session.action()));
+  p.session.command({ type: 'tap', target: { thing: 'pz:dog' } });
+  p.run(1.5);
+  assert.equal(p.session.action()?.act, 'take', JSON.stringify(p.session.action()));
+  const q = await at([3, 62], 0);
+  q.run(10);
+  q.ferry().helped = true;
+  q.standAt('pz:dog');
+  assert.equal(q.press(), 'take');
+  assert.equal(q.press(), 'cross');
+  q.run(30, () => q.boat().state === 'wait' && q.boat().side === 'b');
+  q.run(1);
+  assert.equal(q.session.action()?.act, 'cross', JSON.stringify(q.session.action()));
 });
 
 test('a crossing that leaves the chicken with the rice fails at that moment, in view, and the boat stays', async () => {
@@ -103,16 +119,20 @@ test('a crossing that leaves the chicken with the rice fails at that moment, in 
   assert.deepEqual(p.ferry().where, { dog: 'a', chicken: 'a', rice: 'a' });
 });
 
-test('after a crossing the traveler says the next move, never the list of a bank', async () => {
-  const p = await at([3, 62], 2);
-  p.run(10);
-  p.standAt('pz:chicken');
-  assert.equal(p.press(), 'take');
-  assert.equal(p.press(), 'cross');
-  p.run(30, () => p.boat().state === 'wait' && p.boat().side === 'b');
-  p.run(1);
-  assert.ok(p.said.includes('puzzle.ferry.next.empty'), p.said.join(', '));
-  assert.ok(!p.said.includes('puzzle.ferry.left'), p.said.join(', '));
+test('after a crossing the traveler says what is on each bank and not the next move (#215); with the help on, he says the next move', async () => {
+  for (const helped of [false, true]) {
+    const p = await at([3, 62], 2);
+    p.run(10);
+    p.ferry().helped = helped;
+    p.standAt('pz:chicken');
+    assert.equal(p.press(), 'take');
+    assert.equal(p.press(), 'cross');
+    p.run(30, () => p.boat().state === 'wait' && p.boat().side === 'b');
+    p.run(1);
+    assert.equal(p.said.includes('puzzle.ferry.next.empty'), helped, p.said.join(', '));
+    assert.equal(p.said.includes('puzzle.ferry.sides'), !helped, p.said.join(', '));
+    assert.ok(helped || !p.said.some((k) => /^puzzle\.ferry\.(next|hint)/.test(k)), p.said.join(', '));
+  }
 });
 
 test('during the riddle, the eye at the river says a line of the ferry, never to wade', () => {

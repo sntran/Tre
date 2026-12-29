@@ -5,9 +5,11 @@
 // point on a stem; out: the thing comes out of the basket), or null.
 import { getEntity, query } from './world/state.js';
 import { nextBeat } from './hamlet.js';
+import { hasRoom } from './world/systems/work.js';
 
 export const GUIDE_FAILS = 2; // the way shows after so many tries that did not fit
-export const GUIDE_PRESSES = 40; // or after so many presses with no try
+export const GUIDE_HINT = 3; // the level of this help in the event of a try (0: no help)
+export const GUIDE_PRESSES = 12; // or after so many presses with no try and nothing new on the place (#215)
 
 const itemsIn = (world, zone) => (zone?.items ?? []).map((id) => getEntity(world, id)).filter((e) => e?.item);
 const zoneOf = (world, id) => getEntity(world, `zone:${id}`)?.zone ?? null;
@@ -62,7 +64,7 @@ function basketWay(world, task, person, held) {
     const kind = held.item.kind.replace('herb-', '');
     return { id: of(kind).length < (z.need[kind] ?? 0) ? 'zone:basket' : bed(kind)?.id ?? 'zone:basket' };
   }
-  for (const kind of z.kinds) if (of(kind).length > z.need[kind]) return { id: of(kind).at(-1).id, out: true };
+  for (const kind of z.kinds) if (of(kind).length > z.need[kind]) return { id: 'basket:healer', out: true };
   for (const kind of z.kinds) if (of(kind).length < z.need[kind]) return { id: bed(kind)?.zone.items.at(-1) ?? null };
   return { id: person };
 }
@@ -79,7 +81,8 @@ function shareWay(world, task, person, held, plan) {
   const free = [...itemsIn(world, zoneOf(world, 'rods')), ...itemsIn(world, mat)];
   const lacks = (d) => plan.each - total(itemsIn(world, d));
   const takes = (e) => desks.find((d) => lacks(d) >= worth(e));
-  if (held) return { id: `zone:${takes(held)?.id ?? (held.item.kind === 'rodbundle' ? mat.id : box.id)}` };
+  // A bundle that no desk takes opens on the mat; while the mat still has the rods of a bundle, it goes to the heap.
+  if (held) return { id: `zone:${takes(held)?.id ?? (held.item.kind !== 'rodbundle' ? box.id : hasRoom(mat, held) ? mat.id : 'rods')}` };
   const over = desks.find((d) => lacks(d) < 0);
   if (over) {
     const on = itemsIn(world, over);
@@ -129,11 +132,50 @@ function stemWay(world, task, person, held, plan) {
   return more !== undefined ? { id: 'stem:woodcutter', along: more } : { id: person };
 }
 
-// The bar of the smith and of the iron horse: the circle comes with the red, never before it.
+// The equal bundles (grade 3): one band for each bundle that is still to tie, then the rods of one bundle on the mat,
+// and then the teacher.
+function bandsWay(world, task, person, held, plan) {
+  const mat = zoneOf(world, 'mat');
+  const row = zoneOf(world, 'bandrow');
+  const rods = itemsIn(world, zoneOf(world, 'rods'));
+  const on = itemsIn(world, mat);
+  if (!mat || !row) return null;
+  const bundles = Math.ceil((rods.length + on.length + (held?.item.kind === 'rod' ? 1 : 0)) / plan.g);
+  if (held) return held.item.kind === 'band' ? { id: 'zone:bandrow' } : { id: on.length < plan.g ? 'zone:mat' : 'zone:rods' };
+  const band = itemsIn(world, zoneOf(world, 'bands')).at(-1);
+  if (row.items.length < bundles && band) return { id: band.id };
+  if (on.length > plan.g) return { id: on.at(-1).id };
+  if (on.length === plan.g) return { id: person };
+  return rods.length ? { id: rods.at(-1).id } : { id: person };
+}
+
+// The lumps of the iron horse: as many as the smith needs, and then the bellows.
+function hearthWay(world, task, person, held) {
+  const need = zoneOf(world, task).ore;
+  const hearth = zoneOf(world, 'hearth');
+  if (!need || !hearth) return null;
+  const on = itemsIn(world, hearth);
+  const heap = heapsOf(world, task).find((z) => z.zone.accepts === 'ore');
+  if (held) return held.item.kind === 'ore' ? { id: on.length < need ? 'hearth:horse' : heap?.id } : null;
+  if (on.length > need) return { id: on.at(-1).id };
+  if (on.length === need) return { id: 'bellows:horse' };
+  const lump = itemsIn(world, heap?.zone).at(-1);
+  return lump ? { id: lump.id } : null;
+}
+
+// The bar of the smith and of the iron horse: the circle comes with the red, never before it. Before the bar, the
+// lumps; and after some bars the water of the trough is warm, and a pail of cold water comes first.
 function forgeWay(world, task, person, held) {
   const z = zoneOf(world, task);
+  if (task === 'trial-horse' && (z.heat === null || z.heat === undefined)) return hearthWay(world, task, person, held);
+  if (z.warmAfter && (zoneOf(world, 'trough')?.warm ?? 0) >= z.warmAfter) {
+    const pail = itemsIn(world, zoneOf(world, 'jar')).at(-1);
+    return held ? { id: 'zone:trough' } : pail ? { id: pail.id } : null;
+  }
   const iron = z.iron ?? 'iron:smith';
   const look = getEntity(world, iron);
+  // The guess of the fair test: the pebble goes by the bar that was in the water.
+  if (!held && z.test?.guessWait) return { id: z.test.tries.find((q) => q.how === 'water')?.id ?? null };
   // The fair test: one bar into the water, and the other one onto the rack.
   if (!held && z.test && z.test.check == null) return z.test.tries.length === 1 && z.test.tries[0].how === 'water' ? { id: 'rack:smith' } : null;
   if (held || !look || z.heat === null || z.heat === undefined || z.bent || z.demo || z.reheat || z.hammer) return null;
@@ -157,7 +199,7 @@ function culmWay(world, task) {
   return i < 0 ? null : { id: `culm:staffs:${i}` };
 }
 
-const WAYS = { share: shareWay, decimal: tableWay, equal: stemWay, unit: stemWay, equiv: stemWay, unlike: stemWay };
+const WAYS = { groups: bandsWay, share: shareWay, decimal: tableWay, equal: stemWay, unit: stemWay, equiv: stemWay, unlike: stemWay };
 
 // The next step of the open work `task` (the id of its trial zone), or null: person: the entity of the person of the
 // work; held: the thing in the hands of the child, or null.

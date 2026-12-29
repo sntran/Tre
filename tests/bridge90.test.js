@@ -19,11 +19,14 @@ const plank = (size) => [
   { press: { screenOf: 'bridge-gap' } },
 ];
 
-test('5 and 5 on a gap of 12: the take-back line at once, the last plank glows, and a press takes it back', async () => {
+// #215 (answer 150): at the first rest that nothing fits, the fisher says only how long the empty part is, and the child
+// chooses the plank that goes back, any one of them. The second time, the last plank glows, and a press takes it back.
+test('5 and 5 on a gap of 12: the length of the rest first, a tap takes a plank back; the second time the last plank glows, and a press takes it back', async () => {
   let s = null;
   const lines = [];
   const cues = [];
   const picks = [];
+  const atPick = []; // what the child heard and saw before each take-back
   const failures = await runHeadless({
     name: 'bridge-stuck', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61],
     steps: [
@@ -33,6 +36,11 @@ test('5 and 5 on a gap of 12: the take-back line at once, the last plank glows, 
       { wait: 2 },
       ...plank(5), { until: { event: 'put', timeout: 20 } }, { wait: 1.5 },
       ...plank(5), { until: { event: 'stuck', timeout: 20 } }, { wait: 2 },
+      { press: { on: 'bridge-gap' } },
+      { until: { event: 'pick', timeout: 10 } },
+      { wait: 1 },
+      { expect: [{ zone: 'bridge-gap', planks: 1 }] },
+      { press: { screenOf: 'bridge-gap' } }, { until: { event: 'stuck', timeout: 20 } }, { wait: 2 },
       // With empty hands at the edge, a press takes the last plank back (no tap on it).
       { press: true },
       { until: { event: 'pick', timeout: 10 } },
@@ -53,18 +61,23 @@ test('5 and 5 on a gap of 12: the take-back line at once, the last plank glows, 
         if (e.type === 'open') lines.push(e.textKey);
         if (e.type === 'cue') cues.push(e.ids);
         if (e.type === 'pick') picks.push(e.from);
+        if (e.type === 'pick' && e.from === 'bridge-gap') atPick.push({ lines: [...lines], cues: [...cues] });
       });
     },
   });
   assert.deepEqual(failures, []);
-  assert.ok(lines.includes('mentor.bridge.stuck'), `the line of the take-back: ${lines.join(', ')}`);
+  const [first, second] = atPick;
+  assert.ok(first.lines.includes('mentor.bridge.rest'), `the length of the empty part: ${first.lines.join(', ')}`);
+  assert.ok(!first.lines.includes('mentor.bridge.stuck'), 'the first time, no line about the plank to take back');
+  assert.ok(!first.cues.some((ids) => ids.length === 1 && /plank/.test(ids[0])), `the first time, no plank glows: ${JSON.stringify(first.cues)}`);
+  assert.ok(second.lines.includes('mentor.bridge.stuck'), `the line of the take-back: ${second.lines.join(', ')}`);
   assert.ok(!lines.includes('mentor.bridge.shorter'), 'no line of a shorter plank');
-  assert.ok(cues.some((ids) => ids.length === 1 && /plank/.test(ids[0])), `the last plank glows: ${JSON.stringify(cues)}`);
-  assert.equal(picks[2], 'bridge-gap', `the press took the plank back from the gap: ${picks.join(', ')}`);
+  assert.ok(second.cues.some((ids) => ids.length === 1 && /plank/.test(ids[0])), `the last plank glows: ${JSON.stringify(cues)}`);
+  assert.deepEqual(picks.slice(2, 4), ['bridge-gap', 'bridge-gap'], `the tap and then the press took the plank back from the gap: ${picks.join(', ')}`);
   assert.ok(!getEntity(s.state, 'zone:bridge-gap').zone.stuck, 'the gap is not stuck after the take-back');
 });
 
-test('3, 4, and 4 leave a rest of 1: the line comes at once; a 5 after it gets the same line after the count, and the plank before it glows', async () => {
+test('3, 4, and 4 leave a rest of 1: the length of the rest comes at once; after a 5 the line of the take-back comes, and the plank before it glows', async () => {
   let s = null;
   const lines = [];
   const cues = [];
@@ -93,7 +106,9 @@ test('3, 4, and 4 leave a rest of 1: the line comes at once; a 5 after it gets t
   });
   assert.deepEqual(failures, []);
   const stuck = lines.filter((k) => k === 'mentor.bridge.stuck').length;
-  assert.equal(stuck, 2, `the line at the put and after the count: ${lines.join(', ')}`);
+  assert.equal(lines.filter((k) => k === 'mentor.bridge.rest').length, 1, `the length of the rest at the put: ${lines.join(', ')}`);
+  assert.equal(stuck, 1, `the line of the take-back after the count: ${lines.join(', ')}`);
+  assert.ok(lines.indexOf('mentor.bridge.rest') < lines.indexOf('mentor.bridge.stuck'), 'the length first');
   assert.ok(!lines.includes('mentor.bridge.shorter'), 'no line of a shorter plank');
   const gap = getEntity(s.state, 'zone:bridge-gap').zone;
   assert.equal(gap.items.length, 3);
@@ -101,7 +116,7 @@ test('3, 4, and 4 leave a rest of 1: the line comes at once; a 5 after it gets t
   assert.deepEqual(cues.filter((ids) => ids.length).at(-1), [gap.items.at(-1)], 'the last plank glows');
 });
 
-test('after a plank that is too long, only the planks that fit the rest glow', async () => {
+test('after a second plank that is too long, only the planks that fit the rest glow', async () => {
   let s = null;
   const cues = [];
   const lines = [];
@@ -114,6 +129,9 @@ test('after a plank that is too long, only the planks that fit the rest glow', a
       { wait: 2 },
       ...plank(4), { until: { event: 'put', timeout: 20 } }, { wait: 1.5 },
       ...plank(5), { until: { event: 'put', timeout: 20 } }, { wait: 1.5 },
+      ...plank(4), { until: { event: 'long', timeout: 20 } },
+      { until: { event: 'float', timeout: 20 } },
+      { wait: 6 },
       ...plank(4), { until: { event: 'long', timeout: 20 } },
       { until: { event: 'float', timeout: 20 } },
       { wait: 6 },

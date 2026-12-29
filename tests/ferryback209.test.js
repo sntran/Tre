@@ -49,6 +49,8 @@ for (const [grade, crossings] of [[1, 3], [3, 7]]) {
     for (let n = 1; n < crossings; n++) {
       const h = await atFerry(grade);
       h.run(16);
+      // With the help on, the presses follow the voice (#215).
+      h.session.puzzles.state().ferry.helped = true;
       for (let i = 0; i < n; i++) h.cross();
       const f = h.boat();
       const at = `after ${n} crossings, the boat at ${f.side}`;

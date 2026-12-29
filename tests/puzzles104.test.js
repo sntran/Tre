@@ -104,6 +104,11 @@ test('the ferry: a wrong pair shows its scene and all come back; seven crossings
     if (thing) {
       p.tapThing(`pz:${thing}`);
       assert.equal(p.press(), 'take', thing);
+    } else {
+      // With nothing: a tap on the boat (#215).
+      const b = getEntity(p.session.state, 'ferry:pz').position;
+      p.session.command({ type: 'tap', target: { ground: { x: b.x / 2, y: b.z / 2, h: 0, thing: false, object: 'ferry:pz' } } });
+      p.run(1);
     }
     assert.equal(p.press(), 'cross');
     p.run(25, () => getEntity(p.session.state, 'ferry:pz').ferry.state === 'wait');

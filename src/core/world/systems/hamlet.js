@@ -313,7 +313,7 @@ function danceEvents(world, tz, out) {
       tz.zone.done = true;
       tz.zone.commits += 1;
       const clean = ev.clean;
-      say(world, 'skill', tz.id, trialSkill({ id: 'drum', skill: r.skill, level: tz.zone.level }, { solved: true, efficient: clean, first: true, parts: [r.targets.length], target: r.targets.length }));
+      say(world, 'skill', tz.id, trialSkill({ id: 'drum', skill: r.skill, level: tz.zone.level }, { solved: true, efficient: clean, first: clean && !r.sticks, parts: [r.targets.length], target: r.targets.length }));
       say(world, 'danced', tz.id, { key: r.key, form: r.form, clean, misses: r.dance.misses, missed: r.missed.slice(), period: r.dance.period, full: true, sound: 'drum' });
     }
   }
@@ -342,6 +342,7 @@ function drumWork(world, want) {
   if (tz.zone.fails >= GUIDE_FAILS && next !== null && beat < next - r.beat.window) {
     if (r.stick === undefined) say(world, 'stick', tz.id, { sound: 'tap' });
     r.stick = want.which ?? 0;
+    r.sticks = true;
     return;
   }
   danceEvents(world, tz, tapDance(r.dance, danceTask(r), want.which ?? 0, r.beat));

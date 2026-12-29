@@ -56,7 +56,7 @@ test('a slow count of grade 3 adds up: four presses, 3 s apart, put the trap at 
   assert.ok(!keys.includes('raid.trap.wrong') && !keys.includes('raid.miss.short.at'), keys.join(', '));
 });
 
-test('the lost ducks: presses alone never take a brown duck of another farm; a tap on it does, and after the line of the farmer the event still ends well', async () => {
+test('the lost ducks: the button takes the nearest duck, also a brown one of another farm, and after the line of the farmer the event still ends well', async () => {
   const h = await playTo('event-duck', (steps) => steps.slice(0, 6));
   const s = h.session;
   const hero = getEntity(s.state, 'hero');
@@ -64,14 +64,17 @@ test('the lost ducks: presses alone never take a brown duck of another farm; a t
   const brown = ducks.find((e) => e.item.stray);
   assert.ok(brown, 'a brown duck');
   const pen = getEntity(s.state, 'zone:event-duck-place').zone;
-  // The hero stands beside the brown duck with no tap on it: the button never takes it.
+  // The hero stands beside the brown duck: the button offers the nearest duck and does not say whose it is (#215).
   Object.assign(hero.position, { x: brown.position.x + 1, z: brown.position.z });
   h.run(1);
-  assert.notEqual(s.action()?.target, brown.id);
-  // A tap on it, and a press: the brown duck is in the hands, then in the pen.
-  s.command({ type: 'tap', target: { thing: brown.id } });
-  h.run(2);
   assert.equal(s.action()?.target, brown.id);
+  // Beside a duck of the farmer, the button is that duck.
+  const own = ducks.find((e) => !e.item.stray && !e.item.held);
+  Object.assign(hero.position, { x: own.position.x + 1, z: own.position.z });
+  h.run(1);
+  assert.equal(s.action()?.target, own.id);
+  Object.assign(hero.position, { x: brown.position.x + 1, z: brown.position.z });
+  h.run(1);
   h.press();
   h.run(1);
   assert.equal(hero.hands?.holds, brown.id);
@@ -149,14 +152,20 @@ test('the cart: when the child puts more stones during the count of the carter, 
   assert.ok(!h.said.includes('event.cart.short'), h.said.join(', '));
 });
 
-test('the cart and the flood: a put over the count says that it is too many', async () => {
+test('the cart and the flood: a put says only the number before the help, and with the help it says that it is too many', async () => {
   assert.equal(load('i18n/vi.json')['event.cart.put.over'], '{n} hòn. Thừa rồi!');
   assert.equal(load('i18n/vi.json')['event.flood.put.over'], '{n} thùng. Thừa rồi!');
   // The story brings three stones, and then two more for a hole of four.
-  const keys = [];
-  const failures = await runHeadless(load('tests/stories/event-cart.json'), { onSession: (x) => x.listen((e) => { if (e.type === 'open' && /^event\.cart\.put/.test(e.textKey ?? '')) keys.push(e.textKey); }) });
-  assert.deepEqual(failures, []);
-  assert.deepEqual(keys.slice(-2), ['event.cart.put.enough', 'event.cart.put.over']);
+  for (const helped of [false, true]) {
+    const keys = [];
+    const failures = await runHeadless(load('tests/stories/event-cart.json'), { onSession: (x) => x.listen((e) => {
+      if (helped && e.type === 'pick') getEntity(x.state, 'zone:trial-event-cart').zone.helped = true;
+      if (e.type === 'open' && /^event\.cart\.put/.test(e.textKey ?? '')) keys.push(e.textKey);
+    }) });
+    assert.deepEqual(failures, []);
+    if (helped) assert.deepEqual(keys.slice(-2), ['event.cart.put.enough', 'event.cart.put.over']);
+    else assert.ok(keys.length >= 5 && keys.every((k) => k === 'event.cart.put'), keys.join(' '));
+  }
 });
 
 test('the full ferry riddle: a press with nothing on the first bank takes the thing of the next move, and never crosses empty', async () => {

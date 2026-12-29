@@ -58,7 +58,7 @@ import { placeBySchedule, atWork, borrow, giveBack } from './world/systems/sched
 import { CHUNK, chunkOf, chunkKey } from '../world/terrain.js';
 import { ground } from './world/systems/ground.js';
 import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
-import { guideWay, GUIDE_FAILS, GUIDE_PRESSES } from './guide.js';
+import { guideWay, GUIDE_FAILS, GUIDE_PRESSES, GUIDE_HINT } from './guide.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint, nextPlank } from './world/zones.js';
 import { setupTrial, clearTrial, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
@@ -365,6 +365,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       log(kind, d);
       if (kind === 'puzzle') dayDone(d.id);
     },
+    solved: (d) => emit({ type: 'riddle', ...d }),
     must: (id) => dayJobs().includes(id),
   });
   const FOLK = new Set(['loco', 'rope']);
@@ -2294,10 +2295,23 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The way of a work after tries that did not fit (#210, src/core/guide.js): the red circle marks the next thing,
   // and it is the thing of the next press too, as after a tap of the child. A tap on another thing comes first.
-  const guideOf = new Map(); // the trial zone > { fails, presses }
+  // The trial zone > { fails, presses, most }: most is the largest count of things on the places of the task. A press
+  // that brings one more thing is work, and the count of the presses with no try starts again.
+  const guideOf = new Map();
+  const onPlaces = (task) => query(state, 'zone').filter((z) => z.zone.task === task && !['heap', 'pile'].includes(z.zone.rule)).reduce((n, z) => n + (z.zone.items?.length ?? 0) + (z.zone.marks?.length ?? 0), 0);
+  // The help is on (#215): the circle and the button show the way. A try with the help is no first try of the child.
+  function guideOn(task) {
+    const g = task ? guideOf.get(task) : null;
+    return Boolean((g && (g.fails >= GUIDE_FAILS || g.presses >= GUIDE_PRESSES)) || (getEntity(state, `zone:${task}`)?.zone.fails ?? 0) >= GUIDE_FAILS || getEntity(state, `zone:${task}`)?.zone.helped);
+  }
+  // The name of a gap of the bridge from the id of its zone, or null: its planks have it as their task.
+  const spanOf = (id) => (getEntity(state, id)?.zone?.rule === 'span' ? id.replace(/^zone:/, '') : null);
   function guideNote(task, what) {
     if (!task) return;
-    const g = guideOf.get(task) ?? { fails: 0, presses: 0 };
+    const g = { ...(guideOf.get(task) ?? { fails: 0, presses: 0, most: 0 }) };
+    const n = onPlaces(task);
+    if (n > g.most && g.presses < GUIDE_PRESSES) g.presses = 0;
+    g.most = Math.max(g.most, n);
     if (what === 'done') {
       guideOf.delete(task);
       readyFinish.delete(task);
@@ -2326,8 +2340,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (state.tick % 6 !== 0 || screen || busy) return;
     const key = mentoring.activeKey();
     const task = key ? zoneTask(key) : null;
-    const g = task ? guideOf.get(task) : null;
-    const on = (g && (g.fails >= GUIDE_FAILS || g.presses >= GUIDE_PRESSES)) || (getEntity(state, `zone:${task}`)?.zone.fails ?? 0) >= GUIDE_FAILS;
+    const on = guideOn(task);
     const person = on ? mentoring.personOf(key) : null;
     const next = on && !mentoring.showing(key) && !(key === 'trial-healer' && getEntity(state, `script:${key}`)?.script.move === 'count') ? guideWay(state, task, person, getEntity(state, holding())) : null;
     if (!next) {
@@ -2498,6 +2511,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const stuckSaid = new Set();
   function bridgeStuck(ev, { whole = false } = {}) {
     const { who, near } = bridgeSpeaker(ev.id);
+    // At the first rest that nothing fits, the person says only how long the empty part is, and the child
+    // chooses the plank that goes back (#215, answer 150).
+    if (!guideOn(spanOf(ev.id))) {
+      const z = getEntity(state, ev.id).zone;
+      const n = z.gap - z.items.reduce((a, id) => a + getEntity(state, id).item.size, 0);
+      if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: `mentor.${near ? '' : 'nghe.'}bridge.rest`, params: { n: { key: `num.${n}` } } });
+      return;
+    }
     const again = !whole && stuckSaid.has(ev.id);
     stuckSaid.add(ev.id);
     if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: `mentor.${near ? '' : 'nghe.'}bridge.stuck${again ? '.again' : ''}`, params: {} });
@@ -2507,7 +2528,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // and the red circle, the voice, and the big button all follow it. After a plank that was too long, each
   // plank that fits has a circle; after a plank that the child took back, one plank of another length has it.
   function bridgeOffer(zoneEnt, { long = false } = {}) {
-    const next = nextPlank(state, zoneEnt.zone);
+    const next = guideOn(spanOf(zoneEnt.id)) ? nextPlank(state, zoneEnt.zone) : null;
     if (!next) return;
     if (next.lift) {
       zoneEnt.zone.stuck = next.lift;
@@ -3436,7 +3457,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // (#117: a tap on the glowing iron turned the hero, and the button showed a walk), the hero
     // walks, and to the stand point itself: a walk to a thing ends as soon as the hero is near it (#209: from
     // one side of the view, no press took the extra bunch out of the basket of bà lang).
-    if (distHb(hero().position, stand) <= (exact ? 1 : REACH - 1)) {
+    if (distHb(hero().position, stand) <= (exact ? 1 : THING_NEAR * 2)) {
       // Only when the act is of this thing: with a stake left over, a tap on the row of the fisher is not a walk to the pile.
       const act = action();
       if (!act?.go || !(act.target === id || act.keys?.includes(id))) return face();
@@ -6073,6 +6094,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (way && (!opts.nearest || way.length || (from.x === to.x && from.y === to.y))) return way;
     return findPath(pathMap({ people: false }), from, to, opts) ?? way;
   }
+  // Cells: a walk to a thing ends this near to it. A press from here to the thing walks to the stand point itself
+  // (#215: at the desks a press of the walk ended at once, and the bundle never came to its desk).
+  const THING_NEAR = 2.2;
   function walkToThing(target, onArrive) {
     const tile = { x: Math.floor(target.x), y: Math.floor(target.y) };
     // A large solid thing (the mat, a clump): the free cell nearest to it on the way (#44). With no
@@ -6081,11 +6105,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const from = heroFrom();
     const paths = pathMap();
     const way = pathToward(paths, from, tile) ?? pathToward(pathMap({ people: false }), from, tile);
-    if (way) return walkPath(way, null, onArrive, { x: target.x, y: target.y, d: 2.2 });
+    if (way) return walkPath(way, null, onArrive, { x: target.x, y: target.y, d: THING_NEAR });
     // The cell of the hero is already the open cell nearest to the point on the line to it.
     if (nearestOnLine(paths, from, tile)) return;
     const stop = edgeStop(from, tile);
-    if (stop && (stop.x !== from.x || stop.y !== from.y)) return walkPath([stop], null, onArrive, { x: target.x, y: target.y, d: 2.2 });
+    if (stop && (stop.x !== from.x || stop.y !== from.y)) return walkPath([stop], null, onArrive, { x: target.x, y: target.y, d: THING_NEAR });
     worldCommand(state, { type: 'face', id: 'hero', x: target.x * 2, z: target.y * 2 });
   }
   // A walk to a person goes on to where the person is now, up to PERSON_FOLLOW times, when the
@@ -6218,10 +6242,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     else walkTo([reachCell(z), ...out], null);
   }
   function tapSpan(z) {
-    const covered = z.zone.items.reduce((a, id) => a + (getEntity(state, id)?.item.size ?? 0), 0);
+    const covered = spanSum(z);
     chosen = { id: z.id, along: null };
     if (holding()) walkTo([reachCell(z)], () => worldCommand(state, { type: 'face', id: 'hero', x: z.zone.lane, z: z.zone.end }));
-    else goOnSpan(z, z.zone.from + covered - 0.5);
+    // A tap on a full gap is the try of the bridge (#215): the hero walks to the far end.
+    else goOnSpan(z, z.zone.from + covered - (spanFull(z) ? 0 : 0.5));
   }
   // The child puts a hand to one of two works side by side, or taps a thing of it: the person of the
   // other work stops the help (the woodcutter said "Em giữ nút lớn" while the child took herbs for bà
@@ -6250,11 +6275,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (thing.item.kind === 'stump') return;
     const zone = zoneOf(thing.item.zone);
     if (zone?.zone.rule === 'span') {
-      // A plank on a span: the hero walks out on the planks to it; the last plank is the target.
-      const last = zone.zone.items[zone.zone.items.length - 1] === thing.id;
-      if (holding()) tapSpan(zone);
-      else if (last) goTo(zone.position, thing.id);
-      else goOnSpan(zone, thing.position.z + thing.item.size - 0.5);
+      // A plank on a full gap: the child tries the bridge. With a rest of the gap open, the child chooses the plank
+      // that comes back, any one of them (#215, answer 150). A tap on the gap itself walks out on the planks.
+      if (holding() || spanFull(zone)) tapSpan(zone);
+      else goTo(zone.position, thing.id);
       return;
     }
     // With a thing in the hands, a tap on a thing on a place of a task (a trap in the stream, a rod
@@ -6339,7 +6363,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     };
     // While the person shows a thing that the child must watch (src/core/mentoring.js), the work waits
     // for the end of the show.
-    if (getEntity(state, `script:${key}`)?.script.watch) return null;
+    // A quiet show waits while the child presses (src/core/world/systems/mentor.js), so it holds nothing back
+    // (#215: a child who pressed each second and a half never gave the basket).
+    const show = getEntity(state, `script:${key}`)?.script;
+    if (show?.watch && !show.quiet) return null;
     // No tie while the extra rods of a snap wait for the end of the count (#87: each press tied
     // again, the band snapped again, and the count started again).
     // Grades 4 and 5 (#101): the press at the teacher checks the desks, or the table.
@@ -6625,17 +6652,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const smith = getEntity(state, 'npc:smith');
     if (smith && !smith.hidden) emit({ type: 'open', screen: 'callout', id: smith.id, textKey: key, params });
   }
-  // After the smith says that the iron is enough, the big button is the bellows and never one more lump
-  // (#200: "He said six but the button gives me seven. He does not say stop."). At K and grade 1 he says
-  // it at the last lump. From grade 2 the child finds the end of the count alone: when the child then
-  // stops, he asks, and the bellows light up; after he takes the extra lumps out, the button is the
-  // bellows too.
-  const ENOUGH_GRADE = 1; // up to this grade the smith says "Đủ rồi!"
+  // The child finds the end of the count alone (#215): the smith says the number at each lump, and "enough" is the
+  // choice of the child. When the child then stops, he asks, and the bellows light up; after he takes the extra
+  // lumps out, the button is the bellows. With the help on, he says "Đủ rồi!" at the last lump, and the big button is
+  // the bellows and never one more lump (#200).
   const ENOUGH_ASK = 6; // seconds: a stop this long after the count is full
   const EXTRA_LINE = 4; // seconds: the line of the count comes before the line of the bellows
   let ironStop = { n: 0, t: 0 };
   let ironLine = null; // { t, key }: the line of the smith that comes next
-  const saysEnough = () => Number(profile.grade ?? 1) <= ENOUGH_GRADE;
+  const saysEnough = () => guideOn('trial-horse');
   const blowNext = () => horsePart() === 'blow' && Boolean(trialZone('horse').zone.toBlow);
   function ironEnough() {
     trialZone('horse').zone.toBlow = true;
@@ -6907,7 +6932,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     const who = getEntity(state, `event:${id}`);
     if (!who || who.hidden) return;
-    emit({ type: 'open', screen: 'callout', id: who.id, textKey: n === need ? `${key}.enough` : n > need ? `${key}.over` : key, params: { n: { key: `num.${Math.min(150, n)}` } } });
+    emit({ type: 'open', screen: 'callout', id: who.id, textKey: !guideOn(z.zone.task) ? key : n === need ? `${key}.enough` : n > need ? `${key}.over` : key, params: { n: { key: `num.${Math.min(150, n)}` } } });
   }
   const DUCK_AGAIN = 12; // s
   function duckCount(ev) {
@@ -6930,7 +6955,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const said = z.zone.duckSaid;
     z.zone.duckSaid = { n, tick: state.tick };
     if (said?.n === n && state.tick - said.tick < DUCK_AGAIN / STEP) return;
-    emit({ type: 'open', screen: 'callout', id: farmer.id, textKey: left ? oneKey('event.duck.count', n) : 'event.duck.all', params: { n: { key: `num.${Math.min(150, n)}` }, m: { key: `num.${Math.min(150, left)}` } } });
+    emit({ type: 'open', screen: 'callout', id: farmer.id, textKey: !guideOn(z.zone.task) ? oneKey('event.duck.put', n) : left ? oneKey('event.duck.count', n) : 'event.duck.all', params: { n: { key: `num.${Math.min(150, n)}` }, m: { key: `num.${Math.min(150, left)}` } } });
   }
   // The take is the act of the button: an extra bunch to take out, empty hands at the basket, and
   // no tap on a bed since (a tap on a bed takes from the bed).
@@ -7047,9 +7072,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (toSegment(p, a, b) <= AREA_PAD * 3) return true;
     }
     const pool = taskPools(state.entities, p, { ...POOL, near: Infinity }).find((x) => x.task === task);
-    if (pool) return Math.hypot(p.x - pool.x, p.z - pool.z) <= pool.r + AREA_PAD;
+    if (pool && Math.hypot(p.x - pool.x, p.z - pool.z) <= pool.r + AREA_PAD) return true;
+    // The place of a task is in its area, also one outside the light (#215: at a far plot, the bundle went back to
+    // the seedbed as soon as the child came there).
     return places.some((z) => {
       const r = z.zone.rect;
+      if (pool && (!r || z.zone.rule === 'heap')) return false;
       if (r) return p.x >= r.x0 - AREA_PAD * 2 && p.x <= r.x1 + AREA_PAD * 2 && p.z >= r.z0 - AREA_PAD * 2 && p.z <= r.z1 + AREA_PAD * 2;
       return Math.hypot(p.x - z.position.x, p.z - z.position.z) <= AREA_PAD * 3;
     });
@@ -7087,7 +7115,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (folk.active()) return 'folk';
     if (puzzles.here()) return 'puzzle';
     const h = hero()?.position;
-    if (h && bridgeOpen() && getEntity(state, 'zone:bridge-gap') && !getEntity(state, 'zone:bridge-gap').zone.set && inTaskArea('bridge', h)) return 'bridge';
+    if (h && bridgeOpen() && getEntity(state, 'zone:bridge-gap') && !getEntity(state, 'zone:bridge-gap').zone.set && (inTaskArea('bridge', h) || inTaskArea('bridge-gap', h))) return 'bridge';
     const key = mentoring.activeKey();
     return key && inTaskArea(key, h) ? key : null;
   }
@@ -7159,9 +7187,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         return false;
       }
       if (zone.rule === 'spots') return freeSlot(state, zone) >= 0;
-      // The hole of the cart and the ditch of the flood are full at their count: a press takes no
-      // more (#191: after the last bucket, the rack glowed, and the press took a bucket again).
-      if (EVENT_COUNTS[zone.id] && eventSum(zone) >= (getEntity(state, `zone:${zone.task}`)?.zone.need ?? Infinity)) return false;
+      // With the help on, the hole of the cart and the ditch of the flood are full at their count (#191). Before
+      // it, a press brings one more (#215).
+      if (EVENT_COUNTS[zone.id] && guideOn(zone.task) && eventSum(zone) >= (getEntity(state, `zone:${zone.task}`)?.zone.need ?? Infinity)) return false;
       return true;
     });
   }
@@ -7227,6 +7255,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return kept;
   }
   const GROUP_WORK = ['scholar', 'healer', 'share'];
+  // After the first plank on a gap, the person says how the child ends the work (#215). The line comes at the first
+  // plank and not at the right one, so it says nothing about the number.
+  let enoughTold = null;
+  function enoughLine(z) {
+    const at = `${z.id}:${z.zone.round ?? 0}`;
+    if (enoughTold === at || z.zone.items.length !== 1) return;
+    enoughTold = at;
+    const { who, near } = bridgeSpeaker(z.id);
+    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: `mentor.${near ? '' : 'nghe.'}bridge.enough`, params: {} });
+  }
+  // The planks fill the gap to the far bank.
+  const spanSum = (z) => z.zone.items.reduce((a, id) => a + (getEntity(state, id)?.item.size ?? 0), 0);
+  const spanFull = (z) => z.zone.items.length > 0 && spanSum(z) === z.zone.gap;
   let lastGroup = null;
   function allCandidates() {
     const h = hero();
@@ -7288,17 +7329,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // basket of bà lang goes only after a tap on her (#169): in a work of many presses the big
       // button stays the work, because a child who presses fast does not see a change of the
       // picture (a mode error, Norman 1981); a boy of grade 4 gave her basket two times by mistake.
-      // The hole of the cart or the ditch of the flood is full at its count ("Đủ rồi!"), or all the
-      // ducks are in the pen: the press asks the person to check (#191: after the last stone, the
-      // button was empty; #203: with all the ducks in, the button was empty until a tap on the farmer,
-      // and a child who did not tap could not go on with the story, or sleep).
+      // At the cart, the flood, and the ducks, "enough" is the choice of the child (#215): the child taps the
+      // person, and the press asks the person to check. With no tap, the button brings one more thing while
+      // there is one, and then it asks the person (#191, #203: the button is never empty). With the help on, the
+      // press at the right count asks the person at once.
       // A full mat of the teacher takes no rod more: the press is the tie, and the teacher counts (#206: with
       // fourteen rods the button showed the put, and each of 25 presses only shook it).
-      if (fin && !tapped && task === 'trial-scholar' && fin.act === 'tie' && zoneOf('mat') && !hasRoom(zoneOf('mat').zone)) {
+      if (fin && !tapped && !bandFirst && task === 'trial-scholar' && fin.act === 'tie' && zoneOf('mat') && !hasRoom(zoneOf('mat').zone)) {
         add({ ...base, ...fin, rank: -2, work: true }, REACH + 3);
         continue;
       }
-      if (fin && !tapped && task && eventFull(task)) {
+      if (fin && !tapped && task && guideOn(task) && eventFull(task)) {
         add({ ...base, ...fin, rank: -2, work: true }, REACH + 3);
         continue;
       }
@@ -7400,7 +7441,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // button, and the try is a tap and a press.
       const oreTapped = Boolean(chosen && (chosen.id === 'zone:horse-ore' || getEntity(state, chosen.id)?.item?.kind === 'ore'));
       const blowTapped = Boolean(chosen && [bellows?.id, hearth?.id, 'hearth:horse'].includes(chosen.id));
-      if (open('horse')?.zone.heat === null && hearth?.zone.items.length && (blowTapped || (blowNext() && !oreTapped))) add({ act: 'blow', icon: 'fire', target: bellows?.id ?? hearth.id, keys: [bellows?.id, hearth.id], at: bellows?.position ?? hearth.position, rank: 0, work: true, run: () => work('horse', 'blow') }, REACH + 3);
+      if (open('horse')?.zone.heat === null && hearth?.zone.items.length && (blowTapped || (!oreTapped && (blowNext() || (!held && !zoneOf('horse-ore')?.zone.items.length))))) add({ act: 'blow', icon: 'fire', target: bellows?.id ?? hearth.id, keys: [bellows?.id, hearth.id], at: bellows?.position ?? hearth.position, rank: 0, work: true, run: () => work('horse', 'blow') }, REACH + 3);
       const drum = hamlet.round('drum');
       if (drum && !drum.done) {
         for (const e of query(state, 'hamletTap', 'position')) if (e.hamletTap.act === 'drum') add({ act: 'drum', icon: 'drum', target: e.id, at: e.position, rank: 0, run: () => work('drum', 'tap', { which: e.hamletTap.which ?? 0 }) }, REACH + 1);
@@ -7421,7 +7462,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         for (const e of query(state, 'plotPart', 'position')) {
           if (e.plotPart.which !== 'plot' && e.plotPart.which !== 'decoy') continue;
           if (mine && (mine.plot !== e.plotPart.plot || mine.which !== e.plotPart.which)) continue;
-          add({ act: 'choose', icon: 'check', target: e.id, at: e.position, rank: 0, run: () => work('plant', 'choose', { plot: e.plotPart.plot, which: e.plotPart.which }) }, mine ? REACH + 1 : AT_PLOT);
+          // After a plot that did not fit, the button goes to the other one.
+          const tried = plotsOf(state)[0].tried ?? [];
+          if (!mine && tried.includes(e.plotPart.which)) continue;
+          add({ act: 'choose', icon: 'check', target: e.id, at: e.position, work: tried.length > 0, rank: 0, run: () => work('plant', 'choose', { plot: e.plotPart.plot, which: e.plotPart.which }) }, mine ? REACH + 1 : AT_PLOT);
         }
       }
       // The boat of the fisher (#102): a tap on the boat sends it with its load, and a tap on the row or
@@ -7522,10 +7566,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         const rule = zone?.zone.rule;
         if (rule === 'span') {
           if (!canTake(zone.zone, e.id)) continue;
-          // The last plank comes back only after a tap on it: a press never undoes a put (#47, #54);
-          // or when no plank of the pile fits the rest of the gap and the last plank glows (#90).
-          const stuck = zone.zone.stuck === e.id;
-          if (chosen?.id !== e.id && !stuck) continue;
+          // A plank comes back only after a tap on it: a press never undoes a put (#47, #54); or, with the
+          // help on, when no plank of the pile fits the rest of the gap and the last plank glows (#90).
+          const stuck = zone.zone.stuck === e.id && guideOn(zone.zone.id);
+          if ((chosen?.id !== e.id && !stuck) || spanFull(zone)) continue;
           add({ act: 'pick', icon: 'hand-pick', target: e.id, keys: [e.id, zone.id], at: zone.position, rank: stuck ? 0.5 : 1, ...(stuck ? { work: true } : {}), run: () => {
             if (stuck) backPlank = e.id;
             worldCommand(state, { type: 'pick', id: 'hero', item: e.id });
@@ -7545,10 +7589,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // The fisher said that the row has enough stakes ("Hàng đủ cọc rồi"): a press takes no more, and the
         // water comes (#200: a press took a stake, and the next press put it back, again and again).
         if (e.item.kind === 'stake' && trialZone('fisher')?.zone.full !== undefined && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
-        // A thing of another owner (a brown duck of another farm) is the choice of the child: only a
-        // tap on it takes it (#9: presses alone put a brown duck in the pen, and the farmer never
-        // counted). A press takes a duck of the farmer.
-        if (e.item.stray && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
+        // A press takes the nearest duck, also a brown one of another farm (#215): the child looks which one it is.
         const asked = bandFirst && e.item.kind === 'band';
         if (bandFirst && e.item.kind === 'rod' && chosen?.id !== e.id && chosen?.id !== zone?.id) continue;
         if (!asked && fromHeap && e.item.task === fromHeap.task && rule === 'heap' && zone?.zone.id !== fromHeap.id) continue;
@@ -7557,10 +7598,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         if (!asked && want !== null && chosen?.id !== e.id && chosen?.id !== zone?.id && e.item.task === lastPick?.task && e.item.kind !== want && (wantLeft || SAME_KIND.has(lastPick.task))) continue;
         // Of the planks of the bridge, the length of the last pick, while the pile has one.
         if (sizeLeft && !marked.length && rule === 'pile' && e.item.task === plankTask && e.item.size !== plankSize) continue;
+        // With the help on, a full gap takes no plank more: the press tries the bridge (#215).
+        if (rule === 'pile' && tappedSize === null && guideOn(e.item.task) && zoneOf(e.item.task) && spanSum(zoneOf(e.item.task)) >= zoneOf(e.item.task).zone.gap) continue;
         // The plank with the red circle, and no other one. While the last plank on the gap has the circle, a
         // press takes that one back first (#210). A press takes a small plank only after the child took one.
         if (rule === 'pile' && tappedSize === null) {
-          if (marked.length ? e.id !== marked[0] : openSpan(e.item.task) && (zoneOf(e.item.task)?.zone.stuck || (!zone.zone.sizes.includes(e.item.size) && e.item.size !== plankSize))) continue;
+          if (marked.length ? e.id !== marked[0] : openSpan(e.item.task) && ((zoneOf(e.item.task)?.zone.stuck && guideOn(e.item.task)) || (!zone.zone.sizes.includes(e.item.size) && e.item.size !== plankSize))) continue;
         }
         // A press picks a thing of a task only when a place of the task has room for it: no stake
         // after the row is at the float (#54: the stake stayed in the hands with no act).
@@ -7635,14 +7678,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         const g = outlines.find((x) => x.id === chosen?.id) ?? rowAt(hp);
         if (g) add({ act: 'guess', icon: 'check', target: g.id, at: g.guess.foot ?? g.position, rank: 0.5, run: () => worldCommand(state, { type: 'guess', id: 'hero', zone: g.guess.zone, n: g.guess.n }) }, REACH);
       }
-      // A gap of the bridge that the planks fill to the far bank: with empty hands, a press walks out
-      // on the planks, and the step on the last plank tries the bridge (#85: after the last plank,
-      // each press took another plank from the pile).
+      // A gap of the bridge that the planks fill to the far bank: "enough" is the choice of the child (#215). A
+      // tap on the planks or on the gap, and a press walks out on them: the step on the last plank tries the
+      // bridge. With the help on, or with no plank left, the press goes there with no tap (#85).
       if (!held && bridgeOpen()) {
         for (const z of spans()) {
-          const covered = z.zone.items.reduce((a, id) => a + (getEntity(state, id)?.item.size ?? 0), 0);
-          if (z.zone.set || !z.zone.items.length || covered !== z.zone.gap) continue;
-          add({ act: 'cross', icon: 'check', target: z.id, at: z.position, work: true, rank: -20, run: () => goOnSpan(z, z.zone.from + covered) }, FAR_WORK);
+          const covered = z.zone.gap;
+          if (z.zone.set || !spanFull(z)) continue;
+          const touched = chosen?.id === z.id || z.zone.items.includes(chosen?.id);
+          if (!touched && !guideOn(z.zone.id) && query(state, 'item').some((e) => e.item.task === z.zone.id && !e.item.held && zoneOf(e.item.zone)?.zone.rule === 'pile')) continue;
+          add({ act: 'cross', icon: 'check', target: z.id, keys: [z.id, ...z.zone.items], at: z.position, work: true, rank: -20, run: () => goOnSpan(z, z.zone.from + covered) }, FAR_WORK);
         }
       }
       // A thing of the map with a text or a find (the well, the banyan, a sign, a field, the ore of
@@ -7749,7 +7794,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // gap of the fisher from that point (#115: past the end of the row, the see-through stake
         // jumped back into the middle of the row, far from the hero).
         const row = query(state, 'item').filter((e) => e.item.zone === zone.id && !e.item.held && e.item.slot != null).map((e) => e.item.slot);
-        let slot = Math.max(1, Math.min(zone.length, tapped ?? Math.round(hp.x - zone.x)));
+        // While the ring of the fisher shows, the press goes to the ring (#215: each press said the line of the ring
+        // again, and the child who only presses stood there for ever).
+        const ring = getEntity(state, 'why:fisher:next');
+        let slot = Math.max(1, Math.min(zone.length, tapped ?? Math.round((ring?.position.x ?? hp.x) - zone.x)));
         if (row.includes(slot)) {
           const near = slot;
           const free = (k) => k >= 1 && k <= zone.length && !row.includes(k);
@@ -9693,6 +9741,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   const yourTurn = new Set(); // the tasks where "Giờ đến lượt cháu." came
   function worldEvent(ev) {
+    // A try after the help showed the way is no first try, and it has the level of the help (#215).
+    if (ev.type === 'skill' && !ev.predict && ev.task && !raidOn() && (guideOn(ev.task) || (spanOf(ev.id) && guideOn(spanOf(ev.id))))) Object.assign(ev, { first: false, efficient: false, hint: Math.max(ev.hint ?? 0, GUIDE_HINT) });
     // Over the river: the far walk has no ferry to keep any more.
     if (ev.type === 'ferried' && (ev.riders ?? []).includes('hero')) farPlan = null;
     puzzles.worldEvent(ev);
@@ -9727,7 +9777,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       herbSaid = { key: null, n: 0 };
       herbCounts = 0;
     }
-    if (ev.type === 'skill' && ev.task && !raidOn()) guideNote(ev.task, ev.solved ? 'done' : 'fails');
+    if (ev.type === 'skill' && ev.task && !raidOn()) {
+      guideNote(ev.task, ev.solved ? 'done' : 'fails');
+      if (ev.solved && spanOf(ev.id)) guideNote(spanOf(ev.id), 'done');
+    }
     // A try uses up the puts before it: a press finishes again only after a new put of the child
     // (#64: after a wrong tie, each press tied the same rods again, away from the heap).
     if (ev.type === 'skill' && ev.task) childPut.delete(ev.task);
@@ -9737,7 +9790,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The glow ends with the work (#203: the red circle stayed around the rods after the thanks).
     if ((ev.type === 'trial' && ev.done) || (ev.type === 'end' && ev.id === 'raid')) glowing = [];
     if (ev.type === 'stuck') bridgeStuck(ev);
-    if (ev.type === 'long') glowing = nextPlank(state, getEntity(state, ev.id).zone)?.planks ?? [];
+    if (ev.type === 'long') glowing = (guideOn(spanOf(ev.id)) && nextPlank(state, getEntity(state, ev.id).zone)?.planks) || [];
     if (ev.type === 'float' && ev.long && !holding()) bridgeOffer(getEntity(state, ev.id), { long: true });
     if (ev.type === 'snap' || ev.type === 'stem') woodCut(ev);
     if (ev.id === 'zone:trial-staffs' && (ev.type === 'slash' || ev.type === 'stem')) staffWord(ev);
@@ -10118,7 +10171,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
           backPlank = null;
           bridgeOffer(getEntity(state, `zone:${it.task}`));
         }
-        if (ev.type === 'put' && ev.id === 'hero' && zoneOf(ev.zone)?.zone.rule === 'span') backPlank = null;
+        if (ev.type === 'put' && ev.id === 'hero' && zoneOf(ev.zone)?.zone.rule === 'span') {
+          backPlank = null;
+          enoughLine(zoneOf(ev.zone));
+        }
         // The words of the row of the fisher when they are used (#130: seven lines of the start talk):
         // "khe" at the first stake of the child, "đăng" at the second, at the grades of WORD_GRADE.
         if (ev.type === 'put' && ev.id === 'hero' && ev.zone === 'line') {

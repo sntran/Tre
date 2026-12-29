@@ -14,6 +14,7 @@
 // hero, half blocks), must(id) (a job of the day: the puzzle comes today).
 import { getEntity, addEntity, removeEntity } from './world/state.js';
 import { hashSeed } from './rng.js';
+import { GUIDE_FAILS, GUIDE_PRESSES } from './guide.js';
 import { borrow, giveBack } from './world/systems/schedule.js';
 
 const CELL = 2; // half blocks in a map cell
@@ -25,6 +26,7 @@ const DEMO_STEP = 1.6; // seconds between the two steps that the healer shows
 export const OFFER_NEAR = 12;
 const BOAT_TAP = 4.4; // half blocks: a tap this near the middle of the boat is a tap on the boat
 const OFFER_LINE = 3.6; // seconds between the short lines of the offer of the ferry
+const LIGHT_LINE = 3.5; // s after the line of the banks: the rule of the empty boat
 const WAIT_HINT = 60; // seconds with no crossing after the offer: the next hint of the ferry comes
 const OFFER_VIEW = 1.5; // seconds: the view frames the river before the first line of the riddle
 export const STAR_WAIT = 40; // seconds with no move at a side work: the stars of the story show again
@@ -168,7 +170,7 @@ export function createPuzzles(deps) {
     addEntity(w(), { keep: true, id: 'pz:traveler', person: { kind: 'puzzle', ref: 'ferry' }, position: { ...at, facing: Math.PI }, motion: { vx: 0, vz: 0, speed: 0 }, solid: { r: 1.8 }, look: F.person });
     addEntity(w(), { keep: true, id: 'pz:mark:ferry', position: { x: at.x, y: at.y + 4.2, z: at.z, facing: 0 }, look: 'mark-side' });
     addEntity(w(), { keep: true, id: 'ferry:pz', ferry: { a: { x: a.x, z: a.z }, b: { x: b.x, z: b.z }, landA: q(F.landA), landB: q(F.landB), side: 'a', state: 'wait', riders: [], from: [], t: 0, man: null, speed: RIDDLE_BOAT }, position: { x: a.x, y: a.y + 1.2, z: a.z, facing: Math.atan2(b.x - a.x, b.z - a.z) }, look: 'skiff-mid' });
-    ferry = { day, where: Object.fromEntries(F.things.map((t) => [t, 'a'])), snapshot: null, scene: null, back: false, hint: 0, offered: false, load: null, wrong: 0, idle: 0, demo: null };
+    ferry = { day, where: Object.fromEntries(F.things.map((t) => [t, 'a'])), snapshot: null, scene: null, back: false, hint: 0, offered: false, load: null, wrong: 0, idle: 0, demo: null, undone: 0, seen: new Set(), still: 0, asks: 0, ask: false, helped: false };
     F.things.forEach((t) => addEntity(w(), { keep: true, id: thingId(t), item: { kind: 'pz', size: 1, task: null, zone: null, held: null, set: true, fixed: true }, position: { ...spotOf('a', t), facing: 0 }, look: LOOK[t] }));
     pack();
   }
@@ -325,7 +327,9 @@ export function createPuzzles(deps) {
       ferry.solved = true;
       s.days.push(deps.day());
       s.crossings = s.tries;
-      deps.log('puzzle', { id: 'ferry', moves: s.tries, least: F.least, need: null, hint: null });
+      deps.log('puzzle', { id: 'ferry', moves: s.tries, least: F.least, need: null, hint: ferry.asks + (ferry.helped ? 1 : 0) });
+      // A way that the game showed is no first try of the child (#215).
+      deps.solved?.({ id: 'ferry', first: !ferry.wrong && !ferry.undone && !ferry.helped && !ferry.asks, wrong: ferry.wrong });
       deps.say('pz:traveler', F.done ?? 'puzzle.ferry.done', {});
       // The traveler gives the eggs from his hand to the hero, in view, with a line that names them
       // (#110: the gift came as a small egg under the count of rice). He comes over to the bank of
@@ -349,15 +353,44 @@ export function createPuzzles(deps) {
       s.tries = 0;
       return;
     }
-    // After a crossing, the traveler says the next move (#182: "Bên kia còn con chó." made a child
-    // leave the chicken with the rice): a hint is a next move, never a list.
-    const next = stepHint();
-    if (next) {
-      deps.say('pz:traveler', next.key, next.params);
-      // The thing of the next move glows, so that a child sees which one the line names.
-      const e = next.thing ? getEntity(w(), thingId(next.thing)) : null;
-      if (e) deps.glow?.([e.id]);
+    // After a crossing, the traveler says only what is on each bank (#215: the next move is the riddle, and the
+    // voice said it after each crossing). With the help on, he says the next move, and its thing glows.
+    ferry.ask = false;
+    const banks = `${F.things.map((q) => ferry.where[q]).join('')}${f.side}`;
+    if (!ferry.seen.has(banks)) ferry.still = 0;
+    ferry.seen.add(banks);
+    // The boat brought the last thing back: all is as it was, a try that did not fit.
+    if (F.things.every((q) => ferry.where[q] === 'a')) ferry.undone += 1;
+    const next = ferryHelp() ? stepHint() : null;
+    if (!next) {
+      sayBanks();
+      // The rule of the empty boat, one time, after the first crossing (#215): the button is the nearest thing.
+      if (!ferry.light && f.side === 'b') {
+        ferry.light = true;
+        after(LIGHT_LINE, () => { if (ferry && !ferry.solved && !ferry.scene && !ferry.load) deps.say('pz:traveler', 'puzzle.ferry.light', {}); });
+      }
+      return;
     }
+    deps.say('pz:traveler', next.key, next.params);
+    // The thing of the next move glows, so that a child sees which one the line names.
+    const e = next.thing ? getEntity(w(), thingId(next.thing)) : null;
+    if (e) deps.glow?.([e.id]);
+  }
+  // The help of the ferry (#215): after two tries that did not fit (a pair that went wrong, or a trip that
+  // brought all things back to the first bank), or after GUIDE_PRESSES presses with no new state
+  // of the banks. A wave gives the help for one move. Before it, the child finds the way alone.
+  function ferryHelp() {
+    if (ferry.wrong + ferry.undone >= GUIDE_FAILS || ferry.still >= GUIDE_PRESSES) ferry.helped = true;
+    return Boolean(ferry.helped || ferry.ask);
+  }
+  // What is on this bank and on the other one.
+  function sayBanks() {
+    const side = boat().ferry.side;
+    const here = namesOn(side);
+    const there = namesOn(side === 'a' ? 'b' : 'a');
+    if (here.length && there.length) deps.say('pz:traveler', 'puzzle.ferry.sides', { here, there });
+    else if (there.length) deps.say('pz:traveler', 'puzzle.ferry.left', { list: there });
+    else deps.say('pz:traveler', F.things.length === 2 ? 'puzzle.ferry.all.two' : 'puzzle.ferry.all', {});
   }
   // The view shows both landings, the boat, the things on each bank, and the traveler (#110: the
   // things on the far bank were out of the view, and a child could not tell who was on which side).
@@ -461,7 +494,7 @@ export function createPuzzles(deps) {
       deps.say('pz:traveler', 'puzzle.ferry.again', {});
       // From the second fail, the traveler says the next right move and points at its thing (#182:
       // a hint is a next move).
-      const next = ferry.wrong >= 2 ? stepHint() : null;
+      const next = ferryHelp() ? stepHint() : null;
       if (next) {
         after(OFFER_LINE, () => {
           if (!ferry || ferry.scene) return;
@@ -700,14 +733,16 @@ export function createPuzzles(deps) {
         const side = f.side;
         const land = side === 'a' ? f.landA : f.landB;
         if (heroSide() === side && dist(h, land) <= reach + 8) {
-          // The button follows the voice (#193: after "Mang con gà quay lại." the press crossed with
-          // nothing, and the dog chased the chicken): with nothing in the boat, a press with no tap
-          // is the next right move from the banks as they are, the move that the traveler names after
-          // each crossing. So presses alone never lose. It takes the thing of that move, or it is the
-          // empty boat when the move is a trip back with nothing. The button shows the thing (#139).
-          // A tap decides: a tapped thing goes into the boat, and a tap on the boat crosses in each
-          // case, so that a child can try a wrong move and see why.
-          const next = ferry.load ? null : nextCrossing(F, ferry.where, side);
+          // With nothing in the boat, a press with no tap takes the thing that is nearest to the hero (#215: the
+          // press was the next right move, and a child who only pressed solved the riddle at the first try). A tap
+          // decides: a tapped thing goes into the boat, and a tap on the boat crosses in each case. The button
+          // shows the thing (#139). With the help on, the press follows the voice (#193): it is the move that the
+          // traveler names, or the empty boat when that move is a trip back with nothing.
+          const here = F.things.filter((q) => ferry.where[q] === side);
+          const far = (q) => dist(h, getEntity(w(), thingId(q)).position);
+          // A tap on the traveler beside the hero is a talk with him, not a trip.
+          if (chosen === 'pz:traveler' && !ferry.load && dist(h, getEntity(w(), chosen).position) <= reach + 3) return;
+          const next = ferry.load ? null : ferryHelp() ? nextCrossing(F, ferry.where, side) : { thing: here.sort((a, b) => far(a) - far(b))[0] ?? null };
           const t = ferry.load;
           // A thing in the boat is a part of the boat: a finger on the boat hits it, and the press crosses
           // (#209: the press took the chicken out again, and the child put it in and out with no end). A
@@ -716,13 +751,13 @@ export function createPuzzles(deps) {
           for (const x of F.things.filter((q) => ferry.where[q] === side && (!t || chosen === thingId(q)))) {
             const e = getEntity(w(), thingId(x));
             if (chosen !== e.id && x !== next?.thing) continue;
-            add({ act: 'take', icon: 'hand-pick', thing: LOOK[x], target: e.id, at: e.position, rank: chosen === e.id ? -24 : -20, work: true, run: () => { if (ferry.load) unload(); load(x); } }, reach + 24);
+            add({ act: 'take', icon: 'hand-pick', thing: LOOK[x], target: e.id, at: e.position, rank: chosen === e.id ? -24 : -20, work: true, run: () => { ferry.still += 1; if (ferry.load) unload(); load(x); } }, reach + 24);
           }
           // The picture is the boat with what it carries (#110: a child pressed the boat to put the
           // dog in). From the bank where all the things wait, an empty boat does not cross.
           if (t || onBoat || !next?.thing) {
             const full = !t && F.things.every((q) => ferry.where[q] === side);
-            add({ act: 'cross', icon: 'boat', thing: t ? LOOK[t] : null, target: 'ferry:pz', keys: ['ferry:pz', ...(t ? [thingId(t)] : [])], at: { x: land.x, y: h.y, z: land.z }, rank: onBoat ? -24 : -2, work: true, run: () => (full ? emptyBoat() : cross()) }, reach + 8);
+            add({ act: 'cross', icon: 'boat', thing: t ? LOOK[t] : null, target: 'ferry:pz', keys: ['ferry:pz', ...(t ? [thingId(t)] : [])], at: { x: land.x, y: h.y, z: land.z }, rank: onBoat ? -24 : -2, work: true, run: () => { ferry.still += 1; if (full) emptyBoat(); else cross(); } }, reach + 8);
           }
         }
       }
@@ -855,6 +890,8 @@ export function createPuzzles(deps) {
         // rule again); the demonstration stays the last hint.
         const step = k < F.hints.length - 1 ? stepHint() : null;
         if (step) {
+          ferry.ask = true;
+          ferry.asks += 1;
           deps.say('pz:traveler', step.key, step.params);
           const e = step.thing ? getEntity(w(), thingId(step.thing)) : null;
           const p = e?.position ?? boat()?.position;

@@ -1,7 +1,7 @@
-// After "Đủ rồi!" the big button goes on (#200): at the forge of the iron horse it never gives one lump
-// more, the bellows light up, and a press walks there and blows. From grade 2 the child finds the end of
-// the count alone, and the smith asks after a stop. After the smith takes the extra lumps out, the button
-// is the bellows. The same rule at each work with a count.
+// The end of a count (#200, #215): the child finds it alone at each grade. The smith says the number at each lump, and
+// he asks after a stop. After the smith takes the extra lumps out, the button is the bellows. With the help on (two
+// tries that did not fit, or twelve presses with nothing new) he says "Đủ rồi!" at the last lump: the big button never
+// gives one lump more, the bellows light up, and a press walks there and blows. The same rule at each work with a count.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
@@ -56,8 +56,9 @@ const mash = (h, n) => {
   return { most, presses };
 };
 
-test('at K, from the sixth lump to the dip in at most six touches, with the big button alone, and never a seventh lump', async () => {
+test('at K with the help on, from the sixth lump to the dip in at most six touches, with the big button alone, and never a seventh lump', async () => {
   const h = await atForge(0);
+  h.zone('trial-horse').fails = 2;
   full(h);
   h.run(1);
   assert.match(h.said.at(-1).key, /^horse\.lump\.enough/);
@@ -76,8 +77,8 @@ test('at K, from the sixth lump to the dip in at most six touches, with the big 
   assert.ok(presses + 2 <= 6, `${presses + 2} touches`);
 });
 
-test('from grade 2 the put stays after the count; after a stop of six seconds the smith asks, and the button is the bellows', async () => {
-  const h = await atForge(3);
+for (const grade of [0, 1, 3]) test(`grade ${grade || 'K'}: the put stays after the count; after a stop of six seconds the smith asks, and the button is the bellows`, async () => {
+  const h = await atForge(grade);
   full(h);
   assert.ok(!h.said.some((x) => x.key.startsWith('horse.lump.enough')), 'no "Đủ rồi!"');
   assert.equal(h.session.action()?.act, 'put', 'the child finds the end alone');

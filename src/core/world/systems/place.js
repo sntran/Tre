@@ -181,6 +181,7 @@ function pick(world, e, thing, env, dt, hand = false) {
       // fits did not go at that place (#210).
       if (zoneEnt.zone.stuck === thing.id) noteTried(zoneEnt.zone, sum(sizesOf(world, zoneEnt.zone.items)), thing.item.size);
       delete zoneEnt.zone.stuck;
+      closeUp(world, zoneEnt.zone);
       const a = attemptOf(world, zoneEnt.zone);
       a.last = world.tick;
       a.resets = (a.resets ?? 0) + 1;
@@ -250,6 +251,7 @@ function put(world, e, zoneEnt, env, dt, at = null) {
     const rest = zone.gap - before - thing.item.size;
     if (rest > 0 && !hasSmall(zone, defOf(env, zone), env) && !pileSizes(world, zone).some((n) => n <= rest)) {
       zone.stuck = thing.id;
+      zone.fails += 1;
       say(world, 'stuck', zoneEnt.id, { item: thing.id, rest });
     }
     return;
@@ -257,7 +259,8 @@ function put(world, e, zoneEnt, env, dt, at = null) {
   // A plank that is too long after planks that leave a rest that no plank fits: the plank before
   // it is the plank to take back (the person says so when the long plank is back on the pile).
   const stay = zone.items.at(-2);
-  if (stay && !hasSmall(zone, defOf(env, zone), env) && !pileSizes(world, zone).some((n) => n <= zone.gap - before)) zone.stuck = stay;
+  const rest = zone.gap - before;
+  if (stay && rest > 0 && !hasSmall(zone, defOf(env, zone), env) && !pileSizes(world, zone).some((n) => n <= rest)) zone.stuck = stay;
   // Too long: the plank sticks out past the far end and wobbles, its part over the far bank is red, and the
   // fisher says how long the rest of the gap is. The world shows the failure, but it is not a commit: it
   // sends no skill event.
@@ -269,7 +272,7 @@ function put(world, e, zoneEnt, env, dt, at = null) {
   const over = before + thing.item.size - zone.gap;
   addEntity(world, { id: `why:${zone.id}:over`, why: { zone: zone.id }, position: { x: zone.lane, y: thing.position.y + 0.8, z: zone.from + zone.gap, facing: 0 }, look: `over-${over}` });
   say(world, 'long', zoneEnt.id, { item: thing.id, sound: out.sound });
-  if (out.call) say(world, 'call', `npc:${out.call.who}`, { key: out.call.key, params: { n: { key: `num.${zone.gap - before}` } } });
+  if (out.call) say(world, 'call', `npc:${out.call.who}`, rest > 0 ? { key: out.call.key, params: { n: { key: `num.${rest}` } } } : { key: 'world.bridge.full', params: {} });
 }
 
 // The sizes of the planks in the piles of a span (not in the hands).
@@ -296,6 +299,16 @@ function drop(world, e, env) {
   thing.position = { x, y: env.groundY(x / 2, z / 2), z, facing };
   if (thing.item.home) thing.item.dropped = world.tick;
   say(world, 'drop', e.id, { item: thing.id, sound: thingSound(thing) });
+}
+
+// The planks after a plank that went back slide against the others: no hole stays in the row.
+function closeUp(world, zone) {
+  let before = 0;
+  for (const id of zone.items) {
+    const p = getEntity(world, id);
+    Object.assign(p.position, spanSlot(zone, before, p.item.size));
+    before += p.item.size;
+  }
 }
 
 function release(e, thing) {

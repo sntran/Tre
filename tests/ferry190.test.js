@@ -35,9 +35,10 @@ async function atFerry() {
   return { session, said, events, run, press };
 }
 
-test('at each landing the next move comes at once, the view frames the things and the hero, and each thing on the bank of the hero is drawn; the button never walks away from the riddle', async () => {
+test('with the help on, at each landing the next move comes at once, the view frames the things and the hero, and each thing on the bank of the hero is drawn; the button never walks away from the riddle', async () => {
   const h = await atFerry();
   h.run(12);
+  h.session.puzzles.state().ferry.helped = true;
   for (let crossing = 0; crossing < 3 && !h.said.some((l) => l.key === 'puzzle.ferry.easy.done'); crossing++) {
     // A take (when a thing waits), then the boat.
     for (let k = 0; k < 2; k++) {
@@ -72,6 +73,7 @@ test('at each landing the next move comes at once, the view frames the things an
 test('at the win the traveler comes over to the bank of the hero, his star goes, and he gives the eggs', async () => {
   const h = await atFerry();
   h.run(12);
+  h.session.puzzles.state().ferry.helped = true;
   for (let i = 0; i < 16 && !h.said.some((l) => l.key === 'puzzle.ferry.easy.done'); i++) {
     h.press();
     h.run(4);

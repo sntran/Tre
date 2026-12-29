@@ -275,6 +275,7 @@ export function setupTrial(world, def, level, env, opts = {}) {
     addEntity(world, { id: 'hearth:smith', keep: true, position: { ...fire, facing: 0 }, look: 'hearth', solid: { rect: { x0: fire.x - 1.7, x1: fire.x + 1.7, z0: fire.z - 1.2, z1: fire.z + 1.2 } } });
     if (form === 'water') {
       getEntity(world, 'zone:trough').zone.warm = 0;
+      tz.zone.warmAfter = task.warmAfter;
       const j = { x: t.x + 4.8, y: t.y, z: t.z + 0.4 };
       const jar = heap('jar', j, 'bucket', { cols: 2, step: 1.1 });
       things(jar, 'bucket', 2);
@@ -319,7 +320,7 @@ export function setupTrial(world, def, level, env, opts = {}) {
     }
     // The anvil stands there from the start: the smith shows on it what the fire does (#200).
     addEntity(world, { id: 'anvil:horse', keep: true, position: { x: a.x, y: a.y + 1, z: a.z, facing: Math.PI / 2 }, look: 'anvil', solid: { rect: { x0: a.x - 0.8, x1: a.x + 0.8, z0: a.z - 0.8, z1: a.z + 0.8 } } });
-    Object.assign(tz.zone, { anvil: { x: a.x, y: a.y, z: a.z }, heat: null, iron: 'iron:horse', blows: 0, quenches: 0 });
+    Object.assign(tz.zone, { anvil: { x: a.x, y: a.y, z: a.z }, heat: null, iron: 'iron:horse', blows: 0, quenches: 0, ore: task.ore });
   } else if (def.task === 'stakes') {
     // The row of the level (#102): its plan. From grade 3 the stakes go in a boat, and the boat
     // brings them in one trip: the child finds the number of the stakes first.
@@ -2915,6 +2916,8 @@ function tightHint(world, tz, line) {
     const slot = free.includes(next) ? next : free.reduce((a, k) => (Math.abs(k - near) < Math.abs(a - near) ? k : a));
     addEntity(world, { id: 'why:fisher:next', keep: true, position: { x: line.x + slot, y: line.y + WATER_UP, z: line.z, facing: 0 }, look: 'pull-ring' });
     tz.zone.tightRing = true;
+    // The ring shows the next point: from now on the row has help (#215).
+    tz.zone.helped = true;
     if (fisher) {
       sayRing(world, tz, fisher);
       fisher.gesture = { act: 'point', x: line.x + slot, z: line.z, t: 2.5 };

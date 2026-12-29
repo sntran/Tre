@@ -52,7 +52,12 @@ export function route(world, dt) {
     while (r.points.length > 1 && underPerson(world, e, r.points[0])) r.points.shift();
     const next = r.points[0];
     const i = inputToward({ x: p.x / 2, y: p.z / 2 }, { x: next.x / 2, y: next.z / 2 }, { run: r.points.length > ROUTE.runAfter, stop: 0.05 });
-    const way = slide(world, e, around(world, e, i.dx, i.dy, next), next);
+    // The step around a person can push the walker against the corner of a closed cell on the other side (#215: at the
+    // flood the hero stood between the farmer and the ditch, and no press moved the hero). A walker who stands still
+    // there goes straight to the next point.
+    if (r.still > TURN && r.straight === undefined) r.straight = r.points.length;
+    if (r.straight > r.points.length) delete r.straight;
+    const way = slide(world, e, r.straight ? { dx: i.dx, dz: i.dy } : around(world, e, i.dx, i.dy, next), next);
     e.intent = { dx: way.dx, dz: way.dz, strength: i.strength, run: i.run };
   }
 }

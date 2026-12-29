@@ -40,7 +40,7 @@ test('the bridge: presses alone fill the gap, and the plank that did not fit goe
   h.run(3);
   const gap = () => getEntity(h.session.state, 'zone:bridge-gap').zone;
   const puts = [];
-  for (let c = 0; c < 60 && !gap().set && gap().items.reduce((a, id) => a + getEntity(h.session.state, id).item.size, 0) < gap().gap; c++) {
+  for (let c = 0; c < 60 && !gap().set && gap().items.reduce((a, id) => a + getEntity(h.session.state, id).item.size, 0) !== gap().gap; c++) {
     const from = h.events.length;
     h.session.command({ type: 'hands', id: h.session.action()?.id });
     h.run(1.5);
@@ -123,34 +123,48 @@ test('the title: with a save, the card of the save is the big yellow button, and
   assert.ok(ui.indexOf("text.append(list)") < ui.indexOf("text.append(button(t('title.new')"));
 });
 
-async function eventPresses(name, grade, presses = 14) {
+// ask: when the place has the right count, the child taps the person ("enough" is the choice of the child, #215);
+// without it, the child only presses.
+async function eventPresses(name, grade, presses = 14, { ask = false } = {}) {
   const story = load(`tests/stories/${name}.json`);
   const h = await start(story, { grade, steps: story.steps.slice(0, 5) });
+  const place = () => getEntity(h.session.state, `zone:${name}-place`)?.zone;
+  const { need } = getEntity(h.session.state, `zone:trial-${name}`).zone;
+  h.need = need;
   for (let c = 0; c < presses; c++) {
+    if (ask && !h.session.carried() && place()?.items.length === need) {
+      h.session.command({ type: 'tap', target: { person: name.replace('-', ':') } });
+      h.run(3);
+    }
     h.session.command({ type: 'hands', id: h.session.action()?.id });
     h.run(2.5);
   }
   return h;
 }
 
-test('the stones of the cart go into the pits of one long hole, each put says its count, and the last says enough; then a press asks the carter', async () => {
+test('the stones of the cart go into the pits of one long hole, each put says its count, and no put says enough; a tap on the carter and a press ask the carter', async () => {
   assert.equal(vi['event.cart.put'], '{n} hòn.');
   assert.equal(vi['event.cart.put.enough'], '{n} hòn. Đủ rồi!');
-  const h = await eventPresses('event-cart', 0);
+  const h = await eventPresses('event-cart', 0, 14, { ask: true });
   const lines = h.events.filter((e) => e.type === 'open' && /^event\.cart\.put/.test(e.textKey ?? ''));
   const need = lines.length;
   assert.ok(need >= 4, `${need} counts`);
+  assert.equal(need, h.need);
   lines.forEach((l, i) => assert.equal(l.params.n.key, `num.${i + 1}`));
-  assert.equal(lines.at(-1).textKey, 'event.cart.put.enough');
-  assert.ok(h.events.some((e) => e.type === 'open' && e.textKey === 'event.cart.done'), 'the press after the count asks the carter, and the cart is out');
+  // The game does not say the end of the count at the first try (#215).
+  assert.ok(lines.every((l) => l.textKey === 'event.cart.put'), lines.map((l) => l.textKey).join(' '));
+  assert.ok(h.events.some((e) => e.type === 'open' && e.textKey === 'event.cart.done'), 'the carter checks, and the cart is out');
   assert.equal(i18n.t('event.cart.put', { n: { key: 'num.1' } }), 'Một hòn.');
 });
 
-test('the buckets of the flood: after "Đủ rồi!" the next press asks the farmer, never one bucket more (#200)', async () => {
-  const h = await eventPresses('event-flood', 0, 20);
-  const puts = h.events.filter((e) => e.type === 'open' && /^event\.flood\.put/.test(e.textKey ?? '')).map((e) => e.textKey);
-  assert.equal(puts.at(-1), 'event.flood.put.enough', puts.join(' '));
-  assert.ok(!puts.includes('event.flood.put.over'), puts.join(' '));
+test('the buckets of the flood with presses only: the first try is too many, and it is no right first try; after the farmer takes the extra buckets back, the next press asks her, never one bucket more (#200, #215)', async () => {
+  const h = await eventPresses('event-flood', 0, 40);
+  const tries = h.events.filter((e) => e.type === 'skill');
+  assert.equal(tries[0].solved, false, 'the first try has too many buckets');
+  assert.ok(tries.at(-1).solved && tries.slice(1).every((e) => e.first === false), JSON.stringify(tries.map((e) => [e.solved, e.first])));
+  const over = h.events.findIndex((e) => e.type === 'skill' && !e.solved);
+  assert.ok(!h.events.slice(over).some((e) => e.type === 'put' && e.id === 'hero' && e.zone === 'event-flood-place'), 'no bucket more');
+  assert.ok(h.events.slice(over).some((e) => e.type === 'open' && e.textKey === 'event.flood.done'), 'the farmer is glad');
 });
 
 test('the hole of the cart has a pit for each stone, at the places of the stones', async () => {
@@ -165,16 +179,17 @@ test('the hole of the cart has a pit for each stone, at the places of the stones
   assert.equal(mark.look, `mud-hole-${need}`);
 });
 
-test('each bucket of the flood pours with a splash, the water rises in the ditch, and after the last bucket no press takes a bucket', async () => {
+test('each bucket of the flood pours with a splash, the water rises in the ditch, and at the right count a tap on the farmer ends the work', async () => {
   assert.equal(vi['event.flood.put'], '{n} thùng.');
-  const h = await eventPresses('event-flood', 0, 16);
+  const h = await eventPresses('event-flood', 0, 16, { ask: true });
   const puts = h.events.filter((e) => e.type === 'put' && e.zone === 'event-flood-place');
   const need = getEntity(h.session.state, 'zone:trial-event-flood')?.zone.need ?? puts.length;
   assert.equal(puts.length, need, 'no bucket after the last one');
+  assert.equal(need, h.need);
   assert.ok(puts.every((e) => e.sound === 'splash'), 'a splash');
   const lines = h.events.filter((e) => e.type === 'open' && /^event\.flood\.put/.test(e.textKey ?? ''));
   assert.equal(lines.length, need);
-  assert.equal(lines.at(-1).textKey, 'event.flood.put.enough');
+  assert.ok(lines.every((l) => l.textKey === 'event.flood.put'), lines.map((l) => l.textKey).join(' '));
   assert.ok(h.events.some((e) => e.type === 'open' && e.textKey === 'event.flood.done'), 'the farmer checks');
   assert.equal(getEntity(h.session.state, 'mark:event-flood')?.look ?? 'ditch-4', 'ditch-4', 'the ditch is full');
 });
