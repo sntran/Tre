@@ -442,7 +442,7 @@ export function dinnerScene({ at, hero, camera, clock, food, gift = null, line, 
     close: 0.5,
     lines: [{ t: 0.5, key: 'day.supper.1', speaker: 'grandma' }, { t: FOOD, key: line, speaker: 'grandma' }, { t: SLEEP, key: 'day.supper.2', speaker: 'grandma' }],
     steps: [SLEEP],
-    marks: [{ t: SLEEP + 0.4, type: 'sound', sound: 'lantern' }, { t: CROW, type: 'sound', sound: 'crow' }],
+    marks: [{ t: SLEEP + 0.4, type: 'sound', sound: 'lantern' }, { t: CROW, type: 'sound', sound: 'crow' }, { t: CROW, type: 'legendQuiet' }],
     at(t) {
       const night = t >= SLEEP + 0.4;
       const walk = ride(hero, [{ t0: 0, t1: 0.9, to: seat }], t, ground);

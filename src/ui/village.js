@@ -2096,6 +2096,11 @@ export async function mountVillage(ctx, params = {}) {
       legendSay(ev.textKey, ev.speaker);
       return;
     }
+    // The line of the night goes at the rooster (#213).
+    if (ev.type === 'legendQuiet') {
+      if (legendBox) legendBox.hidden = true;
+      return;
+    }
     // The hero has the yellow band now (#198): the figure and the face of the corner get it.
     if (ev.type === 'heroBand') {
       figures.forget('hero');

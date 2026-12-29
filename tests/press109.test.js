@@ -67,10 +67,16 @@ test('presses at the pile with no walk put no stake into a space narrower than h
   assert.equal(said.filter((k) => k === 'fisher.ghost').length, 1, 'once');
 });
 
-test('the talk of the fisher names both sides of the rule', () => {
+// #214: one line with 26 words named both sides of the rule before the child did anything. Now the talk has one
+// short line while the gap shows, and each side comes at the moment when it is true.
+test('the talk of the fisher has one short line for the gap, and each side of the rule has its line at its moment', () => {
   for (const lang of ['vi', 'en']) {
-    const line = load(`i18n/${lang}.json`)['dlg.fisher.trial.n5'];
-    assert.match(line, lang === 'vi' ? /rộng quá.*hẹp quá/ : /too wide.*too narrow/, line);
+    const text = load(`i18n/${lang}.json`);
+    const line = text['dlg.fisher.trial.n5'];
+    assert.ok(line.split(/\s+/).length <= 9, line);
+    assert.match(line, lang === 'vi' ? /^Mỗi khe bằng khe này nhé\.$/ : /each gap the same as this gap/, line);
+    assert.match(text['fisher.tight.rule'], lang === 'vi' ? /rộng quá/ : /too wide/);
+    assert.match(text['fisher.tight.here'], lang === 'vi' ? /chật quá/ : /too narrow/);
   }
 });
 
