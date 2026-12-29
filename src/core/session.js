@@ -165,7 +165,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const task = e?.item?.task ?? e?.zone?.task ?? null;
     return /^trial-/.test(task ?? '') && task !== lastWork.key;
   };
-  const workNow = () => (lastWork && !goesElsewhere() && (mentoring.activeKey() || folk.active() || String(lastWork.key).startsWith('example-') || (lastWork.key === 'puzzle' && puzzles.here())) ? lastWork : null);
+  const workNow = () => (lastWork && !goesElsewhere() && (mentoring.activeKey() || playing() || String(lastWork.key).startsWith('example-') || (lastWork.key === 'puzzle' && puzzles.here())) ? lastWork : null);
   // At the levels of the healer with a model, the view leaves the beds out, so that the model is big
   // (#144). The bed at which the hero stands is in the view: the child takes the bunches there (#9: at
   // grade 3 the bed of the mugwort was cut at the edge of the phone).
@@ -322,7 +322,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A work of a heap of things and one place for them, as the small events have it.
     heap: (o) => { heapWork(o); emit({ type: 'hud' }); }, work: (id, act, o) => work(id, act, o), clear: (id) => clearEvent(id),
     helped: (task) => guideOn(task), help: (key) => mentoring.wave(key),
+    // A work at a mat (src/works/table.js): the view, the cells of a frame of the map, the hero, the skills, and what
+    // the child made (it stays in the profile).
+    view: () => viewAz, at: (frame, x, y) => { const [px, py] = data.world.at(frame, x, y); return { x: px, y: py }; },
+    command: (c) => worldCommand(state, c), goTo: (p) => goTo(p, null), skill: (ev) => { skillEvent(ev); emit(ev); }, rng: (key) => createRng(hashSeed(`${state.seed}:${key}`)),
+    kept: (id) => profile.tet?.[id] ?? null, keep: (id, v) => { (profile.tet ??= {})[id] = { ...profile.tet[id], ...structuredClone(v) }; save('tet'); },
+    cheer: (by, at, end) => { grow('round'); emit({ type: 'cheer', by, at, end, trial: 'tet' }); },
+    done: (id) => { if (practice?.task === id) practiceEnd(practice.person); },
   });
+  // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
+  const playing = () => Boolean(folk.active() || works.sits());
   // Sóng in the river, the ore on its rock, and the iron horse at the forge (#202).
   const shown202 = createShown({
     profile, emit, world: () => state, env: () => env, hero: () => hero(), view: () => viewAz,
@@ -346,7 +355,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The puzzles solved by doing (#104, docs/PUZZLES.md): side quests on some days.
   const puzzles = createPuzzles({
     data: data.puzzles ?? {}, profile, world: () => state, env: () => env, map: () => map, day: () => today(), seed: () => state.seed, grade: () => profile.grade ?? 1,
-    busy: () => busy || Boolean(screen) || taskOn() || raidOn() || folk.active(),
+    busy: () => busy || Boolean(screen) || taskOn() || raidOn() || playing(),
     quiet: () => quietHands(),
     works: (ref) => dayJobs().some((id) => dayDefs.jobs[id].npc === ref),
     chosen: () => chosen?.id ?? null,
@@ -490,6 +499,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // activity is ready and starts the task; in a practice of a whole place (no person) a person
     // of the place greets the child and points out the stations.
     if (FOLK.has(practice?.task)) folk.join(practice.task);
+    else if (works.has(practice?.task)) works.open(practice.task, { grade: profile.grade ?? 1 });
     else if (practice?.person) talk(`${practice.person}.trial`);
     else if (practice) greetPlace();
     else if (!profile.flags['intro.seen']) talk('grandma.intro');
@@ -1951,7 +1961,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function cardsWait() {
     if (counting() || screen || busy || raidOn()) return true;
     if (query(state, 'script').some((x) => x.script?.waitChild === false)) return true;
-    if (legend || comeTalk || workKey() || taskHere() || folk.active() || puzzles.here() || holdingPlank()) return true;
+    if (legend || comeTalk || workKey() || taskHere() || playing() || puzzles.here() || holdingPlank()) return true;
     // The first card of all comes at a calm moment: the hero stands still.
     if (!profile.notebook?.told && !firstCard) return Boolean(hero()?.route);
     return false;
@@ -3555,6 +3565,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       save('practice');
       if (practice.task === 'planting') planting.start();
       else if (FOLK.has(practice.task)) folk.join(practice.task);
+      else if (works.has(practice.task)) {
+        works.end(practice.task);
+        works.open(practice.task, { grade: profile.grade ?? 1 });
+      }
       else if (practice.task) hamlet.start(practice.task);
       else startTrial(practice.trial);
       return;
@@ -6225,7 +6239,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   let outThen = null;
   function strandedTo() {
     const h = hero();
-    if (!h || h.aboard || h.fall || h.jump || screen || raidOn() || folk.active()) return null;
+    if (!h || h.aboard || h.fall || h.jump || screen || raidOn() || playing()) return null;
     const c = heroFrom();
     const open = (x, y) => tileMap.inside(x, y) && tileMap.walkable(x, y);
     if (spanAt(c.x, c.y) || !pocket(c, open)) return null;
@@ -7178,12 +7192,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // A task or a folk game goes on now, where the hero is. A task that the child left open far away
   // (the plots of Xóm Ruộng) takes nothing from the button here (#9: next to the woodcutter the
   // button was empty, and at home at night there was no sleep, because the planting was open).
-  const taskOn = () => Boolean(mentoring.activeKey() || folk.active() || query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done && openNear(z)));
+  const taskOn = () => Boolean(mentoring.activeKey() || playing() || query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done && openNear(z)));
   // The rule of a talk that starts by itself (#210): a side work never opens its talk while a work is open, or
   // while a thing is in the hands. here: a work whose own talk it is (the bridge).
   const quietHands = (here = null) => {
     const key = mentoring.activeKey();
-    return !holding() && !folk.active() && !raidOn() && !(key && key !== here) && !query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done && openNear(z));
+    return !holding() && !playing() && !raidOn() && !(key && key !== here) && !query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done && openNear(z));
   };
   function openNear(z) {
     const p = hero()?.position;
@@ -7298,7 +7312,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function workHere() {
     const task = taskHere();
     if (task) return task;
-    if (folk.active()) return 'folk';
+    if (playing()) return 'folk';
     if (puzzles.here()) return 'puzzle';
     const h = hero()?.position;
     if (h && bridgeOpen() && getEntity(state, 'zone:bridge-gap') && !getEntity(state, 'zone:bridge-gap').zone.set && (inTaskArea('bridge', h) || inTaskArea('bridge-gap', h))) return 'bridge';
@@ -7421,6 +7435,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // to the teacher in the hands of the child, and it lay on his mat until the end).
   const onTheWay = () => (walking() && chosen && getEntity(state, chosen.id)?.person ? chosen.id : null);
   function candidates() {
+    // At the mat of a work the button is only of this work.
+    if (works.sits()) {
+      const mine = [];
+      works.act((c) => mine.push({ rank: 1, keys: [c.target], d: 0, ...c }), REACH);
+      mine.far = [];
+      return mine;
+    }
     const out = allCandidates();
     const to = onTheWay();
     if (to) {
@@ -8489,7 +8510,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // three presses did nothing, and a right count was one short). So does a throw or a hop of a folk game.
       // So does the first press of a work after the talk that gave it, or after an empty button (#214: the man of
       // the cart asked for stones, the stones came on the button, and the first press did nothing).
-      const fresh = !WORKLESS.has(b.a.act) && (!old?.a || old.a.act === 'talk');
+      const fresh = !WORKLESS.has(b.a.act) && (works.sits() || !old?.a || old.a.act === 'talk');
       return (old?.a ? candidates().find((c) => matches(c, old.key)) : null) ?? (PLAY_ACTS.has(b.a.act) || fresh ? b.a : null);
     }
     if (b.deferred) return { wait: true, key: b.key };
@@ -8747,6 +8768,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function updateCue() {
     // The glow of a riddle ends with the riddle, or when the hero goes away from it.
     if (glowing.some((id) => String(id).startsWith('pz:')) && !puzzles.here()) glowing = [];
+    // The help of a work at a mat (src/works) shows its place in the red circle.
+    if (works.sits() && !screen && !busy) {
+      setCue(works.marks());
+      return;
+    }
     if (glowing.length && !screen && !busy) {
       setCue(glowing.filter((id) => getEntity(state, id) && !getEntity(state, id).item?.held));
       return;
@@ -8998,6 +9024,24 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       if (thing?.item) tapThing(thing, target.along ?? null);
       return;
+    }
+    // The mat of a work (src/works): a touch chooses its things. A touch on its person asks for the line again, and
+    // a touch on another person ends the sitting: the child stands up and goes there.
+    if (target.work && !holding()) {
+      works.touch(target.work);
+      return;
+    }
+    if (works.sits()) {
+      if (target.person && persons().some((p) => p.entity === target.person) && target.person !== works.of(works.active())?.person?.()) works.end(works.active(), 'away');
+      else {
+        if (target.person) works.help('hand');
+        else if (target.ground && !target.ground.goal) {
+          emit({ type: 'tapfx', x: target.ground.x, y: target.ground.y, h: groundY(target.ground.x, target.ground.y) });
+          return;
+        } else if (!target.ground) return;
+      }
+      if (target.person && works.sits()) return;
+      if (target.ground?.goal) works.end(works.active(), 'away');
     }
     // A sleeping animal flicks an ear, and sleeps on. Nothing more.
     if (target.sleeper) {
@@ -10302,7 +10346,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     // A child who only waits next to a late task does not hold the light (#57).
     const atEvening = eveningTask && evening && day >= EVENING - 0.5 && (lastPress > eveningFrom || eveningFrom === -Infinity || heldWork());
-    state.clock.hold = Boolean(key || folk.active() || raidOn() || atEvening);
+    state.clock.hold = Boolean(key || playing() || raidOn() || atEvening);
     if (key !== stayKey) {
       stayKey = key;
       updateStays();
@@ -10811,6 +10855,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     startPlace,
     command,
     step,
+    // The places of the open work at a mat that a finger can touch: [{ id, at (half blocks), r }], and the state of a
+    // work for the tests and the plays.
+    workTargets: () => (screen || holding() ? [] : works.targets()),
+    workState: (id) => works.state(id),
+    workLights: () => works.lights(),
     // The folk game that goes on: { kind, phase, rounds, skill, call, count, court, hops }, or null.
     folk: () => folk.stateOf(),
     // The events since the last call.
@@ -10877,7 +10926,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const h = hero()?.position;
       return Boolean(tz && !tz.zone.done && tz.zone.clump && h && distHb(h, tz.zone.clump) > CLUMP_NEAR);
     },
-    inTask: () => Boolean(mentoring.activeKey() || folk.active() || query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done)),
+    inTask: () => Boolean(mentoring.activeKey() || playing() || query(state, 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done)),
     // Is a map point (cells) on the gap of an open bridge (a tap there is work, not a pet of Nghé)?
     openSpanAt: (x, y) => bridgeOpen() && Boolean(spanAt(Math.floor(x), Math.floor(y))),
     // Is a thing on a place that is a heap of the work now (the mat of the share of grade 4, #116)?
@@ -10959,7 +11008,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The task with a mentor that the hero works on now (the view shows the wave), or null.
     get mentorTask() { return mentoring.activeKey(); },
     // A wave has an answer now: a task, a raid, or a folk game (#99).
-    get canWave() { return Boolean(mentoring.activeKey() || (raidOn() && !raidEnt().raid.result) || folk.active() || riddles.canWave() || puzzles.canWave() || riceNear()); },
+    get canWave() { return Boolean(mentoring.activeKey() || (raidOn() && !raidEnt().raid.result) || playing() || riddles.canWave() || puzzles.canWave() || riceNear()); },
     // The puzzles of the day (#104).
     puzzles,
     // The activities of Xóm Ruộng, and the place of a person of a job of the day (#205).

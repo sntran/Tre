@@ -1377,3 +1377,20 @@ These lines are new or changed since the section above. I have not checked them 
 - The person of Xóm Ruộng after the third round: `day.enough`: Hôm nay thế là đủ rồi. Mai nhé!
 - For parents: `parent.numbers`: Cách viết số ở trường của con. `parent.numbers.comma`: 1,5 và 6 : 2. `parent.numbers.point`: 1.5 và 6 ÷ 2.
 - **For the person who knows the history: the two smiths of the iron horse.** Two strikers with one smith is how a village forge worked in later times. We do not know it for the time of the Hùng kings. I keep them, because the friends of the smith hammer the iron horse in our story. Is this possible for that time, and if it is not, who helps the smith?
+
+### The words of the second story (#218)
+
+- The names of the new skills in the notebook, and the three questions of each one, are in `data/skills.json` and `data/questions/science.json` (skills with `chapter: 3`). The prints have short names from the work: "Lá ghép vuông", "Khung đầy gạo", and so on (`print.math.*` in `i18n/vi.json`).
+- The order of the chapters: Thánh Gióng is chapter 2, and Văn Lang is chapter 3.
+
+### Gói bánh (#219)
+
+- The start, the layers, and the strings: `tet.goi.start`: Gói bánh với bà nhé. `tet.goi.order`: Gạo, đậu, thịt, đậu, gạo. `tet.goi.order.help`: Đến lượt cái này. Cháu nhìn bánh của bà nhé. `tet.goi.wait`: Chưa đến lượt nó đâu. Cháu nhìn bánh của bà nhé. `tet.goi.word.rice`: Gạo nếp. `tet.goi.word.bean`: Đậu xanh. `tet.goi.word.meat`: Thịt. `tet.goi.ties`: Buộc lạt: hai sợi dọc, hai sợi ngang. `tet.goi.pull`: Kéo một cái cho chặt nào! `tet.goi.neat`: Cái bánh này vuông vức quá! `tet.goi.crooked`: Cái này hơi lệch một tí, bà vẫn thích lắm. `tet.goi.next`: Bà cháu mình gói một cái nữa nhé.
+- K: `tet.goi.square.ask`: Cái nào vuông? `tet.goi.square.miss`: Ơ, gạo chảy ra chỗ hở kìa. Bà hốt lại nhé. `tet.goi.square.help`: Bốn cạnh bằng nhau thì mới vuông. Cái này này. `tet.goi.square.good`: Vuông rồi! Gạo không chảy ra đâu.
+- Grade 1: `tet.goi.parts.ask.2`: Cháu ghép hai lá cho kín đáy khung nhé. `tet.goi.parts.ask.4`: Khung này cháu ghép bốn lá cho kín nhé. `tet.goi.parts.miss`: Còn hở một chỗ, gạo chảy ra kìa. `tet.goi.parts.help`: Các lá giống nhau thì ghép lại mới vuông. Lá này này. `tet.goi.parts.good`: Kín khung rồi, vuông quá!
+- Grade 2: `tet.goi.rows.ask`: Cháu đếm hàng, đếm ô của khung, rồi chọn khay lá vừa khít nhé. `tet.goi.rows.short`: Còn hở một hàng kìa. `tet.goi.rows.over`: Dư lá rồi, thò cả ra ngoài. `tet.goi.rows.help`: Khay này có số hàng và số ô bằng cái khung. `tet.goi.rows.good`: Vừa khít! {n} hàng, mỗi hàng {n} ô.
+- Grade 3: `tet.goi.cover.ask`: Cháu chọn khay vừa đủ ô lá để kín đáy khung nhé. `tet.goi.cover.short`: Còn hở mấy ô kìa.
+- Grade 4: `tet.goi.string.ask`: Lạt đi một vòng quanh bánh, thêm hai gang để buộc nút. Cháu chọn sợi vừa đủ nhé. `tet.goi.string.short`: Hai đầu lạt chưa gặp nhau. Còn thiếu chừng kia kìa. `tet.goi.string.over`: Sợi này dài quá, vướng cả tay. `tet.goi.string.help`: Bốn cạnh bánh, rồi thêm hai gang cho cái nút. Sợi này này. `tet.goi.string.good`: Hai đầu lạt gặp nhau rồi, vừa đủ để buộc nút!
+- Grade 5: `tet.goi.blocks.ask`: Khung dài {n} gang, rộng {n} gang, cao {h} gang. Cháu chọn khay gạo vừa đầy khung nhé. `tet.goi.blocks.short`: Gạo chưa đầy khung. Còn thiếu cả một lớp kìa. `tet.goi.blocks.over`: Gạo cao hơn khung rồi, tràn mất thôi. `tet.goi.blocks.help`: Đếm một lớp trước, rồi xem khung cao mấy lớp. Khay này này. `tet.goi.blocks.good`: Đầy vừa khung! {h} lớp, lớp nào cũng như nhau.
+- The end of the practice: `dlg.grandma.practice.end.n1`: Bánh cháu làm đẹp lắm, {name}! Cháu ở lại chơi tiếp, hay về thì chọn nhé.
+- **For the person who knows the food: the marks of the string.** A string has a mark at each hand span (gang) only so that a child can count; a real lạt has no marks. The five layers and the four strings are the usual ones. Is the word "gang" right for the bà of a village?

@@ -376,3 +376,9 @@ I made these choices alone, because the release did not wait. Each one says what
 161. **The desk beside the hero.** In the share of grade 4 the button puts the bundle on the desk nearest to the hero, as a hand does. A child who stands still puts all the bundles on one desk, sees it, and moves some of them. Is this a good mistake, or must the button go to the next desk?
 162. **The regions with a decimal point.** The first way to write numbers follows the region of the device (`data/config/game.json`, `numbers.point`): 1.5 and 6 ÷ 2 for the United States, the United Kingdom, Canada, Australia, Japan, and other places; 1,5 and 6 : 2 for Vietnam and all the places that are not in the list. Quebec in Canada writes the comma, so a parent there must change it. Is this good?
 163. **The cart that rolls away.** The man goes with the cart for two or three seconds, turns, and waves, and then both go out of the picture at the end of the free road. They do not come back on that day. Is this enough for a goodbye?
+
+## Choices for the wrap of the cakes (#219)
+
+164. **The string of grade 4 comes after the layers.** The issue asks for a guess before the first leaf from grade 2. A string goes around a cake, so the child chooses it when the cake is closed, and before the first string goes around. Is this right?
+165. **The question mark of bà.** The lines of the world have no question mark (a rule of the stories). I kept "Cái nào vuông?" because it is in the issue. The other lines say "Cháu chọn … nhé." Do you want more real questions from bà?
+166. **Two cakes, and not three.** Two cakes are 18 to 24 presses. A third one would be over 25. In the yard at Tết (#223) the child has these two cakes in the pot and on the mat.

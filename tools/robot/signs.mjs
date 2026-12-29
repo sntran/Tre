@@ -24,6 +24,7 @@ const small = (id, at) => ({ at, clock: 540, steps: [{ do: { type: 'event', id }
 
 // Each work and each side work: where the child stands when it starts, and when it is done.
 export const WORKS = {
+  'goi-banh': visit('goi-banh'),
   bridge: { at: ['phu-dong', 46, 61], clock: 540, flags: { 'trial.fisher.done': true }, done: (s, heard) => heard.some((e) => e.type === 'solid') },
   ferry: { at: ['phu-dong', 3, 62], clock: 13660, steps: [{ do: { type: 'puzzle', id: 'ferry' } }], done: (s) => Boolean(s.puzzles?.state().ferry?.solved) },
   pots: { at: ['phu-dong', 42, 28], clock: 13660, flags: { 'trial.healer.done': true }, steps: [{ do: { type: 'puzzle', id: 'pots' } }], done: (s) => Boolean(s.puzzles?.state().pots?.solved) },
@@ -124,6 +125,9 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
   const targetOf = (id) => {
     const e = getEntity(s.state, id);
     if (!e || e.hidden) return null;
+    // A thing on the mat of a work (#219).
+    const mat = s.workTargets().find((q) => id.endsWith(`:${q.id}`) && id.startsWith(`${work}:`));
+    if (mat) return { work: mat.id };
     if (e.item) return e.item.held ? null : { thing: id };
     if (e.person) return { person: id };
     if (e.guess) return { guess: { zone: e.guess.zone, n: e.guess.n } };

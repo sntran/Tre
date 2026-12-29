@@ -1,0 +1,383 @@
+// Gói bánh: the child wraps two cakes with bà (#219). The child finds the frame (or fills it, or finds the string),
+// lays the five layers, and ties the strings. The world shows what does not fit: a frame with a gap lets the rice run
+// out, a string that is too short does not meet. No cake is wrong, and each cake keeps its look.
+import { createTable } from '../table.js';
+import { PERSON, CENTRE, CAKES, PLACES, VIEW, LINES } from './data.js';
+import { taskOf, offOf, covers, placeOf, nextLayer, LAYERS } from './rules.js';
+import { frameKey, cakeKey, partKey, bowlKey, spillKey, handfulKey, trayKey, fillKey, fillSteps, roundKey, wideAt } from './view.js';
+
+const ID = 'goi-banh';
+const num = (n) => ({ key: `num.${n}` });
+
+export function createGoi(ctx) {
+  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW, lamps: PLACES.lamps, light: PLACES.light });
+  const { put, change, drop, dropAll, fly, say, begin, later } = table;
+  let run = null; // { grade, n (the cake now), task, layers, ties, slips, cakes }
+
+  const [cu, cv] = PLACES.cake;
+  const trayAt = [PLACES.left, PLACES.right, PLACES.middle];
+
+  // ---------------------------------------------------------------- One cake
+  function startCake() {
+    const task = taskOf(run.grade, run.n, ctx.rng(`${ID}:${run.sets}:${run.n}`));
+    Object.assign(run, { task, layers: [], ties: 0, slips: 0, waits: false });
+    dropAll('cake');
+    put('rice', bowlKey('rice'), ...PLACES.rice, { hidden: true });
+    put('bean', bowlKey('bean'), ...PLACES.bean, { hidden: true });
+    put('meat', bowlKey('meat'), ...PLACES.meat, { hidden: true });
+    if (run.n === 0) {
+      put('model', frameKey(3, 3), ...PLACES.model);
+      put('strings', 'tet:lat-pile', ...PLACES.strings, { turn: 0 });
+    }
+    const ask = askOf(task);
+    // The first line of bà, and then what this cake needs. A child who presses at once does not wait for the line.
+    const wait = run.n === 0 ? 1.9 : 0;
+    const go = { square: squarePart, parts: partsPart }[task.kind] ?? (task.kind === 'string' ? layersPart : traysPart);
+    go(wait ? null : ask);
+    const first = table.step();
+    if (wait) later(wait, () => { if (table.step() === first && !table.chosen()) say(...ask); });
+  }
+  function askOf(task) {
+    if (task.kind === 'parts') return [LINES.parts.ask[task.need]];
+    if (task.kind === 'string') return [LINES.order];
+    if (task.kind === 'blocks') return [LINES.blocks.ask, { n: num(task.n), h: num(task.h) }];
+    return [LINES[task.kind].ask];
+  }
+
+  // K: two frames, a square and a long one. The rice shows which one closes.
+  function squarePart(ask) {
+    const { task } = run;
+    const spots = {};
+    const side = ctx.rng(`${ID}:side:${run.sets}:${run.n}`).next() < 0.5 ? 1 : 0;
+    task.choices.forEach((c, i) => {
+      spots[c.id] = trayAt[(i + side) % 2];
+      put(`frame-${c.id}`, frameKey(c.w, c.d), ...spots[c.id]);
+    });
+    begin({
+      key: 'frame', act: 'frame', icon: 'hand-move', ask, told: [LINES.square.help],
+      spots: () => task.choices.map((c) => ({ id: c.id, u: spots[c.id][0], v: spots[c.id][1], look: frameKey(c.w, c.d), r: 3 })),
+      show: () => task.right,
+      press(id) {
+        const c = task.choices.find((x) => x.id === id);
+        run.frame = c;
+        const part = table.step();
+        fly(`frame-${id}`, cu, cv, { t: 0.5, then: () => { drop(`frame-${id}`); put('cake', frameKey(c.w, c.d, [], 0, c.w !== c.d), cu, cv); } });
+        for (const o of task.choices) if (o.id !== id) table.thing(`frame-${o.id}`).hidden = true;
+        if (c.w === c.d) {
+          table.skill(task.skill, true, task.level);
+          if (part.fails || part.helped) run.slips += 1;
+          layersPart([LINES.square.good]);
+        } else ricePart(part, c, spots);
+      },
+    });
+  }
+  // The first rice in a frame that is not a square: it runs out through the gap, and bà puts it back.
+  function ricePart(part, c, spots) {
+    showBowls(true);
+    begin({
+      key: 'rice', act: 'layer', icon: 'hand-move', ask: [LINES.order],
+      spots: () => [bowlSpot('rice')],
+      press() {
+        handful('rice', () => {
+          put('spill', spillKey(), cu + 3.4, cv + 3.4);
+          change('cake', frameKey(c.w, c.d, [], 0, true));
+          table.sound('pour');
+        });
+        table.skill(run.task.skill, false, run.task.level);
+        hold(2.6, () => {
+          say(LINES.square.miss);
+          table.point(cu + 3.4, cv + 3.4);
+          later(1.7, () => fly('spill', ...PLACES.rice, { t: 0.6, then: () => drop('spill') }));
+        }, () => {
+          drop('cake');
+          showBowls(false);
+          for (const o of run.task.choices) put(`frame-${o.id}`, frameKey(o.w, o.d), ...spots[o.id], { hidden: false, up: 0 });
+          again(part, LINES.square.ask);
+        });
+      },
+    });
+  }
+  // A moment when the world shows something: the button waits. first: what happens at the start, then: after t seconds.
+  function hold(t, first, then) {
+    run.waits = true;
+    begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: cu, v: cv }], press: () => {} });
+    later(0.5, first);
+    later(t + 0.5, () => { run.waits = false; then(); });
+  }
+  // The same part again after a try that did not fit.
+  function again(part, line, params = {}) {
+    begin({ ...part, ask: null });
+    Object.assign(table.step(), { fails: part.fails, helped: part.helped });
+    table.miss(0);
+    if (table.step().fails < 2) say(line, params);
+  }
+
+  // Grade 1: the square from two or four parts.
+  function partsPart(ask) {
+    const { task } = run;
+    const laid = []; // the ids of the parts in the frame
+    const at = {};
+    task.choices.forEach((c, i) => {
+      at[c.id] = [-5 + (i % 3) * 5, 10 + Math.floor(i / 3) * 5];
+      put(c.id, partKey(c.shape), ...at[c.id]);
+    });
+    put('cake', frameKey(task.n, task.n, [], 3), cu, cv);
+    const shapeOf = (id) => task.choices.find((c) => c.id === id).shape;
+    const back = (id) => {
+      laid.splice(laid.indexOf(id), 1);
+      change(id, partKey(shapeOf(id)));
+      fly(id, ...at[id], { t: 0.4 });
+    };
+    begin({
+      key: 'parts', act: 'part', ask, told: [LINES.parts.help],
+      icon: () => (laid.length < task.need ? 'hand-move' : 'check'),
+      spots: () => {
+        const free = task.choices.filter((c) => !laid.includes(c.id)).map((c) => ({ id: c.id, u: at[c.id][0], v: at[c.id][1], look: partKey(c.shape) }));
+        const inside = { id: 'cake', u: cu, v: cv, r: 3 };
+        return laid.length < task.need ? [...free, ...(laid.length ? [inside] : [])] : [inside, ...free];
+      },
+      // A touch on the frame takes the last part out again, before the frame is full.
+      pick: (id) => {
+        if (id !== 'cake' || laid.length >= task.need || !laid.length) return false;
+        back(laid.at(-1));
+        return true;
+      },
+      show: () => (laid.length < task.need ? task.choices.find((c) => c.shape === task.fits && !laid.includes(c.id))?.id : 'cake'),
+      press(id) {
+        const part = table.step();
+        if (id !== 'cake') {
+          if (laid.length >= task.need) back(laid[0]);
+          const i = laid.length;
+          laid.push(id);
+          part.idle = 0;
+          const [px, pz] = placeOf(shapeOf(id), i);
+          const u0 = shapeOf(id) === 'small' ? { x: -0.8 + px * 1.6, z: -0.8 + pz * 1.6 } : shapeOf(id) === 'half' ? { x: -0.8 + px * 1.6, z: 0 } : { x: 0, z: 0 };
+          change(id, partKey(shapeOf(id), shapeOf(id) === 'corner' ? px : 0));
+          // Back from the floor of the frame (x, z) to the places of the mat (u, v).
+          fly(id, (u0.x - u0.z) * Math.SQRT1_2, (u0.x + u0.z) * Math.SQRT1_2, { t: 0.4, up: 0.15 + i * 0.05 });
+          table.sound('rustle');
+          return;
+        }
+        const ok = covers(laid.map(shapeOf), task.need);
+        table.skill(task.skill, ok, task.level);
+        if (ok) {
+          if (part.fails || part.helped) run.slips += 1;
+          for (const c of task.choices) drop(c.id);
+          run.frame = { w: task.n, d: task.n };
+          put('cake', frameKey(task.n, task.n), cu, cv);
+          layersPart([LINES.parts.good]);
+          return;
+        }
+        handful('rice', () => { put('spill', spillKey(), cu + 0.6, cv + 3.4); table.sound('pour'); });
+        hold(2.4, () => say(LINES.parts.miss), () => {
+          fly('spill', ...PLACES.rice, { t: 0.4, then: () => drop('spill') });
+          for (const l of [...laid]) back(l);
+          again(part, LINES.parts.ask[task.need]);
+        });
+      },
+    });
+  }
+
+  // Grades 2, 3, 5 (a tray that fills the frame) and 4 (a string that goes around the cake). The choice of the tray is
+  // the guess of the child, before the first leaf.
+  function traysPart(ask) {
+    const { task } = run;
+    const string = task.kind === 'string';
+    const lines = LINES[task.kind];
+    const at = (i) => (task.kind === 'rows' ? trayAt[[0, 2, 1][i]] : [0, wide[i]]);
+    const wide = task.kind === 'rows' ? [] : wideAt(task, PLACES.wide);
+    const lay = (full = null) => task.choices.forEach((c, i) => put(c.id, trayKey(task, c, c.id !== full), ...at(i), { hidden: false, up: string ? 0.1 : 0.4, turn: Math.PI / 4 }));
+    lay();
+    if (!string) put('cake', frameKey(task.n, task.n, [], task.kind === 'blocks' ? 10 + task.h : 2), cu, cv);
+    begin({
+      key: task.kind, act: string ? 'string' : 'tray', icon: 'hand-move', ask, told: [lines.help],
+      spots: () => task.choices.map((c, i) => ({ id: c.id, u: at(i)[0], v: at(i)[1], look: trayKey(task, c), r: 3 })),
+      show: () => task.right,
+      press(id) {
+        const part = table.step();
+        const c = task.choices.find((x) => x.id === id);
+        const off = offOf(task, id);
+        const ok = off === 0;
+        table.skill(task.skill, ok, task.level);
+        const steps = string ? 1 : fillSteps(task, c);
+        const each = Math.min(0.3, 1.6 / steps);
+        if (string) {
+          fly(id, cu, cv, { t: 0.5, up: 1, then: () => { table.thing(id).hidden = true; put('fill', roundKey(task, c), cu, cv); table.sound('rustle'); } });
+        } else {
+          change(id, trayKey(task, c, false));
+          for (let k = 1; k <= steps; k++) later(k * each, () => { put('fill', fillKey(task, c, k), cu, cv); table.sound('rustle'); });
+        }
+        const seen = 0.4 + steps * each;
+        hold(ok ? seen + 0.9 : seen + 2.1, () => later(seen, () => {
+          if (ok) say(lines.good, { n: num(task.n), h: num(task.h ?? 1) });
+          else say(off < 0 ? lines.short : lines.over);
+          if (off < 0) table.point(cu, cv);
+        }), () => {
+          drop('fill');
+          if (ok) {
+            if (part.fails || part.helped) run.slips += 1;
+            for (const x of task.choices) drop(x.id);
+            if (string) { tiesPart(); return; }
+            run.frame = { w: task.n, d: task.n };
+            put('cake', frameKey(task.n, task.n), cu, cv);
+            layersPart(null);
+            return;
+          }
+          lay();
+          again(part, lines.ask, { n: num(task.n), h: num(task.h ?? 1) });
+        });
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- The layers and the strings
+  const bowlSpot = (kind) => ({ id: kind, u: PLACES[kind][0], v: PLACES[kind][1], look: bowlKey(kind) });
+  function showBowls(yes) {
+    for (const k of ['rice', 'bean', 'meat']) if (table.thing(k)) table.thing(k).hidden = !yes;
+  }
+  let hands = 0;
+  function handful(kind, then) {
+    const id = `hand${hands = (hands + 1) % 6}`;
+    put(id, handfulKey(kind), ...PLACES[kind], { up: 1 });
+    fly(id, cu, cv, { t: 0.35, up: 1, arc: 2.4, then: () => { drop(id); then(); } });
+  }
+  // The five layers: one touch and one press each. At K the order is the task; from grade 1 it is a rhythm, and a
+  // press with no touch goes on with it.
+  function layersPart(line) {
+    const { task } = run;
+    run.frame ??= { w: task.n, d: task.n };
+    if (!table.has('cake')) put('cake', frameKey(task.n, task.n), cu, cv);
+    showBowls(true);
+    begin({
+      key: 'layers', act: 'layer', icon: 'hand-move', ask: null, told: [LINES.orderHelp],
+      spots: () => {
+        const list = ['rice', 'bean', 'meat'];
+        const next = nextLayer(run.layers);
+        const first = run.grade === 0 ? 'rice' : next;
+        return [bowlSpot(first), ...list.filter((k) => k !== first).map(bowlSpot)];
+      },
+      show: () => nextLayer(run.layers),
+      press(kind) {
+        const part = table.step();
+        if (kind !== nextLayer(run.layers)) {
+          // The handful goes back: it is not the turn of this one yet.
+          const id = 'hand-back';
+          put(id, handfulKey(kind), ...PLACES[kind], { up: 1 });
+          fly(id, cu, cv, { t: 0.3, up: 1.6, then: () => fly(id, ...PLACES[kind], { t: 0.35, up: 1, then: () => drop(id) }) });
+          say(LINES.wait);
+          part.slip = true;
+          table.miss();
+          return;
+        }
+        run.layers.push(kind);
+        part.idle = 0;
+        // Each layer is a find of its own at K: the help of one layer is not the help of the next one.
+        if (part.helped) { part.helped = false; part.fails = 0; }
+        say(LINES.word[kind]);
+        const layers = [...run.layers];
+        handful(kind, () => { if (run && table.has('cake')) { change('cake', frameKey(run.frame.w, run.frame.d, layers)); table.sound('scoop'); } });
+        if (nextLayer(run.layers)) return;
+        if (part.slip) run.slips += 1;
+        later(0.6, () => (run.task.kind === 'string' ? stringPart() : tiesPart()));
+        begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: cu, v: cv }], press: () => {} });
+      },
+    });
+    if (line) say(...line);
+    if (run.n === 0) showModel(line ? 1.8 : 0);
+    else if (!line) say(LINES.order);
+  }
+  // Bà does her own cake beside the child, one time, in view.
+  function showModel(wait) {
+    later(wait, () => { if (run?.layers.length < 1) say(LINES.order); });
+    LAYERS.forEach((_, i) => later(wait + 0.5 + i * 0.7, () => { if (table.has('model')) change('model', frameKey(3, 3, LAYERS.slice(0, i + 1))); }));
+  }
+  function stringPart() {
+    showBowls(false);
+    drop('cake');
+    put('cake', cakeKey(run.task.n), cu, cv);
+    traysPart([LINES.string.ask]);
+  }
+  // Two strings along, two across, and one pull.
+  function tiesPart() {
+    showBowls(false);
+    const n = run.task.n;
+    put('cake', cakeKey(n), cu, cv);
+    if (run.n === 0) for (const [i, k] of [2, 4].entries()) later(0.7 + i * 1.1, () => { if (table.has('model')) change('model', cakeKey(3, k)); });
+    begin({
+      key: 'ties', act: 'tie', icon: 'rope', ask: [LINES.ties],
+      spots: () => [{ id: 'cake', u: cu, v: cv, r: 3.2, look: 'tet:lat-pile' }, { id: 'strings', u: PLACES.strings[0], v: PLACES.strings[1], look: 'tet:lat-pile' }],
+      press() {
+        run.ties += 1;
+        table.step().idle = 0;
+        if (run.ties <= 2) {
+          const id = `tie${run.ties}`;
+          const ties = run.ties * 2;
+          put(id, 'tet:lat-pile', ...PLACES.strings, { up: 1 });
+          fly(id, cu, cv, { t: 0.35, up: 2, then: () => { drop(id); change('cake', cakeKey(n, ties)); table.sound('rustle'); } });
+          if (run.ties === 2) say(LINES.pull);
+          return;
+        }
+        endCake();
+      },
+    });
+  }
+  // The cake is tight. It keeps the look that the child gave it, and it lies with the other cakes.
+  function endCake() {
+    const { task } = run;
+    const crook = run.slips ? 1 : 0;
+    change('cake', cakeKey(task.n, 4, crook));
+    table.sound('win');
+    say(crook ? LINES.crooked : LINES.neat);
+    const cake = { n: task.n, crook };
+    run.cakes.push(cake);
+    ctx.keep(ID, { cakes: run.cakes, sets: run.sets });
+    ctx.cheer(PERSON, table.at(cu, cv, 1), run.cakes.length >= CAKES);
+    begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: cu, v: cv }], press: () => {} });
+    const [du, dv] = PLACES.done;
+    const up = run.n * 1.8; // the cakes lie on each other
+    later(1.5, () => {
+      put(`done${run.n}`, cakeKey(task.n, 4, crook), cu, cv);
+      drop('cake');
+      fly(`done${run.n}`, du, dv, { t: 0.7, up, arc: 3 });
+    });
+    later(2.6, () => {
+      run.n += 1;
+      run.frame = null;
+      if (run.n < CAKES) {
+        say(LINES.next);
+        later(1.5, () => startCake());
+      } else ctx.done(ID);
+    });
+  }
+
+  return {
+    person: () => PERSON,
+    active: () => table.on(),
+    sits: () => table.sits(),
+    // o: { grade }
+    open({ grade = 1 } = {}) {
+      if (table.on()) return table.sit();
+      const kept = ctx.kept(ID);
+      run = { grade: Math.max(0, Math.min(5, grade)), sets: (kept?.sets ?? 0) + 1, n: 0, cakes: [] };
+      table.open();
+      say(LINES.start);
+      startCake();
+      return true;
+    },
+    act: (add, reach) => table.act(add, reach),
+    targets: () => table.targets(),
+    marks: () => table.marks(),
+    lights: () => table.lights(),
+    touch: (id) => table.touch(id),
+    help: () => table.wave(),
+    tick: (dt) => table.tick(dt),
+    view: () => table.view(),
+    end(why) {
+      if (why === 'away') { table.stand(); return; }
+      table.close();
+      run = null;
+    },
+    // What the tests and the plays can see of the open work.
+    state: () => (run ? { cake: run.n, part: table.step()?.key ?? null, task: run.task, layers: [...run.layers], ties: run.ties, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen(), cakes: run.cakes } : null),
+  };
+}

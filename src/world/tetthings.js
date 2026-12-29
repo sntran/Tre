@@ -17,46 +17,16 @@ const CUT = [['greenPale', 0.55], ['yellow', 0.22], ['vermilionPale', 0.4], ['ye
 export const CUT_HIGH = CUT.reduce((a, [, h]) => a + h, 0);
 
 const num = (s) => Number(s) / 8;
-const T = {
-  'la-dong': () => [],
-  'la-pile': (n) => [n],
-  'lat-pile': () => [],
-  // lat-<n>: a string that lies straight, n units long, with a mark at each unit.
-  lat: (n) => [n],
-  // lat-cut-<n>: a string over a cake, n eighths of a half block long.
-  'lat-cut': (n) => [n],
-  'rice-sack': () => [],
-  'tet-bowl': (kind) => [kind],
-  // la-khung-<w>-<d>: the four leaves under a frame.
-  'la-khung': (w, d) => [w, d],
-  // khung-<w>-<d>-<layers>-<grid>: an open frame, w by d units; the layers in it (letters r, b, m, or 0); grid: 1
-  // shows the small squares, 2 only the marks on two sides.
-  khung: (w, d, layers, grid) => [w, d, layers, grid],
-  // goi-<n>-<strings>-<crook>: a wrapped square cake, n units wide, with 0, 2, or 4 strings, neat (0) or crooked.
-  goi: (n, ties, crook) => [n, ties, crook],
-  'banh-tet': () => [],
-  // noi-<cakes>-<water>-<fire>: the big pot; water: 0 (low) to 4 (full); fire: 0 to 2.
-  noi: (cakes, water, fire) => [cakes, water, fire],
-  // duoc-<n>-<burnt>: the torch with n notches; the flame is at the notch burnt.
-  duoc: (n, burnt) => [n, burnt],
-  // mieng_<x>_<z>_...: a piece of a cut cake, its corners in eighths of a half block (convex).
-  'banh-giay': () => [],
-  'mam-la': (n) => [n],
-  bowl: () => [],
-};
-const KEYS = Object.keys(T).sort((a, b) => b.length - a.length);
 
-// The look of a key of a thing of the second story, or null.
+// The look of a key of a thing of the second story, or null: tet:<name>:<number>:<number>… (THINGS below says what the
+// numbers are), and mieng_<x>_<z>_… for a piece of a cut cake with its corners in eighths of a half block (convex).
 export function tetLook(key) {
   const k = String(key);
   if (k.startsWith('mieng_')) return { kind: 'tet-thing', name: 'mieng', args: k.slice(6).split('_').map(Number) };
-  if (k.startsWith('tet:')) {
-    const [name, ...args] = k.slice(4).split(':');
-    return T[name] ? { kind: 'tet-thing', name, args } : null;
-  }
-  return null;
+  if (!k.startsWith('tet:')) return null;
+  const [name, ...args] = k.slice(4).split(':');
+  return THINGS[name] ? { kind: 'tet-thing', name, args } : null;
 }
-// The key of a thing: tetKey('khung', 4, 4, 'rb', 1).
 export const tetKey = (name, ...args) => `tet:${[name, ...args].join(':')}`;
 export const pieceKey = (points) => `mieng_${points.flat().map((v) => Math.round(v * 8)).join('_')}`;
 
@@ -97,10 +67,13 @@ const THINGS = {
     const z = Number(d) * UNIT;
     return still([...leaf('n', 0, 0, -z * 0.55, z * 1.1 + 1, x * 0.92, 'z', 'greenDeep'), ...leaf('s', 0, 0, z * 0.55, z * 1.1 + 1, x * 0.92, 'z', 'green'), ...leaf('w', -x * 0.55, 0.05, 0, x * 1.1 + 1, z * 0.92, 'x', 'green'), ...leaf('e', x * 0.55, 0.05, 0, x * 1.1 + 1, z * 0.92, 'x', 'greenDeep')], 0.2);
   },
-  khung: (w = 4, d = 4, layers = '0', grid = 0) => {
+  // The open frame of leaves. grid: 1 squares on the floor, 2 marks at two sides, 3 no floor yet, 10 + h: marks at two
+  // sides and h blocks up. gap: the wall on the right does not close.
+  khung: (w = 4, d = 4, layers = '0', grid = 0, gap = 0) => {
     const W = (Number(w) * UNIT) / 2;
     const D = (Number(d) * UNIT) / 2;
-    const parts = [box('floor', -W, W, 0.1, 0.2, -D, D, 'greenPale')];
+    const g = Number(grid);
+    const parts = [box('floor', -W, W, 0.1, 0.2, -D, D, g === 3 ? 'ochre' : 'greenPale')];
     let y = 0.2;
     const fill = String(layers) === '0' ? [] : [...String(layers)].map((c) => ({ r: 'rice', b: 'bean', m: 'meat' })[c]);
     for (const [i, kind] of fill.entries()) {
@@ -110,14 +83,135 @@ const THINGS = {
     }
     const top = Math.max(0.55, Math.min(FRAME_HIGH, y - 0.25));
     // The four walls of leaves; the two walls to the camera (+x and +z) are low, so that the child sees the layers.
-    parts.push(box('wn', -W - WALL, W + WALL, 0.1, FRAME_HIGH, -D - WALL, -D, 'greenDeep'), box('ww', -W - WALL, -W, 0.1, FRAME_HIGH, -D, D, 'green'), box('ws', -W - WALL, W + WALL, 0.1, top, D, D + WALL, 'green'), box('we', W, W + WALL, 0.1, top, -D, D, 'greenDeep'));
-    if (Number(grid) && !fill.length) {
-      const g = Number(grid);
-      for (let i = 1; i < Number(w); i++) parts.push(g === 1 ? box(`gx${i}`, -W + i * UNIT - 0.03, -W + i * UNIT + 0.03, 0.2, 0.23, -D, D, 'greenDeep', { mark: true }) : box(`gx${i}`, -W + i * UNIT - 0.06, -W + i * UNIT + 0.06, FRAME_HIGH - 0.02, FRAME_HIGH + 0.05, -D - WALL - 0.05, -D + 0.05, 'yellow', { mark: true }));
-      for (let i = 1; i < Number(d); i++) parts.push(g === 1 ? box(`gz${i}`, -W, W, 0.2, 0.23, -D + i * UNIT - 0.03, -D + i * UNIT + 0.03, 'greenDeep', { mark: true }) : box(`gz${i}`, -W - WALL - 0.05, -W + 0.05, FRAME_HIGH - 0.02, FRAME_HIGH + 0.05, -D + i * UNIT - 0.06, -D + i * UNIT + 0.06, 'yellow', { mark: true }));
+    parts.push(box('wn', -W - WALL, W + WALL, 0.1, FRAME_HIGH, -D - WALL, -D, 'greenDeep'), box('ww', -W - WALL, -W, 0.1, FRAME_HIGH, -D, D, 'green'), box('ws', -W - WALL, W + (Number(gap) ? -1 : WALL), 0.1, top, D, D + WALL, 'green'), box('we', W, W + WALL, 0.1, top, -D, D - (Number(gap) ? 1 : 0), 'greenDeep'));
+    if (g && g !== 3 && !fill.length) {
+      const inside = g === 1;
+      for (let i = 1; i < Number(w); i++) parts.push(inside ? box(`gx${i}`, -W + i * UNIT - 0.03, -W + i * UNIT + 0.03, 0.2, 0.23, -D, D, 'greenDeep', { mark: true }) : box(`gx${i}`, -W + i * UNIT - 0.06, -W + i * UNIT + 0.06, FRAME_HIGH - 0.02, FRAME_HIGH + 0.05, -D - WALL - 0.05, -D + 0.05, 'yellow', { mark: true }));
+      for (let i = 1; i < Number(d); i++) parts.push(inside ? box(`gz${i}`, -W, W, 0.2, 0.23, -D + i * UNIT - 0.03, -D + i * UNIT + 0.03, 'greenDeep', { mark: true }) : box(`gz${i}`, -W - WALL - 0.05, -W + 0.05, FRAME_HIGH - 0.02, FRAME_HIGH + 0.05, -D + i * UNIT - 0.06, -D + i * UNIT + 0.06, 'yellow', { mark: true }));
+      // The floor of a tray work is dark: no square lies there yet.
+      if (!inside) parts[0] = box('floor', -W, W, 0.1, 0.16, -D, D, 'ochre');
+      const h = g - 10;
+      for (let k = 1; k < h; k++) {
+        const up = 0.2 + ((FRAME_HIGH - 0.2) * k) / h;
+        parts.push(box(`hx${k}`, -W, W, up - 0.04, up + 0.04, -D, -D + 0.04, 'yellow', { mark: true }), box(`hz${k}`, -W, -W + 0.04, up - 0.04, up + 0.04, -D, D, 'yellow', { mark: true }));
+      }
     }
     return still(parts, FRAME_HIGH);
   },
+  // A part of the square of leaves: a fourth (small), a half (half), or a half from corner to corner (corner).
+  manh: (shape = 'small', turn = 0) => {
+    const n = 2 * UNIT;
+    if (shape === 'corner') {
+      const parts = [];
+      const rows = 8;
+      for (let i = 0; i < rows; i++) {
+        const z = -n + (i * 2 * n) / rows;
+        const w = ((i + 0.5) * 2 * n) / rows;
+        parts.push(Number(turn) ? box(`r${i}`, n - w, n, 0.02, 0.12, -z - (2 * n) / rows, -z, i % 2 ? 'green' : 'greenDeep') : box(`r${i}`, -n, -n + w, 0.02, 0.12, z, z + (2 * n) / rows, i % 2 ? 'green' : 'greenDeep'));
+      }
+      return still(parts, 0.15);
+    }
+    const w = n / 2;
+    const d = shape === 'half' ? n : n / 2;
+    return still([box('la', -w + 0.03, w - 0.03, 0.02, 0.12, -d + 0.03, d - 0.03, 'green'), box('rib', -0.06, 0.06, 0.12, 0.15, -d + 0.03, d - 0.03, 'greenPale')], 0.15);
+  },
+  // A tray with r rows of c leaf squares.
+  'khay-hang': (r = 3, c = 3) => {
+    const s = 0.76;
+    const d = 1.1; // deeper than wide: the camera is low
+    const W = (Math.max(3, Number(c)) * s) / 2 + 0.25;
+    const D = (Math.max(3, Number(r)) * d) / 2 + 0.25;
+    const parts = [box('tray', -W, W, -0.4, 0.14, -D, D, 'wood'), box('in', -W + 0.12, W - 0.12, 0.13, 0.16, -D + 0.12, D - 0.12, 'ochre')];
+    for (let i = 0; i < Number(r); i++) for (let k = 0; k < Number(c); k++) parts.push(box(`s${i}-${k}`, -W + 0.25 + k * s + 0.05, -W + 0.25 + (k + 1) * s - 0.05, 0.16, 0.26, -D + 0.25 + i * d + 0.08, -D + 0.25 + (i + 1) * d - 0.08, 'green'));
+    return still(parts, 0.4);
+  },
+  // A tray with a count of leaf squares or of blocks of rice, in rows of ten; after five a small gap.
+  'khay-dem': (n = 12, kind = 'la', rows = 0) => {
+    const s = 0.95; // a cell is wide, and deep enough for the low camera
+    const d = kind === 'gao' ? 0.85 : 1.05;
+    const count = Number(n);
+    const lines = Math.max(1, Number(rows) || Math.ceil(count / 10));
+    const W = 5 * s + 0.35;
+    const D = (lines * d) / 2 + 0.2;
+    const parts = [box('tray', -W, W, -0.4, 0.14, -D, D, 'wood'), box('in', -W + 0.1, W - 0.1, 0.13, 0.16, -D + 0.1, D - 0.1, 'ochre')];
+    for (let i = 0; i < count; i++) {
+      const k = i % 10;
+      const x = -W + 0.2 + k * s + (k > 4 ? 0.3 : 0);
+      const z = -D + 0.2 + Math.floor(i / 10) * d;
+      parts.push(box(`s${i}`, x + 0.07, x + s - 0.07, 0.16, kind === 'gao' ? 0.4 : 0.26, z + 0.09, z + d - 0.09, kind === 'gao' ? 'diep' : 'green'));
+    }
+    return still(parts, 0.45);
+  },
+  // Leaf squares in the frame of n: count of them, cols in a row. A row that is too long lies over the wall.
+  lot: (n = 4, count = 4, cols = 4) => {
+    const W = (Number(n) * UNIT) / 2;
+    const parts = [];
+    for (let i = 0; i < Number(count); i++) {
+      const c = i % Number(cols);
+      const r = Math.floor(i / Number(cols));
+      const over = c >= Number(n) || r >= Number(n);
+      const y = over ? 0.62 : 0.2;
+      parts.push(box(`s${i}`, -W + c * UNIT + 0.05, -W + (c + 1) * UNIT - 0.05, y, y + 0.08, -W + r * UNIT + 0.05, -W + (r + 1) * UNIT - 0.05, over ? 'yellow' : 'greenPale'));
+    }
+    return still(parts, 0.7);
+  },
+  // Blocks of rice in the frame of n, h layers high: count of them. The rest over the rim is too much.
+  khoi: (n = 4, h = 2, count = 16) => {
+    const N = Number(n);
+    const W = (N * UNIT) / 2;
+    const high = (FRAME_HIGH - 0.2) / Number(h);
+    const parts = [];
+    const layer = N * N;
+    for (let k = 0, left = Number(count); left > 0; k++, left -= layer) {
+      const y = 0.2 + k * high;
+      const over = k >= Number(h);
+      for (let i = 0; i < Math.min(left, layer); i++) {
+        const x = -W + (i % N) * UNIT;
+        const z = -W + Math.floor(i / N) * UNIT;
+        // Only the blocks that a child can see: the top layer, and the two sides to the camera.
+        if (left > layer && i % N !== N - 1 && Math.floor(i / N) !== N - 1) continue;
+        parts.push(box(`b${k}-${i}`, x + 0.04, x + UNIT - 0.04, y, y + high - 0.05, z + 0.04, z + UNIT - 0.04, over ? 'yellowPale' : k % 2 ? 'paper' : 'diep'));
+      }
+    }
+    return still(parts, FRAME_HIGH + 0.6);
+  },
+  // A string that lies straight, with a mark at each hand span: every fifth mark is red.
+  'lat-do': (n = 18) => {
+    const s = 0.52;
+    const len = Number(n) * s;
+    return still([box('string', -len / 2, len / 2, 0, 0.14, -0.4, 0.4, 'yellowPale'), ...Array.from({ length: Number(n) + 1 }, (_, i) => box(`m${i}`, -len / 2 + i * s - 0.035, -len / 2 + i * s + 0.035, 0.13, 0.18, i % 5 ? -0.5 : -0.9, i % 5 ? 0.5 : 0.9, i % 5 ? 'wood' : 'vermilion', { mark: true }))], 0.3);
+  },
+  // The string around a cake of n: len marks of it, and knot marks for the knot. The part that is missing is red dots.
+  vong: (n = 4, len = 18, knot = 2) => {
+    const N = Number(n);
+    const w = (N * UNIT) / 2 + 0.1;
+    const y = 0.75;
+    const need = 4 * N;
+    const have = Math.min(need, Number(len));
+    const parts = [];
+    // From the corner in front, around the cake, back to that corner.
+    const spot = (i) => {
+      const side = Math.floor(i / N) % 4;
+      const k = -w + 0.1 + ((i % N) + 0.5) * UNIT;
+      return side === 0 ? [-k, w, 'x'] : side === 1 ? [-w, -k, 'z'] : side === 2 ? [k, -w, 'x'] : [w, k, 'z'];
+    };
+    for (let i = 0; i < need; i++) {
+      const [x, z, along] = spot(i);
+      const l = i < have ? UNIT / 2 : 0.13;
+      const t = i < have ? 0.09 : 0.13;
+      parts.push(box(`v${i}`, x - (along === 'x' ? l : t), x + (along === 'x' ? l : t), y - 0.1, y + 0.1, z - (along === 'z' ? l : t), z + (along === 'z' ? l : t), i < have ? (i % 2 ? 'yellowPale' : 'paperDeep') : 'vermilion'));
+    }
+    // The ends: the knot in front, or the end that is too long on the mat.
+    const rest = Number(len) - need;
+    if (rest > 0 && rest <= Number(knot)) parts.push(box('knot', w - 0.05, w + 0.45, y - 0.25, y + 0.25, w - 0.05, w + 0.45, 'yellowPale'));
+    else if (rest > Number(knot)) parts.push(box('tail', w, w + rest * 0.5, 0, 0.14, w, w + 0.3, 'yellowPale'), box('fall', w, w + 0.18, 0, y + 0.1, w, w + 0.18, 'yellowPale'));
+    if (rest >= 0 && rest < Number(knot)) for (let i = 0; i < Number(knot) - rest; i++) parts.push(box(`miss${i}`, w + 0.2 + i * 0.5, w + 0.45 + i * 0.5, y - 0.13, y + 0.13, w + 0.1, w + 0.35, 'vermilion'));
+    return still(parts, 1.2);
+  },
+  // Rice that ran out, and one handful of rice, beans, or meat.
+  'gao-do': () => still([[-0.9, -0.3, 0.6], [0, 0, 0.9], [0.8, 0.35, 0.55], [0.35, -0.6, 0.35], [-0.5, 0.6, 0.4], [1.3, -0.2, 0.25]].map(([x, z, s], i) => box(`g${i}`, x - s / 2, x + s / 2, 0, 0.1 + s * 0.16, z - s / 2, z + s / 2, i % 2 ? 'paper' : 'diep')), 0.3),
+  nam: (kind = 'rice') => still([box('a', -0.45, 0.45, 0, 0.4, -0.3, 0.3, RAW[kind] ?? 'diep'), box('b', -0.3, 0.3, 0, 0.45, -0.45, 0.45, RAW[kind] ?? 'diep')], 0.5),
+  // A wrapped cake, n units wide, with 0, 2, or 4 strings, neat (0) or crooked (1).
   goi: (n = 4, ties = 4, crook = 0) => {
     const w = (Number(n) * UNIT) / 2;
     const k = Number(crook);
@@ -138,6 +232,7 @@ const THINGS = {
     for (const [i, x] of [-1.5, -0.75, 0, 0.75, 1.5].entries()) parts.push(box(`r${i}`, x - 0.07, x + 0.07, 0.08, 1.12, -0.65, 0.65, 'yellowPale'), box(`rB${i}`, x - 0.07, x + 0.07, -0.02, 1.24, -0.46, 0.46, 'yellowPale'));
     return still(parts, 1.3, { hold: 'front' });
   },
+  // The big pot. water: 0 (low) to 4 (full); fire: 0 to 2.
   noi: (cakes = 4, water = 4, fire = 0) => {
     const W = 2.6;
     const Y = 1.5;
@@ -167,6 +262,7 @@ const THINGS = {
     }
     return still(parts, T0 + 0.3, { shadow: 0 });
   },
+  // The torch with n notches; the flame is at the notch burnt.
   duoc: (n = 8, burnt = 0) => {
     const N = Number(n);
     const b = Number(burnt);

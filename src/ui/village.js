@@ -958,6 +958,7 @@ export async function mountVillage(ctx, params = {}) {
       animals: state.entities.filter((e) => animalOf(e) && !e.item && e.position && !e.hidden).map((e) => figureAt(e.id, { height: 0.8 })).filter(Boolean),
       joys: motes.joys(),
       guesses: query(state, 'guess', 'position'),
+      spots: session.workTargets(),
       stakes: plotStakes(state),
       hamlet: query(state, 'hamletTap', 'position').map((e) => figureAt(e.id, { hamletTap: e.hamletTap })).filter(Boolean),
       pick: (px, py) => {
@@ -1037,8 +1038,8 @@ export async function mountVillage(ctx, params = {}) {
       ctx.bus.emit('sound', 'tap');
       touched('tap', { on: 'pet' }, null, { type: 'pet', id: target.pet });
     } else if (target) {
-      const id = target.person ?? target.thing ?? target.animal ?? null;
-      const on = target.person ? 'person' : target.thing ? 'thing' : target.animal ? 'animal' : target.raid ? 'raid' : target.ground && chooses(target) ? 'place' : 'ground';
+      const id = target.person ?? target.thing ?? target.animal ?? target.work ?? null;
+      const on = target.person ? 'person' : target.thing ? 'thing' : target.animal ? 'animal' : target.raid ? 'raid' : target.work ? 'thing' : target.ground && chooses(target) ? 'place' : 'ground';
       touched('tap', { on, who: id ? kindOf(id) : null }, null, { type: 'tap', target });
     } else {
       ctx.bus.emit('sound', 'tap');
@@ -2784,6 +2785,12 @@ export async function mountVillage(ctx, params = {}) {
       const r = Math.max(Math.hypot(ex.x - c.x, ex.y - c.y), Math.hypot(ez.x - c.x, ez.y - c.y));
       if (Number.isFinite(c.x) && Number.isFinite(c.y) && r > 1) out.push({ x: c.x, y: c.y, r, clear: 1, flat: 0.7 });
     }
+    // The mat of a work (src/works) says its light itself: [{ x, y, z, r (half blocks), clear, flat }].
+    for (const l of session.workLights()) {
+      const c = view.project(l.x / 2, l.y / 2 + 0.5, l.z / 2);
+      const e = view.project(l.x / 2, l.y / 2 + 0.5 + l.r / 2, l.z / 2);
+      if (Number.isFinite(c.x) && Number.isFinite(c.y)) out.push({ x: c.x, y: c.y, r: Math.max(30, Math.hypot(e.x - c.x, e.y - c.y)), clear: l.clear ?? 1, flat: l.flat ?? 0.7 });
+    }
     // In a scene of the legend, Gióng is in the light (#195: at night the child saw only a dark shape
     // go up).
     const scene = session.legend();
@@ -3059,6 +3066,8 @@ export async function mountVillage(ctx, params = {}) {
       const g = query(state, 'guess').find((x) => x.guess.n === n);
       return g ? view.project(g.position.x / 2, g.position.y / 2 + 0.1, g.position.z / 2 + 1) : null;
     },
+    // The screen points of the things of the open work at a mat (#219): [{ id, x, y }], for automatic tests.
+    screenOfWork: () => session.workTargets().map(({ id, at }) => ({ id, ...view.project(at.x / 2, at.y / 2, at.z / 2) })),
     // The plank under a screen point, for automatic tests.
     thingAt: (x, y) => thingUnder({ x, y }, view, query(state, 'item', 'position'))?.e.id ?? null,
     // The target of a tap at a screen point (src/world/hit.js), for automatic tests.

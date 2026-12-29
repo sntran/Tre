@@ -351,7 +351,24 @@ function heapThingNear(things, hit, reach = 1) {
 // game (in a game, a tap goes to the court).
 export const askingChild = (e, session) => Boolean(e.folkChild && String(e.id).startsWith('npc:') && !session.inTask());
 
+// The place of the mat of a work under a finger (#219): the nearest one on the screen whose circle has the point, or
+// null. spots: [{ id, at (half blocks), r (half blocks) }].
+export function workUnder(p, cam, spots = []) {
+  let best = null;
+  for (const s of spots) {
+    const q = cam.project(s.at.x / 2, s.at.y / 2, s.at.z / 2);
+    const side = cam.project(s.at.x / 2 + 0.5, s.at.y / 2 + 0.5, s.at.z / 2);
+    const px = Math.hypot(side.x - q.x, side.y - q.y) || 1; // pixels of about one half block
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d <= Math.max(28, s.r * px) && (!best || d < best.d)) best = { id: s.id, d };
+  }
+  return best?.id ?? null;
+}
+
 export function tapTarget(p, w) {
+  // At the mat of a work its things come first.
+  const mat = workUnder(p, w.cam, w.spots);
+  if (mat) return { work: mat };
   // The plank outlines of the prediction take a tap also with a thing in the hands (#210): the first plank on
   // the gap takes the outlines away, so an outline is never in the way of a put.
   const ghost = guessUnder(p, w.cam, w.guesses ?? []);
@@ -521,6 +538,7 @@ export function sessionScreen(session, cam) {
     persons: list.filter((e) => (e.person || askingChild(e, session)) && e.position && !e.hidden).map((e) => fig(e)),
     friends: friend ? [fig(friend, { height: 1.1 }), ...(hero.riding ? [{ ...fig(hero), id: friend.id }] : [])] : [],
     animals: list.filter((e) => animalOf(e) && !e.item && e.position && !e.hidden).map((e) => fig(e, { height: 0.8 })),
+    spots: session.workTargets(),
     guesses: list.filter((e) => e.guess && e.position),
     stakes: plotStakes(session.state),
     hamlet: list.filter((e) => e.hamletTap && e.position).map((e) => fig(e, { hamletTap: e.hamletTap, height: 0.8 })),

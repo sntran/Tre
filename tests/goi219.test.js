@@ -1,0 +1,203 @@
+// Gói bánh, the wrap of the cakes with bà (#219): each grade finds one thing before the first leaf (or before the
+// string), the world shows what does not fit, and each cake keeps its look.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runHeadless } from './story-run.js';
+import { STEP } from '../src/core/story.js';
+import { getEntity } from '../src/core/world/state.js';
+import { createRng } from '../src/core/rng.js';
+import { taskOf, offOf, covers, nextLayer, LAYERS } from '../src/works/goi-banh/rules.js';
+import { trayKey, fillKey, frameKey, cakeKey, roundKey, spillKey } from '../src/works/goi-banh/view.js';
+import { LINES } from '../src/works/goi-banh/data.js';
+import { tetLook, tetThing } from '../src/world/tetthings.js';
+import { workUnder } from '../src/world/hit.js';
+
+const vi = JSON.parse(readFileSync(new URL('../i18n/vi.json', import.meta.url), 'utf8'));
+const en = JSON.parse(readFileSync(new URL('../i18n/en.json', import.meta.url), 'utf8'));
+const words = (v) => (typeof v === 'string' ? [v] : Object.values(v).flatMap(words));
+
+async function open(grade, seed = 7) {
+  let s;
+  const heard = [];
+  const fails = await runHeadless({ name: 'goi', profile: { name: 'An', lang: 'vi', seed, grade, flags: { 'intro.seen': true, 'prologue.started': true } }, practice: 'goi-banh', steps: [] }, { onSession: (x) => { s = x; } });
+  assert.deepEqual(fails, []);
+  const run = (sec) => { for (let i = 0; i < sec / STEP; i++) { s.step(); heard.push(...s.events()); } };
+  const st = () => s.workState('goi-banh');
+  const tap = (id) => { s.command({ type: 'tap', target: { work: id } }); run(0.2); };
+  const press = () => { s.command({ type: 'hands' }); run(0.5); };
+  const until = (ok, sec = 15) => { for (let t = 0; t < sec && !ok(); t += 0.2) run(0.2); assert.ok(ok(), `in ${sec} s: ${JSON.stringify(st())}`); };
+  run(1);
+  return { s, heard, run, st, tap, press, until, said: (key) => heard.filter((e) => e.type === 'open' && e.textKey === key).length };
+}
+// One cake with the right finds. Return the count of touches and presses.
+function cake(g, wrong = false) {
+  let n = 0;
+  const act = (id) => { if (id) { g.tap(id); n += 1; } g.press(); n += 1; };
+  const find = (part) => {
+    const t = g.st().task;
+    if (wrong) {
+      act(t.choices.find((c) => c.id !== t.right).id);
+      if (part === 'frame') act('rice');
+      g.until(() => g.st().part === part);
+    }
+    act(t.right);
+  };
+  const { kind } = g.st().task;
+  if (kind === 'square') find('frame');
+  if (kind === 'parts') {
+    const t = g.st().task;
+    for (const c of t.choices.filter((x) => x.shape === t.fits).slice(0, t.need)) act(c.id);
+    act('cake');
+  }
+  if (['rows', 'cover', 'blocks'].includes(kind)) find(kind);
+  g.until(() => g.st().part === 'layers');
+  for (const l of LAYERS) act(g.st().task.kind === 'square' ? l : null);
+  if (kind === 'string') {
+    g.until(() => g.st().part === 'string');
+    find('string');
+  }
+  g.until(() => g.st().part === 'ties');
+  for (let i = 0; i < 3; i++) act(null);
+  return n;
+}
+
+test('the numbers: each grade has one right find, the others are too small and too big, and two cakes have other numbers', () => {
+  for (let grade = 0; grade <= 5; grade++) for (let seed = 1; seed <= 20; seed++) {
+    const rng = createRng(seed);
+    const [a, b] = [taskOf(grade, 0, rng), taskOf(grade, 1, rng)];
+    assert.notDeepEqual([a.n, a.h, a.need], [b.n, b.h, b.need], `grade ${grade}, seed ${seed}`);
+    for (const t of [a, b]) {
+      if (t.kind === 'parts') {
+        assert.ok(t.choices.filter((c) => c.shape === t.fits).length >= t.need);
+        assert.ok(covers(Array(t.need).fill(t.fits), t.need));
+        continue;
+      }
+      assert.ok(t.choices.some((c) => c.id === t.right));
+      if (t.kind === 'square') assert.equal(t.choices.filter((c) => c.w === c.d).length, 1);
+      else {
+        assert.equal(t.choices.filter((c) => offOf(t, c.id) === 0).length, 1);
+        assert.ok(t.choices.length === 3 && t.choices.some((c) => offOf(t, c.id) < 0));
+        // A press with no touch takes the first one: it is never the right one.
+        assert.notEqual(t.choices[0].id, t.right);
+      }
+    }
+  }
+  assert.equal(taskOf(3, 0, createRng(3)).choices.find((c) => offOf(taskOf(3, 0, createRng(3)), c.id) === 0).count, taskOf(3, 0, createRng(3)).n ** 2, 'the squares of a square');
+  assert.deepEqual(LAYERS, ['rice', 'bean', 'meat', 'bean', 'rice']);
+  assert.equal(nextLayer(LAYERS), null);
+});
+
+test('each grade: two cakes with fingers only, at most 25 touches and presses for a cake, and the right finds are first tries', async () => {
+  for (let grade = 0; grade <= 5; grade++) {
+    const g = await open(grade);
+    for (let c = 0; c < 2; c++) {
+      g.until(() => g.st()?.cake === c && g.st().part !== 'wait');
+      const n = cake(g);
+      assert.ok(n <= 25, `grade ${grade}, cake ${c + 1}: ${n}`);
+    }
+    g.until(() => g.heard.some((e) => e.type === 'practice'));
+    const skills = g.heard.filter((e) => e.type === 'skill');
+    assert.ok(skills.length === 2 && skills.every((e) => e.solved && e.first), `grade ${grade}: ${JSON.stringify(skills)}`);
+    assert.deepEqual(g.s.profile.tet['goi-banh'].cakes.map((x) => x.crook), [0, 0], 'neat cakes');
+    assert.equal(g.said('dlg.grandma.practice.end.n1') + g.heard.filter((e) => e.screen === 'dialogue').length > 0, true);
+  }
+});
+
+test('a find that does not fit: the world shows it, the child tries again, and the cake keeps its look', async () => {
+  const miss = { 0: [LINES.square.miss], 2: [LINES.rows.short, LINES.rows.over], 3: [LINES.cover.short, LINES.cover.over], 4: [LINES.string.short, LINES.string.over], 5: [LINES.blocks.short, LINES.blocks.over] };
+  for (const [grade, keys] of Object.entries(miss)) {
+    const g = await open(Number(grade));
+    cake(g, true);
+    assert.equal(keys.reduce((a, k) => a + g.said(k), 0), 1, `grade ${grade}: the line of the miss`);
+    const skills = g.heard.filter((e) => e.type === 'skill');
+    assert.ok(!skills[0].solved && skills[1].solved && !skills[1].first, `grade ${grade}`);
+    assert.equal(g.s.profile.tet['goi-banh'].cakes[0].crook, 1, 'this cake leans a little');
+    assert.equal(g.said(LINES.crooked), 1);
+  }
+});
+
+test('grade 1: a frame that is not covered loses its rice, and the leaves come back', async () => {
+  const g = await open(1);
+  const t = g.st().task;
+  const odd = t.choices.find((c) => c.shape !== t.fits).id;
+  g.tap(odd);
+  g.press();
+  g.tap(t.choices.find((c) => c.shape === t.fits).id);
+  g.press();
+  g.tap('cake');
+  g.press();
+  g.run(1);
+  assert.equal(g.said(LINES.parts.miss), 1);
+  assert.ok(getEntity(g.s.state, 'goi-banh:spill'), 'the rice lies beside the frame');
+  g.until(() => g.st().part === 'parts');
+  g.run(1);
+  assert.equal(g.s.workTargets().filter((q) => q.id !== 'cake').length, t.choices.length);
+});
+
+test('K: a layer that is not next hops back, and bà says so', async () => {
+  const g = await open(0);
+  g.tap('square');
+  if (g.st().part === 'frame' && !g.st().chosen) g.tap(g.st().task.right);
+  g.press();
+  g.until(() => g.st().part === 'layers');
+  g.tap('meat');
+  g.press();
+  assert.deepEqual(g.st().layers, []);
+  assert.equal(g.said(LINES.wait), 1);
+  g.tap('rice');
+  g.press();
+  assert.deepEqual(g.st().layers, ['rice']);
+});
+
+test('the mat: the child and bà sit, no animal is on it, the stick stands up, and a press at the mat goes on', async () => {
+  const g = await open(2);
+  const hero = () => getEntity(g.s.state, 'hero');
+  assert.ok(hero().sits && getEntity(g.s.state, 'npc:grandma').sits);
+  const mid = getEntity(g.s.state, 'goi-banh:cake').position;
+  g.run(5);
+  const near = g.s.state.entities.filter((e) => e.steer && !e.person && e.position && !e.hidden && Math.hypot(e.position.x - mid.x, e.position.z - mid.z) < 6);
+  assert.deepEqual(near.map((e) => e.id), []);
+  g.s.command({ type: 'move', id: 'hero', dx: 1, dz: 0 });
+  g.run(1);
+  g.s.command({ type: 'stop', id: 'hero' });
+  g.run(0.2);
+  assert.ok(!hero().sits && !g.s.workState('goi-banh').sits, 'the child stands');
+  assert.ok(getEntity(g.s.state, 'goi-banh:cake'), 'the things stay');
+  assert.equal(g.s.action()?.act, 'play');
+  g.s.command({ type: 'hands' });
+  g.run(1);
+  assert.ok(g.s.workState('goi-banh').sits);
+});
+
+test('the finger: the nearest thing of the mat takes it, and a finger far from each thing takes none', () => {
+  const cam = { project: (x, y, z) => ({ x: (x - z) * 40, y: (x + z) * 20 - y * 40 }) };
+  const spots = [{ id: 'a', at: { x: 0, y: 0, z: 0 }, r: 2 }, { id: 'b', at: { x: 4, y: 0, z: -4 }, r: 2 }];
+  assert.equal(workUnder({ x: 5, y: 5 }, cam, spots), 'a');
+  assert.equal(workUnder({ x: 150, y: 3 }, cam, spots), 'b');
+  assert.equal(workUnder({ x: 80, y: 300 }, cam, spots), null);
+});
+
+test('the looks: each state of the wrap has a picture, and a string that is too short shows the part that is missing', () => {
+  const keys = [frameKey(4, 4), frameKey(4, 5, [], 0, true), frameKey(4, 4, LAYERS), cakeKey(4, 4, 1), spillKey()];
+  for (let grade = 0; grade <= 5; grade++) for (let n = 0; n < 2; n++) {
+    const t = taskOf(grade, n, createRng(5));
+    if (['rows', 'cover', 'blocks'].includes(t.kind)) for (const c of t.choices) keys.push(trayKey(t, c), trayKey(t, c, false), fillKey(t, c, 1), fillKey(t, c, 9));
+    if (t.kind === 'string') for (const c of t.choices) {
+      keys.push(trayKey(t, c), roundKey(t, c));
+      const red = tetThing(tetLook(roundKey(t, c))).parts.filter((p) => p.color === 'vermilion' || p.mat === 'vermilion' || JSON.stringify(p).includes('vermilion')).length;
+      assert.equal(red > 0, offOf(t, c.id) < 0, `${c.count} marks around ${t.n}`);
+    }
+  }
+  for (const k of keys) assert.ok(tetThing(tetLook(k)).parts.length > 0, k);
+});
+
+test('the lines: short up to grade 2, no name of a calculation, and in two languages', () => {
+  const young = [LINES.start, LINES.next, LINES.order, LINES.orderHelp, LINES.ties, LINES.pull, LINES.neat, LINES.crooked, LINES.wait, ...words(LINES.word), ...words(LINES.square), ...words(LINES.parts), ...words(LINES.rows)];
+  for (const k of words(LINES)) {
+    assert.ok(vi[k] && en[k], k);
+    assert.doesNotMatch(vi[k], /phép|nhân|chia|cộng|chu vi|diện tích|thể tích/i, k);
+    // A line can have two short sentences; each one is short.
+    if (young.includes(k)) for (const x of vi[k].split(/[.?!]\s/)) assert.ok(x.split(/\s+/).length <= 14, `${k}: ${x}`);
+  }
+});

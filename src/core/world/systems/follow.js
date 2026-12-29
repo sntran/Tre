@@ -163,6 +163,12 @@ export function workRects(world) {
     const r = Math.max(1, e.solid?.r ?? 1);
     out.push({ x0: e.position.x - r, x1: e.position.x + r, z0: e.position.z - r, z1: e.position.z + r });
   }
+  // The iron that the smith and the child work at: at the anvil, in the fire, and in the trough (#147: she walked past
+  // the bar at the moment of the quench).
+  for (const e of query(world, 'item')) {
+    if (e.item.kind !== 'iron' || e.item.held || e.hidden || !e.position) continue;
+    out.push({ x0: e.position.x - 0.5, x1: e.position.x + 0.5, z0: e.position.z - 0.5, z1: e.position.z + 0.5 });
+  }
   // The things of a puzzle (#104: Nghé stood on the dog of the ferry, and a tap on the dog was a tap
   // on Nghé).
   for (const e of query(world, 'item')) {

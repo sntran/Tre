@@ -1023,6 +1023,37 @@
       }
     },
     {
+      "id": "grandma.practice.end",
+      "start": "n1",
+      "nodes": {
+        "n1": {
+          "speaker": "grandma",
+          "textKey": "dlg.grandma.practice.end.n1",
+          "mood": "happy",
+          "choices": [
+            {
+              "textKey": "dlg.practice.end.stay",
+              "icon": "star",
+              "effects": [
+                {
+                  "open": "practice-stay"
+                }
+              ]
+            },
+            {
+              "textKey": "dlg.practice.end.back",
+              "icon": "back",
+              "effects": [
+                {
+                  "open": "practice-back"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "rope-child.practice.end",
       "start": "n1",
       "nodes": {

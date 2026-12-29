@@ -1,0 +1,396 @@
+// A work at a mat (#219): the child sits at one place, the things lie around, and a person of the village sits near.
+// This is the part that all works at a mat share: the places on the mat, the things that move from one place to
+// another, the touch that chooses and the press that does, and the help after two tries that do not fit (#215).
+// No DOM, no WebGL, and no name of a work.
+//
+// The places are in half blocks from the middle of the mat, as the child sees them: u to the right, v down the
+// screen, up over the ground. When the child turns the view, the mat turns with it: nothing hides behind a person.
+import { getEntity, removeEntity } from '../core/world/state.js';
+
+const SEAT = -0.55; // how low a person sits
+const FAILS = 2; // so many tries that do not fit bring the help (#215)
+const PRESSES = 12; // so many presses with nothing new bring the help too
+const LEAVE = 0.45; // seconds of the stick: the child stands up
+const HALF = Math.SQRT1_2;
+export const REACH = 2.4; // half blocks around a thing that a finger can touch
+const mix = (a, b, k) => a + (b - a) * k;
+
+// The place on the ground: u, v (as the child sees them) to the side of the mat (x, z).
+export const flat = (u, v) => ({ x: (v + u) * HALF, z: (v - u) * HALF });
+
+// ctx: what a work can use of the game (src/works/index.js). o: { id, person (the entity of the person who sits
+// with the child), child, host (places [u, v]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
+// lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat]) }.
+export function createTable(ctx, o) {
+  const things = new Map(); // id -> { u, v, up, turn, look, fly, ... }
+  let timers = [];
+  let now = 0;
+  let on = false; // the work is open (its things lie on the mat)
+  let sits = false; // the child sits at the mat
+  let mid = null; // the middle of the mat, in half blocks of the world
+  let step = null; // the part of the work that goes on (see begin)
+  let chosen = null; // the thing that the child touched
+  let pushed = 0; // seconds of the stick
+  let back = null; // the child walks back to the mat after a touch on this thing
+  let homes = null; // where the persons stood before
+  let seated = new Map(); // entity -> { u, v }
+  let framed = null;
+
+  const world = () => ctx.world();
+  const ent = (id) => getEntity(world(), id);
+  const name = (id) => `${o.id}:${id}`;
+  const turnNow = () => Math.round((ctx.view() - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2);
+
+  // A place of the mat in the world.
+  function at(u, v, up = 0) {
+    const p = flat(u, v);
+    const a = turnNow();
+    const x = mid.x + p.x * Math.cos(a) + p.z * Math.sin(a);
+    const z = mid.z - p.x * Math.sin(a) + p.z * Math.cos(a);
+    return { x, y: mid.y + up, z };
+  }
+
+  // ---------------------------------------------------------------- The things
+  function put(id, look, u, v, extra = {}) {
+    things.set(id, { up: 0, turn: 0, ...things.get(id), id, look, u, v, ...extra });
+    return id;
+  }
+  const change = (id, look) => { if (things.has(id)) things.get(id).look = look; };
+  function drop(...ids) {
+    for (const id of ids) {
+      things.delete(id);
+      if (ent(name(id))) removeEntity(world(), name(id));
+    }
+  }
+  const dropAll = (start) => drop(...[...things.keys()].filter((id) => id.startsWith(start)));
+  // A thing flies in an arc to a place in t seconds, and then (then) something happens.
+  function fly(id, u, v, { t = 0.45, up = 0, arc = 2, turn = null, then = null } = {}) {
+    const e = things.get(id);
+    if (!e) return;
+    e.fly = { from: { u: e.u, v: e.v, up: e.up, turn: e.turn }, to: { u, v, up, turn: turn ?? e.turn }, arc, time: t, age: 0, then };
+  }
+  function moveThings(dt) {
+    for (const e of [...things.values()]) {
+      if (e.fly) {
+        const f = e.fly;
+        f.age = Math.min(f.time, f.age + dt);
+        const k = f.age / f.time;
+        for (const key of ['u', 'v', 'up', 'turn']) e[key] = mix(f.from[key], f.to[key], k);
+        e.up += Math.sin(Math.PI * k) * f.arc;
+        if (k >= 1) {
+          delete e.fly;
+          f.then?.();
+          if (!things.has(e.id)) continue;
+        }
+      }
+      show(e);
+    }
+  }
+  function show(e) {
+    const p = at(e.u, e.v, e.up);
+    const old = ent(name(e.id)) ?? ctx.add({ id: name(e.id), keep: false, look: e.look, position: { ...p, facing: 0 } });
+    old.look = e.look;
+    Object.assign(old.position, p, { facing: e.turn + turnNow() });
+    if (e.lamp) old.lamp = e.lamp;
+    else delete old.lamp;
+    if (e.hidden) old.hidden = true;
+    else delete old.hidden;
+  }
+
+  // ---------------------------------------------------------------- The persons
+  const face = (p, to) => Math.atan2(to.x - p.x, to.z - p.z);
+  // A person at a place of the mat. sit: the person sits; to: the place where the person looks.
+  function seat(id, u, v, { sit = true, to = [0, 0], pose = null } = {}) {
+    const e = ent(id);
+    if (!e?.position) return;
+    homes ??= new Map();
+    if (!homes.has(id)) homes.set(id, { position: { ...e.position }, look: e.look });
+    seated.set(id, { u, v, sit, to, pose });
+    delete e.route;
+    seatNow(id);
+  }
+  function seatNow(id) {
+    const s = seated.get(id);
+    const e = ent(id);
+    if (!s || !e?.position) return;
+    const p = at(s.u, s.v);
+    Object.assign(e.position, p, { facing: face(p, at(...s.to)) });
+    if (e.motion) Object.assign(e.motion, { speed: 0, vx: 0, vz: 0 });
+    delete e.route;
+    delete e.hidden;
+    if (s.sit) e.sits = { seat: SEAT };
+    else delete e.sits;
+    if (s.pose) e.pose = s.pose;
+    else delete e.pose;
+  }
+  function rise(id) {
+    const e = ent(id);
+    seated.delete(id);
+    if (!e) return;
+    delete e.sits;
+    delete e.pose;
+    delete e.asleep;
+    delete e.lie;
+  }
+  const say = (key, params = {}, who = o.person) => { if (ent(who)) ctx.callout(who, key, params, { asked: true }); };
+  const point = (u, v, who = o.person, t = 2.5) => {
+    const e = ent(who);
+    if (!e) return;
+    const p = at(u, v);
+    e.gesture = { act: 'point', x: p.x, z: p.z, t };
+  };
+  const sound = (key) => ctx.emit({ type: 'sound', sound: key });
+
+  // ---------------------------------------------------------------- The mat is clear
+  // The grass on the mat goes while the work is open, and no animal and no other person walks over the things: who
+  // comes too near goes to the edge of the mat.
+  let cleared = new Set();
+  function clear() {
+    const { u: [u0, u1], v: [v0, v1] } = o.room ?? { u: [-9, 9.5], v: [-11, 18] };
+    const a = turnNow();
+    for (const e of world().entities) {
+      if (!e.position || e.item || e.id === 'hero' || e.id === ctx.hero()?.riding || e.id.startsWith(`${o.id}:`) || seated.has(e.id) || e.hidden) continue;
+      if (e.hamletTap || (!e.motion && !e.chunk)) continue;
+      const dx = e.position.x - mid.x;
+      const dz = e.position.z - mid.z;
+      const x = dx * Math.cos(a) - dz * Math.sin(a);
+      const z = dx * Math.sin(a) + dz * Math.cos(a);
+      const u = (x - z) * HALF;
+      const v = (x + z) * HALF;
+      if (u <= u0 || u >= u1 || v <= v0 || v >= v1) continue;
+      if (!e.steer && !e.follow && !e.person) {
+        e.hidden = true;
+        cleared.add(e.id);
+        continue;
+      }
+      // The nearest edge, and never the edge to the child, where the lines and the button are.
+      const [du, dv] = [[u0 - u, 0], [u1 - u, 0], [0, v0 - v]].sort((p, q) => Math.hypot(...p) - Math.hypot(...q))[0];
+      Object.assign(e.position, at(u + du, v + dv), { facing: e.position.facing, y: e.position.y });
+    }
+  }
+  // At night, oil lamps stand at the mat, and the mat is in the light, so that the child can count.
+  const dark = () => { const m = world().clock.minutes % 1440; return m < 360 || m >= 1080; };
+  function lamps() {
+    for (const [i, [u, v]] of (o.lamps ?? []).entries()) {
+      if (!dark()) drop(`lamp${i}`);
+      else if (!things.has(`lamp${i}`)) put(`lamp${i}`, 'oil-lamp', u, v);
+    }
+  }
+  function unclear() {
+    for (const id of cleared) if (ent(id)) delete ent(id).hidden;
+    cleared = new Set();
+  }
+
+  // ---------------------------------------------------------------- The parts of the work
+  // begin(part): the next part of the work goes on. part:
+  //   key      its name
+  //   icon     the picture of the button (a word, or a function of the chosen place)
+  //   act      the word of the act (for the tests and the robots)
+  //   spots()  the places that a finger can choose: [{ id, u, v, r }]; the first one is the one that a press with no
+  //            touch takes, so it is never the right one when the child must find it
+  //   press(id) the press at the chosen place
+  //   pick(id) the touch itself did something (true): a touch that says "enough"
+  //   ask      the line that says what to do (also after a wave)
+  //   show()   the place that the help shows
+  //   told     the line of the help
+  function begin(part) {
+    step = { fails: 0, idle: 0, helped: false, asked: false, ...part };
+    chosen = null;
+    if (part.ask) say(...[].concat(part.ask));
+    ctx.emit({ type: 'hud' });
+  }
+  const spotsNow = () => (step?.spots?.() ?? []);
+  const spotOf = (id) => spotsNow().find((s) => s.id === id) ?? null;
+  const helpSpot = () => (step?.helped ? spotOf(step.show?.()) : null);
+  const spotNow = () => spotOf(chosen) ?? helpSpot() ?? spotsNow()[0] ?? null;
+  function touch(id) {
+    const s = spotOf(id);
+    if (!s) return false;
+    // The child stands somewhere else: the touch brings the child back to the mat, and then the thing is chosen.
+    if (!sits) {
+      back = { id, d: Infinity, still: 0 };
+      const p = at(...o.child);
+      ctx.goTo({ x: p.x / 2, y: p.z / 2 });
+      return true;
+    }
+    const again = chosen === id;
+    chosen = id;
+    if (step.pick?.(id, again)) chosen = null;
+    else sound('tap');
+    ctx.emit({ type: 'hud' });
+    return true;
+  }
+  function press() {
+    const s = spotNow();
+    if (!s || !step) return;
+    step.idle += 1;
+    const was = step;
+    step.press(s.id, { chose: chosen === s.id });
+    if (step === was && step && !step.helped && step.idle >= PRESSES) help();
+  }
+  // A try that does not fit. The second one brings the help, and then the right place is not the find of the child.
+  function miss(wait = 1.6) {
+    if (!step) return;
+    step.fails += 1;
+    chosen = null;
+    if (step.fails >= FAILS) {
+      const was = step;
+      if (wait) later(wait, () => { if (step === was) help(); });
+      else help();
+    }
+  }
+  function help() {
+    if (!step || step.helped || !step.show) return;
+    step.helped = true;
+    chosen = null;
+    const s = helpSpot();
+    if (s) point(s.u, s.v);
+    if (step.told) say(...[].concat(step.told));
+    ctx.emit({ type: 'hud' });
+  }
+  // A wave asks for help: the line again, and at the second time the hand of the person shows the place.
+  function wave() {
+    if (!on || !sits || !step) return false;
+    if (step.asked && step.show && !step.helped) help();
+    else if (step.helped && step.told) {
+      const s = helpSpot();
+      if (s) point(s.u, s.v);
+      say(...[].concat(step.told));
+    } else if (step.ask) say(...[].concat(step.ask));
+    step.asked = true;
+    return true;
+  }
+  // The skill of a part: solved, and right at the first try with no help.
+  function skill(id, solved, level = 1) {
+    const first = solved && step.fails === 0 && !step.helped;
+    ctx.skill({ type: 'skill', task: o.id, skill: id, level, evidence: true, solved, first, efficient: first, mashing: false, parts: [], resets: step.fails, latencies: [], hint: step.helped ? 1 : 0 });
+    return first;
+  }
+
+  // ---------------------------------------------------------------- The time
+  const later = (t, fn) => { timers.push({ at: now + t, fn }); };
+  function tick(dt) {
+    if (!on || !mid) return;
+    now += dt;
+    for (const t of timers.filter((q) => q.at <= now).sort((a, b) => a.at - b.at)) {
+      timers = timers.filter((q) => q !== t);
+      t.fn();
+      if (!on) return;
+    }
+    moveThings(dt);
+    clear();
+    lamps();
+    // The ring of the place that the button works at.
+    const s = sits ? spotNow() : null;
+    if (s && chosen) put('ring', 'place-glow', s.u, s.v, { up: 0.02 });
+    else drop('ring');
+    if (!sits) {
+      comeBack(dt);
+      return;
+    }
+    // The child sits on the mat, and never on the back of Nghé.
+    if (ctx.hero()?.riding) delete ctx.hero().riding;
+    for (const id of seated.keys()) seatNow(id);
+    const h = ctx.hero();
+    pushed = h?.intent && Math.hypot(h.intent.dx ?? 0, h.intent.dz ?? 0) > 0.3 ? pushed + dt : 0;
+    if (pushed > LEAVE) stand();
+    else frame();
+  }
+  // The child arrives (or stops near) after a touch from far away.
+  function comeBack(dt) {
+    const h = ctx.hero();
+    if (!back || !h?.position) return;
+    const p = at(...o.child);
+    const d = Math.hypot(h.position.x - p.x, h.position.z - p.z);
+    back.still = h.route ? 0 : back.still + dt;
+    if (d > 6 && back.still < 1) return;
+    const { id } = back;
+    back = null;
+    delete h.route;
+    if (d > 14) return;
+    sit();
+    touch(id);
+  }
+  // The camera shows the whole mat with the persons.
+  function frame() {
+    const key = `${turnNow()}`;
+    if (framed === key) return;
+    framed = key;
+    ctx.emit({ type: 'workView', key: o.id, points: view(), sight: [at(0, 0)], turn: false });
+  }
+  const view = () => (mid ? (o.view ?? [[-6, -5], [6, -5], [-6, 9], [6, 9]]).map(([u, v, up = 0]) => at(u, v, up)) : null);
+
+  // ---------------------------------------------------------------- The start and the end
+  function open() {
+    const c = ctx.at(o.centre.frame, ...o.centre.at);
+    mid = { x: c.x * 2, y: ctx.env().groundY(c.x, c.y), z: c.y * 2 };
+    on = true;
+    now = 0;
+    timers = [];
+    sit();
+  }
+  function sit() {
+    const h = ctx.hero();
+    if (!h || !on) return false;
+    if (h.riding) ctx.command({ type: 'ride', id: 'hero' });
+    ctx.command({ type: 'stop', id: 'hero' });
+    sits = true;
+    back = null;
+    pushed = 0;
+    framed = null;
+    seat(h.id, ...o.child, { to: o.look ?? [0, 0] });
+    if (ent(o.person)) seat(o.person, ...o.host, { to: o.look ?? [0, 0] });
+    ctx.emit({ type: 'workStart', key: o.id });
+    ctx.emit({ type: 'hud' });
+    return true;
+  }
+  // The child stands up; the things stay on the mat, and a press beside it goes on.
+  function stand() {
+    if (!sits) return;
+    sits = false;
+    for (const id of [...seated.keys()]) rise(id);
+    chosen = null;
+    ctx.emit({ type: 'hud' });
+  }
+  function close() {
+    stand();
+    for (const [id, h] of homes ?? []) {
+      const e = ent(id);
+      if (e?.position && id !== 'hero' && !e.route) Object.assign(e.position, h.position);
+    }
+    homes = null;
+    seated = new Map();
+    unclear();
+    drop(...things.keys());
+    on = false;
+    step = null;
+    timers = [];
+  }
+  // The acts of the big button.
+  function act(add, reach) {
+    if (!on || !step) return;
+    const h = ctx.hero();
+    if (!sits) {
+      add({ act: 'play', icon: 'talk', target: o.person, at: at(...o.child), rank: -1, run: sit }, reach + 4);
+      return;
+    }
+    const s = spotNow();
+    if (!s) return;
+    const icon = typeof step.icon === 'function' ? step.icon(s.id) : step.icon;
+    add({ act: step.act ?? 'put', icon, ...(s.look ? { thing: s.look } : {}), target: name(s.id), at: { ...h.position }, rank: -20, run: press }, reach + 4);
+  }
+
+  return {
+    put, change, drop, dropAll, fly, at, seat, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view,
+    thing: (id) => things.get(id) ?? null,
+    has: (id) => things.has(id),
+    on: () => on,
+    sits: () => on && sits,
+    step: () => step,
+    chosen: () => chosen,
+    lights: () => (on && mid && dark() ? (o.light ?? []).map(([u, v, r, clear = 1, flat = 0.7]) => ({ ...at(u, v), r, clear, flat })) : []),
+    // The place of the help, in the red circle of the game.
+    marks: () => { const s = sits ? helpSpot() : null; return s && ent(name(s.id)) ? [name(s.id)] : []; },
+    targets: () => (on ? spotsNow().map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH })) : []),
+  };
+}

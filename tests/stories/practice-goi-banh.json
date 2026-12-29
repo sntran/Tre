@@ -1,0 +1,414 @@
+{
+  "name": "practice-goi-banh",
+  "about": {
+    "vi": "Luyện tập gói bánh chưng: đường link đưa An đến chiếu của bà. An chọn hai lá giống nhau cho kín khung, xếp gạo, đậu, thịt, đậu, gạo, rồi buộc lạt. Xong hai cái bánh, bà cảm ơn, An về chỗ cũ.",
+    "en": "Practice of the wrap: the link takes An to the mat of bà. An puts two leaves of one shape together so that they cover the frame, lays rice, beans, meat, beans, and rice, and ties the strings. After two cakes bà says thank you, and An goes back."
+  },
+  "profile": {
+    "name": "An",
+    "grade": 1,
+    "lang": "vi",
+    "seed": 7,
+    "flags": {
+      "intro.seen": true,
+      "prologue.started": true
+    }
+  },
+  "practice": "goi-banh",
+  "steps": [
+    {
+      "wait": 0.5
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.start"
+          }
+        }
+      ]
+    },
+    {
+      "wait": 2
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.parts.ask.2"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "part1"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "part4"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "cake"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.parts.good"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "wait": 1
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.word.meat"
+          }
+        },
+        {
+          "text": {
+            "shown": "tet.goi.ties"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.neat"
+          }
+        }
+      ]
+    },
+    {
+      "wait": 4.6
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.next"
+          }
+        },
+        {
+          "text": {
+            "shown": "tet.goi.parts.ask.4"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "part1"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "part2"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "part4"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "part5"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "cake"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.parts.good"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "wait": 1
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "tet.goi.word.meat"
+          }
+        },
+        {
+          "text": {
+            "shown": "tet.goi.ties"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "wait": 4.6
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "dlg.grandma.practice.end.n1"
+          }
+        }
+      ]
+    }
+  ]
+}

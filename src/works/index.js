@@ -6,13 +6,19 @@
 //   arrive(o)       the things that the work puts in the world before the child comes (the cart on the road)
 //   open(o)         the work starts; true when it did
 //   active()        is the work open?
+//   sits()          does the work have the child at its place now? Then the button and the finger are only of this work,
+//                   as in a folk game
 //   act(add, reach) the acts of the big button: add({ act, icon, target, at, rank, run }, reach), as for the
 //                   other acts of the session
 //   targets()       the things that a finger can touch: [{ id, at: { x, y, z } (half blocks), r (half blocks) }]
 //   touch(id, o)    the child touched a target (o.to: the target where a pull of the finger ended); true when
 //                   the work took it
+//   lights()        the light of the mat at night: [{ x, y, z, r (half blocks), clear (0 to 1), flat (0 to 1) }]
+//   marks()         the entities in the red circle of the help
+//   drag(from, to)  a pull of the finger from one target to a point: { x, z } (half blocks)
 //   commit()        the child says "enough": the act that asks the person to look, or null
 //   event(ev)       something happened in the world (a put, a take)
+//   person()        the entity of the person who sits with the child; a touch on that person asks for the line again
 //   help(by)        the child asks for help ('hand'), or needs it ('time'); true when the person helps
 //   tick(dt)        one step of the world
 //   view()          the points that the camera shows (half blocks), or null
@@ -22,23 +28,30 @@
 // ctx is what a work can use of the game: { world, env, hero, data, profile, emit, say, queue, ... } (see worksContext
 // in src/core/session.js). A work never reads the session.
 import { createCart } from './cart/index.js';
+import { createGoi } from './goi-banh/index.js';
 
-export const FOLDERS = Object.freeze({ cart: createCart });
+export const FOLDERS = Object.freeze({ cart: createCart, 'goi-banh': createGoi });
 
 export function createWorks(ctx, folders = FOLDERS) {
   const works = new Map(Object.entries(folders).map(([id, create]) => [id, create(ctx)]));
   const list = [...works.values()];
-  const now = () => [...works].find(([, w]) => w.active?.()) ?? null;
+  // The work that has the child comes first.
+  const now = () => [...works].find(([, w]) => w.sits?.()) ?? [...works].find(([, w]) => w.active?.()) ?? null;
   return {
     has: (id) => works.has(id),
     of: (id) => works.get(id) ?? null,
     // The id of the open work, or null.
     active: () => now()?.[0] ?? null,
+    sits: () => list.some((w) => w.sits?.()),
+    state: (id) => works.get(id)?.state?.() ?? null,
     open: (id, o) => Boolean(works.get(id)?.open(o)),
     arrive: (id, o) => works.get(id)?.arrive?.(o),
     act: (add, reach) => { for (const w of list) if (w.active?.()) w.act?.(add, reach); },
     targets: () => list.flatMap((w) => (w.active?.() ? w.targets?.() ?? [] : [])),
     touch: (id, o = {}) => list.some((w) => w.active?.() && Boolean(w.touch?.(id, o))),
+    lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
+    marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),
+    drag: (from, to) => list.some((w) => w.sits?.() && Boolean(w.drag?.(from, to))),
     commit: (id) => works.get(id)?.commit?.() ?? null,
     event: (ev) => { for (const w of list) w.event?.(ev); },
     help: (by = 'hand') => Boolean(now()?.[1].help?.(by)),

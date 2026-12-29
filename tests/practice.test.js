@@ -8,8 +8,13 @@ import { heroPlace } from '../src/core/world/save.js';
 import { serialize, deserialize } from '../src/core/save.js';
 import { runHeadless, data } from './story-run.js';
 import { load } from './helpers.js';
+import { createRng } from '../src/core/rng.js';
+import { taskOf as goiTask } from '../src/works/goi-banh/rules.js';
 
 const practice = load('data/world/practice.json');
+// The works of the second story, and the skills of their grades (K to 5).
+const skillsOf = (taskOf) => new Set([0, 1, 2, 3, 4, 5].map((g) => taskOf(g, 0, createRng(1)).skill));
+const WORKS = new Map([['goi-banh', skillsOf(goiTask)]]);
 const trials = load('data/trials.json').trials;
 const vi = load('i18n/vi.json');
 const en = load('i18n/en.json');
@@ -52,6 +57,10 @@ test('each activity has its texts, its trial, its skills, its place, and its sto
       // the memory of the facts.
       assert.equal(a.person, data.hamlet.stations[a.task], `${a.id}: the person of the activity`);
       assert.ok(a.skills.includes(data.planting.skill), `${a.id}: the skills of the activity`);
+    } else if (WORKS.has(a.task)) {
+      // A work in its own folder (#219): bà of the yard, and the skills of its grades.
+      assert.equal(a.person, 'grandma', `${a.id}: the person of the work`);
+      assert.deepEqual([...a.skills].sort(), [...WORKS.get(a.task)].sort(), `${a.id}: the skills of the grades`);
     } else {
       const def = trials.find((t) => t.id === a.trial);
       assert.ok(def, `${a.id}: trial ${a.trial}`);
