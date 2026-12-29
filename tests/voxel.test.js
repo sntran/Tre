@@ -208,7 +208,10 @@ test('the hero is made of parts from the choices at the start', () => {
   assert.equal(boy.parts.find((p) => p.name === 'skull').color, 'skin3');
   assert.equal(boy.parts.find((p) => p.name === 'torso').color, 'ochre');
   const girl = person(heroLook({ gender: 'girl', skin: 1, face: 1, hair: 4, clothes: 1 }, HERO));
-  assert.ok(girl.parts.some((p) => p.name === 'skirt') && girl.parts.some((p) => p.name === 'yem'));
+  assert.ok(girl.parts.some((p) => p.name === 'skirt'));
+  // A girl has a shirt, and no bare back (#216).
+  assert.ok(!girl.parts.some((p) => p.name === 'yem'));
+  assert.equal(girl.parts.find((p) => p.name === 'torso').color, 'indigo');
   assert.ok(girl.parts.some((p) => p.name.startsWith('braid')));
   // Every part hangs on a part that exists, and uses a palette color.
   for (const fig of [boy, girl, nghe(), figureOf({ kind: 'serpent' }), figureOf({ hat: 'plume', item: 'staff', beard: true })]) {

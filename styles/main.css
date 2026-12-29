@@ -1313,18 +1313,18 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .print-card { cursor: pointer; }
 .print-card .print-open { flex: none; width: 48px; height: 48px; padding: 5px; border: 2px solid var(--ink); border-radius: var(--corner); background: var(--paper); }
 .print-card .print-open .btn-icon { display: block; width: 100%; height: 100%; }
-/* The first card of all (issue 191): a big open page of the notebook under the goal bar, above the
-   hero (a card in the middle of the screen covered the hero). */
-.print-card.first { flex-direction: column; gap: 6px; padding: 14px 18px; font-size: 1.15em; text-align: center; }
-.print-card.first .print-open { width: 72px; height: 72px; }
-.print-card.first .note-print { width: 112px; height: 112px; }
-.print-card.first .note-print > * { width: 100%; height: 100%; }
+/* The first card of all is as small as each other card (issue 216: a big card covered the first ride).
+   src/ui/village.js puts the card where no person and no line is. */
+.print-card .note-print > * { width: 100%; height: 100%; }
+/* The card slides into the button where the notebook is. */
+.print-card.going { pointer-events: none; animation: none; transform-origin: center; }
+.icon-btn.got-print { animation: glow-once 0.5s ease-in-out 1; }
 /* The menu button glows at the first card of the notebook: the notebook is in the menu (#81). */
 .icon-btn.glow-once, .act-btn.glow-once { animation: glow-once 1.2s ease-in-out 5; }
 @keyframes glow-once { 50% { box-shadow: 0 0 12px 5px var(--yellow); transform: scale(1.12); } }
 /* The card stays between the two edges of the screen: centered with auto margins, never pushed past
    the right edge by a shift of half its width (#81: "Sổ tay có t… đỏ." on a screen of 390). */
-.print-card { left: 12px; right: 12px; width: fit-content; max-width: none; margin-inline: auto; transform: none; }
+.print-card { left: 12px; right: 12px; width: fit-content; max-width: 320px; margin-inline: auto; transform: none; }
 /* The line of the card wraps in the card, and is never cut at the edge of the screen (#77). */
 .print-card > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 

@@ -72,7 +72,7 @@ test('at the level of the model: the first line with "thang" has the word line, 
     if (!/healer/.test(k)) continue;
     assert.ok(!/lá này|mỗi lá|một lá là/i.test(v), `${k}: "${v}"`);
   }
-  assert.match(vi.t('dlg.healer.trial.n4.model', { k: { key: 'num.4' } }), /Giỏ mẫu có hai gói\. Mỗi gói là một thang\./);
+  assert.match(vi.t('dlg.healer.trial.n1.model', { k: { key: 'num.4' } }), /Giỏ mẫu có hai gói\. Mỗi gói là một thang\./);
 });
 
 test('each put has its put line, also while a help plays; no break while the child puts; next to her the act is the give, and no "come to me"', async () => {

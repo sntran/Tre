@@ -51,15 +51,16 @@ test('a new profile: the intro opens as lines; the choice and the next screen co
   // The view closes the name screen: the talk goes on with its next line.
   session.command({ type: 'closed' });
   assert.equal(session.screen, 'dialogue');
-  // The line for a touch screen, then grandma says how to ride the calf (#60), as the last line,
-  // with the calf named (#66).
-  assert.equal(opens(session.events()).at(-1).textKey, 'dlg.grandma.intro.n4');
-  session.command({ type: 'next' });
-  assert.ok(profile.flags['intro.seen']);
+  // Grandma says how to ride the calf (#60), with the calf named (#66). The line about the circle with the
+  // face comes after it, as the last line (#216: the child touched the circle at once, nobody walked, and
+  // the talk about the ride began).
   assert.equal(opens(session.events()).at(-1).textKey, 'dlg.grandma.intro.ride');
-  // A tap on the calf that the line names closes the box and chooses the calf (#66: two taps on
+  assert.ok(profile.flags['intro.seen']);
+  // A tap on the calf that the line names shows the last line and chooses the calf (#66: two taps on
   // the calf did nothing while the box was open).
   session.command({ type: 'pet', id: 'friend:nghe' });
+  assert.equal(opens(session.events()).at(-1).textKey, 'dlg.grandma.intro.n4', 'the circle is the last line');
+  session.command({ type: 'next' });
   // The talk ended: the world goes on.
   assert.equal(session.screen, null);
   assert.equal(session.busy, false);

@@ -13,6 +13,8 @@
 // itself, and touches each red circle (tests/side-works.js, #214). --seed 7: the seed of the world.
 // --diary: the play diary is on (#204), and out/diary-<n>.txt gets it at the end. --stops 20,30: the child
 // does nothing for so many seconds, one time at each tenth turn; the log says when.
+// --girl: the child touches "Bạn gái" and keeps the look that comes with it (#216). A frame also comes at each
+// card of a new print.
 // --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
 // not come, when the game has an error, or when the diary shows a child who finds no way.
@@ -134,7 +136,7 @@ const heardAfter = async (loc, what) => {
 for (let k = 0; k < 20 && !(await inWorld()); k++) {
   if (await page.locator('.name-input:visible').count()) {
     await heardAfter(page.locator('.option-grid button:visible').nth(1), 'girl');
-    await heardAfter(page.locator('.option-grid button:visible').nth(0), 'boy');
+    if (!args.includes('--girl')) await heardAfter(page.locator('.option-grid button:visible').nth(0), 'boy');
     await heardAfter(page.locator('.name-choices button:visible').first(), 'name');
     await shot('create-name');
   } else if (await page.locator('.grade-actions:visible').count()) {
@@ -151,6 +153,15 @@ for (let k = 0; k < 20 && !(await inWorld()); k++) {
 log(`the voice at the choices: ${JSON.stringify(told)}`);
 await page.waitForFunction(() => window.tre.activeVillage, null, { timeout: 120000 });
 await page.waitForTimeout(2000);
+await page.exposeFunction('__card', () => shot('card'));
+await page.evaluate(() => {
+  let last = null;
+  new MutationObserver(() => {
+    const c = document.querySelector('.print-card:not(.going)');
+    if (c && c !== last) setTimeout(() => window.__card(), 600);
+    last = c ?? last;
+  }).observe(document.body, { childList: true, subtree: true });
+});
 let result = null;
 const sidesDone = []; // the side works that are done, also on an earlier day of the play
 try {

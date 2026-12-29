@@ -11,7 +11,7 @@
     { "press": { "entity": "npc:smith" } },
     { "until": { "event": "open", "with": { "screen": "dialogue" }, "timeout": 20 } },
     { "read": true },
-    { "expect": [{ "text": { "shown": "dlg.smith.trial.n1" } }] },
+    { "expect": [{ "text": { "shown": "dlg.smith.trial.n1.pieces" } }] },
     { "repeat": 2, "steps": [
       { "press": { "entity": "npc:smith" } },
       { "wait": 1.5 },

@@ -2,6 +2,7 @@
 // it on the pile, and the next press takes a plank of another length, so that presses alone fill
 // the gap; the farmer counts the ducks by ones up to grade 1 and by twos from grade 2, and each
 // duck hops at its word.
+import { FIRST_LEAST, PRINT_LEAST } from '../src/core/printcard.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -84,11 +85,16 @@ test('an odd flock by twos ends with one more', () => {
   assert.equal(i18n.t('event.duck.counted', { list }), 'Hai, bốn, và một nữa là năm. Đủ đàn rồi!');
 });
 
-test('the first card of the notebook is a big open page of the notebook under the goal bar', () => {
+// #216 changed this rule: the big first page covered the first ride. The first card comes only with empty hands
+// and with no work (#191), stays longer, and is as small as each other card. Its place: tests/first216.test.js.
+test('the first card of the notebook comes with no work and empty hands, stays longer, and is small', () => {
   const ui = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../styles/main.css', import.meta.url), 'utf8');
   assert.match(ui, /class: first \? 'print-card first' : 'print-card'/);
-  assert.match(css, /\.print-card\.first \{ flex-direction: column;/);
+  assert.match(ui, /if \(printCard \|\| printWait \|\| !printQueue\.length \|\|[^\n]*session\.workHere\(\) \|\| session\.carried\(\)\) return;/);
+  assert.ok(FIRST_LEAST > PRINT_LEAST);
+  assert.doesNotMatch(css, /\.print-card\.first/, 'no other size for the first card');
+  assert.match(css, /\.print-card \{ left: 12px; right: 12px; width: fit-content; max-width: 320px;/);
 });
 
 // The sleep itself and its clock: tests/rest155.test.js (the child wakes at 7:00).

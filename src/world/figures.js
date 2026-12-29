@@ -275,8 +275,9 @@ export function chicken(look = {}) {
 export function fish() {
   const parts = [
     P('trunk', [0.4, 0.5, 1.2], 'ash', [0, 0, 0]),
-    P('tail', [0.1, 0.5, 0.5], 'ashLight', [0, 0, -0.75]),
-    P('fin', [0.08, 0.25, 0.4], 'ashLight', [0, 0.35, 0]),
+    P('belly', [0.42, 0.16, 1], 'diep', [0, -0.18, 0.05]),
+    P('tail', [0.1, 0.6, 0.35], 'vermilionPale', [0, 0, -0.8]),
+    P('fin', [0.08, 0.25, 0.4], 'vermilionPale', [0, 0.35, 0]),
   ];
   return { kind: 'fish', parts, scale: 0.8, height: 0.5, shadow: 0 };
 }

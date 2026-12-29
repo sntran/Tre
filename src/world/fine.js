@@ -489,13 +489,22 @@ export function duckFine(coat) {
   return { kind: 'float', parts, scale: 0.32, grid: 0.25, height: 4.5, shadow: 0 };
 }
 
-// A fish at the ford: a body, a tail that wiggles, fins, and an eye.
+// A fish that a child knows from its side (#216: in the notebook it looked like a stone): a body that is thin
+// at the tail and at the mouth, a pale belly, a line of the gill, and red fins with a forked tail.
 export function fishFine() {
   const parts = [
-    ...bevel('trunk', [1.25, 1.75, 4], 'ash', [0, 0, 0]),
-    P('tail', [0.25, 1.75, 1.25], 'ashLight', [0, 0, -2.5]),
-    P('fin', [0.25, 0.75, 1.5], 'ashLight', [0, 1.2, 0]),
+    P('trunk', [1.1, 1.75, 2], 'ash', [0, 0, 0.3]),
+    P('nape', [1.05, 1.25, 1], 'ash', [0, -0.05, 1.75]),
+    P('mouth', [0.8, 0.7, 0.5], 'ashLight', [0, -0.15, 2.45]),
+    P('loin', [0.9, 1.25, 0.9], 'ash', [0, 0, -1.1]),
+    P('root', [0.5, 0.75, 0.7], 'ash', [0, 0, -1.85]),
+    P('belly', [1.15, 0.5, 2.9], 'diep', [0, -0.65, 0.4]),
+    P('tail', [0.25, 1.1, 0.6], 'vermilionPale', [0, 0, -2.4]),
+    P('forkUp', [0.25, 0.7, 0.8], 'vermilionPale', [0, 0.7, -0.55], { parent: 'tail' }),
+    P('forkLow', [0.25, 0.7, 0.8], 'vermilionPale', [0, -0.7, -0.55], { parent: 'tail' }),
+    P('fin', [0.25, 0.7, 1.4], 'vermilionPale', [0, 1.15, 0.1]),
   ];
-  for (const s of [-1, 1]) parts.push(P(`eye${s > 0 ? 'R' : 'L'}`, [0.05, 0.4, 0.4], 'ink', [s * 0.65, 0.3, 1.4], { mark: true }));
+  parts.push(P('gill', [1.14, 1, 0.12], 'ink', [0, 0, 1.15], { mark: true }));
+  parts.push(P('eyes', [1.12, 0.4, 0.4], 'ink', [0, 0.25, 1.8], { mark: true }));
   return { kind: 'fish', parts, scale: 0.46, grid: 0.25, height: 1.75, shadow: 0 };
 }

@@ -77,7 +77,7 @@ function clearSpot(world, env, e, leader) {
   }
   return null;
 }
-const placeKey = (leader) => `at ${Math.round(leader.position.x)},${Math.round(leader.position.z)}`;
+export const placeKey = (leader) => `at ${Math.round(leader.position.x)},${Math.round(leader.position.z)}`;
 // One step to the clear place; there she turns her face.
 function stepAside(e, dt, env) {
   const a = e.follow.aside;

@@ -37,7 +37,7 @@ import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
 import { bubbleLine, createVoiceQueue, doneBy, wayLine } from '../core/bubblevoice.js';
-import { cardStep } from '../core/printcard.js';
+import { cardStep, cardSpot } from '../core/printcard.js';
 import { voiceOf } from '../core/voices.js';
 import { namesOf } from '../core/naming.js';
 import { createDialogueBox, glossLine, wordGloss, otherOnce, otherLineOn, FACE_FIRST, FACE_PACE } from './dialogue.js';
@@ -264,6 +264,7 @@ export async function mountVillage(ctx, params = {}) {
         flowers: nearHero(terrain.flowers),
         paddies: nearHero(terrain.paddies),
         fords: nearHero(terrain.water.filter((w) => w.ford)),
+        buds: nearHero(terrain.smooth.filter((c) => c.kind === 'banana').map((c) => ({ x: c.x + 0.4, y: c.y - 1, z: c.z + 0.4 }))),
         crowns: nearHero(terrain.smooth.filter((c) => c.kind === 'crown').map((c) => ({ x: c.x, y: c.y, z: c.z, r: c.r }))),
       };
     }
@@ -283,6 +284,7 @@ export async function mountVillage(ctx, params = {}) {
     tetPots: state.entities.filter((e) => e.kind === 'banh-chung').map((e) => ({ x: e.position.x / 2, y: e.position.y / 2 + 2.2, z: e.position.z / 2 })),
     get doors() { return nearHero(Object.values(session.env.homes).map((w) => ({ x: w.door.x / 2, y: w.door.y / 2, z: w.door.z / 2 }))); },
     get crowns() { return nearby().crowns; },
+    get buds() { return nearby().buds; },
   });
   // A villager of a generated hamlet has a look from parts in the map (by its id).
   // A thing in the hands has the look of the thing itself (src/world/carry.js).
@@ -949,6 +951,7 @@ export async function mountVillage(ctx, params = {}) {
       persons: [...persons().map((q) => figureAt(q.entity)), ...query(state, 'folkChild', 'position').filter((e) => askingChild(e, session)).map((e) => figureAt(e.id))].filter(Boolean),
       friends,
       animals: state.entities.filter((e) => animalOf(e) && !e.item && e.position && !e.hidden).map((e) => figureAt(e.id, { height: 0.8 })).filter(Boolean),
+      joys: motes.joys(),
       guesses: query(state, 'guess', 'position'),
       stakes: plotStakes(state),
       hamlet: query(state, 'hamletTap', 'position').map((e) => figureAt(e.id, { hamletTap: e.hamletTap })).filter(Boolean),
@@ -1018,7 +1021,13 @@ export async function mountVillage(ctx, params = {}) {
       seenPerson = { id: target.person, t: performance.now() };
     }
     countTap(p, chooses(target));
-    if (target?.pet) {
+    if (target?.joy) {
+      // The fish that jumps and the red flower of the banana plant answer a finger (#216).
+      const j = motes.touch(target.joy);
+      if (j) ctx.bus.emit('sound', j.kind === 'fish' ? 'splash' : 'step-grass');
+      if (j?.kind === 'fish') figures.burst(j.x, j.y + 0.4, j.z, 'splash');
+      ctx.diary?.touch('tap', { on: 'joy', who: j?.kind ?? null });
+    } else if (target?.pet) {
       ctx.bus.emit('sound', 'tap');
       touched('tap', { on: 'pet' }, null, { type: 'pet', id: target.pet });
     } else if (target) {
@@ -1030,7 +1039,7 @@ export async function mountVillage(ctx, params = {}) {
       ctx.diary?.touch('tap', { on: 'miss' });
     }
     // The tap is on the view that the child saw; the walk then goes on in the near view (#83).
-    if (target && !target.pet) nearAgain();
+    if (target && !target.pet && !target.joy) nearAgain();
   }
 
   canvas.addEventListener('pointerdown', onDown);
@@ -1734,17 +1743,57 @@ export async function mountVillage(ctx, params = {}) {
   let printAt = 0; // the time when the card came
   let printSaid = 0; // the time when the voice last said a line of the card
   // The card goes, and its lines go with it: the voice never says a picture that is not on the screen (#214).
-  const dropPrint = () => {
+  // slide: the card goes into the button where the notebook is (#216), so that the child sees where the
+  // picture is now. A card that comes again later goes with no slide.
+  const dropPrint = ({ slide = true } = {}) => {
     voiceQueue.forget(isPrintLine);
     if (spoken && isPrintLine(spoken.line)) {
       stopVoice();
       spoken = null;
     }
-    printCard?.remove();
+    if (printCard && slide) slideCard(printCard);
+    else printCard?.remove();
     printCard = null;
     printEv = null;
     printGone = performance.now();
   };
+  const SLIDE = 450; // milliseconds: the way of the card to the button
+  function slideCard(card) {
+    const a = card.getBoundingClientRect();
+    const b = menuBtn.getBoundingClientRect();
+    card.classList.add('going');
+    const way = `translate(${b.x + b.width / 2 - a.x - a.width / 2}px, ${b.y + b.height / 2 - a.y - a.height / 2}px) scale(0.12)`;
+    const move = card.animate([{ transform: 'none', opacity: 1 }, { transform: way, opacity: 0.7 }], { duration: SLIDE, easing: 'ease-in', fill: 'forwards' });
+    move.onfinish = () => {
+      card.remove();
+      menuBtn.classList.remove('got-print');
+      void menuBtn.offsetWidth;
+      menuBtn.classList.add('got-print');
+    };
+  }
+  // The card is never over the hero, over a person who speaks or the line, over the animal of the card, or
+  // over the small map (#216). It moves only when its place is not free.
+  const CARD_LOW = 0.62; // of the height of the screen: under it are the stick and the big button
+  let cardAt = null; // { x, y, top }
+  function placeCard() {
+    if (!printCard) return;
+    cardAt ??= { top: printCard.offsetTop };
+    const bodies = [];
+    for (const id of new Set(['hero', printEv?.from, ...bubbles.filter((b) => !b.icon).map((b) => b.id)])) {
+      const f = id ? figures.placeOf(id) : null;
+      if (f) bodies.push(view.screenBox({ x0: f.x - 0.6, x1: f.x + 0.6, y0: f.y, y1: f.y + (f.height ?? 1), z0: f.z - 0.6, z1: f.z + 0.6 }));
+    }
+    const root = ctx.ui.getBoundingClientRect();
+    for (const el of [miniBtn, ...bubbles.filter((b) => !b.icon).map((b) => b.el)]) {
+      const r = el?.getBoundingClientRect();
+      if (r?.width) bodies.push({ x0: r.x - root.x, y0: r.y - root.y, x1: r.right - root.x, y1: r.bottom - root.y });
+    }
+    const frame = { x0: 12, y0: cardAt.top, x1: root.width - 12, y1: root.height * CARD_LOW };
+    const at = cardSpot({ w: printCard.offsetWidth, h: printCard.offsetHeight }, frame, bodies, cardAt.x === undefined ? null : cardAt);
+    if (at.x === cardAt.x && at.y === cardAt.y) return;
+    Object.assign(cardAt, { x: at.x, y: at.y });
+    Object.assign(printCard.style, { left: `${at.x}px`, right: 'auto', top: `${at.y}px`, margin: '0' });
+  }
   // What the card does now (src/core/printcard.js): it stays, it goes, or it goes and comes again later.
   function stepPrint({ screen = false, line = false } = {}) {
     if (!printCard) return;
@@ -1758,7 +1807,7 @@ export async function mountVillage(ctx, params = {}) {
       if (printCard.classList.contains('first')) profile.notebook.told = false;
       printQueue.unshift(printEv);
     }
-    dropPrint();
+    dropPrint({ slide: does !== 'back' });
   }
   function pumpPrints() {
     const modal = ctx.ui.querySelector('.modal-layer');
@@ -1766,7 +1815,8 @@ export async function mountVillage(ctx, params = {}) {
     // not a target next to the buttons of the screen. Its line leaves the voice queue with it, and
     // a card whose line did not play yet comes back after the screen (#162: "Tranh mới: …" played
     // during a talk, with no card on the screen).
-    stepPrint({ screen: Boolean(modal) });
+    stepPrint({ screen: Boolean(modal || box) });
+    placeCard();
     if (speaking() || spoken || voiceQueue.size()) voiceAt = performance.now();
     // A card waits until the work is over and the hands are empty (#207: a card came over the share, with a
     // sack in the hands).
@@ -1790,10 +1840,10 @@ export async function mountVillage(ctx, params = {}) {
   const PRINT_WAIT = 3000;
   let printWait = false; // a card waits for its print: no other card starts
   function showPrint(ev, waited = 0) {
-    // The first card is a big open page of the notebook under the goal bar, with the
-    // new print on it (#191: the first card came small, during a task, and a child did not see it).
+    // The first card of all says also what the notebook is. It comes with empty hands and with no work
+    // (#191), and it is as small as each other card (#216: it covered the first ride).
     const first = !profile.notebook?.told;
-    const pic = printOf(ctx, ev, first ? 112 : 40);
+    const pic = printOf(ctx, ev, 48);
     printWait = false;
     if (pic.classList?.contains('portrait-wait') && waited < PRINT_WAIT) {
       printWait = true;
@@ -1819,14 +1869,16 @@ export async function mountVillage(ctx, params = {}) {
     const book = button(null, (e) => { e?.stopPropagation(); dropPrint(); modals.notebook?.(ctx); }, { cls: 'print-open', icon: 'ui/notebook', aria: t('ui.notebook') });
     const card = h('div', { class: first ? 'print-card first' : 'print-card' }, [
       book,
-      h('span', { class: 'note-print' }, [waited ? printOf(ctx, ev, first ? 112 : 40) : pic]),
+      h('span', { class: 'note-print' }, [waited ? printOf(ctx, ev, 48) : pic]),
       // The card says what the voice says (#89).
       h('span', {}, [h('span', { text: t('note.newName', { name }) }), ...words.map((w) => h('small', { class: 'print-word', text: w }))]),
     ]);
-    card.addEventListener('click', dropPrint);
+    card.addEventListener('click', () => dropPrint());
     ctx.ui.append(card);
     printCard = card;
     printEv = ev;
+    cardAt = null;
+    placeCard();
     printAt = performance.now();
     printSaid = printAt;
     // The voice says the card in its turn, as a line of a bubble (#72: a child who cannot read
@@ -2076,6 +2128,13 @@ export async function mountVillage(ctx, params = {}) {
       }
     }
     if (ev.type === 'petted') showBubble(ev.id, '♥');
+    // The hoofs of Nghé come down: dust on land, drops in the water (#216).
+    if (ev.type === 'hopped' && ev.id !== 'hero') {
+      setTimeout(() => {
+        const f = alive ? figures.placeOf(ev.id) : null;
+        if (f) figures.burst(f.x, f.y + 0.1, f.z, getEntity(state, ev.id)?.motion?.wade ? 'splash' : 'dust', 10);
+      }, 500);
+    }
     // The example of a station: the button picture of each act over the person.
     if (ev.type === 'shows') showBubble(ev.id, null, ev.icon);
     raidView.event(ev);

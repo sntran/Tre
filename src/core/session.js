@@ -66,8 +66,8 @@ import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
 import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, gridOf, seeThrough, sizeOf } from './world/sight.js';
-import { workRects } from './world/systems/follow.js';
-import { FACES, hidden, hidesOne, faceSpot, faceTo } from './faces.js';
+import { workRects, bodyIn, placeKey } from './world/systems/follow.js';
+import { FACES, hidden, hidesOne, faceSpot, faceTo, spaceFor } from './faces.js';
 import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, stakeResult, MODEL_DOSES } from './world/trials.js';
 import { nextLevel } from './practice.js';
 import { createMentoring, decimalWords, tieRingAt } from './mentoring.js';
@@ -2634,28 +2634,36 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (id && ev.mark === 'legend' && gather) comeToTalk(id, gather.at);
       else if (id && ev.mark === 'legend' && !inLine(id, s)) lineUp(id);
     }
-    if (ev.speaker && ev.speaker !== 'narrator') twoFaces(ev.speaker, s.touch);
+    // A line of the narrator in a talk with a person is about that person (#216: baby Gióng lay behind the crowd).
+    const about = ev.speaker && ev.speaker !== 'narrator' ? ev.speaker : s.who;
+    if (about) twoFaces(about, s.touch);
+    if (s.screen === 'dialogue') makeRoom();
     emit({ type: 'open', screen: s.screen, ...ev });
   }
   // Two faces in each talk (#213): "In each talk the child sees two faces." When the hero hides the person, or
   // the person hides the hero, the hero takes a short step to a side; then both look at each other, a little to
   // the camera (src/core/faces.js).
-  let faces = null; // the step to the side: { from, to, t, time, id }
+  let faces = null; // the step to the side: { from, to, t, time, who }
+  let rooms = []; // the steps of the others: { id, from, to, t, time }
   function speakerNear(name) {
     const h = hero().position;
     const ids = [`npc:${name}`, `npc:${name}-boy`, `npc:${name}-hero`];
     return query(state, 'person', 'position').filter((e) => !e.hidden && (ids.includes(e.id) || e.person.ref === name || (e.person.kind === 'event' && eventDef(e.person.ref)?.person === name)) && distHb(e.position, h) <= FACES.near)
       .sort((a, b) => distHb(a.position, h) - distHb(b.position, h))[0] ?? null;
   }
-  const riderOf = (e) => (e.id === 'hero' && e.riding ? { r: 1, h: 3.4 } : sizeOf(e));
+  // The size of a figure in a talk: a rider is taller, and a person who lies is low and long.
+  const riderOf = (e) => (e.id === 'hero' && e.riding ? { r: 1, h: 3.4 } : e.lie ? { r: 1.6, h: 0.7 } : sizeOf(e));
+  const LYING = 1.9; // half blocks: half the length of a person who lies
+  // The middle of the body: of a person who lies, the middle of the mat.
+  const bodyAt = (e) => (e.lie && getEntity(state, `mat:lie:${e.person?.ref}`)?.position) || e.position;
   function twoFaces(name, named = []) {
     const h = hero();
     if (!h || raidOn() || legend || growing || h.jump || h.fall || h.sits) return;
     const q = speakerNear(name);
-    const size = q && sizeOf(q);
+    const size = q && riderOf(q);
     if (!size || q.riding) return;
     endFaces();
-    const [a, b] = [{ ...h.position, size: riderOf(h) }, { ...q.position, size }];
+    const [a, b] = [{ ...h.position, size: riderOf(h) }, { ...bodyAt(q), size }];
     let to = null;
     const others = named.map((id) => getEntity(state, id)).filter((e) => e?.person && e.position && !e.hidden && e !== q && sizeOf(e)).map((e) => ({ ...e.position, size: sizeOf(e) }));
     if (hidden(a, b, viewAz) > FACES.most || hidesOne(a, others, viewAz)) {
@@ -2666,10 +2674,65 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       to = faceSpot(a, b, viewAz, { free, ground, others }) ?? (hidden(a, b, viewAz) > FACES.most ? faceSpot(a, b, viewAz, { free, ground }) : null);
     }
     const at = to ?? h.position;
-    q.position.facing = faceTo(q.position, at, viewAz);
+    if (!q.lie) q.position.facing = faceTo(q.position, at, viewAz);
     const facing = faceTo(at, q.position, viewAz);
     const time = to ? Math.min(FACES.time, distHb(to, h.position) / FACES.speed) : STEP;
     faces = { from: { ...h.position }, to: { ...(to ?? h.position), facing }, t: 0, time, who: q.id };
+  }
+  // No figure of a talk is inside another one, and no figure hides another one (#216: at the start the hero stood
+  // in Nghé, and baby Gióng lay in a crowd of four). The hero and the speaker have their places; Nghé and the
+  // people near them take a short step to free ground.
+  function makeRoom() {
+    const h = hero();
+    if (!h?.position || legend || growing || h.jump || h.fall || h.sits) return;
+    const at = faces?.to ?? h.position;
+    const speaker = faces ? getEntity(state, faces.who) : null;
+    const figure = (e, p = bodyAt(e)) => ({ id: e.id, x: p.x, y: p.y, z: p.z, facing: p.facing, size: riderOf(e), long: Boolean(e.follow), ...(e.lie ? { body: LYING } : {}) });
+    const near = state.entities.filter((e) => e !== h && e !== speaker && (e.person || e.follow) && e.position && !e.hidden && !e.riding && e.id !== h.riding && riderOf(e) && (!raidOn() || e.follow) && !String(e.id).startsWith('mount:')
+      && Math.min(distHb(e.position, at), speaker ? distHb(e.position, speaker.position) : Infinity) <= FACES.near);
+    // A person who lies, the middle of a gathering, or a person who has a place of a work or of the row of the
+    // helpers, stays.
+    const stays = (e) => Boolean(e.lie || e.sits || e.id === gatherAt || (e.schedule?.hold && !(e.gathered && !rowOf)));
+    const fixed = [figure(h, at), ...(speaker ? [figure(speaker)] : []), ...near.filter(stays).map((e) => figure(e))];
+    const moving = near.filter((e) => !stays(e)).sort((a, b) => Boolean(a.follow) - Boolean(b.follow) || distHb(a.position, at) - distHb(b.position, at));
+    const rects = workRects(state);
+    // A person of a gathering goes only to a good place of the gathering (#209).
+    const center = gatherAt ? getEntity(state, gatherAt)?.position : null;
+    const good = (p, f) => !center || !getEntity(state, f.id)?.gathered || goodSpot(p, center, f.id, true);
+    const free = (p, f) => good(p, f) && tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && Math.abs(env.groundY(p.x / 2, p.z / 2) - at.y) <= 1 && !inStairs(p)
+      && !rects.some((q) => p.x > q.x0 - 1 && p.x < q.x1 + 1 && p.z > q.z0 - 1 && p.z < q.z1 + 1) && !solidAt(p) && !(f.long && bodyIn(state, env, p, p.facing));
+    endRooms();
+    rooms = spaceFor(fixed, moving.map((e) => figure(e)), viewAz, { free, ground: (p) => env.groundY(p.x / 2, p.z / 2) }).map((to) => {
+      const e = getEntity(state, to.id);
+      if (e.gathered) borrow(e, 'gather', { x: to.x, z: to.z });
+      else if (e.schedule) e.schedule.scene = { x: to.x, z: to.z, until: state.tick + Math.round(LINE_KEEP / STEP) };
+      return { id: to.id, from: { ...e.position }, to, t: 0, time: starting ? STEP : Math.min(FACES.time * 2, distHb(to, e.position) / FACES.speed) };
+    });
+    if (starting) stepRooms();
+  }
+  function stepRooms() {
+    for (const r of rooms) {
+      // Nghé keeps her place to the end of the box: her own step aside, not a step after the hero.
+      const pal = getEntity(state, r.id);
+      if (pal?.follow && !starting) {
+        pal.follow.aside = { x: r.to.x, z: r.to.z, facing: r.from.facing, key: placeKey(hero()) };
+        continue;
+      }
+      if (r.t >= r.time) continue;
+      r.t += STEP;
+      const k = Math.min(1, r.t / r.time);
+      const e = getEntity(state, r.id);
+      if (!e?.position) continue;
+      const x = r.from.x + (r.to.x - r.from.x) * k;
+      const z = r.from.z + (r.to.z - r.from.z) * k;
+      Object.assign(e.position, { x, z, y: env.groundY(x / 2, z / 2) });
+      if (e.motion) e.motion.speed = k < 1 ? FACES.speed : 0;
+    }
+  }
+  function endRooms() {
+    for (const r of rooms) if (r.t < r.time) r.t = r.time - STEP / 2;
+    stepRooms();
+    rooms = [];
   }
   // Does a thing with a body stand here (a post, a cart, a sack)?
   const solidAt = (p) => query(state, 'solid', 'position').some((e) => !e.hidden && e.id !== 'hero' && !e.follow && !e.person && Math.hypot(e.position.x - p.x, e.position.z - p.z) < (e.solid.r ?? 1) + 1);
@@ -2683,7 +2746,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!faces) return;
     // The person looks at the hero to the end of the box, also when a neighbor pushes a little.
     const q = getEntity(state, faces.who);
-    if (q?.position) q.position.facing = faceTo(q.position, faces.to, viewAz);
+    if (q?.position && !q.lie) q.position.facing = faceTo(q.position, faces.to, viewAz);
     if (faces.t >= faces.time) return;
     faces.t += STEP;
     const k = Math.min(1, faces.t / faces.time);
@@ -2788,6 +2851,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const s = screen;
     screen = null;
     endFaces();
+    endRooms();
     emit({ type: 'close', screen: s.screen });
     if (s.runner) shown202.lineEnd();
     if (s.named) showNames(s, null, []);
@@ -2824,12 +2888,42 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const def = data.dialogues.get(id);
       if (!def) return;
       if (def.scene) sceneOf(def.scene);
-      const d = { screen: 'dialogue', id, runner: createDialogue(from ? { ...def, start: from } : def, cond()), opens: [] };
+      laterLines = def.during ? { id, who: view0(def), left: def.during.map((x) => ({ ...x, seen: 0 })) } : null;
+      const d = { screen: 'dialogue', id, who: npc, runner: createDialogue(from ? { ...def, start: from } : def, cond()), opens: [] };
       const view = d.runner.view();
       showLine(d, view);
       const words = !view && npc ? greetWords(npc) : null;
       if (words) emit({ type: 'open', screen: 'callout', id: `npc:${npc}`, textKey: words[state.tick % words.length], params: { name: profile.hero.name } });
     });
+  }
+  // The lines of a talk that come during the work, each one at the moment when it helps (#216: five or six boxes
+  // came before the first act, "So much talk"). during: [{ on, n, zone, grade, textKey, names }] in the talk. on:
+  // 'put' (the n-th thing on a zone), 'skill' (the n-th try), or 'hold' (the first thing in the hands).
+  // grade: { min, max }.
+  let laterLines = null;
+  const view0 = (def) => Object.values(def.nodes).find((n) => n.speaker && n.speaker !== 'narrator')?.speaker ?? null;
+  function laterLine(kind, ev = null) {
+    if (!laterLines || raidOn()) return;
+    const g = Number(profile.grade ?? 1);
+    for (const x of laterLines.left) {
+      if (x.on !== kind || (x.zone && ev?.zone !== x.zone)) continue;
+      x.seen += 1;
+      if (x.seen < (x.n ?? 1)) continue;
+      laterLines.left = laterLines.left.filter((y) => y !== x);
+      if (g < (x.grade?.min ?? -1) || g > (x.grade?.max ?? 12)) continue;
+      const who = speakerNear(laterLines.who) ?? getEntity(state, `npc:${laterLines.who}`);
+      if (!who || who.hidden) continue;
+      const line = levelLine(laterLines.who, x.textKey);
+      emit({ type: 'open', screen: 'callout', id: who.id, textKey: line.key, params: { ...trialWords(laterLines.who) } });
+      const names = (line.names ?? x.names ?? []).map((n) => n.id ?? n).filter((id) => getEntity(state, id));
+      // The things of the line bob or glow; they have no red circle, because the line only names them (#210).
+      cue = names;
+      emit({ type: 'cue', ids: [], spots: names.map((id) => getEntity(state, id)).filter((e) => e.zone?.rect).map((e) => spotOf(e.zone)), rings: [], bobs: names.filter((id) => !getEntity(state, id).zone) });
+      return;
+    }
+  }
+  function stepLater() {
+    if (laterLines?.left.length && !screen && !busy && holding()) laterLine('hold');
   }
   // The scene of a talk (scene: { up, beside }, #113: "Gióng talks!! … But Gióng is not here with
   // us, only his picture in the box."): the person who speaks gets up and stands beside the other
@@ -2875,6 +2969,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The people who lie on a mat until a flag (lie: { unless }, #113: "Bé Gióng nằm im" came, and he
   // stood): at the spot of the day, on a mat under them.
+  const LIE_TURN = 0.7; // radians: the face of a person who lies, from the camera
   const LIE_LONG = 2.8; // half blocks: a child who lies
   function stepLie() {
     for (const p of persons()) {
@@ -2887,10 +2982,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const lie = Boolean(e && !e.hidden && still && !profile.flags?.[def.unless] && !e.schedule?.hold);
       if (lie) {
         e.lie = true;
-        // The person turns the eyes to the hero, and the mat lies under the body (the body lies to
+        // The person turns the eyes to the hero, but never away from the child who looks at the screen (#216:
+        // "đôi mắt to tròn", and the face was on the other side). The mat lies under the body (the body lies to
         // the left of the facing, LIE_LONG half blocks long).
         const h = hero().position;
-        const f = Math.atan2(h.x - e.position.x, h.z - e.position.z);
+        const d = Math.atan2(h.x - e.position.x, h.z - e.position.z) - viewAz;
+        const f = viewAz + Math.max(-LIE_TURN, Math.min(LIE_TURN, Math.atan2(Math.sin(d), Math.cos(d))));
         e.position.facing = f;
         const at = { x: e.position.x - (LIE_LONG / 2) * Math.cos(f), y: e.position.y, z: e.position.z + (LIE_LONG / 2) * Math.sin(f), facing: f };
         const m = getEntity(state, mat);
@@ -6186,7 +6283,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!cfg || !h || busy || screen || h.fall || h.jump) return null;
     // On Nghé she hops with the child on her back, and with a thing in the hands or in a raid the hero hops on
     // the spot (#208: the button of the jump did nothing on Nghé).
+    // A press during the hop does not start it again: with quick presses the hop never went up (#216).
     if (h.riding || holding() || raidOn() || arrivals.size) {
+      if (h.hop) return null;
       for (const e of [h, h.riding ? getEntity(state, h.riding) : null]) if (e) e.hop = { t: 0 };
       emit({ type: 'hopped', id: h.riding || 'hero', sound: h.riding ? 'moo' : 'step-grass' });
       return null;
@@ -10119,6 +10218,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepAnvilSide();
     stepNearHeap();
     stepFaces();
+    stepRooms();
+    stepLater();
     stepOutOfPerson();
     stepFromBehind();
     stepFromFront();
@@ -10300,6 +10401,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         bandFirst = true;
         chosen = null;
       }
+      if (ev.type === 'put' && ev.id === 'hero') laterLine('put', ev);
+      if (ev.type === 'skill' && !ev.predict) laterLine('skill', ev);
       if (ev.id !== 'hero') {
         worldEvent(ev);
         continue;

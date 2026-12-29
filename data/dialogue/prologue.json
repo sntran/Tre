@@ -25,12 +25,6 @@
      "speaker": "grandma",
      "textKey": "dlg.grandma.intro.n4",
      "marks": true,
-     "effects": [
-      {
-       "set": "intro.seen"
-      }
-     ],
-     "next": "ride",
      "mark": null
     },
     "nghe1": {
@@ -44,6 +38,8 @@
      "speaker": "grandma",
      "textKey": "dlg.grandma.intro.ride",
      "names": ["friend:nghe"],
+     "effects": [{ "set": "intro.seen" }],
+     "next": "n4",
      "mark": null
     },
     "nghe2": {
@@ -58,7 +54,7 @@
          "id": "nghe"
         }
        ],
-       "next": "n4"
+       "next": "ride"
       }
      ],
      "mark": null
@@ -101,8 +97,10 @@
       {
        "set": "prologue.started"
       }
-     ]
-    }
+     ],
+     "next": "any"
+    },
+    "any": { "speaker": "elder", "textKey": "dlg.elder.intro.any", "mood": "happy", "marks": true }
    }
   },
   {

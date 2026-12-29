@@ -42,7 +42,7 @@
       "expect": [
         {
           "text": {
-            "shown": "dlg.healer.trial.n1"
+            "shown": "dlg.healer.trial.n1.model"
           }
         }
       ]

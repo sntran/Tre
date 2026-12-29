@@ -7,7 +7,7 @@
   "profile": { "name": "Mai", "gender": "girl", "skin": 4, "hair": 5, "grade": 2, "lang": "vi", "seed": 7, "flags": { "intro.seen": true } },
   "at": ["phu-dong", 11.0, 26.6],
   "steps": [
-    { "expect": [{ "portrait": { "speaker": "hero", "look": { "skin": "skin4", "hair": "bun", "bottomKind": "skirt", "topKind": "yem", "face": 1 } } }] },
+    { "expect": [{ "portrait": { "speaker": "hero", "look": { "skin": "skin4", "hair": "bun", "bottomKind": "skirt", "topKind": "shirt", "face": 1 } } }] },
     { "press": { "entity": "npc:elder" } },
     { "until": { "event": "open", "with": { "screen": "dialogue", "speaker": "elder" }, "timeout": 40 } },
     { "expect": [{ "text": { "shown": "dlg.elder.intro.n1" } }, { "portrait": { "speaker": "elder", "look": { "hair": "grey", "beard": true }, "mood": "happy" } }] },

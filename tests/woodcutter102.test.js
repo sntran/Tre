@@ -86,10 +86,10 @@ test('each grade gets its stem: the talk names the part in words, and a right cu
     const first = await play(grade, null);
     const plan = getEntity(first.session.state, 'zone:trial-woodcutter').zone.plan;
     assert.equal(plan.form, form, `grade ${grade}`);
-    const n3 = first.said.find((l) => l.key.startsWith('dlg.woodcutter.trial.n3'));
-    assert.equal(n3.key, `dlg.woodcutter.trial.n3.${form}`);
-    assert.ok(!/\{|\d/.test(n3.text), n3.text);
-    assert.ok(n3.text.includes(part ?? vi.t(`frac.${plan.a}.${plan.b}`)), n3.text);
+    const need = first.said.find((l) => l.key.startsWith('dlg.woodcutter.trial.n1'));
+    assert.equal(need.key, `dlg.woodcutter.trial.n1.${form}`);
+    assert.ok(!/\{|\d/.test(need.text), need.text);
+    assert.ok(need.text.includes(part ?? vi.t(`frac.${plan.a}.${plan.b}`)), need.text);
     const { session, said, events, failures } = await play(grade, marksOf(plan.want), [{ until: { event: 'chop', timeout: 40 } }, { press: { item: 'sticks' } }, { until: { event: 'pick', timeout: 10 } }, { press: { screenOf: 'woodpile' } }, { until: { event: 'trial', timeout: 120 } }]);
     assert.deepEqual(failures.map((f) => `${f.step}: ${f.message}`), [], `grade ${grade}: ${JSON.stringify(plan)}`);
     const skill = events.find((e) => e.type === 'skill');

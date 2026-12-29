@@ -97,7 +97,7 @@ export function createPortraits(canvas) {
       // A print (#162): the whole thing from its usual side, at the turn and the height of the
       // camera of printView.
       const s = box.getSize(new THREE.Vector3());
-      view = printView({ x: s.x, y: s.y, z: s.z }, isAnimal(look, figureOf(look, 'coarse').kind));
+      view = printView({ x: s.x, y: s.y, z: s.z }, isAnimal(look, figureOf(look, 'coarse').kind), look.kind === 'fish');
       fig.group.rotation.y += view.turn;
       fig.group.updateMatrixWorld(true);
       box.setFromObject(fig.group);

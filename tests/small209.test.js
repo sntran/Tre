@@ -105,7 +105,7 @@ test('the bar of the smith turns red in the fire: it lies in the hearth, comes o
   }
   assert.ok(hot > 0, 'the bar turns red');
   assert.ok(bent > 0, 'the early dip bends it');
-  assert.match(vi['dlg.smith.trial.n3'], /trong lửa/);
+  assert.match(vi['dlg.smith.trial.colors'], /^Sắt trong lửa đổi màu/);
 });
 
 test('after a right answer of the test, the next question waits for the end of the voice', () => {
@@ -121,9 +121,9 @@ test('fractions on the screen: figures from grade 4, words and figures the first
   assert.equal(as('words'), 'Một phần ba cây tre.');
   assert.equal(as(null), 'Một phần ba cây tre.');
   // A fraction in the text itself.
-  assert.match(t.t('dlg.woodcutter.trial.n3.unlike'), /^Một phần ba cây tre .*, một phần tư cho/);
-  assert.match(t.t('dlg.woodcutter.trial.n3.unlike', {}, { fractions: () => 'figure' }), new RegExp(`^1${FRAC_BAR}3 cây tre .*, 1${FRAC_BAR}4 cho`));
-  assert.match(createI18n(en, 'en').t('dlg.woodcutter.trial.n3.unlike'), /^One third of the bamboo .*, one fourth for/);
+  assert.match(t.t('dlg.woodcutter.trial.n1.unlike'), /^Một phần ba cây tre .*, một phần tư cho/);
+  assert.match(t.t('dlg.woodcutter.trial.n1.unlike', {}, { fractions: () => 'figure' }), new RegExp(`^1${FRAC_BAR}3 cây tre .*, 1${FRAC_BAR}4 cho`));
+  assert.match(createI18n(en, 'en').t('dlg.woodcutter.trial.n1.unlike'), /^One third of the bamboo .*, one fourth for/);
   // The figures stand one over the other.
   assert.match(read('styles/main.css'), /\.frac \{[^}]*flex-direction: column/);
 });

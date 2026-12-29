@@ -26,6 +26,7 @@ export async function mountCreate(ctx) {
   const genders = Object.keys(opts.genders);
   const count = (list) => list.map((_, i) => i + 1);
   const hero = { name: '', gender: 'boy', skin: 1, face: 1, hair: 1, clothes: 1 };
+  let chose = false; // the child chose a look: a change of "Bạn trai" or "Bạn gái" keeps it (#216)
   const grades = ctx.data.game.grades;
   let grade = grades.default ?? gradeIds(grades)[0];
   let step = 0;
@@ -186,7 +187,7 @@ export async function mountCreate(ctx) {
       }, { cls: 'btn small paper' })));
       fillNames();
       stage.append(need, names);
-      stage.append(choiceRow(genders, () => hero.gender, (g) => h('span', { text: t(`create.${g}`) }), (g) => { hero.gender = g; fillNames(); }, 'create.gender', { words: true, tell: (g) => speak(`create.${g}`) }));
+      stage.append(choiceRow(genders, () => hero.gender, (g) => h('span', { text: t(`create.${g}`) }), (g) => { hero.gender = g; if (!chose) Object.assign(hero, { hair: 1, clothes: 1 }, opts.genders[g].first); fillNames(); }, 'create.gender', { words: true, tell: (g) => speak(`create.${g}`) }));
       const go = button(t('ui.next'), () => {
         hero.name = input.value.trim().slice(0, opts.nameMax);
         if (!hero.name) {
@@ -211,7 +212,7 @@ export async function mountCreate(ctx) {
         return h('span', { class: 'thumb' }, [el]);
       };
       const row = (values, key, labelKey, framing, facing) => {
-        const r = choiceRow(values, () => hero[key], (v) => thumb({ [key]: v }, framing, facing), (v) => { hero[key] = v; }, labelKey);
+        const r = choiceRow(values, () => hero[key], (v) => thumb({ [key]: v }, framing, facing), (v) => { hero[key] = v; chose = true; }, labelKey);
         for (const b of r.querySelector('.option-grid').children) b.thumbed = true;
         return r;
       };

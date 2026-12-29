@@ -16,6 +16,7 @@ export const TAP_AREA = 60;
 export const PERSON_PAD = 10; // screen pixels around the box of a person
 export const PERSON_PAD_AT_PLACE = -6; // next to a place of a task: only the body of the person
 export const FRIEND_PAD = 8; // screen pixels around Nghé
+export const JOY_PAD = 6; // screen pixels around the fish that jumps and a red flower
 export const ANIMAL_PAD = 8; // screen pixels around an animal of the land
 // The animals of the land that answer a tap (#150): the kind, and the sound of its answer.
 export const ANIMAL_SOUNDS = Object.freeze({ dog: 'bark', chicken: 'cluck', duck: 'quack', duckling: 'peep', buffalo: 'moo', song: 'splash', frog: 'frog', fish: 'splash', kingfisher: 'peep', bird: 'peep', egret: 'peep', owl: 'hoot' });
@@ -415,6 +416,9 @@ export function tapTarget(p, w) {
   const beast = figureUnder(p, w.cam, w.animals ?? [], ANIMAL_PAD, 0.5);
   if (beast && !taskThing && !taskPlace && !figureUnder(p, w.cam, w.persons ?? [], PERSON_PAD)) return { animal: beast.id };
   if (pal && !taskThing && !taskPlace && !figureUnder(p, w.cam, w.persons ?? [], PERSON_PAD)) return { pet: pal.id };
+  // The fish that jumps and the red flower of a banana plant answer too (#216), after all that walks.
+  const joy = thing || taskPlace || w.carrying ? null : figureUnder(p, w.cam, w.joys ?? [], JOY_PAD, 0.3);
+  if (joy && !figureUnder(p, w.cam, w.persons ?? [], PERSON_PAD)) return { joy: joy.id };
   // A thing on a place of a task (a bunch in the basket, a rod on the mat) is chosen only by a tap on
   // its body, never by a tap next to it (#79: a tap near the basket took a bunch out). With empty
   // hands, a tap within a finger of a rod on the mat chooses it: the mat takes nothing from empty

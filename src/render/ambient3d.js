@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { C } from './palette.js';
 
 const MAX = 640;
+const JOY_TIME = 1; // seconds: the answer to a touch
+const FISH_STAYS = 2.5; // seconds: a finger reaches the fish also a moment after its jump
 const STEP = 0.25; // seconds: the motes move in steps of this time
 
 // A number from 0 to 1 for an integer (the same each time).
@@ -18,8 +20,8 @@ const hash = (n) => {
 };
 
 // scene: the scene of the world. emit: { kitchens, pots, incense, tetPots, doors: [{ x, y, z }],
-// crowns: [{ x, y, z, r }], flowers, paddies, fords } in world units (paddies and fords: the cells
-// of src/world/terrain.js).
+// crowns: [{ x, y, z, r }], flowers, paddies, fords, buds: the red flowers of the banana plants } in world
+// units (paddies and fords: the cells of src/world/terrain.js).
 export function createAmbient(scene, emit) {
   const box = new THREE.BoxGeometry(1, 1, 1);
   const mesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAX);
@@ -33,6 +35,11 @@ export function createAmbient(scene, emit) {
   const scl = new THREE.Vector3();
   const color = new THREE.Color();
   let n = 0;
+  // What a finger can touch here (#216: a child touched the fish that jumps and the red flower of the banana
+  // plant, and nothing came): the fish of the last frame, and the answers that run now.
+  let fish = null; // { x, y, z, t }: where the fish jumps, and the time of its last frame out of the water
+  let clock = 0;
+  let answers = []; // { kind, x, y, z, t0 }
   const put = (x, y, z, sx, sy, sz, c, turn = 0) => {
     if (n >= MAX) return;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn);
@@ -46,6 +53,7 @@ export function createAmbient(scene, emit) {
     // horn: the top of the head of Nghé { x, y, z } on a night of the firefly, or null }.
     draw({ t, night = 0, wind = null, meal = false, tet = false, horn = null }) {
       n = 0;
+      clock = t;
       const wx = wind?.x ?? 0.8;
       const wz = wind?.z ?? 0.6;
       // The puffs of a column are a function of the time only (the same at any frame rate): each one
@@ -113,11 +121,36 @@ export function createAmbient(scene, emit) {
         if (k < 1 && hash(jump + 99) < 0.7) {
           const f = fords[Math.floor(hash(jump) * fords.length)];
           put(f.x + 0.3 + k * 0.5, f.y + Math.sin(Math.PI * k) * 0.6, f.z + 0.5, 0.35, 0.14, 0.1, 'ashLight', 0.4);
+          fish = { x: f.x + 0.5, y: f.y, z: f.z + 0.5, t };
+        }
+      }
+      // The answers to a touch: the fish jumps again, higher; the red flower swings and two petals fall.
+      answers = answers.filter((a) => t - a.t0 < JOY_TIME && t >= a.t0);
+      for (const a of answers) {
+        const k = (t - a.t0) / JOY_TIME;
+        if (a.kind === 'fish') {
+          put(a.x - 0.5 + k, a.y + Math.sin(Math.PI * k) * 1.1, a.z, 0.5, 0.2, 0.14, 'ashLight', 0.4);
+          fish = { x: a.x, y: a.y, z: a.z, t };
+        } else {
+          put(a.x + Math.sin(k * Math.PI * 5) * 0.28 * (1 - k), a.y, a.z, 0.5, 0.7, 0.5, 'vermilionPale', k);
+          for (const s of [-1, 1]) put(a.x + s * (0.3 + k * 0.5), a.y - k * 1.8, a.z + s * 0.2, 0.26, 0.06, 0.18, 'vermilion', k * 6 * s);
         }
       }
       mesh.count = n;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    },
+    // The things that a finger can touch now, for the hit test: { id, x, y, z, height }.
+    joys() {
+      const buds = (emit.buds ?? []).map((b, i) => ({ id: `bud:${i}`, kind: 'bud', x: b.x, y: b.y - 0.5, z: b.z, height: 1 }));
+      return fish && clock - fish.t < FISH_STAYS ? [...buds, { id: 'fish', kind: 'fish', x: fish.x, y: fish.y - 0.3, z: fish.z, height: 1 }] : buds;
+    },
+    // A finger touched one of them: it answers. Returns the thing, or null.
+    touch(id) {
+      const j = this.joys().find((q) => q.id === id);
+      if (!j) return null;
+      answers = [...answers.filter((a) => a.id !== id), { id, kind: j.kind, x: j.x, y: j.y + (j.kind === 'bud' ? 0.5 : 0.3), z: j.z, t0: clock }];
+      return j;
     },
     // The motes that the last frame drew (for the tests on a device).
     get count() { return n; },

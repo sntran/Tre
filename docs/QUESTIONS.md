@@ -364,3 +364,8 @@ I made these choices alone, because the release did not wait. Each one says what
 155. **What the twelve presses count.** The help comes after two tries that did not fit, or after twelve presses. I count only the presses that bring nothing new to the place: a child at grade 1 who lays fourteen rods one at a time works well and needs no help. Is this what you want, or must the help come after twelve presses of each kind?
 156. **"Enough" at the bridge.** When the planks fill the gap, the big button still offers one more plank. The child says "enough" with a touch on the bridge, and the fisher tells this one time, after the first plank. A fifth plank gets "Chỗ gãy kín ván rồi. Tấm này thừa." Is this clear for a child of five, or must the fisher say it two times?
 157. **The two plots of the planting.** At grades 4 and 5 the child touches one of two plots, and the button is empty before that touch. There the touch is the work, so the robot that only presses touches one of the two. Is this good?
+
+## Choices for the first ten minutes (#216)
+
+158. **The lines during the work.** The colors of the hot iron and the word "đe" now come during the work and not before it. A quick child can end the work before the last line, and then the line does not come on that day. Is this good, or must the line come after the work?
+159. **The first look of a girl.** She has long hair and a shirt in indigo. The boy keeps the bare chest and the short trousers. Is this the difference that you want, or must both start with a shirt?

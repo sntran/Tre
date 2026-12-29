@@ -342,3 +342,9 @@ At the first job after the story, each helper gives a thing. It stands in a row 
 ## The dinner of bà (#213)
 
 The mat is a reed mat with red edges. On it are a round tray, two bowls with a blue band, the pot of rice with steam, and an oil lamp on a stand. The food is 1.45 times as large as beside a real person, so that a child of six names it on a small screen. The rice in the bowls goes down in three steps. At night the food is gone, and the hero sleeps on the mat. The small anvil and the box of rods are gifts in the yard; the box has a shut and an open figure.
+
+## The first ten minutes (#216)
+
+- **The fish** of the notebook and of the baskets (`fishFine` in `src/world/fine.js`) is drawn from its side: one long body with a pale belly, a fork of a tail, two fins, and one eye. A fish from the front is a spot that no child can read.
+- **The card of a new print** is 320 px wide at most and shows the print at 48 px. It never covers a face.
+- **"Bạn gái"** starts with long hair and a shirt. The picture of the choice and the first look are the same look (`first` in `data/figures.json`).

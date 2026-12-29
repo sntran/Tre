@@ -140,10 +140,15 @@ test('a word comes with its line the first time: the marker of the woodcutter, t
     const told = / đe là /.test(lines[at].text.toLocaleLowerCase('vi'));
     const i = heard.indexOf(lines[at].key);
     assert.ok(told || heard[i + 1] === 'word.de', `grade ${grade}: ${lines[at].key} "${lines[at].text}" then ${heard[i + 1]}`);
-    if (lines.some((l) => l.key === 'dlg.smith.trial.n3.color')) assert.equal(lines[at].key, 'dlg.smith.trial.n3.color', `grade ${grade}`);
     assert.equal(heard.filter((k) => k === 'word.de').length <= 1, true);
   }
-  assert.match(vi.t('dlg.smith.trial.n3.color', { pieces: { key: 'num.3' } }), /Sắt nằm trong lửa, cạnh cái đe: đe là một cục sắt to và nặng\./);
+  // At the levels of the colors the line of the anvil comes during the work (#216), as the first line with
+  // the word.
+  const smith = load('data/dialogue/village.json').dialogues.find((d) => d.id === 'smith.trial');
+  const anvil = smith.during.find((x) => x.textKey === 'dlg.smith.trial.anvil');
+  assert.deepEqual([anvil.grade.min, anvil.names], [3, ['anvil:smith']]);
+  assert.match(vi.t(anvil.textKey), /đe là một cục sắt to và nặng\./);
+  for (const x of [...Object.values(smith.nodes), ...smith.during]) if (x !== anvil) assert.doesNotMatch(vi.t(x.textKey), /(^|[^\p{L}])đe([^\p{L}]|$)/u, x.textKey);
 });
 
 test('the star of the pots says its own line and has no face of a person of the story', () => {

@@ -61,7 +61,7 @@ test('each grade gets its level, and a right basket of each level is done', asyn
 test('grade 3: the line says the recipe and the doses, one dose lies on a leaf, and the count is by doses', async () => {
   const first = await play(3, []);
   const plan = getEntity(first.session.state, 'zone:trial-healer').zone.plan;
-  const line = first.said.find((l) => l.key === 'dlg.healer.trial.n4.doses');
+  const line = first.said.find((l) => l.key === 'dlg.healer.trial.n1.doses');
   assert.ok(line, first.said.map((l) => l.key).join(', '));
   assert.equal(line.params.k.key, `num.${plan.doses}`);
   assert.equal(first.session.state.entities.filter((e) => /^dose:healer:/.test(e.id)).length, plan.recipe.ngai + plan.recipe.tiato + plan.recipe.rauma, 'one dose on the leaf');
@@ -81,7 +81,7 @@ test('grade 4: a model of two doses lies on its leaves, and its bunches never go
   const dose = plan.recipe.ngai + plan.recipe.tiato + plan.recipe.rauma;
   assert.deepEqual(leaves, [dose, dose], 'one dose on each leaf');
   assert.equal(getEntity(session.state, 'zone:basket').zone.items.length, 0);
-  assert.ok(said.some((l) => l.key === 'dlg.healer.trial.n4.model'));
+  assert.ok(said.some((l) => l.key === 'dlg.healer.trial.n1.model'));
 });
 
 test('grade 5: the basket has a place for each bunch in rows of six; the count says the total of each kind and the whole', async () => {

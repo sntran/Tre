@@ -60,7 +60,8 @@ export function shownSize(size, turn, elevation) {
 
 // The view of a print: { turn, elevation, half (the half size of the frame), cover (the share of
 // the box that the box of the thing covers) }. size: the box of the thing at a turn of 0.
-export function printView(size, animal = false) {
+// side: only from its side (a fish turned to the camera looked like a stone, #216).
+export function printView(size, animal = false, side = false) {
   // An animal: the first turn from its side that fills enough of the box (a long serpent turns a
   // little toward the camera). A thing: the turn that fills the box most.
   const spec = animal ? PRINT.animal : PRINT.thing;
@@ -69,7 +70,7 @@ export function printView(size, animal = false) {
     const { w, h } = shownSize(size, turn, spec.elevation);
     const half = Math.max(w, h, 0.01) / 2 / PRINT.fill;
     const v = { turn, elevation: spec.elevation, half, cover: (w * h) / (4 * half * half) };
-    if (animal && v.cover >= PRINT.enough) return v;
+    if (animal && (side || v.cover >= PRINT.enough)) return v;
     if (!best || v.cover > best.cover) best = v;
   }
   return best;

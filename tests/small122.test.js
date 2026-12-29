@@ -361,8 +361,10 @@ test('at grade 1 the words of the fisher come when they are used (#130): "khe" a
   };
   const g1 = await play(1);
   const keys = g1.said.map((l) => l.key);
-  // The start talk of the fisher is four lines, with no line of a word.
-  assert.deepEqual(g1.said.filter((l) => l.screen === 'dialogue').map((l) => l.key), ['dlg.fisher.trial.n1', 'dlg.fisher.trial.n2', 'dlg.fisher.trial.n4', 'dlg.fisher.trial.n5']);
+  // The start talk of the fisher is two boxes with no line of a word, and the line of the gap comes with the first
+  // stake in the hands (#216).
+  assert.deepEqual(g1.said.filter((l) => l.screen === 'dialogue').map((l) => l.key), ['dlg.fisher.trial.n1', 'dlg.fisher.trial.n4']);
+  assert.ok(keys.indexOf('dlg.fisher.trial.n5') > keys.indexOf('dlg.fisher.trial.n4'), keys.join(', '));
   assert.ok(keys.indexOf('word.khe') > keys.indexOf('dlg.fisher.trial.n5') && keys.indexOf('word.dang') > keys.indexOf('word.khe'), keys.join(', '));
   assert.ok(keys.includes('fisher.tide.up'), keys.join(', '));
   assert.ok(g1.cues.includes('stake:fisher:a'), `the stakes bob: ${g1.cues.join(', ')}`);

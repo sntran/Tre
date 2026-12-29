@@ -11,6 +11,7 @@ export const FACES = Object.freeze({
   turn: (35 / 180) * Math.PI, // how much each face turns from the other person to the camera
   speed: 9, // half blocks a second: the step to the side
   time: 0.45, // seconds, at most
+  room: 10, // half blocks: how far a third figure goes to make room
 });
 
 // The rectangle of a figure on the screen, in blocks: { x0, x1, y0, y1 } (y up), and its depth (more: nearer
@@ -61,6 +62,41 @@ export function faceSpot(hero, person, az, { free, ground = () => person.y, elev
     if (!best || far < best.far) best = { ...q, far };
   }
   return best && { x: best.x, y: best.y, z: best.z };
+}
+
+// Is a figure inside another one (#216: "I am sitting inside the gray animal")? Half blocks on the ground. A person
+// is a circle (body: half its width, wider for a person who lies); Nghé is long: a line from her back to her nose
+// with a width.
+const BODY = 0.75; // half blocks: half the width of a body
+const LONG = [-1, -0.4, 0.3, 1, 1.7]; // half blocks: the points of Nghé from her back to her nose
+export function insideOf(a, b) {
+  const line = (f) => (f.long ? LONG.map((d) => ({ x: f.x + Math.sin(f.facing ?? 0) * d, z: f.z + Math.cos(f.facing ?? 0) * d })) : [f]);
+  const wide = (a.body ?? BODY) + (b.body ?? BODY);
+  return line(a).some((p) => line(b).some((q) => Math.hypot(p.x - q.x, p.z - q.z) < wide));
+}
+// Two figures of a talk are too near: one is inside the other, or one hides more than a small part of the other.
+export const tooNear = (a, b, az, elevation = ELEVATION) => insideOf(a, b) || hidden(a, b, az, elevation) > FACES.most;
+
+// Room for each figure of a talk (#216): the figures in `fixed` stay, and each figure of `moving` (the first one
+// first) that is too near to a figure with a place goes to the nearest free spot. free(q, f): the ground there is
+// open for f. Return [{ id, x, y, z }] of the figures that move.
+export function spaceFor(fixed, moving, az, { free, ground, elevation = ELEVATION }) {
+  const placed = [...fixed];
+  const out = [];
+  for (const f of moving) {
+    const clear = (q) => placed.every((g) => !tooNear(q, g, az, elevation));
+    let at = f;
+    if (!clear(f)) {
+      for (let r = 1; r <= FACES.room && at === f; r += 0.75) for (let i = 0; i < 16 && at === f; i++) {
+        const q = { ...f, x: f.x + Math.sin((i * Math.PI) / 8) * r, z: f.z + Math.cos((i * Math.PI) / 8) * r };
+        q.y = ground(q);
+        if (free(q, f) && clear(q)) at = q;
+      }
+      if (at !== f) out.push({ id: f.id, x: at.x, y: at.y, z: at.z });
+    }
+    placed.push(at);
+  }
+  return out;
 }
 
 // The way that a person at p looks in a talk with a person at q: to q, and a little to the camera, so that the
