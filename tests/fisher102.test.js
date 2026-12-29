@@ -102,6 +102,9 @@ test('too few stakes: the fisher says the gaps that are left; too many: he says 
   const over = await play(3, [load1(plan.need + 2), ...send, { until: { event: 'trial', timeout: 60 } }]);
   assert.deepEqual(over.failures.map((f) => `${f.step}: ${f.message}`), []);
   assert.equal(over.said.find((l) => l.key === 'fisher.over').text, 'Thừa hai cọc.');
+  // The good word comes first, and then the remark (#217).
+  const order = over.said.map((l) => l.key).filter((k) => ['fisher.held', 'fisher.over'].includes(k));
+  assert.deepEqual(order, ['fisher.held', 'fisher.over']);
   const pile = getEntity(over.session.state, 'zone:stakes').zone.items;
   assert.equal(pile.length, fisher.extra - 2 + 2, 'the two stakes over the float are back on the pile');
   assert.equal(over.events.find((e) => e.type === 'skill').solved, false);

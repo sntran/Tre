@@ -8,7 +8,15 @@ export function registerScene(name, mount) {
   scenes[name] = mount;
 }
 
-// A modal opens over the current scene. It returns a Promise.
+// A modal opens over the current scene. It returns a Promise. The lines that the world still wants to say go at its
+// start, and its own lines go at its end (#217).
 export function registerModal(name, open) {
-  modals[name] = open;
+  modals[name] = async (ctx, ...rest) => {
+    ctx.activeVillage?.hushVoice?.();
+    try {
+      return await open(ctx, ...rest);
+    } finally {
+      ctx.activeVillage?.hushVoice?.();
+    }
+  };
 }

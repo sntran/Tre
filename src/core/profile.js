@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   questions: [], // questions from the parent editor
   langSwitch: true, // the child can change the language of the game in the menu (#82)
   otherLine: true, // the child can hear one line in the other language (#82)
+  numbers: 'auto', // the numbers on the screen (src/core/numberstyle.js): the region of the device, 'comma', or 'point'
   view: 'grade', // the near view (#84): by grade, or a band that the parent chose (src/core/viewband.js)
 });
 

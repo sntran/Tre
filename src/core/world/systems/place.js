@@ -128,13 +128,14 @@ function attemptOf(world, zone) {
 }
 
 // The wish of the hands of an entity: aim (the child chose a plank; the hero walks to it), pick,
-// put, drop, or guess (the prediction).
+// put, drop, stow (back to its pile), or guess (the prediction).
 function act(world, e, want, env, dt) {
   if (e.fall) return;
   if (want.do === 'aim') e.hands.aim = world.tick;
   else if (want.do === 'pick') pick(world, e, getEntity(world, want.item), env, dt, want.hand);
   else if (want.do === 'put') put(world, e, getEntity(world, `zone:${want.zone}`), env, dt, want.at);
   else if (want.do === 'drop') drop(world, e, env);
+  else if (want.do === 'stow') stow(world, e, env);
   else if (want.do === 'guess') guess(world, getEntity(world, `zone:${want.zone}`), want.n, env);
 }
 
@@ -281,6 +282,15 @@ function pileSizes(world, zone) {
   return piles.flatMap((p) => p.zone.items.map((id) => getEntity(world, id)).filter((x) => x && !x.item.held).map((x) => x.item.size ?? 1));
 }
 
+// A thing that left its work goes back to its pile or its heap (#217).
+function stow(world, e, env) {
+  const thing = getEntity(world, e.hands?.holds);
+  if (!thing?.item || thing.item.with?.length) return;
+  release(e, thing);
+  thing.position = { ...e.position };
+  toPile(world, env, thing);
+}
+
 // Put a thing on the ground in front of the entity, on the half-block grid, square to the grid.
 function drop(world, e, env) {
   const thing = getEntity(world, e.hands.holds);
@@ -379,7 +389,7 @@ function setSpan(world, zoneEnt, def) {
   for (const id of zone.items) {
     const p = getEntity(world, id);
     p.item.set = true;
-    p.look = `deck-${p.item.size}`;
+    p.look = `deck-${p.item.size}-planks`; // the colors of the planks of the child stay on the bridge (#217)
     p.position = { x: zone.cx, y: zone.deckY - 1, z: p.position.z, facing: 0 };
   }
   stopHint(world);

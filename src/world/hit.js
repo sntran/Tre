@@ -356,8 +356,10 @@ export function tapTarget(p, w) {
   // the gap takes the outlines away, so an outline is never in the way of a put.
   const ghost = guessUnder(p, w.cam, w.guesses ?? []);
   // Nghé walks past the outlines of a new gap: a finger on her body is a touch on her (#199, #210).
-  const pet = ghost && !w.carrying ? bodyUnder(p, w.cam, w.bodies ?? [])?.target : null;
-  if (pet?.pet) return pet;
+  // A finger on the drawn body of a person says hello, and is never a guess (#217: Lan touched the hand of the
+  // fisher, and later the fisher judged the guess).
+  const body = ghost ? bodyUnder(p, w.cam, w.bodies ?? [])?.target : null;
+  if (body?.person || (body?.pet && !w.carrying)) return body;
   if (ghost) return { guess: { zone: ghost.guess.zone, n: ghost.guess.n } };
   const raid = w.raidAt?.(p);
   if (raid) return raid;

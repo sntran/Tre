@@ -382,6 +382,11 @@ export async function mountVillage(ctx, params = {}) {
   // The wave: the child calls the person of the task near the hero (docs/MENTOR.md). It shows only
   // at a task with a mentor.
   const waveBtn = h('button', { class: 'turn-btn wave-btn', type: 'button', hidden: true, 'aria-label': t('ui.wave'), title: t('ui.wave') }, [img('ui/wave', 'btn-icon')]);
+  // The hand is never a touch of the world (#217): it goes away when nobody can come, and a finger on its way to it
+  // chose the pale planks under it as a guess. Its place keeps the finger for a moment.
+  const HAND_KEEP = 1500; // milliseconds
+  let handSeen = null; // { t, r }: the last time that the hand showed, and its place
+  const onHand = (p) => Boolean(handSeen && performance.now() - handSeen.t < HAND_KEEP && p.x >= handSeen.r.left && p.x <= handSeen.r.right && p.y >= handSeen.r.top && p.y <= handSeen.r.bottom);
   waveBtn.addEventListener('click', () => {
     send({ type: 'wave' });
     ctx.diary?.did('wave');
@@ -1009,6 +1014,7 @@ export async function mountVillage(ctx, params = {}) {
     if (tapCount.counts.taps >= TAP_LOG) logTaps();
   }
   function onTap(p) {
+    if (onHand(p)) return;
     // A long press that did not move walked toward the finger: stop that walk before the tap, so
     // that the stop of the next frame does not end the walk of the tap (#53).
     if (moving) {
@@ -1191,7 +1197,10 @@ export async function mountVillage(ctx, params = {}) {
     if (!alive) return;
     draw(dt, acc / STEP);
     frames += 1;
-    if (frames % 15 === 0) waveBtn.hidden = busy || !session.canWave;
+    if (frames % 15 === 0) {
+      if (!waveBtn.hidden) handSeen = { t: performance.now(), r: waveBtn.getBoundingClientRect() };
+      waveBtn.hidden = busy || !session.canWave;
+    }
     // A new near view that waits for the end of a task, a raid, or a talk (#84).
     if (frames % 30 === 0 && ctx.viewPending && !working()) ctx.applyView();
     // The sound of the place changes with the light and the rain.
@@ -1550,6 +1559,14 @@ export async function mountVillage(ctx, params = {}) {
       spoken = null;
     }
     for (const x of items) voiceQueue.offer({ id: 'talk', talk: true, key: x.key ?? null, text: x.text ?? null, params, voice: x.voice, kind: 'world', choice: x.choice ?? null }, speaking() || Boolean(spoken), performance.now() / 1000);
+  }
+  // A new screen (the quiz, a card, the map) empties the queue of the old one, and so does its end (#217: the lines
+  // of the teacher came over the test, and the result of the test over the words of the mother). The line of a new
+  // print stays with its card.
+  function hushVoice() {
+    voiceQueue.forget((l) => !isPrintLine(l));
+    stopVoice();
+    spoken = null;
   }
   function stopWayLines() {
     voiceQueue.forget(wayLine);
@@ -2161,6 +2178,7 @@ export async function mountVillage(ctx, params = {}) {
     // The line of the night goes at the rooster (#213).
     if (ev.type === 'legendQuiet') {
       if (legendBox) legendBox.hidden = true;
+      if (ev.pressed) hushVoice(); // a press ended the line, and the scene goes on (#217)
       return;
     }
     // The hero has the yellow band now (#198): the figure and the face of the corner get it.
@@ -3045,6 +3063,7 @@ export async function mountVillage(ctx, params = {}) {
     // The target of a tap at a screen point (src/world/hit.js), for automatic tests.
     targetUnder: (x, y) => targetUnder({ x, y }),
     turn: (n) => view.turn(n),
+    hushVoice,
     stats: (opts) => view.stats(opts),
     // The world state, for automatic tests (read only).
     state: () => state,

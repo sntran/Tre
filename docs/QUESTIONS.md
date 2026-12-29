@@ -349,15 +349,15 @@ I made these choices alone, because the release did not wait. Each one says what
 
 ## Choices for the signs (#210, #211)
 
-149. **When the red circle helps.** In a work with a number to find, the red circle marks the next right thing only after two tries that did not fit, or after 40 presses with no try. Before that the child finds the way alone. So a child who only follows the signs ends each work, but not at the first try. Is two tries right?
-150. **The last plank floats back.** When the last plank of a row leaves a rest that nothing fits, the fisher sends that plank back, although its length was fine for another row. The red circle then marks another length. Is this good, or must the child choose the plank that goes back?
+149. **When the red circle helps.** In a work with a number to find, the red circle marks the next right thing only after two tries that did not fit, or after 40 presses with no try. Before that the child finds the way alone. So a child who only follows the signs ends each work, but not at the first try. Is two tries right? **Answer (#217):** Two tries are right, and 40 presses is too late: take 12. Issue #215 says what counts as help.
+150. **The last plank floats back.** When the last plank of a row leaves a rest that nothing fits, the fisher sends that plank back, although its length was fine for another row. The red circle then marks another length. Is this good, or must the child choose the plank that goes back? **Answer (#217):** The child chooses the plank that goes back. The fisher says only how long the empty part is.
 
 ## Choices for the small things and the answers (#214)
 
-151. **The things of the new days.** Each helper has three new things (for the smith: a hoe, a sickle, and a plow), and they come in turn. With one helper on each second day, a child sees the first one again after six days with the same helper. Are three enough, or do you want more?
-152. **The two smiths of the iron horse.** Two strikers with one smith is how a village forge worked in later times. For the time of the Hùng kings we do not know it. I show them because your answer says that the friends hammer. Is this good for the review by a person who knows the history?
-153. **A touch on the event at night.** At the place of rest, a touch on the ground within one and a half blocks of the person of a small event opens the event and not the sleep. A tired child then presses the big button away from the event, and the button is the sleep again. Is this near enough, or too near?
-154. **The third round.** Each talk after the two rounds gives one more round, so a child can also have a fourth and a fifth one. Must the person stop after the third?
+151. **The things of the new days.** Each helper has three new things (for the smith: a hoe, a sickle, and a plow), and they come in turn. With one helper on each second day, a child sees the first one again after six days with the same helper. Are three enough, or do you want more? **Answer (#217):** Three are enough for now. The new works of Tết come (#219 to #221).
+152. **The two smiths of the iron horse.** Two strikers with one smith is how a village forge worked in later times. For the time of the Hùng kings we do not know it. I show them because your answer says that the friends hammer. Is this good for the review by a person who knows the history? **Answer (#217):** Keep them. `docs/REVIEW.md` asks the person who knows the history.
+153. **A touch on the event at night.** At the place of rest, a touch on the ground within one and a half blocks of the person of a small event opens the event and not the sleep. A tired child then presses the big button away from the event, and the button is the sleep again. Is this near enough, or too near? **Answer (#217):** It is near enough.
+154. **The third round.** Each talk after the two rounds gives one more round, so a child can also have a fourth and a fifth one. Must the person stop after the third? **Answer (#217):** The person stops after the third: "Hôm nay thế là đủ rồi. Mai nhé!"
 
 ## Choices for the button that does not know the number (#215)
 
@@ -369,3 +369,10 @@ I made these choices alone, because the release did not wait. Each one says what
 
 158. **The lines during the work.** The colors of the hot iron and the word "đe" now come during the work and not before it. A quick child can end the work before the last line, and then the line does not come on that day. Is this good, or must the line come after the work?
 159. **The first look of a girl.** She has long hair and a shirt in indigo. The boy keeps the bare chest and the short trousers. Is this the difference that you want, or must both start with a shirt?
+
+## Choices for the small things (#217)
+
+160. **The tie at a full mat.** When the tenth rod (or the tenth bundle) lies on the mat, the big button offers to tie them there, and the teacher says it. Such a tie is help, so the game does not write it as a first try of the child. Is this right?
+161. **The desk beside the hero.** In the share of grade 4 the button puts the bundle on the desk nearest to the hero, as a hand does. A child who stands still puts all the bundles on one desk, sees it, and moves some of them. Is this a good mistake, or must the button go to the next desk?
+162. **The regions with a decimal point.** The first way to write numbers follows the region of the device (`data/config/game.json`, `numbers.point`): 1.5 and 6 ÷ 2 for the United States, the United Kingdom, Canada, Australia, Japan, and other places; 1,5 and 6 : 2 for Vietnam and all the places that are not in the list. Quebec in Canada writes the comma, so a parent there must change it. Is this good?
+163. **The cart that rolls away.** The man goes with the cart for two or three seconds, turns, and waves, and then both go out of the picture at the end of the free road. They do not come back on that day. Is this enough for a goodbye?

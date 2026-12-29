@@ -1,7 +1,7 @@
 // One question on the screen: the prompt, a picture, and the answer input
 // (a number pad or choice buttons).
 import { h, img, button } from './dom.js';
-import { t, tg, lang, otherLang, tOther } from './i18n.js';
+import { t, tg, lang, otherLang, tOther, shownNumber, pointKey } from './i18n.js';
 import { speak, speakText, stop, whenQuiet } from './speak.js';
 import { otherOnce, otherLineOn } from './dialogue.js';
 import { renderVisual, shapeSvg } from './visuals.js';
@@ -25,23 +25,24 @@ export function speakPart(part, force = false, onEnd = null) {
 // The text of the correct answer.
 export function answerText(problem) {
   if (problem.kind === 'choice') return choiceText(problem.choices[problem.answer]);
-  return formatNumber(problem.answer, lang());
+  return shownNumber(problem.answer);
 }
 
 // The text of a choice in the other language (#163: the EN button turned the question, and the
 // answers stayed in Vietnamese).
 export function choiceOther(c) {
   if (!c) return '';
-  if (c.value !== undefined) return formatNumber(c.value, otherLang());
+  if (c.value !== undefined) return shownNumber(c.value, otherLang());
   if (c.fraction) return `${c.fraction[0]}/${c.fraction[1]}`;
   if (c.shape) return tOther(`shape.${c.shape}`);
   if (c.label?.key) return tOther(c.label.key, c.label.params);
   return choiceText(c);
 }
 const OTHER_CHOICES_MS = 4000;
-export function choiceText(c) {
+// voice: the text is for the voice, which reads the number in the language of the game.
+export function choiceText(c, voice = false) {
   if (!c) return '';
-  if (c.value !== undefined) return formatNumber(c.value, lang());
+  if (c.value !== undefined) return voice ? formatNumber(c.value, lang()) : shownNumber(c.value);
   if (c.fraction) return `${c.fraction[0]}/${c.fraction[1]}`;
   if (c.shape) return t(`shape.${c.shape}`);
   if (c.label) return textOf(c.label);
@@ -99,7 +100,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
     const sayChoice = (i) => {
       if (token !== reading || locked || !el.isConnected || i >= buttons.length) return glow(-1);
       glow(i);
-      speakText(choiceText(problem.choices[i]), lang(), { queue: true, force, onEnd: () => setTimeout(() => sayChoice(i + 1), 200) });
+      speakText(choiceText(problem.choices[i], true), lang(), { queue: true, force, onEnd: () => setTimeout(() => sayChoice(i + 1), 200) });
     };
     speakPart(problem.prompt, force, problem.kind === 'choice' ? () => sayChoice(0) : null);
   }
@@ -147,7 +148,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
         }
         return;
       } else if (k === 'point') {
-        if (!value.includes(t('quiz.point'))) value = (value || '0') + t('quiz.point');
+        if (!value.includes(pointKey())) value = (value || '0') + pointKey();
       } else if (value.length < 7) value = value === '0' ? k : value + k;
       update();
     };
@@ -160,7 +161,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
       }
       if (k === 'ok') later.push(button(null, () => press('ok'), { cls: 'btn ok', icon: 'ui/check', aria: t('quiz.ok') }));
       else if (k === 'del') later.push(button(null, () => press('del'), { cls: 'btn paper', icon: 'ui/clear', aria: t('quiz.clear') }));
-      else if (k === 'point') pad.append(button(t('quiz.point'), () => press('point'), { cls: 'btn paper' }));
+      else if (k === 'point') pad.append(button(pointKey(), () => press('point'), { cls: 'btn paper' }));
       else pad.append(button(k, () => press(k), { cls: 'btn paper' }));
       if (k === 'ok' || k === 'del') pad.append(later.at(-1));
     }
@@ -247,7 +248,7 @@ export function feedbackLine() {
 const ANSWER_VOICE = 15000; // milliseconds: the longest wait for the voice before a tap on the sheet counts
 export function showAnswer({ q, sheet, feedback, problem, key, why = null }) {
   const answer = answerText(problem);
-  feedback.show('example', t(key, { answer }) + (why ? ` ${textOf(why)}` : ''), { key, params: { answer } }, why);
+  feedback.show('example', t(key, { answer }) + (why ? ` ${textOf(why)}` : ''), { key, params: { answer: problem.kind === 'choice' ? choiceText(problem.choices[problem.answer], true) : problem.answer } }, why);
   return new Promise((resolve) => {
     let open = true;
     const go = () => {

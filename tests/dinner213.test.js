@@ -46,7 +46,7 @@ function eat(w, presses = []) {
       s.command({ type: 'next' });
     }
     const mat = getEntity(s.state, 'dinner:mat');
-    seen.push({ t: (s.state.tick - t0) * STEP, look: mat?.look, gift: getEntity(s.state, 'dinner:gift')?.look ?? null, hero: { ...h.position }, act: h.pose, lie: h.lie, ba: { ...grandma.position }, night: s.state.sky?.night, stars: s.legend()?.stars, view: s.legend()?.view });
+    seen.push({ t: (s.state.tick - t0) * STEP, look: mat?.look, gift: getEntity(s.state, 'dinner:gift')?.look ?? null, hero: { ...h.position }, act: h.pose, lie: h.lie, asleep: h.asleep, ba: { ...grandma.position }, night: s.state.sky?.night, stars: s.legend()?.stars, view: s.legend()?.view });
     return false;
   });
   assert.equal(s.legend(), null, 'the scene ends');
@@ -82,12 +82,19 @@ test('after three different days the meal is another one, bà names what the chi
 
 test('presses end the meal and then the sleep, and the morning comes with the line of bà and with nothing that cuts it', async () => {
   const w = await evening(['fisher', 'loco']);
-  const { seen, seconds } = eat(w, [2.5, 5]);
-  assert.ok(seconds < 6, `${seconds} s`);
-  assert.ok(seen.some((x) => x.lie), 'the sleep shows after the first press');
+  // The first press ends the first line, the second one ends the line about the food, and the child still eats the
+  // whole bowl (#217: "I did not get to eat, it went to sleep so fast"); the third one ends the sleep.
+  const { seen, seconds } = eat(w, [2, 4, 9]);
+  assert.ok(seconds < 10, `${seconds} s`);
+  const looks = [...new Set(seen.map((x) => x.look).filter(Boolean))];
+  assert.deepEqual(looks, ['meal-f-3', 'meal-f-2', 'meal-f-1', 'meal-f-0', 'meal-night'], 'the bowl gets empty first');
+  const bite = seen.find((x) => x.act === 'eat').t;
+  const sleep = seen.find((x) => x.lie).t;
+  assert.ok(sleep - bite >= 3, `the meal takes ${(sleep - bite).toFixed(1)} s`);
+  assert.ok(seen.every((x) => Boolean(x.lie) === Boolean(x.asleep)), 'the eyes close with the sleep');
   const { s, events, run, h } = w;
   assert.equal(Math.floor(s.state.clock.minutes % 1440), 420, 'the morning');
-  for (const k of ['pose', 'lie', 'arm']) assert.equal(h[k], undefined, k);
+  for (const k of ['pose', 'lie', 'asleep', 'arm']) assert.equal(h[k], undefined, k);
   const from = events.length;
   run(6, () => s.screen === 'say');
   assert.equal(s.screen, 'say');

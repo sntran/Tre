@@ -97,7 +97,7 @@ export function input(world, dt, rng, env) {
         if (!bodyIn(world, env, mount.position)) Object.assign(e.position, { x: mount.position.x, z: mount.position.z });
         world.events.push({ type: 'mount', id: e.id, sound: 'moo' });
       }
-    } else if (['aim', 'pick', 'put', 'drop', 'guess'].includes(c.type)) {
+    } else if (['aim', 'pick', 'put', 'drop', 'stow', 'guess'].includes(c.type)) {
       // The wishes of the hands of one step stay in their order (a quick tap: an aim and its put).
       const want = { do: c.type, item: c.item ?? null, zone: c.zone ?? null, n: c.n ?? null, at: c.at ?? null, ...(c.hand ? { hand: true } : {}) };
       e.hands = { ...(e.hands ?? { holds: null }), wants: [...(e.hands?.wants ?? []), want] };

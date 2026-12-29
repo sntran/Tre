@@ -19,8 +19,8 @@ import { currentRollups, weekOf } from '../core/learnlog.js';
 import { weeklyNote, actSentences, checkSentence } from '../core/weekly.js';
 import { namesOf } from '../core/naming.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
-import { t, lang, setFigures } from './i18n.js';
-import { formatNumber } from '../core/i18n.js';
+import { t, lang, setFigures, setNumbers, shownNumber } from './i18n.js';
+import { NUMBER_STYLES, numberStyle } from '../core/numberstyle.js';
 import { practiceLinks } from '../core/practice.js';
 import { C } from '../render/palette.js';
 import { setVoiceEnabled, speak } from './speak.js';
@@ -491,6 +491,12 @@ async function parentArea(ctx, opts = {}) {
           ctx.makeLearner();
           save();
         }),
+        // The numbers as in the school of the child (#217): "1,5" and "6 : 2", or "1.5" and "6 ÷ 2".
+        selectField(t('parent.numbers'), NUMBER_STYLES.map((v) => [v, t(`parent.numbers.${v}`)]), numberStyle(s.numbers, navigator.language, data.game.numbers.point), (v) => {
+          s.numbers = v;
+          setNumbers(v);
+          save();
+        }),
         // The near view of the child (#84): by grade, or a band. The view takes it when the child
         // comes back to the game, never during play.
         selectField(t('parent.view'), VIEW_CHOICES.map((v) => [v, t(`parent.view.${v}`)]), s.view ?? 'grade', (v) => { s.view = v; save(); }),
@@ -527,7 +533,7 @@ async function parentArea(ctx, opts = {}) {
         body.append(h('div', { class: 'switch-row' }, [
           h('span', { text: t('parent.q.row', {
             text: q.text,
-            answer: q.type === 'numeric' ? formatNumber(q.answer, lang()) : q.choices[0],
+            answer: q.type === 'numeric' ? shownNumber(q.answer) : q.choices[0],
             skill: { key: `skill.${q.skill}` },
             lang: { key: `lang.${q.lang}` },
           }) }),

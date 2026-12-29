@@ -138,7 +138,7 @@ test('the far view of a pinch goes back to the near view with a walk, a tap on a
   const village = source('src/ui/village.js');
   assert.match(village, /function nearAgain\(\) \{\n\s+if \(view\.state\.level !== 0\) view\.setZoom\(0\);/);
   // A tap on the world, a push of the stick, a tap on a star, and the start of a work.
-  assert.match(village, /if \(target && !target\.pet\) nearAgain\(\);/);
+  assert.match(village, /if \(target && !target\.pet && !target\.joy\) nearAgain\(\);/);
   assert.match(village, /if \(stick\.far >= 12\) nearAgain\(\);/);
   assert.match(village, /goal: true \} \} \}\);\n\s+nearAgain\(\);/);
   assert.match(village, /work = \{ points: pts, person: person \?\? null \};\n\s+nearAgain\(\);/);

@@ -90,6 +90,14 @@ test('a job of the day has two rounds, the person says that the child can ask fo
   run(4);
   assert.equal(getEntity(s.state, 'zone:trial-ducks'), null, 'no round comes by itself');
   ask();
-  play(() => third() === 2);
+  const enough = () => heard.filter((e) => e.type === 'open' && e.textKey === 'day.enough').length;
+  play(() => enough() === 1);
   assert.equal(rounds(), defs.rounds + 1, 'one more round');
+  assert.equal(enough(), 1, 'the person stops after the third round (#217, answer 154)');
+  assert.equal(third(), 1);
+  run(4);
+  ask();
+  run(4);
+  assert.equal(enough(), 2, 'and says it again when the child asks again');
+  assert.equal(getEntity(s.state, 'zone:trial-ducks'), null, 'no fourth round');
 });

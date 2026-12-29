@@ -214,7 +214,15 @@
       "read": true
     },
     {
-      "wait": 1
+      "expect": [
+        {
+          "entity": "event:cart:cart",
+          "look": "cart"
+        }
+      ]
+    },
+    {
+      "wait": 6
     },
     {
       "expect": [

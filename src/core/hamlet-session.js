@@ -323,8 +323,22 @@ export function createHamlet(deps) {
     }
   }
 
+  // The traps fill in view (#217: the voice said only the last number, and the stream was off the screen): the camera
+  // shows the traps, and after each trap the fisher says the fish until now, as at the cart.
+  const trapsIn = () => (getEntity(deps.world(), 'zone:traps-stream')?.zone.items ?? []).map((id) => getEntity(deps.world(), id)).filter((e) => e?.position && !e.hidden);
+  function showStream() {
+    const at = trapsIn().map((e) => ({ ...e.position }));
+    if (at.length) deps.emit({ type: 'workView', key: 'trial-traps', points: at, sight: at });
+  }
+  function countFish(ev) {
+    const n = trapsIn().filter((e) => e.look.endsWith('-full')).reduce((sum, e) => sum + e.item.size, 0);
+    if (ev.n > 0 && n <= 150) deps.callout(`num.${n}`, {}, personOf('traps'), { happened: true });
+  }
+
   // The events of the world for the activities.
   function worldEvent(ev) {
+    if (ev.type === 'weir') showStream();
+    if (ev.type === 'fill') countFish(ev);
     if (ev.type === 'fed') commit('ducks', ev);
     else if (ev.type === 'caught') commit('traps', ev);
     else if (ev.type === 'danced') commit('drum', ev);

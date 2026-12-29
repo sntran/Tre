@@ -1103,3 +1103,20 @@ A child who only pressed the big button was right at the first try in five works
 - **At most two boxes before the first act.** The smith, the healer, the woodcutter, and the fisher say what they need, and then the child works. The other lines come during the work (`during` in `data/dialogue/village.json`): `put` (after the second thing), `hold` (the child holds a thing), or `skill` (after a result). A line that the child does not need any more does not come.
 - **The card of a new print** is small. It takes a place that is not on the hero, the speaker, the box, or the small map (`cardSpot` in `src/core/printcard.js`). After two seconds it slides into the button of the notebook.
 - **Small joys of the first minutes:** a touch on a chicken, on the red flower of the banana plant, or on the big fish that jumps gives a sound and a small motion (`joy` in `src/world/hit.js`). On Nghé, the jump gives a small hop on land.
+
+## The small things (#217)
+
+- **A full mat** (`matTen` in `src/core/session.js`): with ten rods, or ten bundles, on the mat, the button ties them at the mat, and the teacher speaks. The tie of the button is help (`first: false`).
+- **The desk of the share**: the button puts the thing on the desk beside the hero (`DESK_BESIDE`). When fewer bundles than desks are left, the teacher asks the child to open one on the mat (`scholar.open`).
+- **A walk to a person** never takes a thing of another work, and a thing that leaves its work goes back to its pile (the command `stow`, `LEFT_WORK`).
+- **A new screen** empties the queue of the voice at its start and at its end (`hushVoice`, `registerModal`). The lines of the new prints stay.
+- **The numbers of the school** (`src/core/numberstyle.js`, `settings.numbers`): 1,5 and 6 : 2, or 1.5 and 6 ÷ 2. The voice always reads the line of the language.
+- **The bridge from grade 3**: the fisher counts by the planks (`BY_PLANKS`), and the deck of the child keeps the colors of the planks (`deck-N-planks`).
+- **The hand** is never a guess: a finger on the body of a person is a touch on the person, and the place of the wave button keeps the finger for a moment after the button goes.
+- **The fish traps**: the camera shows the traps, and the fisher says the fish until now after each trap.
+- **The cart** rolls out of the hole and away (`rollAway`), and the man waves.
+- **The dinner**: a press ends the line; the bowl gets empty first (`whole` in `src/core/legend.js`). A sleeper has closed eyes (`asleep`).
+- **The bamboo**: a hero who comes to the stem goes to the side away from the camera. After a cut off the middle a hand goes along the bamboo from the old chalk toward the long piece.
+- **The good word first**: "Đủ hàng rồi!", and then a remark about a stake too many.
+- **The children of the games**: beside them the talk wins over the ride, and Nghé waits outside their group.
+- **The third round** of a job in Xóm Ruộng is the last one of the day (`days.more`, `days.enough`).

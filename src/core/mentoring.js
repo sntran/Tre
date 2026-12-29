@@ -7,7 +7,7 @@ import { newMentor, newMemory, onCommit, onIdle, onWave, onCheck, onChange, demo
 import { fracWord } from './fracword.js';
 import { getEntity, query, addEntity } from './world/state.js';
 import { endScript } from './world/systems/mentor.js';
-import { basketRowAt, matSlot, spareStake, inHands, DESK_COLORS, AIM_RISE } from './world/systems/work.js';
+import { bundleToOpen, basketRowAt, matSlot, spareStake, inHands, DESK_COLORS, AIM_RISE } from './world/systems/work.js';
 import { atWork } from './world/systems/schedule.js';
 import { STEP } from './world/step.js';
 import { allowedSlots, takeBackSlot, stakeResult, rowAtFloat } from './world/trials.js';
@@ -864,6 +864,14 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       const out = formDemoSteps(task, form, info, { say, point, steps }, t);
       t = out.t;
       keyAt = out.keyAt;
+    } else if (move === 'show' && form === 'share' && bundleToOpen(w)) {
+      // Fewer bundles than desks are left: a bundle, and then the mat (#217).
+      say(t, 'scholar.open');
+      point(t, getEntity(w, bundleToOpen(w)).position, 1.2);
+      steps.push({ at: t, glow: { ids: [bundleToOpen(w)] } });
+      point(t + 1.4, task.at, 1.4);
+      mark(t + 1.4, task.at, 2.5);
+      t += 3;
     } else if (move === 'show' && form === 'share') {
       // The share: the heap, and then each desk (#107: not the mat).
       say(t, lineOf(key, 'show'), sizeWords(key));
@@ -1986,6 +1994,8 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     return t + 4;
   }
 
+  const BY_PLANKS = 3; // the grade of the count by the planks
+  const PLANK_PACE = 1.2; // seconds for each plank of that count
   // The count of a right row on the bridge (#210): the bridge is solid, and the person counts the units of the
   // planks from the near end, "một, hai, ba", and each unit turns gold at its word (#71). Return its seconds.
   function countRow(zoneEnt) {
@@ -1997,12 +2007,19 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     const who = near ? person : nghe && !nghe.hidden ? nghe : null;
     if (!who) return 0;
     const steps = [];
-    for (let u = 1; u <= z.gap; u++) {
-      const at = COUNT_LEAD + (u - 1) * UNIT_PACE;
-      steps.push({ at, spawn: { look: 'unit-glow', x: z.lane, z: z.from + u - 0.5, y: z.deckY + 0.02 } });
+    // From grade 3 the person counts by the planks, "năm, chín, mười hai" (#217: one by one to twelve was too long
+    // for a child of ten).
+    const sizes = z.items.map((id) => getEntity(w, id)?.item.size ?? 0);
+    const parts = profile.grade >= BY_PLANKS ? sizes : Array(z.gap).fill(1);
+    const pace = profile.grade >= BY_PLANKS ? PLANK_PACE : UNIT_PACE;
+    let u = 0;
+    parts.forEach((size, i) => {
+      const at = COUNT_LEAD + i * pace;
+      for (let k = 0; k < size; k++) steps.push({ at, spawn: { look: 'unit-glow', x: z.lane, z: z.from + u + k + 0.5, y: z.deckY + 0.02 } });
+      u += size;
       if (u <= 30) steps.push({ at: at + 0.05, say: { id: who.id, key: `num.${u}`, params: {}, happened: true } });
-    }
-    const end = COUNT_LEAD + z.gap * UNIT_PACE + 1;
+    });
+    const end = COUNT_LEAD + parts.length * pace + 1;
     steps.push({ at: end, end: true });
     endScript(w, getEntity(w, 'script:bridge'));
     addEntity(w, { id: 'script:bridge', script: { key: 'bridge', move: 'count', t: 0, watch: false, i: 0, steps, spawned: [] } });

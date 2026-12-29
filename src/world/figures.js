@@ -591,9 +591,11 @@ export function plank(n) {
 // A part of the deck of the bridge, n units long and w units wide: boards across, dark and
 // ochre in turn, as the deck of the map, on two beams. It lies along +z from its position; its
 // top is at 1.
-export function deck(n, w = 8) {
+export function deck(n, w = 8, planks = false) {
   const parts = [];
-  for (let i = 0; i < n; i++) parts.push(P(`board${i}`, [w, 1, 1], i % 2 ? 'wood' : 'ochre', [0, 0.5, i + 0.5]));
+  // The planks that the child chose keep the two tones of their length (#217).
+  const tones = planks ? PLANK_TONES[n] ?? PLANK_TONES[5] : ['ochre', 'wood'];
+  for (let i = 0; i < n; i++) parts.push(P(`board${i}`, [w, 1, 1], tones[i % 2], [0, 0.5, i + 0.5]));
   // Two beams under the boards, near the sides.
   for (const s of [-1, 1]) parts.push(P(`beam${s}`, [0.6, 0.6, n], 'wood', [s * (w / 2 - 0.8), -0.3, n / 2]));
   return { kind: 'still', parts, scale: 1, height: 1, shadow: 0 };
@@ -824,6 +826,8 @@ export function thingLook(key) {
   if (m) return { kind: 'gap-frame', n: Number(m[1]), dim: m[2] === '-dim', thin: m[2] === '-thin' };
   m = /^demo-gap-(\d+)$/.exec(k);
   if (m) return { kind: 'demo-gap', n: Number(m[1]) };
+  m = /^deck-(\d+)-planks$/.exec(k);
+  if (m) return { kind: 'deck', n: Number(m[1]), planks: true };
   m = /^plank-row-(\d+)(-on)?$/.exec(k);
   if (m) return { kind: 'plank-row', n: Number(m[1]), on: Boolean(m[2]) };
   if (k === 'unit-glow') return { kind: 'unit-glow' };
@@ -833,7 +837,7 @@ export function thingLook(key) {
   // A chalk mark on the stem of the woodcutter: a band around the stem (#48); a cut piece of the
   // stem (green), n half blocks long.
   if (k === 'chalk-band') return { kind: 'chalk-band' };
-  if (k === 'chalk-old') return { kind: 'chalk-old' };
+  if (k === 'chalk-old' || k === 'way-hand') return { kind: k };
   m = /^chalk-line-(\d+)$/.exec(k);
   if (m) return { kind: 'chalk-line', n: Number(m[1]) };
   if (k === 'gac') return { kind: 'gac' };
@@ -1556,6 +1560,8 @@ export function workThing(look) {
     case 'chalk-band': return still([P('band', [0.4, CHALK_BAND, CHALK_BAND], 'vermilion', [0, CHALK_BAND / 2 - 0.1, 0])], CHALK_BAND);
     // The chalk of the last try on a new stem (#118): thin and grey, so that the child sees where the
     // last mark was and which way to move it.
+    // A hand that goes over the ground beside the bamboo and points along it (+z), as the hand of a person who shows a way (#217).
+    case 'way-hand': return still([P('palm', [1.5, 0.6, 1.5], 'diep', [0, 0.9, -0.2]), P('finger', [0.5, 0.5, 1.8], 'diep', [0.4, 0.9, 1.4]), P('fist', [0.9, 0.55, 0.5], 'diep', [-0.3, 0.9, 0.7]), P('thumb', [0.45, 0.45, 1], 'diep', [0.95, 0.95, -0.1]), P('cuff', [1.7, 0.8, 0.9], 'vermilion', [0, 0.9, -1.4])], 1.6);
     case 'chalk-old': return still([P('band', [0.16, CHALK_BAND, CHALK_BAND], 'ash', [0, CHALK_BAND / 2 - 0.1, 0])], CHALK_BAND);
     // A chalk mark across a culm (the height of a slash).
     case 'chalk-line': return still([P('line', [0.3, 0.12, look.n], 'vermilion', [0, 0.1, look.n / 2]), P('a', [0.9, 0.12, 0.2], 'vermilion', [0, 0.1, 0.1]), P('b', [0.9, 0.12, 0.2], 'vermilion', [0, 0.1, look.n - 0.1])], 0.3);
@@ -1717,7 +1723,7 @@ export function figureOf(look, detail = 'fine') {
   if (look.kind === 'ruler') return rulerMarks(look.n);
   if (look.kind === 'over') return overGlow(look.n);
   if (look.kind === 'unit-glow') return unitGlow();
-  if (look.kind === 'deck') return deck(look.n, look.w);
+  if (look.kind === 'deck') return deck(look.n, look.w, Boolean(look.planks));
   if (look.kind === 'nghe') return fine ? ngheFine() : nghe();
   if (look.kind === 'duck') {
     // A duck of the feeding stands out a little (size); a big duck (it eats twice the share of a

@@ -18,14 +18,17 @@ export const FRAC_BAR = '\u2044';
 const GLOSS = /\[\[([a-z0-9_-]+)\]\]/g;
 
 // Show a number in the style of the language.
-// Vietnamese uses a comma for decimals and a dot for thousands.
-export function formatNumber(value, lang) {
+// Vietnamese uses a comma for decimals and a dot for thousands. style: 'comma' or 'point', the way of the school of the
+// child (src/core/numberstyle.js), or null: the way of the language.
+const commaOf = (lang, style) => (style ? style === 'comma' : lang === 'vi');
+export function formatNumber(value, lang, style = null) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return String(value);
   const negative = value < 0;
   const text = String(Math.abs(value));
   const [whole, part] = text.split('.');
-  const group = lang === 'vi' ? '.' : ',';
-  const point = lang === 'vi' ? ',' : '.';
+  const comma = commaOf(lang, style);
+  const group = comma ? '.' : ',';
+  const point = comma ? ',' : '.';
   // Do not group numbers of 4 digits, so that children read "1000" and years easily.
   const grouped = whole.length > 4 ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, group) : whole;
   return (negative ? '-' : '') + grouped + (part ? point + part : '');
@@ -50,7 +53,7 @@ export function capitalize(text) {
 // (the view gives them no button). forVoice: the text for the voice (<key>.say).
 export function otherLine(game, other, key, params = {}, names = null, forVoice = false, figures = false, fractions = null) {
   const sayKey = `${key}.say`;
-  return other.plain(other.t(forVoice && other.has(sayKey) ? sayKey : key, params ?? {}, { figures: figures && !forVoice, fractions: forVoice ? null : fractions }), names);
+  return other.plain(other.t(forVoice && other.has(sayKey) ? sayKey : key, params ?? {}, { figures: figures && !forVoice, fractions: forVoice ? null : fractions, voice: forVoice }), names);
 }
 
 // The number of a parameter that is a word (num.7, or the words of a decimal), or null (#203).
@@ -71,7 +74,10 @@ function fractionOf(v) {
   return a && b ? { a: Number(a), b: Number(b) } : null;
 }
 
+// The sign of the division between two numbers, in the style of the school.
+const DIVIDE = /(\{\w+\}) [:÷] (?=\{\w+\})/g;
 export function createI18n(dict, lang, fallback = null) {
+  let numbers = null; // the style of the numbers on the screen
   let speech = null; // the words of the way of speaking of the region of the map (null: the whole country)
   function has(key) {
     return Object.prototype.hasOwnProperty.call(dict, key) ||
@@ -86,7 +92,7 @@ export function createI18n(dict, lang, fallback = null) {
 
   function value(v, how = {}) {
     if (v === null || v === undefined) return '';
-    if (typeof v === 'number') return formatNumber(v, lang);
+    if (typeof v === 'number') return formatNumber(v, lang, how.style);
     // A list: "3, 4 và 5" ("3, 4, and 5" has no comma before "and" here: "3, 4 and 5").
     if (Array.isArray(v)) {
       const items = v.map((x) => value(x, how));
@@ -99,14 +105,14 @@ export function createI18n(dict, lang, fallback = null) {
         // The words of the fraction, its figures, or both ("một phần ba (1/3)", #209).
         const show = how.fractions(f.a, f.b);
         const figure = `${f.a}${FRAC_BAR}${f.b}`;
-        const words = () => translate(v.key, v.params, true, {});
+        const words = () => translate(v.key, v.params, true, { style: how.style });
         return show === 'figure' ? figure : show === 'both' ? `${words()} (${figure})` : words();
       }
       const n = how.figures ? figureOf(v) : null;
-      if (typeof n === 'number') return formatNumber(n, lang);
-      if (n) return `${n.a}${lang === 'vi' ? ',' : '.'}${n.b}`;
+      if (typeof n === 'number') return formatNumber(n, lang, how.style);
+      if (n) return `${n.a}${commaOf(lang, how.style) ? ',' : '.'}${n.b}`;
       // A fraction with no way of its own keeps its words ("một phần ba").
-      return translate(v.key, v.params, true, v.key.startsWith('frac.') ? {} : how);
+      return translate(v.key, v.params, true, v.key.startsWith('frac.') ? { style: how.style } : how);
     }
     return String(v);
   }
@@ -125,13 +131,14 @@ export function createI18n(dict, lang, fallback = null) {
   // figures (#203): a number that is a word in the parameters shows as figures ("1,28"). The voice reads
   // the words, so its text never has them.
   // fractions (#209): (a, b) => 'words', 'figure', or 'both', the way of each fraction on the screen.
-  const t = (key, params, { figures = false, fractions = null } = {}) => translate(key, params, false, { figures, fractions });
+  // voice (#217): the text is for the voice, so its numbers and signs stay as in the language.
+  const t = (key, params, { figures = false, fractions = null, voice = false } = {}) => translate(key, params, false, { figures, fractions, style: voice ? null : numbers });
   function translate(key, params, inner, how) {
     params = params ?? {};
     const one = params.n === 1 && Object.prototype.hasOwnProperty.call(dict, `${key}.one`) ? dict[`${key}.one`] : null;
     const marked = one || raw(key);
     if (marked === null) return key;
-    const text = speakWay(marked, speech);
+    const text = how.style ? speakWay(marked, speech).replace(DIVIDE, `$1 ${how.style === 'comma' ? ':' : '÷'} `) : speakWay(marked, speech);
     return text.replace(PARAM, (all, name, a, b, offset) => {
       if (name && !Object.prototype.hasOwnProperty.call(params, name)) return all;
       const v = value(name ? params[name] : fracWord(Number(a), Number(b)), how);
@@ -170,5 +177,7 @@ export function createI18n(dict, lang, fallback = null) {
   // The way of speaking of the region of the map: a table of words (null: the whole country).
   const setSpeech = (table) => { speech = table && Object.keys(table).length ? table : null; };
 
-  return { lang, t, has, gloss, plain, raw, setSpeech };
+  const setNumbers = (style) => { numbers = style; };
+
+  return { lang, t, has, gloss, plain, raw, setSpeech, setNumbers };
 }

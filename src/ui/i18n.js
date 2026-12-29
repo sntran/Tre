@@ -1,5 +1,5 @@
 // Load the language files and put text into the DOM.
-import { createI18n, otherLine } from '../core/i18n.js';
+import { createI18n, otherLine, formatNumber } from '../core/i18n.js';
 import { glossesOf } from '../core/speech.js';
 import { wordList } from '../core/words.js';
 
@@ -20,6 +20,16 @@ export function setSpeech(table) {
 export function regionalWords(key) {
   return glossesOf(active.raw(key) ?? '', speech);
 }
+
+// The style of the numbers on the screen (#217): 'comma' or 'point'.
+let numbers = null;
+export function setNumbers(style) {
+  numbers = style;
+  active.setNumbers(style);
+}
+// A number for the screen, and the key of the keypad between the ones and the tenths.
+export const shownNumber = (value, code = active.lang) => formatNumber(value, code, numbers);
+export const pointKey = () => shownNumber(0.5)[1];
 
 export function setGlobalParams(values) {
   globals = { ...values };
@@ -42,6 +52,7 @@ export async function setLanguage(lang) {
   active = createI18n(dict, lang, dicts[other] ?? null);
   words = null;
   active.setSpeech(speech);
+  active.setNumbers(numbers);
   document.documentElement.lang = lang;
   applyText(document.body);
   return active;
@@ -118,6 +129,7 @@ function otherOf() {
   const code = otherLang();
   const other = createI18n(dicts[code] ?? {}, code, dicts[active.lang] ?? null);
   other.setSpeech(null);
+  other.setNumbers(numbers);
   return other;
 }
 // The text of a line in the other language, with the names only (for the box and the bubbles).
@@ -133,7 +145,7 @@ export function sayOther(key, params) {
 // Text for the voice.
 export function say(key, params) {
   const sayKey = `${key}.say`;
-  const text = active.has(sayKey) ? t(sayKey, params) : t(key, params);
+  const text = active.t(active.has(sayKey) ? sayKey : key, { ...globals, ...(params ?? {}) }, { voice: true });
   return active.plain(text, chosenNames);
 }
 

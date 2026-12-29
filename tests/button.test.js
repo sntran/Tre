@@ -24,8 +24,8 @@ const run = (session, seconds, until = () => false) => {
 };
 
 test('a full mat takes no rod: the button never shows a put that the world refuses, and a rod in the hands goes back to the heap (#68)', async () => {
-  const session = await afterTalk('trial-scholar');
-  const mat = getEntity(session.state, 'zone:mat').zone;
+  let session = await afterTalk('trial-scholar');
+  let mat = getEntity(session.state, 'zone:mat').zone;
   const refused = [];
   const evs = [];
   session.listen((e) => { if (['press', 'put', 'pick', 'pulse', 'open'].includes(e.type)) evs.push(`${e.type}:${e.act ?? e.item ?? e.textKey ?? e.id ?? ''}:${e.done ?? ''}`); });
@@ -45,8 +45,10 @@ test('a full mat takes no rod: the button never shows a put that the world refus
   }
   assert.ok(mat.items.length <= 14, `${mat.items.length} rods`);
   assert.deepEqual(refused, [], 'each press of a picture does its act');
-  // A rod in the hands at a full mat: the button shows the way back to its heap, and the press puts
-  // it there.
+  // With ten rods the button ties them (#217), so the presses alone never fill the mat now. A child who fills it with
+  // touches: a rod in the hands at a full mat shows the way back to its heap, and the press puts it there.
+  session = await afterTalk('trial-scholar');
+  mat = getEntity(session.state, 'zone:mat').zone;
   const heap = getEntity(session.state, 'zone:rods').zone;
   while (mat.items.length < 14 && heap.items.length > 1) {
     const id = heap.items.pop();
@@ -61,6 +63,7 @@ test('a full mat takes no rod: the button never shows a put that the world refus
   hero.hands = { ...(hero.hands ?? {}), holds: rod.id };
   hero.carry = rod.look;
   run(session, 1);
+  assert.equal(mat.items.length, 14, 'the mat is full');
   const a = session.action();
   assert.equal(`${a?.act} ${a?.target}`, 'put zone:rods', 'the button shows the way back to the heap');
   session.command({ type: 'hands', id: a.id });

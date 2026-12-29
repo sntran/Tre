@@ -11,6 +11,7 @@ import { colorIndex, toneRgb, FACE_TONES } from '../world/voxel.js';
 import { figureOf, drawable } from '../world/figures.js';
 import { createAnimator, animate } from '../world/animate.js';
 import { trackCarries, flightAt } from '../world/carry.js';
+import { asleepScale } from '../world/fine.js';
 import { detailFor, inView, lodFor } from '../world/lod.js';
 import { createSway, swayStep } from '../world/sway.js';
 import { C } from './palette.js';
@@ -177,7 +178,7 @@ export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
 // The pose that the act of an entity asks for (a raid: an enemy on a trap sits, a stunned general
 // kneels, the general lifts his staff; Nghé lowers her horns in a charge; the fisher holds up a
 // fish).
-const WANTS = { point: 'point', catch: 'lift', sit: 'rest', eat: 'eat', sleep: 'rest', rest: 'rest', stunned: 'rest', happy: 'happy', shake: 'shake', stretch: 'stretch', sword: 'lift', horns: 'horns', charge: 'horns', pole: 'pole', laugh: 'happy' };
+const WANTS = { point: 'point', catch: 'lift', sit: 'rest', eat: 'eat', sleep: 'rest', rest: 'rest', stunned: 'rest', happy: 'happy', shake: 'shake', stretch: 'stretch', sword: 'lift', horns: 'horns', charge: 'horns', pole: 'pole', laugh: 'happy', wave: 'wave' };
 const PULSE = 0.4; // seconds: a figure pulses once when the action button acts on it
 const LIE_UP = 0.35; // blocks: a person who lies on the side is this high over the ground
 const GLOW_BEAT = 1.4; // seconds: one slow breath of the glow of the thing to touch next
@@ -320,7 +321,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
       (nodes[p.parent] ?? body).add(node);
       nodes[p.name] = node;
       if (!p.color) continue;
-      list.push({ node, size: p.size, pivotTop: p.pivotTop, pivotBottom: p.pivotBottom, mark: p.mark, noInk: p.noInk, rgb: toneRgb(colorIndex(p.color), 1) });
+      list.push({ name: p.name, node, size: p.size, pivotTop: p.pivotTop, pivotBottom: p.pivotBottom, mark: p.mark, noInk: p.noInk, rgb: toneRgb(colorIndex(p.color), 1) });
     }
     // The parts that hang: the node, its kind, and its side (an ear on the left turns the other way).
     const hangs = figure.parts.filter((p) => p.hang && nodes[p.name]).map((p) => ({ name: p.name, node: nodes[p.name], kind: p.hang, up: p.pivotBottom, side: p.at[0] < 0 ? -1 : 1 }));
@@ -400,6 +401,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         f.vel = { x: (e.motion?.vx ?? 0) / 2, z: (e.motion?.vz ?? 0) / 2 };
         f.control = Boolean(e.control);
         f.lie = Boolean(e.lie);
+        f.asleep = Boolean(e.asleep);
         f.stretch = Number(e.stretch ?? 0);
         f.ghost = Boolean(e.ghost);
         f.bright = Boolean(e.bright);
@@ -554,7 +556,10 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         }
         for (const p of L.parts) {
           if (n >= MAX_PARTS) break;
-          const [w, h, d] = p.size;
+          const lid = f.asleep && p.mark ? asleepScale(p.name) : null;
+          const w = p.size[0] * (lid?.w ?? 1);
+          const h = p.size[1] * (lid?.h ?? 1);
+          const d = p.size[2];
           m4.multiplyMatrices(p.node.matrixWorld, local.makeTranslation(0, p.pivotTop ? -h / 2 : p.pivotBottom ? h / 2 : 0, 0));
           parts.setMatrixAt(n, tmp.multiplyMatrices(m4, local.makeScale(w, h, d)));
           hulls.setMatrixAt(n, p.mark || p.noInk || f.ghost ? tmp.makeScale(0, 0, 0) : tmp.multiplyMatrices(m4, local.makeScale(w + hull, h + hull, d + hull)));

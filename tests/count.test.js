@@ -51,14 +51,24 @@ function linesOf(session, id, seconds) {
   return out;
 }
 
+// After a wrong tie the extra rods roll back: the presses fill the mat again to n. With ten rods the
+// button is the tie, so the child who wants one more taps a rod of the heap first.
+function fill(session, mat, n) {
+  for (let k = 0; k < 30 && mat() < n; k++) {
+    const more = session.action()?.act === 'tie' && session.state.entities.find((e) => e.item?.kind === 'rod' && e.item.zone === 'rods' && !e.item.held && !e.hidden);
+    if (more) session.command({ type: 'tap', target: { thing: more.id } });
+    press(session, 1, 1.2);
+  }
+  run(session, 5, () => mat() >= n);
+}
+
 test('the teacher: after each wrong tie, he counts the rods on the mat before any other help', async () => {
   const session = await afterTalk('trial-scholar');
   const mat = () => getEntity(session.state, 'zone:mat').zone.items.length;
   // Nine rods, a tie; then two more rods (eleven), and a tie: two wrong bundles, the second at a
   // higher help level.
-  for (const [k, presses, n] of [[1, 9, 9], [2, 2, 11]]) {
-    press(session, presses);
-    run(session, 5, () => mat() >= n);
+  for (const [k, n] of [[1, 9], [2, 11]]) {
+    fill(session, mat, n);
     assert.equal(mat(), n, `try ${k}: the rods on the mat`);
     tapAndPress(session, { person: 'npc:teacher' });
     const lines = linesOf(session, 'npc:teacher', 30);
@@ -80,14 +90,7 @@ test('the teacher: a talk box in the middle of the count never cuts it (9, 11, a
   const moves = [];
   session.listen((ev) => { if (ev.type === 'mentor') moves.push(ev.move); });
   for (const n of [9, 11, 14]) {
-    // After a wrong tie the extra rods roll back: the presses fill the mat again to n. With ten rods the
-    // button is the tie, so the child who wants one more taps a rod of the heap first.
-    for (let k = 0; k < 30 && mat() < n; k++) {
-      const more = session.action()?.act === 'tie' && session.state.entities.find((e) => e.item?.kind === 'rod' && e.item.zone === 'rods' && !e.item.held && !e.hidden);
-      if (more) session.command({ type: 'tap', target: { thing: more.id } });
-      press(session, 1, 1.2);
-    }
-    run(session, 5, () => mat() >= n);
+    fill(session, mat, n);
     assert.equal(mat(), n, 'the rods on the mat');
     tapAndPress(session, { person: 'npc:teacher' });
     const lines = [];

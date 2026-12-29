@@ -97,7 +97,7 @@ function stepAside(e, dt, env) {
 }
 // At rest in a thing: she looks for a clear place, once for each place of the hero (or each goal).
 function restClear(world, env, e, leader, key) {
-  if (e.motion.speed > 0.2 || leader.aboard || e.aboard || e.follow.tried === key || !bodyIn(world, env, e.position)) return;
+  if (e.motion.speed > 0.2 || leader.aboard || e.aboard || e.follow.tried === key || (!bodyIn(world, env, e.position) && !inKids(world, e.position))) return;
   const spot = clearSpot(world, env, e, leader);
   if (spot) e.follow.aside = { ...spot, key };
   else e.follow.tried = key;
@@ -116,6 +116,14 @@ function frontBand(q, r, az, b) {
   const side = (q.x - mid.x) * cz - (q.z - mid.z) * cx;
   return along > 0 && along < depth + FRONT && Math.abs(side) < half ? { side, half, cx, cz } : null;
 }
+
+// The groups of the children of the folk games who stand together: Nghé waits outside them (#217).
+function kidRects(world) {
+  const kids = query(world, 'folkChild', 'position').filter((e) => !e.hidden);
+  return [...new Set(kids.map((e) => e.folkChild))].map((kind) => kids.filter((e) => e.folkChild === kind).map((e) => e.position)).filter((ps) => ps.length > 1)
+    .map((ps) => ({ x0: Math.min(...ps.map((q) => q.x)) - 1.5, x1: Math.max(...ps.map((q) => q.x)) + 1.5, z0: Math.min(...ps.map((q) => q.z)) - 1.5, z1: Math.max(...ps.map((q) => q.z)) + 1.5 }));
+}
+const inKids = (world, p) => kidRects(world).some((o) => p.x > o.x0 && p.x < o.x1 && p.z > o.z0 && p.z < o.z1);
 
 // The rects of the places of the tasks that go on (half blocks): the places with a rect, the stem
 // of the woodcutter with its pieces (#80: Nghé stood on the stem and covered the marks), and the
@@ -139,6 +147,7 @@ export function workRects(world) {
       out.push({ x0: s.x - 0.5, x1: s.x + s.length + 0.5, z0: s.z - w, z1: s.z + w });
     }
   }
+  out.push(...kidRects(world));
   // The court of a folk game (#122: at night Nghé lay down on the squares of the hopscotch, next
   // to the shard): the box of its squares and of its half circle.
   for (const e of query(world, 'folkCourt')) {
@@ -386,6 +395,8 @@ export function follow(world, dt, rng, env) {
       m.speed = 6;
     }
     p.y = env.groundY(p.x / 2, p.z / 2);
+    // She did not go on in this step (a rule put her back to her place): her legs rest too (#217).
+    if (Math.hypot(p.x - from.x, p.z - from.z) < 1e-4) Object.assign(m, { vx: 0, vz: 0, speed: 0 });
     // Another rule moved her from the clear place: that rule is stronger.
     if (aside && Math.hypot(p.x - put.x, p.z - put.z) > 0.01) {
       delete e.follow.aside;

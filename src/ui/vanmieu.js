@@ -15,7 +15,7 @@ import { checkAnswer } from '../core/solver.js';
 import { giveTitle, eraComplete, setFlag } from '../core/profile.js';
 import { registerScene, registerModal } from './registry.js';
 import { h, img, button, wait } from './dom.js';
-import { t, tg, has } from './i18n.js';
+import { t, tg } from './i18n.js';
 import { speak, whenQuiet } from './speak.js';
 import { portrait } from './dialogue.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
@@ -145,15 +145,6 @@ function runExam(ctx, kind, ex) {
   });
 }
 
-// The name of a skill in a line, with a small first letter ("bài bảng nhân"). what: the parts of the
-// skill that the test asked; with one part, the name of that part only (#143: "there were no
-// subtraction questions").
-function skillWords(id, what = []) {
-  const part = what.length === 1 && has(`skill.${id}.${what[0]}`) ? `skill.${id}.${what[0]}` : `skill.${id}`;
-  const name = t(part);
-  return name.charAt(0).toLocaleLowerCase() + name.slice(1);
-}
-
 async function afterExam(ctx, kind, result, ex) {
   const { profile, data } = ctx;
   const def = data.titles.exams[kind];
@@ -166,13 +157,13 @@ async function afterExam(ctx, kind, result, ex) {
     ctx.learner.applyPlacement(result.ability, ids, data.learning.exam.placement);
     setFlag(profile, def.flag);
     await ctx.save('exam');
-    // The result says what the child does well and what comes next, in words of the task, and no
-    // grade (#136: "now will everything be lớp 6 hard?").
-    const { good, goods, count, what, next } = strengths(result, result.ladder ?? ladderFor(ctx, kind));
+    // The result says one thing that went well and one thing to practice, in the words of a child, never a list
+    // of school terms (#217) and no grade (#136: "now will everything be lớp 6 hard?").
+    const { good, count, next } = strengths(result, result.ladder ?? ladderFor(ctx, kind));
     const lines = [
-      ...(good && count === null ? [{ key: lineOf(ex, 'placement.good'), params: { skill: goods.length > 1 ? goods.map((id) => skillWords(id)) : skillWords(good, what) } }] : []),
-      ...(good && count !== null ? [{ key: lineOf(ex, 'placement.count'), params: { skill: skillWords(good, what), n: { key: `num.${count}` } } }] : []),
-      ...(next ? [{ key: lineOf(ex, 'placement.next'), params: { skill: skillWords(next) } }] : []),
+      ...(good && count === null ? [{ key: lineOf(ex, 'placement.good'), params: { skill: { key: `exam.do.${good}` } } }] : []),
+      ...(good && count !== null ? [{ key: lineOf(ex, 'placement.count'), params: { skill: { key: `exam.do.${good}` }, n: { key: `num.${count}` } } }] : []),
+      ...(next ? [{ key: lineOf(ex, 'placement.next'), params: { skill: { key: `exam.do.${next}` } } }] : []),
       { key: lineOf(ex, 'placement.done'), params: {} },
     ];
     await showMessage(ctx, { speaker: ex.speaker, lines });

@@ -93,13 +93,12 @@ test('a cut with the wrong number of pieces says the number of pieces and the nu
   assert.deepEqual(snaps, [], 'no piece breaks');
 });
 
-test('a tap beside the stem walks the hero to that ring, beside the stem on the side where the hero is (#80), never on the stem', async () => {
+test('a tap beside the stem walks the hero to that ring, behind the stem so that the bamboo is in view (#217), and the next tap keeps that side (#80), never on the stem', async () => {
   const session = await atStem();
   const stem = getEntity(session.state, 'stem:woodcutter');
   const hero = getEntity(session.state, 'hero');
   // A tap on the ground one half block beside ring 5 of the stem.
   const at = 5;
-  const side = Math.sign(hero.position.z - stem.position.z);
   session.command({ type: 'tap', target: { ground: { x: (stem.position.x + at) / 2, y: (stem.position.z + 1) / 2 } } });
   session.events();
   run(session, 0.3);
@@ -107,21 +106,34 @@ test('a tap beside the stem walks the hero to that ring, beside the stem on the 
   run(session, 0.5);
   assert.ok(Math.abs(hero.position.x - (stem.position.x + at)) <= 1.2, `the hero is at the ring: ${(hero.position.x - stem.position.x).toFixed(1)}`);
   assert.ok(Math.abs(hero.position.z - stem.position.z) >= 1, `the hero is beside the stem, not on it: ${(hero.position.z - stem.position.z).toFixed(1)}`);
-  // The hero stays on its side of the stem: a tap never walks it around an end (#80).
-  assert.equal(Math.sign(hero.position.z - stem.position.z), side || Math.sign(hero.position.z - stem.position.z), 'the hero stays on its side of the stem');
+  // The hero comes to the side away from the camera, and does not hide the bamboo (#217).
+  assert.equal(Math.sign(hero.position.z - stem.position.z), -1, 'the hero is behind the bamboo');
   const a = session.action();
   assert.equal(a?.act, 'mark');
   assert.ok(a.ghost && Math.abs(a.ghost.x - (stem.position.x + at)) < 0.01, 'the chalk shows at the ring of the tap');
+  // The hero stays on its side of the stem: the next tap never walks it around an end (#80), from each side.
+  for (const side of [-1, 1]) {
+    hero.position.z = stem.position.z + side * 2;
+    session.command({ type: 'tap', target: { thing: stem.id, along: 2 } });
+    session.events();
+    let crossed = false;
+    run(session, 0.3);
+    run(session, 12, () => { crossed ||= Math.sign(hero.position.z - stem.position.z) !== side; return !hero.route; });
+    assert.ok(!crossed, `the hero stays on its side of the stem (${side})`);
+    assert.ok(Math.abs(hero.position.x - (stem.position.x + 2)) <= 1.2, 'and is at the ring of the tap');
+  }
 });
 
 test('the first lines bring one new word each, with its thing', () => {
   const vi = load('i18n/vi.json');
   const talk = load('data/dialogue/village.json').dialogues.find((d) => d.id === 'woodcutter.trial');
-  const nodes = ['n1', 'n2', 'n3', 'n4'].map((k) => talk.nodes[k]);
-  assert.deepEqual(nodes.map((n) => vi[n.textKey]), ['Đây là cây tre. Gió làm nó đổ.', 'Đây là phấn. Em vạch phấn ở chỗ cần chặt.', 'Anh cần {parts} khúc dài bằng nhau, như thế này.', 'Mang các khúc tre ra đống gỗ này nhé.']);
+  // Two boxes and no more before the first act (#216).
+  const nodes = ['n1', 'n2'].map((k) => talk.nodes[k]);
+  assert.deepEqual(Object.keys(talk.nodes), ['n1', 'n2']);
+  assert.deepEqual(nodes.map((n) => vi[n.textKey]), ['Cây tre này đổ rồi. Anh cần {parts} khúc dài bằng nhau.', 'Đây là phấn. Em vạch phấn ở chỗ cần chặt.']);
   assert.deepEqual(nodes[1].names, ['tool:woodcutter:chalk']);
   // The sample and the stem together: the frame shows both (#91).
-  assert.ok(nodes[2].names.some((n) => n.startsWith('sample:woodcutter:')) && nodes[2].names.includes('stem:woodcutter'));
+  assert.ok(nodes[0].names.some((n) => n.startsWith('sample:woodcutter:')) && nodes[0].names.includes('stem:woodcutter'));
 });
 
 test('the chalk lies at the start of the stem, and a sample of equal pieces by its far end, away from the woodcutter (#91)', async () => {

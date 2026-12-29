@@ -227,7 +227,7 @@ test('exactly right: at the commit the bridge becomes solid, with a drum, fish f
   assert.deepEqual(skills(events).map((e) => [e.skill, e.solved, e.efficient, e.first, e.evidence]), [['math.add.20', true, true, true, true], ['math.mul.10', true, true, true, true]]);
   const z = gap(w);
   assert.ok(z.set);
-  for (const id of z.items) assert.equal(getEntity(w, id).look, `deck-${getEntity(w, id).item.size}`);
+  for (const id of z.items) assert.equal(getEntity(w, id).look, `deck-${getEntity(w, id).item.size}-planks`, 'the colors of the planks stay (#217)');
   // The hero walks on across the bridge to the far bank.
   command(w, { type: 'move', id: 'hero', dx: 0, dz: 1, strength: 1 });
   run(w, 3);

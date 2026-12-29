@@ -165,15 +165,18 @@ test('each duck in the pen gives a line of the farmer with the count', async () 
   assert.equal(vi['event.duck.count'], '{n} con rồi. Còn {m} con.');
 });
 
-test('the messenger names each kind of question that went well, and the EN button turns the answers too', () => {
+test('the messenger names one kind of question that went well and one to practice, never a list (#217), and the EN button turns the answers too', () => {
   const items = [
     { skill: 'math.frac.unit', correct: true, rating: 900 }, { skill: 'math.frac.unit', correct: true, rating: 910 },
     { skill: 'math.mul.10', correct: true, rating: 800 }, { skill: 'math.mul.10', correct: true, rating: 820 },
     { skill: 'math.dec.add', correct: true, rating: 1000 }, { skill: 'math.dec.add', correct: true, rating: 1010 },
   ];
   const r = strengths({ items }, []);
-  assert.deepEqual(new Set(r.goods), new Set(['math.frac.unit', 'math.mul.10', 'math.dec.add']));
-  assert.match(src('src/ui/vanmieu.js'), /goods\.length > 1 \? goods\.map\(\(id\) => skillWords\(id\)\)/);
+  assert.equal(r.good, 'math.dec.add', 'the hardest one with no wrong answer');
+  const ui = src('src/ui/vanmieu.js');
+  assert.match(ui, /'placement\.good'\), params: \{ skill: \{ key: `exam\.do\.\$\{good\}` \} \}/);
+  assert.match(ui, /'placement\.next'\), params: \{ skill: \{ key: `exam\.do\.\$\{next\}` \} \}/);
+  for (const s of load('data/skills.json').skills.filter((x) => x.subject === 'math')) assert.ok(vi[`exam.do.${s.id}`] && vi[`exam.do.${s.id}`].split(' ').length <= 8, `${s.id} in the words of a child`);
   const q = src('src/ui/question.js');
   assert.match(q, /span\.textContent = choiceOther\(problem\.choices\?\.\[i\]\);/);
 });

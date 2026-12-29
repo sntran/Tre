@@ -409,6 +409,7 @@ export function titleScene({ places, hero, messenger, ids, ground }) {
 // null), line (what bà says about the food), ground, ids: { grandma, nghe } }.
 const SIT = -0.55; // blocks: how low a person sits on the mat
 const SEAT = 3.8; // half blocks from the middle of the mat to each person
+const EATS = 3.4; // seconds of the meal, from the first bite to the empty bowl
 export const DINNER = Object.freeze({ food: 4.2, sleep: 8.4, crow: 13, time: 15.4 });
 export function dinnerScene({ at, hero, camera, clock, food, gift = null, line, ground, ids }) {
   const { food: FOOD, sleep: SLEEP, crow: CROW, time } = DINNER;
@@ -441,7 +442,10 @@ export function dinnerScene({ at, hero, camera, clock, food, gift = null, line, 
     time,
     close: 0.5,
     lines: [{ t: 0.5, key: 'day.supper.1', speaker: 'grandma' }, { t: FOOD, key: line, speaker: 'grandma' }, { t: SLEEP, key: 'day.supper.2', speaker: 'grandma' }],
-    steps: [SLEEP],
+    // One press ends the line and not the meal (#217: "I did not get to eat, it went to sleep so fast"): the bowl gets
+    // empty in view, and then the sleep comes.
+    steps: [FOOD, SLEEP],
+    whole: [{ from: FOOD, to: FOOD + EATS }],
     marks: [{ t: SLEEP + 0.4, type: 'sound', sound: 'lantern' }, { t: CROW, type: 'sound', sound: 'crow' }, { t: CROW, type: 'legendQuiet' }],
     at(t) {
       const night = t >= SLEEP + 0.4;
@@ -453,13 +457,13 @@ export function dinnerScene({ at, hero, camera, clock, food, gift = null, line, 
         hero: t < 0.9
           ? { position: walk, motion: { ...still, speed: walk.speed } }
           : up
-            ? { position: { ...up2, facing: face(up2, spot(-1, 2.4)) }, motion: still, pose: undefined, lie: undefined, sits: undefined }
+            ? { position: { ...up2, facing: face(up2, spot(-1, 2.4)) }, motion: still, pose: undefined, lie: undefined, asleep: undefined, sits: undefined }
             : night
-              ? { position: { ...bed, facing: camera }, motion: still, pose: undefined, lie: true, sits: undefined }
+              ? { position: { ...bed, facing: camera }, motion: still, pose: undefined, lie: true, asleep: true, sits: undefined }
               : { position: { ...seat, facing: face(seat, toward) }, motion: still, ...(t > FOOD && bowl ? { pose: 'eat', sits: undefined } : { pose: undefined, sits: { seat: SIT } }), lie: undefined },
         'dinner:mat': { look: night ? 'meal-night' : `meal-${on}-${bowl}`, position: { ...spot(0, 0), facing: camera } },
       };
-      if (ids.nghe) cast[ids.nghe] = { position: { ...calf, facing: face(calf, spot(0, 4)) }, motion: still, pose: 'rest' };
+      if (ids.nghe) cast[ids.nghe] = { position: { ...calf, facing: face(calf, spot(0, 4)) }, motion: still, pose: 'rest', asleep: night && !up ? true : undefined };
       if (gift && !night) cast['dinner:gift'] = { look: gift, position: { ...spot(-2.4, 5), facing: camera } };
       const view = [...feetAndTop(ba, 4), ...feetAndTop(seat, 4), ...feetAndTop(spot(0, 4), 0.5), ...feetAndTop(calf, 2)];
       return { cast, gone: gift && night ? ['dinner:gift'] : [], view, minutes: minutes(t), light: night ? { ...spot(0, 0.5), r: 9, dim: true } : { ...spot(0, 0.5), r: 9.5 }, stars: night ? { on: Math.min(part(t, SLEEP + 0.4, SLEEP + 1.4), 1 - part(t, CROW, CROW + 1)), turn: (t - SLEEP) * 0.22 } : null };

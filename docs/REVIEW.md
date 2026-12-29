@@ -1367,3 +1367,13 @@ These lines are new or changed since the section above. I have not checked them 
 - The healer: `dlg.healer.trial.n1`: Bà cần lá thuốc. Cháu bỏ vào giỏ mỗi loại {each} bó nhé. `dlg.healer.trial.n1.doses`: Bà cần {k} thang thuốc. Một thang có {a} bó ngải cứu, {b} bó tía tô, {c} bó rau má, như gói này. `dlg.healer.trial.n1.model`: Bà cần {k} thang thuốc. Đây là giỏ mẫu. Giỏ mẫu có hai gói. Mỗi gói là một thang. `dlg.healer.trial.n1.fraction`: Bà cần {n} bó lá: {f:1/2} là rau má, {f:1/3} là tía tô, còn lại là ngải cứu.
 - The woodcutter: `dlg.woodcutter.trial.n1`: Cây tre này đổ rồi. Anh cần {parts} khúc dài bằng nhau. `dlg.woodcutter.trial.n1.unit`: Cây tre này đổ rồi. Anh cần {part} cây tre để làm cầu. `dlg.woodcutter.trial.n1.equiv`: Cây tre này đổ rồi. Anh cần {part} cây tre để làm cầu, phần còn lại làm cọc. `dlg.woodcutter.trial.n1.unlike`: {f:1/3} cây tre cho cái cầu, {f:1/4} cho hàng rào, phần còn lại cho bếp.
 - "Bạn gái" starts with long hair and a shirt (áo) in indigo. The child can change both on the next page. Is this good for a girl of the time of the Hùng kings?
+
+### The small things (#217)
+
+- The teacher: `scholar.ten`: Đầy khung rồi. Con buộc lại nhé. `scholar.ten.bundles`: Đủ mười bó rồi. Con buộc thành một bó lớn nhé. `scholar.open`: Mở một bó ra trên chiếu nhé.
+- The result of the test names one thing that went well and one thing to practice: `exam.placement.good`: Em {skill} giỏi lắm. `exam.placement.next`: Còn {skill} thì mình sẽ học thêm. `exam.messenger.placement.good`: Cháu {skill} giỏi lắm. The words for the skills are the words of a child: tính cộng, tính trừ, tính nhân, tính chia, cộng và trừ, cộng và trừ số lớn, nhân nhanh, đo mảnh vườn, so sánh các phần bánh, tìm hai phần bánh bằng nhau, cộng các phần bánh, cộng hai phần bánh khác nhau, tính số có dấu phẩy.
+- The fisher at a row that holds, before each remark: `fisher.held`: Đủ hàng rồi!
+- The woodcutter after a cut off the middle: `woodcutter.move`: Vạch dịch về phía khúc dài nhé.
+- The person of Xóm Ruộng after the third round: `day.enough`: Hôm nay thế là đủ rồi. Mai nhé!
+- For parents: `parent.numbers`: Cách viết số ở trường của con. `parent.numbers.comma`: 1,5 và 6 : 2. `parent.numbers.point`: 1.5 và 6 ÷ 2.
+- **For the person who knows the history: the two smiths of the iron horse.** Two strikers with one smith is how a village forge worked in later times. We do not know it for the time of the Hùng kings. I keep them, because the friends of the smith hammer the iron horse in our story. Is this possible for that time, and if it is not, who helps the smith?

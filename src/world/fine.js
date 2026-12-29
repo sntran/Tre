@@ -113,6 +113,12 @@ function faceParts(face, skin, mood = 'calm', child = false) {
   return out;
 }
 
+// The scale { w, h } of a part of a face that sleeps (#217: the hero slept with open eyes): each eye is one dark line.
+export function asleepScale(name) {
+  if (/^(eyeW|shine)[LR]$/.test(name)) return { w: 0, h: 0 };
+  return /^eye[LR]$/.test(name) ? { w: 1.5, h: 0.25 } : { w: 1, h: 1 };
+}
+
 // The eyes of a creature (Nghé): a white and a dark dot on each side, with no brows and no cheeks.
 // z: the front of the head; ex: the half distance of the eyes.
 function creatureEyes(z, ex) {

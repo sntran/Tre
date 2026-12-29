@@ -55,6 +55,10 @@
       }
     ]
   },
+  "numbers": {
+    "_about": "The regions with a decimal point (1.5) and the sign ÷. Each other region has 1,5 and 6 : 2 (#217).",
+    "point": ["US", "GB", "IE", "CA", "AU", "NZ", "MX", "CN", "HK", "MO", "TW", "JP", "KR", "TH", "SG", "MY", "PH", "KH", "MM", "IN", "PK", "BD", "LK", "NP", "IL", "EG", "NG", "KE", "GH", "UG", "TZ", "ZW", "CH"]
+  },
   "view": {
     "_about": "The near view by grade (#84): its height in world units on a phone of 390 x 844 (src/world/view.js keeps the size on the glass on other screens). A younger child sees a bigger hero: about 13 mm high on the glass of a phone for Pre-K and K, 11 mm for grades 1 and 2, 10 mm for 3 to 5, and 8.5 mm from grade 6. Each grade id of grades.list has a band. The parent can choose a band in place of the grade (settings.view). The numbers are a first guess for the play tests.",
     "bands": [

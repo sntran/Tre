@@ -109,7 +109,7 @@ export function work(world, dt, rng, env) {
     if (z.zone.rule !== 'trial' || z.zone.done) continue;
     if (z.zone.task === 'forge' || z.zone.task === 'horse') tickForge(world, z, dt, env);
     if (z.zone.task === 'stakes') tickTide(world, z, dt, env);
-    if (z.zone.task === 'cut') tickStem(world, z, dt);
+    if (z.zone.task === 'cut') tickStem(world, z, dt, env);
     if (z.zone.task === 'bundle') {
       tickSpring(world, z, dt);
       tickEnding(world, z, dt);
@@ -1325,6 +1325,17 @@ export function groupOf(world, trial) {
 }
 const freeThings = (world, zone, kind = null) => (zone?.items ?? []).map((id) => getEntity(world, id)).filter((e) => e && !e.hidden && !e.item.held && !e.item.set && (kind === null || e.item.kind === kind));
 const idsOf = (list) => list.map((e) => e.id);
+// The share of grade 4: fewer bundles than desks (the desks that have less) are left in the heap, and no rod lies on the mat. The next step is to
+// open a bundle on the mat (#217).
+export function bundleToOpen(world) {
+  const plan = trialZone(world, 'scholar')?.zone.plan;
+  if (plan?.form !== 'share' || trialZone(world, 'scholar').zone.done) return null;
+  const heap = zoneEnt(world, 'rods')?.zone;
+  const tens = freeThings(world, heap, 'rodbundle');
+  const sums = Array.from({ length: plan.k }, (_, i) => sizeSum(world, zoneEnt(world, `desk-${i}`)?.zone ?? { items: [] }));
+  const less = sums.filter((n) => n < Math.max(...sums)).length || plan.k;
+  return tens.length && tens.length < less && !zoneEnt(world, 'mat')?.zone.items.length ? tens.at(-1).id : null;
+}
 function scholarGroup(world, tz) {
   const plan = tz.zone.plan;
   const heap = zoneEnt(world, 'rods')?.zone;
@@ -1990,6 +2001,11 @@ export function marksFor(tz, task) {
 // After a wrong cut of two pieces (#118: a boy of K cut five times and nobody told him which way to
 // move the chalk): the new stem keeps the chalk of the last try, thin and grey, and the woodcutter
 // points from it toward the long piece: "Vạch dịch về phía này một chút."
+const HAND_ID = 'why:woodcutter:hand';
+const HAND_TIME = 5; // seconds
+const HAND_OUT = 2.1; // half blocks beside the bamboo
+const HAND_GO = 1.4; // seconds of one way of the hand
+const HAND_FAR = 2.4; // half blocks: always the same way, so that the hand shows a direction and no place
 function moveHint(world, tz, pieces) {
   const marks = tz.zone.lastMarks;
   delete tz.zone.lastMarks;
@@ -2003,7 +2019,10 @@ function moveHint(world, tz, pieces) {
   const person = query(world, 'person').find((p) => p.person.ref === 'woodcutter' && !p.hidden);
   if (!person) return;
   say(world, 'call', person.id, { key: 'woodcutter.move', params: {}, happened: true });
-  person.gesture = { act: 'point', x: s.x + m + way * 1.5, z: s.z, t: 2.5 };
+  person.gesture = { act: 'point', x: s.x + m + way * 1.5, z: s.z, t: HAND_TIME };
+  // A hand goes along the bamboo from the old chalk to the long side, again and again (#217: "về phía này một chút"
+  // did not say which way). It goes with the next mark, in front of the bamboo, where the camera sees it.
+  addEntity(world, { id: HAND_ID, keep: true, position: { x: s.x + m, y: s.y, z: s.z, facing: (way * Math.PI) / 2 }, look: 'way-hand', along: { x: s.x + m, z: s.z, way, t: 0 } });
   // The first time: a tap on the stem chooses the place of the mark.
   if (!tz.zone.tapSaid) {
     tz.zone.tapSaid = true;
@@ -2604,9 +2623,13 @@ function tickBoat(world, tz, line, water, dt) {
       Object.assign(trip, { t: 0, from: { x: look.position.x, z: look.position.z } });
       if (trip.made < trip.need && boat.zone.items.length) return;
     }
-    // The end of the set: the stakes over the float go back to the pile.
+    const last = Math.max(0, ...query(world, 'item').filter((t) => t.item.zone === 'line').map((t) => t.item.slot ?? 0));
+    const full = query(world, 'item').some((t) => t.item.zone === 'line' && t.item.slot === l.length);
+    // The end of the set: the stakes over the float go back to the pile. The good word comes first (#217: "Đủ hàng
+    // rồi!"), and then the remark about the stakes too many.
     const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
     const pile = zoneEnt(world, 'stakes');
+    if (full && fisher) say(world, 'call', fisher.id, { key: 'fisher.held', params: {}, happened: true });
     if (boat.zone.items.length) {
       const over = boat.zone.items.length;
       for (const id of boat.zone.items.splice(0)) {
@@ -2617,8 +2640,6 @@ function tickBoat(world, tz, line, water, dt) {
       if (fisher) say(world, 'call', fisher.id, { key: over === 1 ? 'fisher.over.one' : 'fisher.over', params: { n: { key: `num.${Math.min(30, over)}` } }, happened: true });
       say(world, 'roll', pile?.id ?? tz.id, { sound: 'plank-down' });
     }
-    const last = Math.max(0, ...query(world, 'item').filter((t) => t.item.zone === 'line').map((t) => t.item.slot ?? 0));
-    const full = query(world, 'item').some((t) => t.item.zone === 'line' && t.item.slot === l.length);
     if (full) {
       // The row is at the float: the reason of the number in the words of the level (#119: two
       // children won and did not know why), and then the tide comes in.
@@ -3157,7 +3178,16 @@ function tickLay(world, tz, dt) {
 
 const NEAR_ROW = 3; // half blocks from the row of the fisher to the stakes that he brings (#92)
 const ADD_MARK_WALK = 1.5; // half blocks: a walk this long ends the glow of the free rings
-function tickStem(world, tz, dt) {
+function tickStem(world, tz, dt, env) {
+  const hand = getEntity(world, HAND_ID);
+  if (hand) {
+    hand.along.t += dt;
+    const k = Math.min(1, (hand.along.t % (HAND_GO + 0.4)) / HAND_GO);
+    // On the side of the camera.
+    hand.position.z = hand.along.z + (Math.cos(env?.view?.() ?? 0) < 0 ? -HAND_OUT : HAND_OUT);
+    hand.position.x = hand.along.x + hand.along.way * HAND_FAR * k;
+    if (hand.along.t >= HAND_TIME || world.events.some((ev) => ev.type === 'mark')) removeEntity(world, HAND_ID);
+  }
   // The free rings glow until the hero walks or makes a mark (#91).
   const free = tz.zone.addMark;
   if (free) {

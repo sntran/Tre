@@ -1,5 +1,5 @@
 // The app: load the data, keep the current profile, switch scenes, and save.
-import { setLanguage as loadLanguage, t, useSeenGloss, seenGlossList, setGlobalParams, setChosenNames, setFigures } from './i18n.js';
+import { setLanguage as loadLanguage, t, useSeenGloss, seenGlossList, setGlobalParams, setChosenNames, setFigures, setNumbers } from './i18n.js';
 import { chosenGlossNames, startLanguage } from '../core/profile.js';
 import { nearOf } from '../core/viewband.js';
 import { nearView, setNearView } from '../world/view.js';
@@ -22,6 +22,7 @@ import { mountTitle } from './title.js';
 import { connectAudio } from './audio.js';
 import { startPlayDiary } from './playdiary.js';
 import { startTimer, isTimeOver } from './rest.js';
+import { numberStyle } from '../core/numberstyle.js';
 import { scenes, modals, registerScene, registerModal } from './registry.js';
 import { mountCreate } from './create.js';
 import { mountVillage } from './village.js';
@@ -258,6 +259,7 @@ export async function startApp(root) {
       setGlobalParams({ name: profile.hero.name, older: { key: `address.older.${profile.hero.gender === 'girl' ? 'girl' : 'boy'}` } });
       setChosenNames(chosenGlossNames(profile, data.friends.friends));
       setFigures(profile.grade ?? 1);
+      setNumbers(numberStyle(profile.settings.numbers, navigator.language, data.game.numbers.point));
       useSeenGloss(profile.seenGloss);
       const code = startLanguage(profile, ctx.langChosen);
       ctx.langChosen = null;

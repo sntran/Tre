@@ -27,7 +27,7 @@ import { factKey } from '../../planting.js';
 import { packHeap } from './work.js';
 
 export const EAT_TIME = 0.45; // seconds: each duck eats its share
-export const FILL_TIME = 0.5; // seconds: each trap fills with its fish
+export const FILL_TIME = 1.1; // seconds: each trap fills with its fish, and the voice says the fish until now (#217)
 export const DUCK_STEP = 2; // half blocks between two ducks along the trough
 const IDLE_MISSES = 2; // beats missed with no tap after which the drummer stops and waits
 export const ACTIVITIES = ['ducks', 'traps', 'drum'];
