@@ -420,7 +420,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         f.jumping = Boolean(e.jump);
         const jump = e.jump ? (e.jump.crouch > 0 ? 'crouch' : 'jump') : null;
         const reach = until(flights, 'by', e.id) > tick ? 'reach' : null;
-        f.want = e.riding || e.sits ? 'ride' : e.nod ? 'nod' : jump ?? cheering ?? (e.hop ? 'jump' : null) ?? reach ?? WANTS[e.gesture?.act ?? e.act] ?? (e.react?.waving > 0 ? 'wave' : null);
+        f.want = e.riding || e.sits ? 'ride' : e.nod ? 'nod' : jump ?? cheering ?? (e.hop ? 'jump' : null) ?? reach ?? WANTS[e.pose ?? e.gesture?.act ?? e.act] ?? (e.react?.waving > 0 ? 'wave' : null);
         f.arm = e.arm ?? null;
         f.bend = e.react?.bend ?? null;
         // A tap on a sleeping animal: its ear flicks (in two held positions, as a print).

@@ -1,7 +1,6 @@
 // The days after the story (#205): the plan of a day, its goal, and the practice with the teacher.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { load, skillsData, learningConfig } from './helpers.js';
 import { planDay, openJobs, doneJob, dayGoal, daysOpen, goalOfNow } from '../src/core/daywork.js';
 import { eraExam, practiceChoices } from '../src/core/exam.js';
@@ -10,6 +9,7 @@ import { helpPictureOf, generate } from '../src/core/generators.js';
 import { createRng } from '../src/core/rng.js';
 import { taskOf } from '../src/core/world/trials.js';
 import { storyFlags } from './days.js';
+import { figureOf, lookOfKey } from '../src/world/figures.js';
 
 const defs = load('data/world/daywork.json');
 const vi = load('i18n/vi.json');
@@ -29,11 +29,12 @@ function tenDays({ grade, calling, seed }) {
   return out;
 }
 
-test('each day has the chosen helper first and one other person of the village, and from grade 2 a person of Xóm Ruộng', () => {
+test('each second day has the chosen helper first, each day has another person of the village, from grade 2 a person of Xóm Ruộng, and no job of the day before comes again (#213, #214)', () => {
   for (const calling of CALLINGS) for (const grade of [0, 1, 2, 3, 4, 5]) for (const seed of [1, 7, 23]) {
     const plans = tenDays({ grade, calling, seed });
-    for (const jobs of plans) {
-      assert.equal(jobs[0], calling);
+    for (const [i, jobs] of plans.entries()) {
+      assert.equal(jobs[0] === calling, i % 2 === 0, `day ${i + 1}: ${jobs}`);
+      if (i) assert.deepEqual(jobs.filter((id) => plans[i - 1].includes(id)), [], `day ${i + 1}: ${plans[i - 1]} | ${jobs}`);
       assert.deepEqual(jobs.map((id) => defs.jobs[id].where), grade >= 2 ? ['village', 'village', 'hamlet'] : ['village', 'village']);
       assert.equal(new Set(jobs).size, jobs.length);
     }
@@ -85,8 +86,7 @@ test('each job has its goal and its words in both languages, and each gift has a
     }
   }
   assert.deepEqual(Object.keys(defs.gifts).sort(), [...CALLINGS].sort());
-  const looks = readFileSync(new URL('../src/world/figures.js', import.meta.url), 'utf8');
-  for (const g of Object.values(defs.gifts)) if (g.look && g.look !== 'lo-10') assert.ok(looks.includes(`case '${g.look}'`), g.look);
+  for (const g of Object.values(defs.gifts)) if (g.look) assert.ok(figureOf(lookOfKey(g.look)).parts.length > 2, g.look);
 });
 
 test('each trial has other numbers for its next days: a list, or numbers from a range', () => {

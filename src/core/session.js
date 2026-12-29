@@ -39,7 +39,7 @@ import { findPath, pathNextTo, createPlaneTileMap, footprint } from './tilemap.j
 import { check } from './conditions.js';
 import { createTriggers } from './triggers.js';
 import { doneSteps, restOf } from './quests.js';
-import { goalOfNow, planDay, doneJob, openJobs, daysOpen } from './daywork.js';
+import { goalOfNow, planDay, doneJob, openJobs, daysOpen, mealOf } from './daywork.js';
 import { storyStars } from './stars.js';
 import { timeOfDay, DAY_MINUTES } from './world/clock.js';
 import { addXp, questSteps } from './growth.js';
@@ -67,6 +67,7 @@ import { workBoxes, workCovers } from '../world/fade.js';
 import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, gridOf, seeThrough, sizeOf } from './world/sight.js';
 import { workRects } from './world/systems/follow.js';
+import { FACES, hidden, faceSpot, faceTo } from './faces.js';
 import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, stakeResult, MODEL_DOSES } from './world/trials.js';
 import { nextLevel } from './practice.js';
 import { createMentoring, decimalWords, tieRingAt } from './mentoring.js';
@@ -84,7 +85,7 @@ import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
-import { whipScene, bambooScene, farewellScene, forgeScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
+import { whipScene, bambooScene, farewellScene, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
 import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
@@ -1141,6 +1142,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     for (const id of now.gone) if (getEntity(state, id)) removeEntity(state, id);
     legend.view = now.view;
+    legend.light = now.light ?? null;
+    legend.stars = now.stars ?? null;
+    // The hours of the scene (#213: the evening, the night with its stars, and the morning).
+    if (Number.isFinite(now.minutes)) setClock(now.minutes);
   }
   function stepScene() {
     if (!legend) return;
@@ -1406,12 +1411,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   let rowStays = false;
   const gatherNow = () => goalOfNow(data, cond())?.step.gather ?? (rowStays ? data.quests.quests.find((q) => q.id === 'home')?.steps[0].gather : null) ?? null;
 
+  const OTHER_PLACE = 160; // half blocks from the house: out of the village
   // The night, and the morning at the house of the hero. home: the view makes the land there, as it
   // does at the start of the game.
   function goHome() {
     dusk = null;
     const nghe = getEntity(state, 'friend:nghe');
     const from = state.clock.minutes;
+    // The name of the place shows only when the child comes from another place (#213).
+    const name = distHb(hero().position, { x: map.spawn.x * 2, z: map.spawn.y * 2 }) > OTHER_PLACE;
     delete hero().riding;
     state.clock.minutes = nextDawn(from, (env.day ?? DEFAULT_DAY).dawn[1]);
     placeHero(map.spawn.x, map.spawn.y);
@@ -1424,7 +1432,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     log('sleep', { from, to: state.clock.minutes });
     refreshPeople();
     save('home');
-    emit({ type: 'wakeHome', x: map.spawn.x, y: map.spawn.y });
+    emit({ type: 'wakeHome', x: map.spawn.x, y: map.spawn.y, name });
   }
 
   // The days after the story (#205; src/core/daywork.js, data/world/daywork.json). Each morning bà says
@@ -1462,8 +1470,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     dayThings();
     placeEvents();
     emit({ type: 'hud' });
-    const [own = null, village = null, third = null] = profile.days.jobs;
-    log('day', { n: profile.days.n, own, village, hamlet: third });
+    const [one = null, two = null, third = null] = profile.days.jobs;
+    const own = one === profile.calling ? one : null;
+    log('day', { n: profile.days.n, own, village: own ? two : one, ...(own ? {} : { other: two }), hamlet: third });
     save('day');
     if (first) return;
     const jobs = profile.days.jobs.map((id) => dayDefs.jobs[id]);
@@ -1483,6 +1492,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return at ? { x: at[0], y: at[1] } : null;
   }
   const BAND_PEOPLE = ['grandma', 'elder', 'teacher', 'smith', 'fisher', 'healer', 'woodcutter'];
+  const MAT_CLEAR = 9; // half blocks around the mat of the evening with no animal
   const DAY_CALL = 16; // half blocks: bà says who needs the child only when she is beside the child
   // The gifts of the helpers by the house of bà, and her pot when the jobs of the day are done.
   function dayThings() {
@@ -1493,11 +1503,89 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const show = (id, look, spot, on) => {
       const e = getEntity(state, id);
       if (on && !e) addEntity(state, { id, keep: false, look, position: at(spot) });
+      else if (on && e.look !== look) e.look = look;
       else if (!on && e) removeEntity(state, id);
     };
     if (!data.daywork || !map.spawn) return;
-    for (const [id, g] of Object.entries(dayDefs.gifts)) if (g.look) show(`gift:${id}`, g.look, g.at, Boolean(profile.days?.gifts?.[id]));
+    for (const [id, g] of Object.entries(dayDefs.gifts)) if (g.look) show(`gift:${id}`, id === 'fisher' && profile.days?.fish ? 'lo-10' : g.look, g.at, Boolean(profile.days?.gifts?.[id]));
     show('home:pot', 'cook-pot', dayDefs.pot, supperNow());
+  }
+  // The gifts in the yard answer a touch (#213): the hero goes to the thing, and it does what it is for. The trap
+  // has a fish each morning, and bà cooks it in the evening.
+  const GIFT_NEAR = 2.4; // half blocks: a touch on the ground this near is a touch on the thing
+  const BOX_OPEN = 5; // seconds
+  let boxOpen = 0;
+  let bench = null; // { x, z } where the hero stood before the bench
+  const giftAt = (target) => {
+    const p = target.ground ? { x: target.ground.x * 2, z: target.ground.y * 2 } : null;
+    return query(state, 'position').filter((e) => String(e.id).startsWith('gift:') && dayDefs.gifts[e.id.slice(5)] && !e.hidden && (target.thing === e.id || (p && distHb(e.position, p) <= GIFT_NEAR)))
+      .sort((a, b) => (p ? distHb(a.position, p) - distHb(b.position, p) : 0))[0] ?? null;
+  };
+  function giftTap(target) {
+    if (holding() || raidOn()) return false;
+    // The pot of bà in the evening: the dinner.
+    const pot = getEntity(state, 'home:pot');
+    if (pot && (target.thing === pot.id || (target.ground && distHb(pot.position, { x: target.ground.x * 2, z: target.ground.y * 2 }) <= GIFT_NEAR))) {
+      chosen = null;
+      walkToThing({ x: pot.position.x / 2, y: pot.position.z / 2 }, supper);
+      return true;
+    }
+    const e = giftAt(target);
+    if (!e) return false;
+    chosen = null;
+    walkToThing({ x: e.position.x / 2, y: e.position.z / 2 }, () => giftDo(e.id.slice(5)));
+    return true;
+  }
+  function giftDo(id) {
+    const e = getEntity(state, `gift:${id}`);
+    const h = hero();
+    if (!e) return;
+    worldCommand(state, { type: 'face', id: 'hero', x: e.position.x, z: e.position.z });
+    emit({ type: 'pulse', id: e.id });
+    const grandma = getEntity(state, 'npc:grandma');
+    const near = grandma && !grandma.hidden && distHb(grandma.position, h.position) <= DAY_CALL;
+    let key = `day.touch.${id}`;
+    if (id === 'fisher') {
+      if (profile.days.fish) key += '.none';
+      else {
+        profile.days = { ...profile.days, fish: true };
+        e.look = 'lo-10';
+        emit({ type: 'cheer', by: null, at: fullPoint(e.position, env.groundY), end: false, trial: 'gift' });
+        emit({ type: 'sound', sound: 'splash' });
+        save('gift');
+      }
+    }
+    if (id === 'scholar') {
+      e.look = 'rod-box-full';
+      boxOpen = state.tick + BOX_OPEN / STEP;
+      emit({ type: 'sound', sound: 'lantern' });
+    }
+    if (id === 'smith') {
+      h.gesture = { act: 'catch', x: e.position.x, z: e.position.z, t: 0.5 };
+      emit({ type: 'forgehit', x: e.position.x, z: e.position.z, sound: 'keng' });
+    }
+    if (id === 'woodcutter') {
+      bench = { x: h.position.x, z: h.position.z };
+      Object.assign(h.position, { x: e.position.x, z: e.position.z, facing: viewAz });
+      h.sits = { t: 0, seat: 1.1, bench: true };
+    }
+    emit({ type: 'open', screen: 'callout', id: near ? grandma.id : 'hero', textKey: key, params: {} });
+  }
+  function stepGifts() {
+    if (boxOpen && state.tick >= boxOpen) {
+      boxOpen = 0;
+      const e = getEntity(state, 'gift:scholar');
+      if (e) e.look = dayDefs.gifts.scholar.look;
+    }
+    const h = hero();
+    if (bench && (h.route || pushing() || h.riding || h.jump || !h.sits)) standUp();
+  }
+  function standUp() {
+    if (!bench) return;
+    const h = hero();
+    delete h.sits;
+    Object.assign(h.position, bench);
+    bench = null;
   }
   // A job of the day is done.
   function dayDone(id) {
@@ -1546,17 +1634,54 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       save('gift');
     });
   }
-  // The end of the day: bà cooked, the light goes to dusk, and the child sleeps.
+  // The end of the day (#213, dinnerScene in src/core/legend.js): bà, the hero, and Nghé at the mat with a lamp,
+  // the food of the day, and the sleep in view. A child far from the house comes home first.
+  const HOME_IN_VIEW = 60; // half blocks: the yard is on the screen, and its land is awake
+  const YARD = [-3.4, 3.4]; // half blocks from the door of the house to the middle of the mat
   function supper() {
-    startDusk();
-    say('day.supper.1', {}, null, 'grandma', ['home:pot']);
-    say('day.supper.2', {}, null, 'grandma');
-    queue(goHome);
+    const mat = { x: map.spawn.x * 2 + YARD[0], z: map.spawn.y * 2 + YARD[1] };
+    const from = state.clock.minutes;
+    const day = env.day ?? DEFAULT_DAY;
+    const nghe = getEntity(state, 'friend:nghe');
+    if (distHb(hero().position, mat) > HOME_IN_VIEW) {
+      profile.days = { ...profile.days, eve: true };
+      delete hero().riding;
+      placeHero(map.spawn.x, map.spawn.y);
+      Object.assign(hero().position, { x: map.spawn.x * 2, z: map.spawn.y * 2 });
+      if (nghe?.follow) Object.assign(nghe.position, { x: map.spawn.x * 2 + 3, z: map.spawn.y * 2 + 2 });
+      save('home');
+      emit({ type: 'wakeHome', name: false });
+      return;
+    }
+    dusk = null;
+    delete hero().riding;
+    const midnight = Math.floor(from / DAY_MINUTES) * DAY_MINUTES + (from % DAY_MINUTES < day.dawn[1] * 60 ? 0 : DAY_MINUTES);
+    const wake = nextDawn(from, day.dawn[1]);
+    const eve = Math.max(from, midnight - DAY_MINUTES + (day.dusk[0] + (day.dusk[1] - day.dusk[0]) * DUSK_LIGHT) * 60);
+    const night = Math.max(eve, midnight - 60);
+    const { food, gift, line } = mealOf(profile.days?.done ?? [], dayDefs, { fish: Boolean(profile.days?.fish) });
+    // The small animals of the yard are not on the mat.
+    const away = query(state, 'position').filter((e) => /^(life|gift|home|event):/.test(e.id) && !e.hidden && distHb(e.position, mat) < MAT_CLEAR);
+    for (const e of away) e.hidden = true;
+    const grandma = getEntity(state, 'npc:grandma') ?? addEntity(state, { id: 'npc:grandma', look: 'grandma', position: { x: mat.x, y: groundHb(mat.x, mat.z), z: mat.z, facing: 0 } });
+    startScene(dinnerScene({ at: mat, hero: { ...hero().position }, camera: viewAz, clock: { from, eve, night, dawn: midnight + day.dawn[0] * 60, wake }, food, gift, line, ground: groundHb, ids: { grandma: grandma.id, nghe: nghe?.position ? nghe.id : null } }), () => {
+      clearScene();
+      for (const e of away) delete e.hidden;
+      for (const e of [hero(), grandma, nghe]) for (const k of ['pose', 'sits', 'lie', 'arm', 'carry']) if (e && !(k === 'carry' && e.hands?.holds)) delete e[k];
+      if (nghe?.follow) nghe.follow.trail = [];
+      haltFor(grandma.id);
+      delete profile.days?.eve;
+      setClock(wake);
+      log('sleep', { from, to: wake });
+      refreshPeople();
+      save('home');
+    });
   }
   // A new day starts when the child is awake and at no work (after a night with no sleep too).
   function stepDay() {
     if (state.tick % 15 || !data.daywork || practice || !daysOpen(profile.flags) || rowStays) return;
     if (screen || busy || legend || pending.length || raidOn()) return;
+    if (profile.days?.eve) return supper();
     if (!profile.days || (profile.days.day !== today() && !darkNow() && !taskOn() && !holding())) return startDay();
     // The land of a job of the day came back into the view: its person comes with it.
     if (state.tick % 60 === 0 && dayJobs().some((id) => dayDefs.jobs[id].kind === 'event' && !getEntity(state, dayDefs.jobs[id].entity))) placeEvents();
@@ -1581,6 +1706,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The light goes to dusk with the line "Trời tối dần" (#203: the line came in full daylight). The clock
   // goes on in a few seconds, also while the talk box is open.
+  function setClock(minutes) {
+    state.clock.minutes = minutes;
+    if (state.sky) state.sky.night = nightAt((minutes % DAY_MINUTES) / 60, env.day ?? DEFAULT_DAY);
+  }
   const DUSK_TIME = 2.5; // seconds
   const DUSK_LIGHT = 0.8; // the part of the way from the start of the dusk to the night
   let dusk = null; // { from, to, t }
@@ -1596,8 +1725,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function stepDusk() {
     if (!dusk) return;
     dusk.t = Math.min(DUSK_TIME, dusk.t + STEP);
-    state.clock.minutes = dusk.from + (dusk.to - dusk.from) * (dusk.t / DUSK_TIME);
-    if (state.sky) state.sky.night = nightAt((state.clock.minutes % DAY_MINUTES) / 60, env.day ?? DEFAULT_DAY);
+    setClock(dusk.from + (dusk.to - dusk.from) * (dusk.t / DUSK_TIME));
     if (dusk.t >= DUSK_TIME) dusk = null;
   }
   // The farewell of Gióng (#51, #195): the flag, the print of the notebook, the new goal, and the drum
@@ -2396,7 +2524,70 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (id && ev.mark === 'legend' && gather) comeToTalk(id, gather.at);
       else if (id && ev.mark === 'legend' && !inLine(id, s)) lineUp(id);
     }
+    if (ev.speaker && ev.speaker !== 'narrator') twoFaces(ev.speaker);
     emit({ type: 'open', screen: s.screen, ...ev });
+  }
+  // Two faces in each talk (#213): "In each talk the child sees two faces." When the hero hides the person, or
+  // the person hides the hero, the hero takes a short step to a side; then both look at each other, a little to
+  // the camera (src/core/faces.js).
+  let faces = null; // the step to the side: { from, to, t, time, id }
+  function speakerNear(name) {
+    const h = hero().position;
+    const ids = [`npc:${name}`, `npc:${name}-boy`, `npc:${name}-hero`];
+    return query(state, 'person', 'position').filter((e) => !e.hidden && (ids.includes(e.id) || e.person.ref === name || (e.person.kind === 'event' && eventDef(e.person.ref)?.person === name)) && distHb(e.position, h) <= FACES.near)
+      .sort((a, b) => distHb(a.position, h) - distHb(b.position, h))[0] ?? null;
+  }
+  const riderOf = (e) => (e.id === 'hero' && e.riding ? { r: 1, h: 3.4 } : sizeOf(e));
+  function twoFaces(name) {
+    const h = hero();
+    if (!h || raidOn() || legend || growing || h.jump || h.fall || h.sits) return;
+    const q = speakerNear(name);
+    const size = q && sizeOf(q);
+    if (!size || q.riding) return;
+    endFaces();
+    const [a, b] = [{ ...h.position, size: riderOf(h) }, { ...q.position, size }];
+    let to = null;
+    if (hidden(a, b, viewAz) > FACES.most) {
+      const rects = workRects(state);
+      const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && !rects.some((r) => p.x > r.x0 - 1 && p.x < r.x1 + 1 && p.z > r.z0 - 1 && p.z < r.z1 + 1)
+        && query(state, 'person', 'position').every((e) => e === q || e.hidden || distHb(e.position, p) >= PERSON_BODY) && !solidAt(p);
+      to = faceSpot(a, b, viewAz, { free, ground: (p) => env.groundY(p.x / 2, p.z / 2) });
+    }
+    const at = to ?? h.position;
+    q.position.facing = faceTo(q.position, at, viewAz);
+    const facing = faceTo(at, q.position, viewAz);
+    const time = to ? Math.min(FACES.time, distHb(to, h.position) / FACES.speed) : STEP;
+    faces = { from: { ...h.position }, to: { ...(to ?? h.position), facing }, t: 0, time, who: q.id };
+  }
+  // Does a thing with a body stand here (a post, a cart, a sack)?
+  const solidAt = (p) => query(state, 'solid', 'position').some((e) => !e.hidden && e.id !== 'hero' && !e.follow && !e.person && Math.hypot(e.position.x - p.x, e.position.z - p.z) < (e.solid.r ?? 1) + 1);
+  function putHero(p) {
+    const h = hero();
+    Object.assign(h.position, p);
+    const nghe = h.riding ? query(state, 'follow', 'position').find((f) => f.follow.target === 'hero') : null;
+    if (nghe) Object.assign(nghe.position, p);
+  }
+  function stepFaces() {
+    if (!faces) return;
+    // The person looks at the hero to the end of the box, also when a neighbor pushes a little.
+    const q = getEntity(state, faces.who);
+    if (q?.position) q.position.facing = faceTo(q.position, faces.to, viewAz);
+    if (faces.t >= faces.time) return;
+    faces.t += STEP;
+    const k = Math.min(1, faces.t / faces.time);
+    const { from, to } = faces;
+    const x = from.x + (to.x - from.x) * k;
+    const z = from.z + (to.z - from.z) * k;
+    putHero({ x, z, y: env.groundY(x / 2, z / 2), facing: k < 1 ? Math.atan2(to.x - from.x, to.z - from.z) : to.facing });
+    if (hero().motion) hero().motion.speed = k < 1 ? FACES.speed : 0;
+  }
+  // The box closes before the end of the step: the hero is at the place at once.
+  function endFaces() {
+    if (faces && faces.t < faces.time) {
+      faces.t = faces.time - STEP / 2;
+      stepFaces();
+    }
+    faces = null;
   }
   // The places of a talk stay when another person of it speaks (#209: a new row for each speaker sent the
   // messenger behind the village hall while he talked): a person near the hero has a place already. The
@@ -2484,6 +2675,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!screen) return;
     const s = screen;
     screen = null;
+    endFaces();
     emit({ type: 'close', screen: s.screen });
     if (s.runner) shown202.lineEnd();
     if (s.named) showNames(s, null, []);
@@ -4357,7 +4549,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // came at 6:00, and the screen stayed dark blue).
   function sleep() {
     // After the story each day starts at the house of bà.
-    if (inDays() && nearHome()) return goHome();
+    if (inDays() && nearHome()) return supper();
     const from = state.clock.minutes;
     state.clock.minutes = nextDawn(from, (env.day ?? DEFAULT_DAY).dawn[1]);
     emit({ type: 'sleep', from, to: state.clock.minutes });
@@ -7534,6 +7726,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       for (const id of people) if (puzzles.offerOf(id) && chosen?.id !== id) people.delete(id);
       // On the run of a long way, a press never stops her for a person at the side of the road (#201).
       const talks = onTheRun() ? [] : candidates().filter((c) => ((c.act === 'talk' || c.act === 'raid') && people.has(c.target)) || (c.act === 'play' && getEntity(state, c.target)?.folkChild));
+      // A tapped thing of a work (#211: at the end of the ride to a plank with a red circle, the button was only
+      // "get off"): the button is the act on foot, and one press gets the child off and does it.
+      const at = chosen ? getEntity(state, chosen.id) : placeTap ? getEntity(state, placeTap) : null;
+      const ofWork = at && (at.item || at.zone || at.guess) && workOpen(at.item?.task ?? at.zone?.task ?? at.guess?.zone);
+      if (at && !at.follow && !talks.some((c) => c.target === chosen?.id)) {
+        const mount = h.riding;
+        delete h.riding;
+        const job = action();
+        h.riding = mount;
+        if (job && !WORKLESS.has(job.act) && (ofWork || job.work || job.target === at.id)) return { ...job, run: (...x) => { getOff(); delete hero().riding; return job.run(...x); } };
+      }
       // The person that the child touched comes first (#211: beside his mother, a touch on Gióng talked with her).
       const talk = talks.find((c) => c.target === chosen?.id) ?? talks[0] ?? null;
       // The hero gets down at once: the world waits while the talk is open, and a command of the
@@ -7547,17 +7750,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         }
         talk.run();
       } };
-      // A tapped thing of a work (#211: at the end of the ride to a plank with a red circle, the button was only
-      // "get off"): the button is the act on foot, and one press gets the child off and does it.
-      const at = chosen ? getEntity(state, chosen.id) : null;
-      const ofWork = at && (at.item || at.zone || at.guess) && workOpen(at.item?.task ?? at.zone?.task ?? at.guess?.zone);
-      if (ofWork || at?.id.startsWith('pz')) {
-        const mount = h.riding;
-        delete h.riding;
-        const job = action();
-        h.riding = mount;
-        if (job && !WORKLESS.has(job.act) && (ofWork || job.target === at.id)) return { ...job, run: (...x) => { getOff(); delete hero().riding; return job.run(...x); } };
-      }
       // On a long way the button never gets the child off (#201: a child who presses again and again was
       // on foot eight times): Nghé moos and runs faster. A tap on her changes the button to "get off".
       if (longStory() && !(offAsked && state.tick < offAsked)) return { act: 'gallop', icon: 'ride', target: h.riding, run: rush };
@@ -7714,6 +7906,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // the same mark again at the feet of the hero, again and again).
   let markOff = null;
   let tapTick = -Infinity;
+  // The place of an open work that the last tap touched (#211: on Nghé, a touch on the pen of the ducks ended at the
+  // talk of a neighbor).
+  let placeTap = null;
+  const PLACE_PAD = 1; // half blocks around the place
+  function workPlaceAt(p) {
+    const at = query(state, 'zone', 'position').find((z) => {
+      if (!workOpen(z.zone.task ?? z.zone.id)) return false;
+      const r = z.zone.rect;
+      return r ? p.x >= r.x0 - PLACE_PAD && p.x <= r.x1 + PLACE_PAD && p.z >= r.z0 - PLACE_PAD && p.z <= r.z1 + PLACE_PAD : distHb(z.position, p) <= PLACE_PAD * 2;
+    });
+    return at?.id ?? null;
+  }
   // The hero walks (a route; or a walk command that the world takes in its next step), or a far
   // walk waits for the land or for a person on the way.
   const walking = () => Boolean(hero().route || farWait || state.tick - walkTick <= 1);
@@ -8235,9 +8439,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
 
   function tap(target) {
     tapTick = state.tick;
+    placeTap = target.ground ? workPlaceAt({ x: target.ground.x * 2, z: target.ground.y * 2 }) : null;
     emit({ type: 'sound', sound: 'tap' });
     if (hero().fall) return;
     if (stepOut(() => tap(target))) return;
+    standUp();
+    if (inDays() && giftTap(target)) return;
     // The thing of an open riddle, anywhere: the tap finds it (#103). The tap still does what a tap
     // does: a tap on another thing is only a tap on that thing.
     const tapped = target.thing ?? target.pet ?? target.sleeper ?? target.person ?? target.animal;
@@ -9270,7 +9477,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const last = greeted.get(ev.id);
     // A person of the row of the helpers says only the line of the choice (#198).
     const inRow = callingOpen() && callingOf(getEntity(state, ev.id)?.person?.ref);
-    if (!words || busy || practice || inRow || quietForWork(ev.id)) {
+    // No greeting over the dinner, and none before the line of bà in the morning (#213).
+    const dawn = legend || (inDays() && profile.days.day !== today());
+    if (!words || busy || dawn || practice || inRow || quietForWork(ev.id)) {
       ev.sound = null;
       return;
     }
@@ -9671,12 +9880,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     checkNotebook();
     stepRiceView();
     stepDay();
+    stepGifts();
     checkGiongSight();
     stepBridgeOpen();
     stepHold();
     stepComeTalk();
     stepAnvilSide();
     stepNearHeap();
+    stepFaces();
     stepOutOfPerson();
     stepFromBehind();
     stepFromFront();
@@ -10218,7 +10429,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The scene of the legend now (#195), or null: { id, t, line (the key of the line), view (points) }.
     // The helper that the child asks in the row of the calling (#198), or null.
     calling: () => (callingOpen() ? call : null),
-    legend: () => (legend ? { id: legend.scene.id, t: legend.t, line: legend.line, view: legend.view, close: legend.scene.close ?? null } : null),
+    legend: () => (legend ? { id: legend.scene.id, t: legend.t, line: legend.line, view: legend.view, light: legend.light ?? null, stars: legend.stars ?? null, close: legend.scene.close ?? null } : null),
     trapCount: () => trapPull?.posts ?? 0, // the presses of the count of the trap now (for the robot child)
     puzzleHere: () => puzzles.here(),
     // The last tap: the id of its target (an entity), or null (#47).

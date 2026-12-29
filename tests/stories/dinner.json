@@ -1,0 +1,100 @@
+{
+  "name": "dinner",
+  "about": {
+    "vi": "Bữa cơm của bà: trời tối, bà, em và Nghé ngồi quanh chiếu có cái đèn. Trên mâm có cá em mang về. Ăn xong, đèn tắt, em ngủ dưới trời sao, rồi gà gáy.",
+    "en": "The dinner of bà: in the evening, bà, the child, and Nghé sit around the mat with the lamp. The fish that the child brought home is on the tray. Then the lamp goes out, the child sleeps under the stars, and the rooster calls."
+  },
+  "profile": {
+    "name": "Na",
+    "gender": "girl",
+    "grade": 1,
+    "lang": "vi",
+    "seed": 7,
+    "calling": "fisher",
+    "days": {
+      "day": 0,
+      "n": 1,
+      "jobs": [
+        "fisher",
+        "ferry"
+      ],
+      "done": [
+        "fisher",
+        "ferry"
+      ],
+      "last": {},
+      "count": {},
+      "gifts": {
+        "fisher": true
+      }
+    },
+    "flags": {
+      "chapter1.end": true,
+      "intro.seen": true,
+      "prologue.started": true,
+      "trial.scholar.done": true,
+      "trial.smith.done": true,
+      "trial.fisher.done": true,
+      "trial.healer.done": true,
+      "trial.woodcutter.done": true,
+      "prologue.done": true,
+      "giong.messenger": true,
+      "giong.spoke": true,
+      "horse.forged": true,
+      "giong.grown": true,
+      "soldier1.won": true,
+      "soldier2.won": true,
+      "boss.staffs": true,
+      "era1.boss.won": true,
+      "giong.farewell": true,
+      "exam.era1.passed": true,
+      "calling.chosen": true
+    }
+  },
+  "clock": 1000,
+  "at": [
+    "phu-dong",
+    11.5,
+    28
+  ],
+  "steps": [
+    {
+      "wait": 1
+    },
+    {
+      "tap": {
+        "npc": "grandma"
+      }
+    },
+    {
+      "until": {
+        "event": "legend",
+        "with": {
+          "on": true
+        },
+        "timeout": 20
+      }
+    },
+    {
+      "until": {
+        "event": "legend",
+        "with": {
+          "on": false
+        },
+        "timeout": 30
+      }
+    },
+    {
+      "until": {
+        "event": "open",
+        "with": {
+          "screen": "say"
+        },
+        "timeout": 10
+      }
+    },
+    {
+      "read": true
+    }
+  ]
+}

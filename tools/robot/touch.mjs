@@ -119,7 +119,13 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
   const found = [];
   let touches = 0;
   const probe = ({ s, circle, heard, targetOf, run, isFor, say }) => {
-    const id = circle().find((x) => targetOf(x) && !done.has(kindOfThing(s, x)));
+    // What the child can want to touch now: the thing in the circle, the things that the last line named, and the thing
+    // on the picture of the big button.
+    const names = heard.findLast((e) => e.type === 'names')?.ids ?? [];
+    const act = s.action();
+    const mine = act?.target && !['ride', 'ride-off', 'look', 'sleep'].includes(act.act) && act.target !== 'hero' ? act.target : null;
+    const wants = () => [...new Set([...circle(), ...names, mine])].filter(Boolean);
+    const id = wants().find((x) => targetOf(x) && !done.has(kindOfThing(s, x)));
     if (!id || done.size >= most || s.screen || s.busy) return false;
     done.add(kindOfThing(s, id));
     const h = getEntity(s.state, 'hero');
@@ -128,7 +134,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
     for (const [name, at] of strangePlaces(s)) {
       if (only && !only.includes(name)) continue;
       for (const ride of nghe && !nghe.hidden && !h.hands?.holds && !h.riding ? [false, true] : [false]) {
-        if (!circle().includes(id) || !targetOf(id)) return true; // the work went on
+        if (!wants().includes(id) || !targetOf(id)) return true; // the work went on
         const where = `${name}${ride ? ', on Nghé' : ''}`;
         delete h.route;
         Object.assign(h.position, at);
@@ -151,10 +157,12 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         const a = s.action();
         const went = Math.hypot(h.position.x - from.x, h.position.z - from.z) > 0.5;
         const far = (x) => { const p = getEntity(s.state, x).position; return Math.hypot(p.x - h.position.x, p.z - h.position.z); };
-        const here = circle().includes(id) && targetOf(id) && !s.screen && !s.busy;
-        // A ring of the fisher marks the place for the next stake: with empty hands, the act of the work is to take one.
-        const ring = /^why:/.test(id) && !h.hands?.holds && a?.work;
-        if (here && !ring && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
+        const here = wants().includes(id) && targetOf(id) && !s.screen && !s.busy;
+        // The touch on a place with empty hands (a gap, a mat, the ring of the next stake) fetches a thing of the same
+        // work for it, and the touch on a thing of a game starts the game.
+        const place = targetOf(id)?.ground && !h.hands?.holds && a?.act === 'pick';
+        const game = id.startsWith('folk:') && a?.act === 'play';
+        if (here && !place && !game && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
         if (h.riding) delete h.riding;
         if (heard.length === lines && !went && here && !a) say('   nothing at all');
       }

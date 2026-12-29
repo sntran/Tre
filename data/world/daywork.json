@@ -21,10 +21,23 @@
     "drum": { "kind": "hamlet", "where": "hamlet", "npc": "drummer", "goal": "day.go.drum", "skill": "math.mul.10" }
   },
   "gifts": {
-    "scholar": { "look": "rod-box", "at": [2.4, -1.6] },
-    "smith": { "belt": "hammer" },
-    "fisher": { "look": "lo-10", "at": [3.6, -1.6] },
+    "scholar": { "look": "rod-box-shut", "at": [2.4, -1.6] },
+    "smith": { "belt": "hammer", "look": "little-anvil", "at": [7.6, -1.6] },
+    "fisher": { "look": "lo-10-full", "at": [3.6, -1.6] },
     "healer": { "look": "herb-pot", "at": [4.8, -1.6] },
     "woodcutter": { "look": "bamboo-bench", "at": [6, -1.6] }
+  },
+  "meals": {
+    "fisher": { "food": "fish", "line": "day.meal.fish" },
+    "traps": { "food": "fish", "line": "day.meal.fish" },
+    "trapFish": { "food": "fish", "line": "day.meal.fish" },
+    "ferry": { "food": "eggs", "line": "day.meal.eggs" },
+    "duck": { "food": "eggs", "line": "day.meal.eggs" },
+    "ducks": { "food": "eggs", "line": "day.meal.eggs" },
+    "healer": { "food": "greens", "line": "day.meal.greens" },
+    "scholar": { "gift": "rod-box-full", "line": "day.meal.box" },
+    "smith": { "gift": "little-anvil", "line": "day.meal.anvil" },
+    "woodcutter": { "gift": "bamboo-bench", "line": "day.meal.bench" },
+    "planting": { "line": "day.meal.planting" }
   }
 }

@@ -338,3 +338,7 @@ In the play test of #135 to #139, four children took Nghé for a dog ("a gray do
 ## The gifts by the house of bà (#205)
 
 At the first job after the story, each helper gives a thing. It stands in a row by the house of bà, so that the child sees it each morning: a box of rods, a fish trap (lờ), a pot of tía tô (`herb-pot`), and a bench of bamboo (`bamboo-bench`). The hammer of the smith hangs on the belt (`hero.belt`, `src/world/fine.js`). In the evening the pot of bà (`cook-pot`) stands on three stones over a small fire. The places are in `data/world/daywork.json`.
+
+## The dinner of bà (#213)
+
+The mat is a reed mat with red edges. On it are a round tray, two bowls with a blue band, the pot of rice with steam, and an oil lamp on a stand. The food is 1.45 times as large as beside a real person, so that a child of six names it on a small screen. The rice in the bowls goes down in three steps. At night the food is gone, and the hero sleeps on the mat. The small anvil and the box of rods are gifts in the yard; the box has a shut and an open figure.

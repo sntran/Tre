@@ -240,7 +240,7 @@ export function createShown(deps) {
       if (s.nod.t > NOD) delete s.nod;
     }
     const h = hero();
-    if (h?.sits) {
+    if (h?.sits && !h.sits.bench) {
       h.sits.t += STEP;
       const i = h.intent;
       const goes = h.route || (i && Math.hypot(i.dx ?? 0, i.dz ?? 0) > 0.1);

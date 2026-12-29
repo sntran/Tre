@@ -758,7 +758,7 @@ export function thingLook(key) {
   if (m) return { kind: 'herb-dose', n: m.slice(1).map(Number) };
   if (k === 'hearth') return { kind: 'hearth' };
   if (k === 'herb-pot' || k === 'bamboo-bench' || k === 'cook-pot') return { kind: k };
-  if (k === 'rod-bigbundle' || k === 'rod-box' || k === 'rod-table' || k === 'pile-logs') return { kind: k };
+  if (k === 'rod-bigbundle' || /^rod-box(-full|-shut)?$/.test(k) || k === 'rod-table' || k === 'pile-logs') return { kind: k };
   // The mats of the desks of the share, each of its own color (#107).
   m = /^share-mat-(red|blue|yellow|green|white)$/.exec(k);
   if (m) return { kind: 'share-mat', color: m[1] };
@@ -768,6 +768,12 @@ export function thingLook(key) {
   m = /^basket-grid-(\d+)$/.exec(k);
   if (m) return { kind: 'basket-grid', n: Number(m[1]) };
   if (k === 'place-glow') return { kind: 'place-glow' };
+  // The mat of bà in the evening (#213): the food on the tray (f: a fish, e: eggs, g: greens, r: only rice), and how much
+  // rice is in the bowls (3: full, 0: empty); at night only the mat.
+  m = /^meal-([fegr]+)-(\d)$/.exec(k);
+  if (m) return { kind: 'meal', food: m[1], bowl: Number(m[2]) };
+  if (k === 'meal-night') return { kind: 'meal', food: null, bowl: 0 };
+  if (k === 'little-anvil') return { kind: k };
   // A handful of loose rods for the deal of the share (#116): one rod for each desk.
   const hand = /^rod-hand-(\d)$/.exec(k);
   if (hand) return { kind: 'rod-hand', n: Number(hand[1]) };
@@ -879,6 +885,7 @@ const STAGES = { planted: ['greenPale', 0.8], green: ['green', 1.2], tall: ['gre
 // rises from under the water.
 const PADDY_WATER = 1.1;
 
+const MEAL_BIG = 1.45; // the food of the dinner (#213)
 export function workThing(look) {
   switch (look.kind) {
     // A row of seedlings, one on each half block along +x from the first one: young and pale,
@@ -1352,6 +1359,36 @@ export function workThing(look) {
     // A small basket of the model of two doses (#101), with a red band so that it is never taken
     // for the basket of the healer (#108).
     case 'basket-small': return still([P('floor', [3.2, 0.12, 1.4], 'ochre', [1.4, 0.06, 0.6]), P('wallN', [3.2, 0.5, 0.15], 'ochre', [1.4, 0.25, -0.1]), P('wallS', [3.2, 0.25, 0.15], 'ochre', [1.4, 0.12, 1.3]), P('wallW', [0.15, 0.5, 1.4], 'ochre', [-0.2, 0.25, 0.6]), P('wallE', [0.15, 0.5, 1.4], 'ochre', [3.0, 0.25, 0.6]), P('band', [3.35, 0.14, 0.2], 'vermilion', [1.4, 0.32, -0.12]), P('bandS', [3.35, 0.1, 0.2], 'vermilion', [1.4, 0.2, 1.32]), P('rim', [3.3, 0.08, 0.2], 'wood', [1.4, 0.5, -0.1])], 0.6);
+    // The mat of bà (#213): a reed mat with red edges, and on it the tray (cái mâm) with the food of the day, a
+    // bowl of rice at each side, the pot of rice with its steam, and a small oil lamp.
+    case 'meal': {
+      const parts = [P('mat', [6.6, 0.06, 3.8], 'yellowPale', [0, 0.03, 0]), P('edgeN', [6.6, 0.08, 0.16], 'vermilion', [0, 0.04, -1.82]), P('edgeS', [6.6, 0.08, 0.16], 'vermilion', [0, 0.04, 1.82]), P('stand', [0.35, 0.3, 0.35], 'wood', [-1.1, 0.2, -1.3]), P('dish', [0.5, 0.12, 0.5], 'ochre', [-1.1, 0.4, -1.3])];
+      if (!look.food) return still(parts, 0.5);
+      parts.push(P('flame', [0.22, 0.4, 0.22], 'yellow', [-1.1, 0.66, -1.3]), P('tray', [2, 0.12, 2], 'ochre', [0, 0.14, 0.1]), P('trayX', [2.3, 0.1, 1.3], 'ochre', [0, 0.14, 0.1]), P('trayZ', [1.3, 0.1, 2.3], 'ochre', [0, 0.14, 0.1]));
+      parts.push(P('pot', [1.1, 0.75, 1.1], 'ink', [0.5, 0.45, -1.35]), P('rim', [1.25, 0.12, 1.25], 'ash', [0.5, 0.82, -1.35]), P('riceTop', [0.95, 0.14, 0.95], 'paper', [0.5, 0.9, -1.35]));
+      [0, 1, 2].forEach((i) => parts.push(P(`puff${i}`, [0.4 + i * 0.16, 0.3, 0.4 + i * 0.16], 'paper', [0.5 + (i % 2 ? 0.2 : -0.12), 1.35 + i * 0.5, -1.35])));
+      if (look.food.includes('f')) parts.push(P('plate', [1.15, 0.08, 0.6], 'diep', [0, 0.24, 0.6]), P('fish', [0.75, 0.2, 0.3], 'ochre', [-0.05, 0.36, 0.6]), P('fishBack', [0.55, 0.08, 0.2], 'wood', [-0.05, 0.48, 0.6]), P('tail', [0.2, 0.18, 0.42], 'ochre', [0.45, 0.36, 0.6]), P('eye', [0.08, 0.1, 0.1], 'ink', [-0.36, 0.42, 0.72]));
+      if (look.food.includes('e')) parts.push(P('eggDish', [0.75, 0.1, 0.65], 'indigoPale', [-0.45, 0.25, -0.2]), P('eggA', [0.28, 0.32, 0.28], 'paper', [-0.6, 0.42, -0.2]), P('eggB', [0.28, 0.32, 0.28], 'paper', [-0.28, 0.42, -0.2]));
+      if (look.food.includes('g')) parts.push(P('greenDish', [0.75, 0.2, 0.7], 'diep', [0.5, 0.3, -0.2]), P('greens', [0.6, 0.16, 0.55], 'green', [0.5, 0.46, -0.2]), P('leaf', [0.3, 0.14, 0.25], 'greenPale', [0.42, 0.58, -0.15]));
+      for (const x of [-1.35, 1.35]) {
+        parts.push(P(`foot${x}`, [0.34, 0.1, 0.34], 'ashLight', [x, 0.11, 0.55]), P(`bowl${x}`, [0.66, 0.28, 0.66], 'diep', [x, 0.28, 0.55]), P(`band${x}`, [0.7, 0.07, 0.7], 'indigo', [x, 0.36, 0.55]));
+        if (look.bowl) parts.push(P(`rice${x}`, [0.52, 0.06 + look.bowl * 0.07, 0.52], 'paper', [x, 0.42 + look.bowl * 0.03, 0.55]));
+        else parts.push(P(`in${x}`, [0.5, 0.03, 0.5], 'ash', [x, 0.43, 0.55]));
+      }
+      // The food is large beside the people, so that a child of six names it on a small screen.
+      const [mat, food] = [parts.slice(0, 5), parts.slice(5)];
+      const big = food.map((q) => ({ ...q, size: q.size.map((x) => x * MEAL_BIG), at: [q.at[0] * MEAL_BIG, q.at[1] * MEAL_BIG, q.at[2] * (q.at[2] < 0 ? 1.1 : MEAL_BIG)] }));
+      return still([...mat, ...big], 3.6);
+    }
+    // The gift of the teacher in the yard (#213): shut with its lid, and open with ten rods in two rows of five.
+    case 'rod-box-shut': return still([P('box', [2.2, 0.6, 2.2], 'wood', [0, 0.3, 0]), P('lid', [2.4, 0.14, 2.4], 'ochre', [0, 0.66, 0]), P('knob', [0.4, 0.16, 0.4], 'vermilion', [0, 0.8, 0])], 0.9);
+    case 'rod-box-full': {
+      const parts = [P('floor', [2.2, 0.1, 2.2], 'wood', [0, 0.05, 0]), P('wallN', [2.2, 0.5, 0.15], 'wood', [0, 0.25, -1.05]), P('wallS', [2.2, 0.35, 0.15], 'wood', [0, 0.18, 1.05]), P('wallW', [0.15, 0.5, 2.2], 'wood', [-1.05, 0.25, 0]), P('wallE', [0.15, 0.5, 2.2], 'wood', [1.05, 0.25, 0])];
+      for (let i = 0; i < 10; i++) parts.push(P(`rod${i}`, [0.13, 0.14, 0.85], i < 5 ? 'vermilion' : 'yellow', [-0.72 + (i % 5) * 0.36, 0.3, i < 5 ? -0.5 : 0.5]));
+      return still(parts, 0.7);
+    }
+    // The small anvil that the smith gives (#213): the hero hits it with the hammer of the belt.
+    case 'little-anvil': return still([P('block', [1, 0.8, 1], 'wood', [0, 0.4, 0]), P('foot', [0.5, 0.25, 0.5], 'ink', [0, 0.92, 0]), P('top', [1.2, 0.3, 0.6], 'ash', [0, 1.18, 0]), P('horn', [0.4, 0.18, 0.3], 'ash', [0.75, 1.2, 0])], 1.4);
     // A reed mat (chiếu) to lie on (#113: Gióng lies by the house of his mother): long along x.
     case 'sleep-mat': return still([P('mat', [3.6, 0.06, 2], 'yellowPale', [0, 0.03, 0]), P('edgeW', [0.2, 0.08, 2], 'ochre', [-1.7, 0.04, 0]), P('edgeE', [0.2, 0.08, 2], 'ochre', [1.7, 0.04, 0])], 0.08);
     // The mat of the model basket and its two leaves (#108): pale, with red edges.

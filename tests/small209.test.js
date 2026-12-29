@@ -62,7 +62,7 @@ test('at the call of the messenger, each person who speaks is on the screen, and
 
 test('the morning after the title, each person of the village says one line about the yellow band, one time', async () => {
   const said = [];
-  const out = await playEra({ grade: 1, seed: 7, from: await morningAfter({ grade: 1 }), days: 2, turns: 400, hear: (e) => { if (e.type === 'open' && e.textKey) said.push(e.textKey); } });
+  const out = await playEra({ grade: 1, seed: 7, from: await morningAfter({ grade: 1 }), days: 4, turns: 700, hear: (e) => { if (e.type === 'open' && e.textKey) said.push(e.textKey); } });
   assert.ok(out.ok);
   const band = said.filter((k) => k.startsWith('band.'));
   assert.ok(band.includes('band.grandma'), band.join(' '));

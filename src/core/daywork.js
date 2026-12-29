@@ -1,6 +1,6 @@
 // The days after the story (#205; data/world/daywork.json; docs/TASKS.md). Each morning has two or three
-// jobs: the helper that the child chose, one other person or game of the village, and from grade 2 a
-// person of Xóm Ruộng. A job is a work that the game has already; this file only chooses the jobs of a
+// jobs: the helper that the child chose (every second day, #214) and one other person or game of the village, or
+// two of them, and from grade 2 a person of Xóm Ruộng. No job of the day before comes again. A job is a work that the game has already; this file only chooses the jobs of a
 // day and says which one is next. Pure functions, no DOM.
 //
 // profile.days: { day (the game day of the plan), n (the number of the plan), jobs: [ids], done: [ids],
@@ -18,14 +18,17 @@ export function planDay(defs, { seed, day, grade, calling, days = null, p = () =
   const n = (days?.n ?? 0) + 1;
   const rng = createRng(hashSeed(`${seed}:daywork:${n}`));
   const last = days?.last ?? {};
+  const jobs = [];
+  const before = days?.jobs ?? [];
   const pick = (where) => {
-    const all = Object.keys(defs.jobs).filter((id) => defs.jobs[id].where === where && id !== calling && !off.includes(id));
+    const free = Object.keys(defs.jobs).filter((id) => defs.jobs[id].where === where && id !== calling && !off.includes(id) && !jobs.includes(id));
+    const all = free.some((id) => !before.includes(id)) ? free.filter((id) => !before.includes(id)) : free;
     const rested = all.filter((id) => last[id] === undefined || n - last[id] > defs.rest[where]);
     const list = rng.shuffle(rested.length ? rested : all).map((id) => ({ id, p: p(id) ?? 0.5 }));
     return list.sort((a, b) => a.p - b.p)[0].id;
   };
-  const jobs = [];
-  if (defs.jobs[calling]) jobs.push(calling);
+  // The chosen helper: each second day (#213: a girl of grade 1 saw the smith two days one after the other).
+  jobs.push(defs.jobs[calling] && !before.includes(calling) ? calling : pick('village'));
   jobs.push(pick('village'));
   if (Number(grade ?? 0) >= defs.hamletGrade) jobs.push(pick('hamlet'));
   return { day, n, jobs, done: [], last: { ...last, ...Object.fromEntries(jobs.map((id) => [id, n])) }, count: { ...days?.count }, gifts: { ...days?.gifts } };
@@ -57,3 +60,19 @@ export function dayGoal(defs, state) {
 
 // The goal now: the story, and after it the day.
 export const goalOfNow = (data, state) => currentGoal(data.quests.quests, state) ?? dayGoal(data.daywork, state);
+
+// The evening at the mat of bà (#213): the food is what the child brought home today. done: the jobs of the
+// day; fish: a fish from the trap of the yard. Rice is always there; bà names one thing, the first of the day.
+export function mealOf(done, defs, { fish = false } = {}) {
+  const food = {};
+  let gift = null;
+  let line = null;
+  for (const id of [...done, ...(fish ? ['trapFish'] : [])]) {
+    const m = defs.meals?.[id];
+    if (!m) continue;
+    if (m.food) food[m.food] = true;
+    if (m.gift) gift ??= m.gift;
+    line ??= m.line;
+  }
+  return { food, gift, line: line ?? 'day.meal.rice' };
+}

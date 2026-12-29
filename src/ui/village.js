@@ -135,7 +135,7 @@ function streamOf(map, data) {
   return streams.get(map.key);
 }
 
-// params: map, at, facing, after (talks after the start), arrive (the map name shows), session (a
+// params: map, at, facing, after (talks after the start), arrive (the map name shows; name: false for a child who was in the village), session (a
 // session that already started, after an exit to this map), and practice (the activity of a
 // practice link: the visit starts at its place, src/core/practice.js).
 export async function mountVillage(ctx, params = {}) {
@@ -507,7 +507,7 @@ export async function mountVillage(ctx, params = {}) {
   marks.append(ring, stickEl);
   // A dark layer for the change of map, and the name of the new map.
   const fade = h('div', { class: params.arrive ? 'map-fade on' : 'map-fade' });
-  const banner = params.arrive ? h('div', { class: 'map-name', text: t(mapData.nameKey) }) : null;
+  const banner = params.arrive && params.name !== false ? h('div', { class: 'map-name', text: t(mapData.nameKey) }) : null;
   // The minimap in the corner (#8): the near places, the hero, and the stars. A tap opens the map
   // of the village with its people (#139); the map button keeps the map of the country.
   const DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -2017,7 +2017,7 @@ export async function mountVillage(ctx, params = {}) {
       case 'wakeHome':
         // The child wakes at home (#196): the scene starts again at the place that the session saved.
         fade.classList.add('on');
-        setTimeout(() => { if (alive) ctx.go('village', { arrive: true }); }, 400);
+        setTimeout(() => { if (alive) ctx.go('village', { arrive: true, name: ev.name }); }, 400);
         return;
       case 'goBack':
         // "Go back" at the end of a practice: a short change to the place before the visit (or
@@ -2681,7 +2681,16 @@ export async function mountVillage(ctx, params = {}) {
     }
     // In a scene of the legend, Gióng is in the light (#195: at night the child saw only a dark shape
     // go up).
-    if (session.legend()) {
+    const scene = session.legend();
+    if (scene?.light) {
+      // The lamp on the mat of bà (#213): the two faces and the food are in warm light.
+      const { x, y, z, r } = scene.light;
+      const c = view.project(x / 2, y / 2 + 1, z / 2);
+      const e = view.project(x / 2, y / 2 + 1 + r / 2, z / 2);
+      if (Number.isFinite(c.x) && Number.isFinite(c.y)) out.push({ x: c.x, y: c.y, r: Math.max(60, Math.hypot(e.x - c.x, e.y - c.y)), clear: scene.light.dim ? 0.4 : 0.85, flat: scene.light.dim ? 0.2 : 0.55 });
+      return out;
+    }
+    if (scene) {
       const g = figures.placeOf(['farewell:giong', 'companion:raid', 'hero'].find((id) => getEntity(state, id)) ?? '');
       const c = g && view.project(g.x, g.y + 1, g.z);
       const e = g && view.project(g.x, g.y + 4.5, g.z);
@@ -2693,6 +2702,23 @@ export async function mountVillage(ctx, params = {}) {
       if (Number.isFinite(q.x) && Number.isFinite(q.y)) out.push({ x: q.x, y: q.y, r: view.state.level ? 34 : 48, clear: 0.6, flat: 0.3 });
     }
     return out;
+  }
+
+  // The stars of the night at the mat of bà (#213): they turn slowly around a point over the picture, so that the
+  // child sees the night go by.
+  const NIGHT_STARS = Array.from({ length: 170 }, (_, i) => ({ a: i * 2.399963, r: 0.16 + 1.05 * Math.sqrt((i + 0.5) / 170), size: 1.3 + (i % 4) * 0.8 }));
+  function drawStars({ on, turn }, w, hh) {
+    const top = { x: w * 0.5, y: -hh * 0.06 };
+    const low = hh * 0.42; // the stars go pale toward the house and the people
+    for (const s of NIGHT_STARS) {
+      const x = top.x + Math.cos(s.a + turn) * s.r * hh * 0.5;
+      const y = top.y + Math.sin(s.a + turn) * s.r * hh * 0.5;
+      if (y < 0 || y > low || x < 0 || x > w) continue;
+      glow.fillStyle = `rgba(250, 240, 210, ${on * (1 - (y / low) ** 2)})`;
+      glow.beginPath();
+      glow.arc(x, y, s.size, 0, Math.PI * 2);
+      glow.fill();
+    }
   }
 
   // The wash of the dusk (multiply), holes of warm light at the lanterns, and the lines of the rain.
@@ -2774,6 +2800,20 @@ export async function mountVillage(ctx, params = {}) {
         glow.fillRect(q.x - r, q.y - r, r * 2, r * 2);
       }
     }
+    // The lamp of the dinner: a warm glow over the mat.
+    const legendNow = session.legend();
+    if (legendNow?.light && !legendNow.light.dim && night > 0.05) {
+      const q = view.project(legendNow.light.x / 2, legendNow.light.y / 2 + 0.6, legendNow.light.z / 2);
+      const r = Math.min(w, hh) * 0.45 * (0.97 + Math.sin(time * 7) * 0.03);
+      if (Number.isFinite(q.x) && Number.isFinite(q.y)) {
+        const warm = glow.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+        warm.addColorStop(0, `rgba(236, 160, 70, ${0.2 * night})`);
+        warm.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        glow.fillStyle = warm;
+        glow.fillRect(q.x - r, q.y - r, r * 2, r * 2);
+      }
+    }
+    if (legendNow?.stars?.on > 0) drawStars(legendNow.stars, w, hh);
     // A shooting star on one night in five: a streak over the top of the frame, in steps.
     const starHour = night > 0.6 ? starOn(state.seed, dayIndex(state.clock.minutes - (state.clock.minutes % 1440 < 360 ? 1440 : 0)), data.day?.ambient) : null;
     if (starHour !== null) {

@@ -401,5 +401,71 @@ export function titleScene({ places, hero, messenger, ids, ground }) {
   };
 }
 
+// The end of a day (#213: "Morning already? I did not eat cơm! I did not see me sleep."): bà, the hero, and
+// Nghé around the mat with a lamp, the food that the child brought home, and then the sleep in view: the lamp goes
+// out, the hero lies down, the stars turn, and the rooster calls.
+// ctx: { at (the middle of the mat), hero, camera (the angle of the view), clock: { from, eve, night, dawn, wake }
+// (minutes), food: { fish, eggs, greens } (true: it is on the tray), gift (the look of the gift beside the mat, or
+// null), line (what bà says about the food), ground, ids: { grandma, nghe } }.
+const SIT = -0.55; // blocks: how low a person sits on the mat
+const SEAT = 3.8; // half blocks from the middle of the mat to each person
+export const DINNER = Object.freeze({ food: 4.2, sleep: 8.4, crow: 13, time: 15.4 });
+export function dinnerScene({ at, hero, camera, clock, food, gift = null, line, ground, ids }) {
+  const { food: FOOD, sleep: SLEEP, crow: CROW, time } = DINNER;
+  const right = { x: Math.cos(camera), z: -Math.sin(camera) };
+  const front = { x: Math.sin(camera), z: Math.cos(camera) };
+  const spot = (r, f) => {
+    const q = { x: at.x + right.x * r + front.x * f, z: at.z + right.z * r + front.z * f };
+    return { ...q, y: ground(q.x, q.z) };
+  };
+  // Each face is to the food and a little to the camera.
+  const toward = spot(0, 3.2);
+  const ba = spot(-SEAT, 0);
+  const up1 = spot(-1.9, 0); // bà and the hero stand beside each other in the morning
+  const up2 = spot(1.9, 0);
+  const seat = spot(SEAT, 0);
+  const bed = spot(2.4, 0);
+  const calf = spot(SEAT - 0.6, -5);
+  const still = { speed: 0, vx: 0, vz: 0 };
+  const on = ['fish', 'eggs', 'greens'].filter((k) => food[k]).map((k) => k[0]).join('') || 'r';
+  // The clock goes to the evening, then on into the night, and to the morning after the rooster.
+  const hours = [[0, clock.from], [1.6, clock.eve], [SLEEP, clock.eve], [SLEEP + 1.2, clock.night], [CROW, clock.dawn], [time - 0.4, clock.wake]];
+  const minutes = (t) => {
+    const k = Math.max(0, hours.findLastIndex(([a]) => a <= t));
+    const [a, m] = hours[k];
+    const [b, n] = hours[k + 1] ?? [a + 1, m];
+    return mix(m, n, part(t, a, b));
+  };
+  return {
+    id: 'dinner',
+    time,
+    close: 0.5,
+    lines: [{ t: 0.5, key: 'day.supper.1', speaker: 'grandma' }, { t: FOOD, key: line, speaker: 'grandma' }, { t: SLEEP, key: 'day.supper.2', speaker: 'grandma' }],
+    steps: [SLEEP],
+    marks: [{ t: SLEEP + 0.4, type: 'sound', sound: 'lantern' }, { t: CROW, type: 'sound', sound: 'crow' }],
+    at(t) {
+      const night = t >= SLEEP + 0.4;
+      const walk = ride(hero, [{ t0: 0, t1: 0.9, to: seat }], t, ground);
+      const bowl = t < FOOD ? 3 : t < FOOD + 1.6 ? 2 : t < FOOD + 3 ? 1 : 0;
+      const up = t > time - 0.9;
+      const cast = {
+        [ids.grandma]: { hidden: false, position: up ? { ...up1, facing: face(up1, spot(1, 2.4)) } : { ...ba, facing: face(ba, toward) }, motion: still, sits: up ? undefined : { seat: SIT }, carry: night && !up ? 'fan' : undefined, arm: night && !up ? { right: -1 + Math.sin(t * 2.4) * 0.3, both: false, tool: 0.2 } : undefined },
+        hero: t < 0.9
+          ? { position: walk, motion: { ...still, speed: walk.speed } }
+          : up
+            ? { position: { ...up2, facing: face(up2, spot(-1, 2.4)) }, motion: still, pose: undefined, lie: undefined, sits: undefined }
+            : night
+              ? { position: { ...bed, facing: camera }, motion: still, pose: undefined, lie: true, sits: undefined }
+              : { position: { ...seat, facing: face(seat, toward) }, motion: still, ...(t > FOOD && bowl ? { pose: 'eat', sits: undefined } : { pose: undefined, sits: { seat: SIT } }), lie: undefined },
+        'dinner:mat': { look: night ? 'meal-night' : `meal-${on}-${bowl}`, position: { ...spot(0, 0), facing: camera } },
+      };
+      if (ids.nghe) cast[ids.nghe] = { position: { ...calf, facing: face(calf, spot(0, 4)) }, motion: still, pose: 'rest' };
+      if (gift && !night) cast['dinner:gift'] = { look: gift, position: { ...spot(-2.4, 5), facing: camera } };
+      const view = [...feetAndTop(ba, 4), ...feetAndTop(seat, 4), ...feetAndTop(spot(0, 4), 0.5), ...feetAndTop(calf, 2)];
+      return { cast, gone: gift && night ? ['dinner:gift'] : [], view, minutes: minutes(t), light: night ? { ...spot(0, 0.5), r: 9, dim: true } : { ...spot(0, 0.5), r: 9.5 }, stars: night ? { on: Math.min(part(t, SLEEP + 0.4, SLEEP + 1.4), 1 - part(t, CROW, CROW + 1)), turn: (t - SLEEP) * 0.22 } : null };
+    },
+  };
+}
+
 // The ids that a scene adds to the world, and that go away at its end or with the raid.
-export const SCENE_IDS = [...GUARDS, 'legend:half', 'title:messenger', 'title:teacher', 'title:grandma', 'title:healer', 'title:smith', 'title:fisher', 'title:woodcutter', 'title:elder', 'legend:cloud:1', 'legend:cloud:2', 'legend:cloud:3', 'legend:cloud:4', 'legend:cloud:5', 'farewell:steed', 'farewell:giong', 'forge:bar', 'forge:steam', 'forge:fire'];
+export const SCENE_IDS = [...GUARDS, 'dinner:mat', 'dinner:gift', 'legend:half', 'title:messenger', 'title:teacher', 'title:grandma', 'title:healer', 'title:smith', 'title:fisher', 'title:woodcutter', 'title:elder', 'legend:cloud:1', 'legend:cloud:2', 'legend:cloud:3', 'legend:cloud:4', 'legend:cloud:5', 'farewell:steed', 'farewell:giong', 'forge:bar', 'forge:steam', 'forge:fire'];

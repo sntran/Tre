@@ -1,0 +1,70 @@
+// Two faces in each talk (#213): pure rules, no WebGL. In a talk the child sees the face of the person and the
+// face of the hero, side by side on the screen. A figure is a box on the ground (a radius r and a height h in
+// blocks, src/core/world/sight.js); on the screen it is a rectangle. Points are in half blocks, as in the world.
+import { ELEVATION } from './world/sight.js';
+
+export const FACES = Object.freeze({
+  most: 0.08, // the largest part of a figure that the other one covers
+  apart: [3.4, 4, 4.8, 5.6], // half blocks between the two on the screen, the nearest first
+  deep: [0, 1, -1, 2, -2], // half blocks that the hero stands in front of the person (more) or behind
+  near: 9, // half blocks: the hero and the person of a talk
+  turn: (35 / 180) * Math.PI, // how much each face turns from the other person to the camera
+  speed: 9, // half blocks a second: the step to the side
+  time: 0.45, // seconds, at most
+});
+
+// The rectangle of a figure on the screen, in blocks: { x0, x1, y0, y1 } (y up), and its depth (more: nearer
+// to the camera). az: the turn of the camera around the vertical.
+export function onScreen(p, size, az, elevation = ELEVATION) {
+  const x = p.x / 2;
+  const z = p.z / 2;
+  const depth = x * Math.sin(az) + z * Math.cos(az);
+  const at = { x: x * Math.cos(az) - z * Math.sin(az), y: ((p.y ?? 0) / 2) * Math.cos(elevation) - depth * Math.sin(elevation) };
+  // A box seen across its corner is wider: half its width is r (|cos| + |sin|).
+  const half = size.r * (Math.abs(Math.cos(az)) + Math.abs(Math.sin(az)));
+  return { x0: at.x - half, x1: at.x + half, y0: at.y - half * Math.sin(elevation), y1: at.y + size.h * Math.cos(elevation) + half * Math.sin(elevation), depth };
+}
+
+// The part (0 to 1) of the figure b that the figure a covers on the screen.
+export function coverOn(a, b) {
+  if (a.depth <= b.depth) return 0;
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return w > 0 && h > 0 ? (w * h) / ((b.x1 - b.x0) * (b.y1 - b.y0)) : 0;
+}
+
+// The larger part that the two figures share on the screen, as a part of one of them: hero, person:
+// { x, y, z, size }. Two people at one depth who touch are too near also.
+export function hidden(hero, person, az, elevation = ELEVATION) {
+  const [h, q] = [onScreen(hero, hero.size, az, elevation), onScreen(person, person.size, az, elevation)];
+  return Math.max(coverOn({ ...h, depth: q.depth + 1 }, q), coverOn({ ...q, depth: h.depth + 1 }, h));
+}
+
+// The spot of the hero beside the person, on the side of the screen where the hero already is, or null when no
+// spot is free. free(q): the ground there is open. ground(q): its height in half blocks.
+export function faceSpot(hero, person, az, { free, ground = () => person.y, elevation = ELEVATION }) {
+  const right = { x: Math.cos(az), z: -Math.sin(az) };
+  const front = { x: Math.sin(az), z: Math.cos(az) };
+  const side = (hero.x - person.x) * right.x + (hero.z - person.z) * right.z >= 0 ? 1 : -1;
+  const wide = hero.size.r + person.size.r - 1.1; // a rider and a large person need more room
+  let best = null;
+  for (const s of [side, -side]) for (const k of FACES.apart) for (const d of FACES.deep) {
+    const off = (k + wide * 2) * s;
+    const q = { x: person.x + right.x * off + front.x * d, z: person.z + right.z * off + front.z * d };
+    q.y = ground(q);
+    if (!free(q) || hidden({ ...q, size: hero.size }, person, az, elevation) > FACES.most) continue;
+    const far = Math.hypot(q.x - hero.x, q.z - hero.z) + (s === side ? 0 : 2);
+    if (!best || far < best.far) best = { ...q, far };
+  }
+  return best && { x: best.x, y: best.y, z: best.z };
+}
+
+// The way that a person at p looks in a talk with a person at q: to q, and a little to the camera, so that the
+// child sees the face. When q is right behind or in front on the screen, the face goes to the camera side.
+export function faceTo(p, q, az) {
+  const across = (q.x - p.x) * Math.cos(az) - (q.z - p.z) * Math.sin(az);
+  const s = across >= 0 ? 1 : -1;
+  const a = Math.cos(FACES.turn) * s;
+  const b = Math.sin(FACES.turn);
+  return Math.atan2(Math.cos(az) * a + Math.sin(az) * b, -Math.sin(az) * a + Math.cos(az) * b);
+}

@@ -1341,3 +1341,9 @@ These lines are new or changed since the section above. I have not checked them 
 - `loco.fail.line`: Ối, chạm vạch rồi! Lùi lại một ô nhé. `loco.fail.shard`: Ối, giẫm vào ô có mảnh sành rồi! Giữ nút lâu hơn nhé.
 - `loco.how.hop`: Bấm nút lớn để nhảy từng ô. Trước ô có mảnh sành, giữ nút lâu hơn để nhảy qua.
 
+### The dinner of bà (#213)
+
+- `day.meal.rice`: Cơm mới thơm quá! Cháu ăn nhiều vào nhé. `day.meal.fish`: Cá cháu mang về đây. Ngon quá! `day.meal.eggs`: Trứng cháu mang về đây. Thơm quá! `day.meal.greens`: Rau của bà lang cho cháu đây. Canh ngọt quá! `day.meal.box`: Hộp que của thầy giáo đẹp quá! Cháu ăn cơm đi nào. `day.meal.anvil`: Cái đe của bác thợ rèn đẹp quá! Cháu ăn cơm đi nào. `day.meal.bench`: Cái ghế của anh tiều phu đẹp quá! Cháu ăn cơm đi nào. `day.meal.planting`: Cháu cấy lúa giúp mọi người đấy. Mai này lại có cơm ngon!
+- `day.touch.fisher`: Lờ có cá rồi! Tối nay bà nướng cá nhé. `day.touch.fisher.none`: Lờ chưa có cá. Sáng mai cháu lại xem nhé. `day.touch.scholar`: Trong hộp có mười que tính. `day.touch.smith`: Keng! Cái đe con kêu hay quá. `day.touch.healer`: Tía tô thơm quá! Bà nấu canh cho cháu nhé. `day.touch.woodcutter`: Cháu ngồi nghỉ một lúc nhé.
+- `day.smith.gift`: Bác tặng cháu cái búa nhỏ và cái đe con này. Cháu đeo búa ở thắt lưng nhé.
+- The dinner: a family sits on a reed mat (chiếu) around a round tray (mâm), with the pot of rice beside the person who serves. The lamp is an oil lamp on a stand. This is right for the old Red River village; please check the shape of the tray and the lamp.
