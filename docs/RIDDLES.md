@@ -22,7 +22,7 @@ Two folk forms of the village are side quests, not quizzes ("Puzzles, riddles, a
 
 ## Trick questions of the children
 
-A tap on a child of the village (the hopscotch child, the rope child) sometimes (`chance`) gives a trick question: "Đố bạn: …". After 4 seconds (`wait`), the child says the answer and why it tricks people, and laughs. The hero only listens: nothing is asked back, and nothing is recorded as right or wrong. At most one each day from each child, none in a folk game or a task, and the questions come in order.
+A tap on a child of the village (the hopscotch child, the rope child) sometimes (`chance`) gives a trick question: "Đố bạn: …". The question comes when the hero is near nothing for some seconds (`rest`, #212), and it goes when a work or a game starts. After a tap on the child who asked, or after 15 seconds (`wait`), the child says the answer and why it tricks people, and laughs. The hero only listens: nothing is asked back, and nothing is recorded as right or wrong. At most one each day from each child, none in a folk game or a task, and the questions come in order.
 
 ## Sources
 

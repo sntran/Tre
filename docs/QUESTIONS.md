@@ -327,22 +327,27 @@ I made these choices alone, because the release did not wait. Each one says what
 
 ## Choices for the days after the story (#205)
 
-139. **How long a job rests.** A job of the village comes again after five days, and a job of Xóm Ruộng after two days. The chosen helper comes each day with other numbers. Is one helper each day too much for a child after a week?
-140. **The gifts.** The teacher gives a box of rods, the smith a small hammer for the belt, the fisher a fish trap, bà lang a pot of tía tô, and the woodcutter a bamboo bench. They come one time and have no use in a work. Is this enough, or must a child use them?
-141. **The child who chose another way.** A child can do the jobs of a day in any order, or do none and sleep. The next morning has new jobs, and nobody says a word about the old ones. Is this good?
+139. **How long a job rests.** A job of the village comes again after five days, and a job of Xóm Ruộng after two days. The chosen helper comes each day with other numbers. Is one helper each day too much for a child after a week? **Answer (#214):** The chosen helper comes every second day, with one new thing in the work. The first job of a day is never a job of the day before. Five days and two days for the others are good.
+140. **The gifts.** The teacher gives a box of rods, the smith a small hammer for the belt, the fisher a fish trap, bà lang a pot of tía tô, and the woodcutter a bamboo bench. They come one time and have no use in a work. Is this enough, or must a child use them? **Answer (#214):** They have no use in a work, but each one answers a touch, and the food comes to the dinner (#213).
+141. **The child who chose another way.** A child can do the jobs of a day in any order, or do none and sleep. The next morning has new jobs, and nobody says a word about the old ones. Is this good? **Answer (#214):** Good. Nobody ever says that the child did not come.
 
 ## Choices for the fast hands (#206)
 
-142. **The end of the teacher at K to grade 2.** When fewer than ten rods are left, the work ends by itself, as before. The child does not decide how many bundles, because ten is always the size and the rods run out. Is this good?
-143. **Smaller numbers at grades 4 and 5.** Some numbers of the teacher and of bà lang are smaller now, so that a work has at most 25 presses. Two digits for 3 to 5 desks and hundredths up to 2,99 stay. Is this enough for a child of grade 5?
-144. **The bowls of rice for Gióng.** The child still takes and puts each tray, because each tray is a new choice (what makes ten?). This is at most 16 presses. Is this good?
+142. **The end of the teacher at K to grade 2.** When fewer than ten rods are left, the work ends by itself, as before. The child does not decide how many bundles, because ten is always the size and the rods run out. Is this good? **Answer (#214):** Good.
+143. **Smaller numbers at grades 4 and 5.** Some numbers of the teacher and of bà lang are smaller now, so that a work has at most 25 presses. Two digits for 3 to 5 desks and hundredths up to 2,99 stay. Is this enough for a child of grade 5? **Answer (#214):** Good. The size of the thought counts, not the number of presses.
+144. **The bowls of rice for Gióng.** The child still takes and puts each tray, because each tray is a new choice (what makes ten?). This is at most 16 presses. Is this good? **Answer (#214):** Good.
 
 ## Choices for the end of the day (#207)
 
-145. **The small event at the place of rest.** When a small event stands next to the bed and the child does not work at it, the button stays the sleep. So a child who is tired can sleep, and the event goes at dawn. Is this good?
+145. **The small event at the place of rest.** When a small event stands next to the bed and the child does not work at it, the button stays the sleep. So a child who is tired can sleep, and the event goes at dawn. Is this good? **Answer (#214):** Good. A touch on the event opens it.
 
 ## Choices for the touches and the small things (#208, #209)
 
-146. **The voice of the faces.** A tap on a face of the five helpers says the person and his or her work. It does not say how many are still to do, because the small row of marks shows it. Is this enough?
-147. **The bar of the iron horse.** The bar of the smith's trial now turns red in a hearth. The big bar of the iron horse still turns red on the anvil, because the friends stand around it with the hammers and the line says so. Must it lie in the fire too?
-148. **Two rounds for a job in Xóm Ruộng.** After the story, a job there (the ducks, the traps, the planting, the drum) had three rounds with new numbers, up to 52 presses. It has two rounds now, so a job has at most 40 presses, and most jobs have fewer than 25, and the child goes on to the next job of the day sooner. The child can talk to the person again for more. Is two right, or do you want three?
+146. **The voice of the faces.** A tap on a face of the five helpers says the person and his or her work. It does not say how many are still to do, because the small row of marks shows it. Is this enough? **Answer (#214):** Enough.
+147. **The bar of the iron horse.** The bar of the smith's trial now turns red in a hearth. The big bar of the iron horse still turns red on the anvil, because the friends stand around it with the hammers and the line says so. Must it lie in the fire too? **Answer (#214):** Yes. It goes from the hearth to the anvil, the friends hammer, and then it goes into the water. The line stays.
+148. **Two rounds for a job in Xóm Ruộng.** After the story, a job there (the ducks, the traps, the planting, the drum) had three rounds with new numbers, up to 52 presses. It has two rounds now, so a job has at most 40 presses, and most jobs have fewer than 25, and the child goes on to the next job of the day sooner. The child can talk to the person again for more. Is two right, or do you want three? **Answer (#214):** Two. The child can ask for a third round, and no round has more than 25 presses.
+
+## Choices for the signs (#210, #211)
+
+149. **When the red circle helps.** In a work with a number to find, the red circle marks the next right thing only after two tries that did not fit, or after 40 presses with no try. Before that the child finds the way alone. So a child who only follows the signs ends each work, but not at the first try. Is two tries right?
+150. **The last plank floats back.** When the last plank of a row leaves a rest that nothing fits, the fisher sends that plank back, although its length was fine for another row. The red circle then marks another length. Is this good, or must the child choose the plank that goes back?

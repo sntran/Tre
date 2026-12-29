@@ -1328,3 +1328,16 @@ These lines are new or changed since the section above. I have not checked them 
 - `woodcutter.long.part`: Khúc này dài hơn {part} cây tre. `woodcutter.short.part`: Khúc này ngắn hơn {part} cây tre.
 - `band.grandma`: Ôi, cháu bà đeo khăn vàng! Đẹp quá! `band.elder`: Khăn vàng của sứ giả đây mà! Cả làng tự hào về cháu. `band.teacher`: Con đeo khăn vàng rồi! Thầy vui lắm. `band.smith`: Khăn vàng sáng như lửa lò của bác! Cháu giỏi quá. `band.fisher`: Ồ, khăn vàng của sứ giả! Chú đứng xa đã thấy rồi. `band.healer`: Cháu đeo khăn vàng đẹp quá. Bà mừng cho cháu. `band.woodcutter`: Khăn vàng đẹp quá! Em là người tài của làng mình rồi.
 - `parent.time.end`: Ở cuối truyện Thánh Gióng, trò chơi chờ đến tấm thẻ cuối cùng, nhiều nhất thêm {n} phút.
+
+### The signs of the bridge (#210)
+
+- `world.bridge.long`: Tấm này dài quá. Chỗ trống còn dài {n}.
+- `mentor.bridge.guessed`: Cháu đoán {n} tấm nhé. `mentor.nghe.bridge.guessed`: Bạn đoán {n} tấm nhé.
+
+### One way around the court (#212)
+
+- `loco.demo`: Xem bọn mình nhảy trước nhé: lên bên này, về bên kia. `loco.in`: Trúng rồi! Bấm nút lớn để nhảy lò cò nhé. `loco.far`: Giữ nút lâu hơn để nhảy qua.
+- `loco.rest`: Nghỉ chân ở đây một chút. Rồi nhảy xuống bên kia nhé. `loco.pick`: Mảnh sành của bạn đây!
+- `loco.fail.line`: Ối, chạm vạch rồi! Lùi lại một ô nhé. `loco.fail.shard`: Ối, giẫm vào ô có mảnh sành rồi! Giữ nút lâu hơn nhé.
+- `loco.how.hop`: Bấm nút lớn để nhảy từng ô. Trước ô có mảnh sành, giữ nút lâu hơn để nhảy qua.
+

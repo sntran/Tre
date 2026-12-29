@@ -35,6 +35,7 @@ After her task is done, on some days, the healer at the well (11:30 to 12:30) sa
 - The check: just right, and the healer thanks the child and gives an egg; too much, the jar runs over; too little, the jar stays low; she says which, and pours it back into the well. Each check is a skill event: `math.sub.10` for grades 1 and 2 (the need is two bowls: one pour), `math.addsub.100` from grade 3 (four bowls: a plan of several steps).
 - The hints of a wave: "Đổ đầy cái nồi lớn trước.", "Đổ nồi lớn sang nồi nhỏ, rồi xem nồi lớn còn lại bao nhiêu nhé.", and then she shows the first two steps: the big pot fills, and then it pours into the small one.
 - As at the ferry, a wave at the well gets a hint only after the healer said the puzzle, and only within `OFFER_NEAR` of her (#110).
+- A touch on a pot before the talk starts the talk first, so the child knows what the water is for (#210). After two checks that did not fit, or 40 presses with no check, the red circle and the big button show the next right pour (`src/core/guide.js`), and a child who follows them ends the puzzle.
 
 ## The tales of later eras
 

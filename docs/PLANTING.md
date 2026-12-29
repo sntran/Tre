@@ -49,7 +49,7 @@ The forms: **product** (bring the seedlings for a marked plot), **rest** (some r
 
 - **The memory of the facts** belongs to the skill, not to the activity (`profile.facts[<skill>]`): a × b and b × a are one fact. A missed fact comes back later in the same set, in another form; a fact done right goes up one box and comes back after 1, 3, 7, 14, or 30 days (rule 24). A set starts with a sure fact, then mixes the facts to learn with known ones. A fact done right in a set does not come again in that set, and two plots of the same table never come one after another.
 - **The form changes while the fact stays:** no form comes three times in a row; a set with fewer than three forms takes a new one; a form that the child did many times comes less often.
-- **The child chooses** between the plots that are ready.
+- **The child chooses** between the plots that are ready. When the seedlings lie at the edge and the child looks for their plot, a red circle is on a stake of each plot that the child did not try yet (#210).
 - **The field changes:** the plots are a patchwork along the dikes, and the planted plots of the last visits stay and grow.
 - **One small event in a set at most**, from the seed, never the same in two sets in a row: ducks walk into the field, a heron on a stake, a neighbor child planted one row, Nghé lies in the mud of the seedbed, a planting song, rice balls at noon, a buffalo plows the next plot (a line of the planter, and a thing for the round).
 - Everything is the same for the same seed and the same history.

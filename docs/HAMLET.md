@@ -51,6 +51,7 @@ After the planting (`docs/PLANTING.md`), Xóm Ruộng has three more activities.
 - **A finger on a bronze drum in reach beats that drum** (#209). With two drums, the button beats the drum of the last tap, so a child who only pressed the button made each jump of the other group wrong. A second beat of a fast hand on the same jump, or just after the start, is no wrong beat (`drumWork` in `src/core/world/systems/hamlet.js`, `tests/drum209.test.js`).
   - On a right beat, the dancers of the group jump.
   - On a missed or wrong beat, the dancers stop with a laugh, and the drummer starts again from the last good jump, a little slower.
+  - After two wrong beats, an early press waits, and the drum sounds with the jump (#210). The red circle marks the drum of the group that jumps next.
   - When the child does not press for two targets, the drummer stops and waits; the next press starts again from the last good jump.
 - No score and no fail. The beat follows the child: slower after a miss, a little faster after a clean run, never faster than the fastest beat (0.55 s) and never slower than the slowest beat (2 s). The beat stays for the next dance (`period` in the profile).
 - **Forms:** one group (the multiples of one number); the middle of the song (from five times the number); two groups at once, each with its bronze drum: on a common multiple a beat on either drum makes both groups jump.
