@@ -199,7 +199,7 @@ export async function playFaces(grade, { seed = 7, log = null, from = [[8, 6], [
   const nghe = getEntity(s.state, 'friend:nghe');
   const found = [];
   let touches = 0;
-  for (const p of s.persons().filter((q) => q.kind === 'npc')) for (const ride of [false, true]) for (const [dx, dz] of from) {
+  for (const p of s.persons().filter((q) => ['npc', 'puzzle', 'event'].includes(q.kind))) for (const ride of [false, true]) for (const [dx, dz] of from) {
     const e = getEntity(s.state, p.entity);
     if (!e || e.hidden) continue;
     const near = [];

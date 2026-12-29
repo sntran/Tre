@@ -76,6 +76,22 @@ test('Nghé, called over the river, goes on out of the boat, and a ride never pu
   }
 });
 
+test('on Nghé, a touch on the face of the man at the ferry ends with his talk, and not with "get off"', async () => {
+  const played = await playSigns('ferry', 1, { seed: 7 });
+  const s = played.session;
+  const [h, nghe] = ['hero', 'friend:nghe'].map((id) => getEntity(s.state, id));
+  const run = (sec) => { for (let i = 0; i < sec / STEP; i++) { if (s.screen) s.command({ type: 'next' }); s.step(); s.events(); } };
+  const man = getEntity(s.state, 'pz:traveler');
+  const far8 = [[12, 6], [-12, 6], [6, 12], [-6, 12]].map(([x, z]) => ({ x: man.position.x + x, z: man.position.z + z })).find((q) => s.tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)));
+  Object.assign(h.position, far8);
+  Object.assign(nghe.position, far8);
+  h.riding = nghe.id;
+  run(0.5);
+  s.command({ type: 'tap', target: { person: man.id } });
+  run(8);
+  assert.deepEqual([s.action()?.act, s.action()?.target], ['talk', man.id]);
+});
+
 const s0 = load('tests/stories/trial-scholar.json');
 const first = s0.steps.findIndex((x) => x.read === true) + 1;
 

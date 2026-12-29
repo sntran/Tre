@@ -7852,7 +7852,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A person of the way says the clue by herself: on a long way only a tap on her makes the button her
       // talk, until the child goes on.
       if (walking() || pushing()) wayTalk = null;
-      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter' || (p.kind === 'way' && (chosen?.id === p.entity || wayTalk === p.entity || !longStory()))).map((p) => p.entity));
+      // A person that the child touched, of each kind (#211: on Nghé, a touch on the face of the man at the ferry
+      // ended with "get off").
+      const people = new Set(persons().filter((p) => p.kind === 'npc' || p.kind === 'encounter' || chosen?.id === p.entity || (p.kind === 'way' && (chosen?.id === p.entity || wayTalk === p.entity || !longStory()))).map((p) => p.entity));
       // The children of a folk game too: the button joins the game (#114).
       // Gióng who rides with the hero is no talk of the button (#180: on Nghé beside Gióng, the button
       // was almost always his talk, and a press got the hero down): a tap on him talks.
@@ -7863,7 +7865,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // was on Nghé again, and the next press said the puzzle again): a tap on her talks.
       for (const id of people) if (puzzles.offerOf(id) && chosen?.id !== id) people.delete(id);
       // On the run of a long way, a press never stops her for a person at the side of the road (#201).
-      const talks = onTheRun() ? [] : candidates().filter((c) => ((c.act === 'talk' || c.act === 'raid') && people.has(c.target)) || (c.act === 'play' && getEntity(state, c.target)?.folkChild));
+      const talks = onTheRun() ? [] : candidates().filter((c) => ((c.act === 'talk' || c.act === 'raid' || (c.act === 'open' && c.target === chosen?.id)) && people.has(c.target)) || (c.act === 'play' && getEntity(state, c.target)?.folkChild));
       // A tapped thing of a work (#211: at the end of the ride to a plank with a red circle, the button was only
       // "get off"): the button is the act on foot, and one press gets the child off and does it.
       const at = chosen ? getEntity(state, chosen.id) : placeTap ? getEntity(state, placeTap) : null;
