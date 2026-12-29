@@ -582,6 +582,8 @@ export function plank(n) {
     // A thick ink line between two units, so that each unit is one block on a phone (#85).
     if (i > 0) parts.push(P(`tick${i}`, [2, 0.06, 0.18], 'ink', [0, 0.82, i], { mark: true }));
   }
+  // A plank of one unit has no line inside: a line at its end shows its edge beside the next plank (#210).
+  if (n === 1) parts.push(P('end', [2, 0.06, 0.18], 'ink', [0, 0.82, 0.91], { mark: true }));
   return { kind: 'still', parts, scale: 1, height: 0.8, shadow: 0 };
 }
 
