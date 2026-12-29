@@ -77,6 +77,7 @@ function clearSpot(world, env, e, leader) {
   }
   return null;
 }
+const placeKey = (leader) => `at ${Math.round(leader.position.x)},${Math.round(leader.position.z)}`;
 // One step to the clear place; there she turns her face.
 function stepAside(e, dt, env) {
   const a = e.follow.aside;
@@ -197,6 +198,9 @@ export function follow(world, dt, rng, env) {
       delete e.follow.called;
       delete e.follow.way;
       e.follow.trail = [[p.x, p.z], [leader.position.x, leader.position.z]];
+      // The call ended in the boat at the bank: she goes on to the clear place beside it (#211).
+      const spot = !leader.aboard && !e.aboard && bodyIn(world, env, p) ? clearSpot(world, env, e, leader) : null;
+      if (spot) e.follow.aside = { ...spot, key: placeKey(leader) };
     }
     e.follow.stay = Math.max(0, (e.follow.stay ?? 0) - dt);
     if (!e.follow.stay) delete e.follow.stay;
@@ -218,7 +222,7 @@ export function follow(world, dt, rng, env) {
       idle: e.follow.idle ?? 0, trail: e.follow.trail.map(([x, z]) => ({ x: x / 2, y: z / 2 })),
     };
     // Out of a thing, to the clear place beside it, while the hero stands (#214).
-    const key = `at ${Math.round(leader.position.x)},${Math.round(leader.position.z)}`;
+    const key = placeKey(leader);
     if (e.follow.aside && (e.follow.aside.key !== key || leader.aboard)) delete e.follow.aside;
     if (e.follow.tried && e.follow.tried !== key) delete e.follow.tried;
     const aside = e.follow.aside;

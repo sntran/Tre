@@ -6,6 +6,8 @@ import { runHeadless } from './story-run.js';
 import { load } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
 import { STEP } from '../src/core/story.js';
+import { playSigns } from '../tools/robot/signs.mjs';
+import { bodyIn } from '../src/core/world/systems/follow.js';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -47,6 +49,31 @@ test('Nghé does not stay in the boat when the hero is on the bank', async () =>
   Object.assign(h.position, { x: boat.ferry.landB.x, z: boat.ferry.landB.z });
   run(4);
   assert.ok(nghe.position.z > boat.position.z + 2 && far(nghe.position, h.position) < 6, `Nghé is at ${nghe.position.x}, ${nghe.position.z}`);
+});
+
+// The browser play of #211: a touch on Nghé on the other bank calls her, and she comes through the water, over the
+// boat. She stopped in the boat, and the ride put the hero there too.
+test('Nghé, called over the river, goes on out of the boat, and a ride never puts the hero into the boat', async () => {
+  for (const early of [false, true]) {
+    const played = await playSigns('ferry', 1, { seed: 7 });
+    assert.ok(played.done, 'the riddle is done');
+    const s = played.session;
+    const [h, nghe, boat] = ['hero', 'friend:nghe', 'ferry:pz'].map((id) => getEntity(s.state, id));
+    const run = (sec) => { for (let i = 0; i < sec / STEP; i++) { if (s.screen) s.command({ type: 'next' }); s.step(); s.events(); } };
+    run(1);
+    assert.ok(far(h.position, boat.ferry.landB) < 3 && far(nghe.position, h.position) > 15, 'Nghé is on the other bank');
+    s.command({ type: 'pet', id: nghe.id });
+    if (early) for (let i = 0; i < 80 && s.action()?.act !== 'ride'; i++) run(0.1);
+    else {
+      run(7);
+      assert.equal(bodyIn(s.state, s.env, nghe.position), null, `Nghé stands in no thing: ${nghe.position.x}, ${nghe.position.z}`);
+    }
+    assert.equal(s.action()?.act, 'ride', 'the button shows the ride');
+    s.command({ type: 'hands', id: s.action().id });
+    run(1);
+    assert.equal(h.riding, nghe.id, 'the press got the hero on');
+    assert.ok(h.position.z > boat.position.z + 2.5, `the hero is on the bank: ${h.position.x}, ${h.position.z}`);
+  }
 });
 
 const s0 = load('tests/stories/trial-scholar.json');

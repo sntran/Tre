@@ -157,7 +157,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     for (const fn of listeners) fn(ev);
   };
   // The work in view now (the last workView while a task, a folk game, or an example goes on).
-  const workNow = () => (lastWork && (mentoring.activeKey() || folk.active() || String(lastWork.key).startsWith('example-') || (lastWork.key === 'puzzle' && puzzles.here())) ? lastWork : null);
+  // A touch on a thing of another work ends the frame of this work: the view goes with the hero to that thing (the
+  // robot child touched a bed of bà lang from the bamboo, and the bed that she named was off the screen).
+  const goesElsewhere = () => {
+    const e = chosen && /^trial-/.test(lastWork?.key) ? getEntity(state, chosen.id) : null;
+    const task = e?.item?.task ?? e?.zone?.task ?? null;
+    return /^trial-/.test(task ?? '') && task !== lastWork.key;
+  };
+  const workNow = () => (lastWork && !goesElsewhere() && (mentoring.activeKey() || folk.active() || String(lastWork.key).startsWith('example-') || (lastWork.key === 'puzzle' && puzzles.here())) ? lastWork : null);
   // At the levels of the healer with a model, the view leaves the beds out, so that the model is big
   // (#144). The bed at which the hero stands is in the view: the child takes the bunches there (#9: at
   // grade 3 the bed of the mugwort was cut at the edge of the phone).
@@ -6500,10 +6507,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // "Đây là luống ngải cứu." comes when the bed is near the hero (#203: from the place of bà lang, the first
   // bed was off the screen of the phone while she named it): at once, or on the walk to it.
   const BED_NEAR = 9; // half blocks
+  // The whole bed is on the screen of the phone (on the way from the bamboo the hero was near, and the bed was not).
+  function seesBed(thing) {
+    const hp = hero().position;
+    const bed = (getEntity(state, `zone:${thing.item.zone}`)?.zone.items ?? []).map((id) => getEntity(state, id)).filter((e) => e?.position && !e.item.held);
+    return distHb(hp, thing.position) <= BED_NEAR && bed.every((e) => onScreen(e.position, hp));
+  }
   let bedSoon = null; // the bunch of the bed that the hero walks to
   function nameBed(thing) {
     bedSoon = null;
-    if (distHb(hero().position, thing.position) <= BED_NEAR) sayHerb('bed', thing.item.kind);
+    if (seesBed(thing)) sayHerb('bed', thing.item.kind);
     else bedSoon = { id: thing.id, kind: thing.item.kind, zone: thing.item.zone, wait: 0 };
   }
   function stepBed() {
@@ -6511,7 +6524,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const e = getEntity(state, bedSoon.id);
     bedSoon.wait = walking() ? 0 : bedSoon.wait + STEP;
     if (!e?.position || e.item?.zone !== bedSoon.zone || bedSoon.wait > 0.5) bedSoon = null;
-    else if (distHb(hero().position, e.position) <= BED_NEAR) {
+    else if (seesBed(e)) {
       sayHerb('bed', bedSoon.kind);
       bedSoon = null;
     }

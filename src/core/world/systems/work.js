@@ -2860,6 +2860,15 @@ function noRoomLine(world, tz, line, held) {
 // like a "wrong" before the child knew there was a choice).
 export const TIGHT_RING = 1;
 const RING_AGAIN = 4; // seconds: the line of the ring of the fisher again only after this
+// The line of the ring. The child knows it after two times: then only each second time has the line, and between
+// them the ring glows, the fisher points at it, and "not now" sounds (the robot child heard it five times in twelve
+// lines, one time for each stake).
+function sayRing(world, tz, fisher) {
+  tz.zone.ringSaid = world.tick;
+  tz.zone.ringSays = (tz.zone.ringSays ?? 0) + 1;
+  if (tz.zone.ringSays > 2 && tz.zone.ringSays % 2) world.events.push({ type: 'nope' });
+  else say(world, 'call', fisher.id, { key: 'fisher.tight.ring', params: {}, happened: true });
+}
 function tightHint(world, tz, line) {
   const row = query(world, 'item').filter((s) => s.item.zone === line.id && s.item.slot != null && !s.item.held);
   const last = row.reduce((a, s) => (!a || s.item.slot > a.item.slot ? s : a), null);
@@ -2891,10 +2900,7 @@ function tightHint(world, tz, line) {
     // again). A press between gets "not now", the glow of the ring, and the point of the fisher.
     const again = (world.tick - (tz.zone.ringSaid ?? -Infinity)) * STEP < RING_AGAIN;
     if (fisher) {
-      if (!again) {
-        say(world, 'call', fisher.id, { key: 'fisher.tight.ring', params: {}, happened: true });
-        tz.zone.ringSaid = world.tick;
-      }
+      if (!again) sayRing(world, tz, fisher);
       fisher.gesture = { act: 'point', x: ring.position.x, z: ring.position.z, t: 2.5 };
     }
     if (again) world.events.push({ type: 'nope' });
@@ -2909,9 +2915,8 @@ function tightHint(world, tz, line) {
     const slot = free.includes(next) ? next : free.reduce((a, k) => (Math.abs(k - near) < Math.abs(a - near) ? k : a));
     addEntity(world, { id: 'why:fisher:next', keep: true, position: { x: line.x + slot, y: line.y + WATER_UP, z: line.z, facing: 0 }, look: 'pull-ring' });
     tz.zone.tightRing = true;
-    tz.zone.ringSaid = world.tick;
     if (fisher) {
-      say(world, 'call', fisher.id, { key: 'fisher.tight.ring', params: {}, happened: true });
+      sayRing(world, tz, fisher);
       fisher.gesture = { act: 'point', x: line.x + slot, z: line.z, t: 2.5 };
     }
     return;

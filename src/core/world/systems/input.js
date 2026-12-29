@@ -18,6 +18,7 @@ const DOWN_SIDE = 2.2; // half blocks: the rider gets down this far to the side 
 
 import { getEntity, query } from '../state.js';
 import { faceOf } from '../move.js';
+import { bodyIn } from './follow.js';
 import { CALL_FAR } from './follow.js';
 
 export function input(world, dt, rng, env) {
@@ -91,7 +92,9 @@ export function input(world, dt, rng, env) {
         world.events.push({ type: 'dismount', id: e.id });
       } else {
         e.riding = mount.id;
-        Object.assign(e.position, { x: mount.position.x, z: mount.position.z });
+        // A mount in a thing (in the boat at the bank) comes under the rider, and the ride does not start in that
+        // thing (#211).
+        if (!bodyIn(world, env, mount.position)) Object.assign(e.position, { x: mount.position.x, z: mount.position.z });
         world.events.push({ type: 'mount', id: e.id, sound: 'moo' });
       }
     } else if (['aim', 'pick', 'put', 'drop', 'guess'].includes(c.type)) {
