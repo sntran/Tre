@@ -8,7 +8,7 @@ import { planeOf, load } from './helpers.js';
 import { placesOf } from '../src/core/world/env.js';
 import { readFileSync } from 'node:fs';
 import { workBoxes, workCovers, workTurn, TALL } from '../src/world/fade.js';
-import { VIEW, TALK_SAFE, viewSize, inView, inSafe, figureBox, frameWork, leadHolds, LEAD_LEAVE } from '../src/world/view.js';
+import { VIEW, TALK_SAFE, viewSize, inView, inSafe, figureBox, frameWork, leadHolds, LEAD_LEAVE, LEAD_REST } from '../src/world/view.js';
 
 // The frame of a work on a phone held upright (#83: the village frames each work as big as it
 // can, and never farther than the far view).
@@ -208,13 +208,16 @@ test('each thing that a line of the fisher names is in the world, glows, and is 
 });
 
 test('the frame of a talk that ended goes when the hero walks away, and holds while the hero comes nearer (#214)', () => {
-  // The mat of bà, and the way of the hero from it in the morning (cells).
+  // The mat of bà, and the way of the hero from it in the morning (cells). The hero walks 6 cells in a second.
   const gift = [{ x: 9365, y: 3, z: 6273 }, { x: 9365.5, y: 3, z: 6272.7 }];
   const mid = { x: 9365.25, z: 6272.85 };
-  const lead = {};
   const way = (p) => Math.hypot(p.x - mid.x, p.z - mid.z);
+  const DT = 1 / 24;
+  const lead = {};
   // To the mat: the frame holds at each step, also from far.
-  for (let z = 6287; z >= 6275; z -= 0.25) assert.ok(leadHolds(lead, way({ x: 9366, z })), `on the way to the mat, ${z}`);
+  for (let z = 6287; z >= 6275; z -= 0.25) assert.ok(leadHolds(lead, way({ x: 9366, z }), DT), `on the way to the mat, ${z}`);
+  // A long talk at the mat: the frame holds.
+  for (let t = 0; t < 60; t += DT) assert.ok(leadHolds(lead, way({ x: 9366, z: 6275 }), DT, true), 'in the talk');
   // Away from the mat, in each direction: the frame goes after a short walk, long before the hero is at the edge.
   const w = (h) => (h * 390) / 844;
   for (let k = 0; k < 8; k++) {
@@ -222,7 +225,7 @@ test('the frame of a talk that ended goes when the hero walks away, and holds wh
     let gone = null;
     for (let d = 0; d <= 16 && gone === null; d += 0.25) {
       const p = { x: 9366 + Math.cos((k * Math.PI) / 4) * d, y: 3, z: 6275 + Math.sin((k * Math.PI) / 4) * d };
-      if (!leadHolds(l, way(p))) {
+      if (!leadHolds(l, way(p), DT)) {
         gone = d;
         break;
       }
@@ -234,9 +237,13 @@ test('the frame of a talk that ended goes when the hero walks away, and holds wh
     }
     assert.ok(gone !== null && gone <= LEAD_LEAVE * 2 + 2, `the frame goes after ${gone} cells`);
   }
+  // The hero stands still after the talk or after the last stake of the fisher: the view goes back to the hero.
+  let t = 0;
+  while (leadHolds(lead, way({ x: 9366, z: 6275 }), DT) && t < 10) t += DT;
+  assert.ok(t >= LEAD_REST - 0.1 && t <= LEAD_REST + 0.1, `the frame goes after ${t.toFixed(2)} seconds`);
 });
 
 test('the village uses this rule for each frame with no open work (#214)', () => {
   const src = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
-  assert.match(src, /const holds = w !== work \|\| leadHolds\(work, way\) \|\| work\.talk;/);
+  assert.match(src, /const holds = w !== work \|\| leadHolds\(work, way, dt, Boolean\(work\.talk \|\| session\.screen\)\);/);
 });

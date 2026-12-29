@@ -1355,7 +1355,7 @@ export async function mountVillage(ctx, params = {}) {
     view.setScale(f.h / viewSize(size.width, size.height, view.state.level).h);
     return f.focus;
   }
-  function workFrame(heroAt) {
+  function workFrame(heroAt, dt) {
     const scene = session.legend();
     if (scene?.view?.length) return legendFrame(scene);
     if (view.state.level !== 0) return null;
@@ -1383,8 +1383,8 @@ export async function mountVillage(ctx, params = {}) {
       if (w?.points.length) {
         const mid = w.points.reduce((a, p) => ({ x: a.x + p.x / w.points.length, z: a.z + p.z / w.points.length }), { x: 0, z: 0 });
         const way = Math.hypot(heroAt.x - mid.x, heroAt.z - mid.z);
-        // A frame with no open work ends when the hero walks away from its things (#214).
-        const holds = w !== work || leadHolds(work, way) || work.talk;
+        // A frame with no open work ends soon after the talk, or when the hero walks away from its things (#214).
+        const holds = w !== work || leadHolds(work, way, dt, Boolean(work.talk || session.screen));
         if (way > WORK_AWAY || !holds) {
           if (w === work) {
             work = null;
@@ -2919,7 +2919,7 @@ export async function mountVillage(ctx, params = {}) {
     // In a raid the frame shows the posts, the enemies, and the sources (#83); else the focus of
     // the raid view (the first trap) when the frame did not apply.
     watchStill(dt, heroAt);
-    const lead = workFrame(heroAt);
+    const lead = workFrame(heroAt, dt);
     if (!lead) view.setScale(1);
     stepHeroWindow(heroAt, dt);
     view.render(dt, lead ?? raidView.focus(heroAt), time, { ...state.sky, puddles }, ambient, seenPoints(heroAt), !lead);
