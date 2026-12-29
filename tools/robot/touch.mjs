@@ -174,7 +174,10 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         const game = id.startsWith('folk:') && a?.act === 'play';
         // The dip of the iron is the act on the trough.
         const dip = id === 'zone:trough' && a?.act === 'quench';
-        if (here && !place && !game && !dip && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
+        // The teacher of grade 3 says "take a band first" (#209): with no band in the row and nothing in the hands, the
+        // touch on the mat ends at the basket of the bands.
+        const band = id === 'zone:mat' && !h.hands?.holds && a?.target === 'zone:bandrow' && !getEntity(s.state, 'zone:bandrow').zone.items.length;
+        if (here && !place && !game && !dip && !band && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
         if (h.riding) delete h.riding;
         if (heard.length === lines && !went && here && !a) say('   nothing at all');
       }
