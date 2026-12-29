@@ -2,6 +2,7 @@
 // boat, and the box of rods is a target as each desk is.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { playTouches } from '../tools/robot/touch.mjs';
 import { runHeadless } from './story-run.js';
 import { load } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
@@ -180,4 +181,11 @@ test('a child who only presses at the share of grade 4 never puts the same thing
     assert.ok(Object.keys(into).every((id) => !id.startsWith('rodbundle')), `seed ${seed}: no bundle goes into the box by itself`);
     assert.ok(asks, `seed ${seed}: all rods are out, and the button is the teacher`);
   }
+});
+
+test('from the bank of the bridge, a touch on the boat of the fisher starts a walk to it, on foot and on Nghé', async () => {
+  // The straight line from the bank to the boat goes only over water.
+  const r = await playTouches('fisher', 5, { only: ['the bridge'], most: 1 });
+  assert.deepEqual(r.findings, []);
+  assert.ok(r.touches >= 2, `${r.touches} touches`);
 });

@@ -9478,7 +9478,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const x = Math.floor(tile.x + 0.5 + ((from.x - tile.x) * i) / n);
       const y = Math.floor(tile.y + 0.5 + ((from.y - tile.y) * i) / n);
       if (!paths.walkable(x, y)) continue;
-      if (x === from.x && y === from.y) return null;
+      // The line goes only over water, along the bank (#211: from the bank of the bridge, a touch on the boat of the
+      // fisher did nothing): the open cell nearest to the point, when it is nearer than the hero.
+      if (x === from.x && y === from.y) {
+        const path = pathNearest(paths, from, { x: tile.x + 0.5, y: tile.y + 0.5 });
+        const end = path?.at(-1);
+        return end && Math.hypot(end.x - tile.x, end.y - tile.y) + 1 < Math.hypot(from.x - tile.x, from.y - tile.y) ? path : null;
+      }
       const path = findPath(paths, from, { x, y });
       if (path) return path;
     }
