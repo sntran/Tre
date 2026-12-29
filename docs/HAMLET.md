@@ -108,3 +108,7 @@ No question, no number field, no digit, and no score in the world. The numbers a
 - the small events.
 
 `tests/examples.test.js` checks the small examples: the numbers are never the numbers of the round of the child, each act has its button picture, the round of the child waits for the end of the example, and after the example the place of the child has no part of it. `tests/plant.test.js` checks the one round of the memory. `tests/practice.test.js` checks the practice links and the greeting of the whole hamlet. The stories are `practice-cho-vit-an`, `practice-dat-lo`, `practice-mua-trong`, and `xom-ruong-feast`.
+
+## The third round (#214)
+
+After the story, a job of the day in Xóm Ruộng has two rounds (`rounds` in `data/world/daywork.json`). Then the person thanks the child and says that the child can ask for more ("Em muốn cho ăn nữa thì gọi chị nhé."). Each talk on that day gives one more round. No round has more than 25 presses for a child who follows the signs. When the drumstick is up, it waits for the jump, and a press costs nothing.

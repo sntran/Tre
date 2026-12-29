@@ -67,3 +67,7 @@ No question, no number field, and no digit in the world. The numbers are the sta
 ## Tests and stories
 
 `tests/planting.test.js` (the stakes and the size of a plot, the judge, two plots side by side, the other way, a fact and its turned fact, a missed fact comes back sooner than a known one, no two plots of the same table one after another, at least three forms in a set at a high level and no form three times in a row, the sure first fact and the choice, the events of the sets, the same seed and history), `tests/plant.test.js` (the commit in the world, the memory in the profile, the growth and the save), `tests/hamlet.test.js` (the stations, the straight paths, the people), and the stories `walk-xom-ruong`, `practice-xom-ruong`, `practice-cay-lua`, and `plant-grow`.
+
+## Bundles of five (#214)
+
+When a plot needs many seedlings, the edge has two bundles of five more and four loose seedlings (`extra` in `data/world/planting.json`), so a child who counts fills each plot with at most 25 presses. The third round of a day is in [HAMLET.md](HAMLET.md).

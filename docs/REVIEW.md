@@ -573,7 +573,7 @@ The note of the week (`docs/LEARNLOG.md`, "The weekly note") is now a few senten
 
 ## The first time of a word, a calling card, and stars a child can read (#62)
 
-- **The fisher names each thing of the task while it glows:** `dlg.fisher.trial.n1` ("Giúp chú bắt cá ở sông nhé."), then `dlg.fisher.trial.n2` ("Đây là cái đăng: một hàng cọc trong sông. Chú cắm hai cọc đầu rồi."), `dlg.fisher.trial.n3` ("Lát nữa thủy triều lên: nước sông dâng cao."), and `dlg.fisher.trial.n4` ("Cháu cắm tiếp cọc tới cái phao đỏ này, đừng để khe nào rộng hơn khe của chú."). While a line shows, the fisher points at its thing, the thing glows, and the view shows it above the talk box.
+- **The fisher names each thing of the task while it glows:** `dlg.fisher.trial.n1` ("Giúp chú bắt cá ở sông nhé."), then `dlg.fisher.trial.n2` ("Đây là hàng cọc giữ cá của chú. Chú cắm hai cọc đầu rồi."), `dlg.fisher.trial.n3` ("Lát nữa thủy triều lên: nước sông dâng cao."), and `dlg.fisher.trial.n4` ("Cháu cắm tiếp cọc tới cái phao đỏ này, đừng để khe nào rộng hơn khe của chú."). While a line shows, the fisher points at its thing, the thing glows, and the view shows it above the talk box.
 - **Please check:** "cái đăng" for the fish trap of stakes, and "thủy triều lên" for a river near the sea.
 - **The name of a calling comes after what the child did, with the card of the calling over the talk box:** `dlg.teacher.trial.done.n1` ("… Con đếm que giỏi lắm!"), `dlg.smith.trial.done.n1` ("… Cháu nhúng sắt khéo như một Thợ rèn."), `dlg.fisher.trial.done.n1` ("… Cháu cắm cọc giỏi như một Ngư dân."), `dlg.healer.trial.done.n1` ("… Cháu chọn lá giỏi như một Thầy thuốc."), and `dlg.woodcutter.trial.done.n1` ("… Em chặt tre giỏi như một Tiều phu.").
 - **Please check:** "nhúng sắt" for the quench.
@@ -717,7 +717,7 @@ The note of the week (`docs/LEARNLOG.md`, "The weekly note") is now a few senten
 - **After a plank that is too long:** `mentor.bridge.shorter` ("Cháu lấy một tấm ngắn hơn nhé.") and, for Nghé, `mentor.nghe.bridge.shorter` ("Bạn lấy một tấm ngắn hơn nhé.").
 - **The guess:** `dlg.bridge.start.n3` ("Đây là những hàng ván mờ."), `dlg.bridge.start.n4` ("Cháu tìm hàng ván mờ dài bằng chỗ gãy, rồi chạm vào hàng đó."), and the line of Nghé `mentor.nghe.bridge.guess`.
 - **The check of the guess:** `mentor.bridge.guessRight` ("Cháu đoán {n} tấm. Cháu đặt {m} tấm: đoán đúng rồi!"), `mentor.bridge.guessOff` ("Cháu đoán {n} tấm. Cháu đặt {m} tấm."), and the lines of Nghé with "Bạn".
-- **The river while the bridge is broken:** `map.river.bridge` ("Sông Đuống chảy về phía đông. Chỗ này nước sâu. Cầu đã gãy. Chú đánh cá cần cháu sửa cầu.").
+- **The river while the bridge is broken:** `map.river.bridge` ("Sông Đuống chảy ra biển. Chỗ này nước sâu. Cầu đã gãy. Chú đánh cá cần cháu sửa cầu.").
 - **Please check:** "hàng ván mờ" for a child of six, and "đoán đúng rồi" after a right guess.
 
 ## The first raid (#86)
@@ -751,7 +751,7 @@ The note of the week (`docs/LEARNLOG.md`, "The weekly note") is now a few senten
 
 ## Small things after the play test of #105 to #114 (#122)
 
-- **The river:** `map.river` ("Sông Đuống chảy về phía đông. Chỗ này nước sâu. Hãy lội qua chỗ cạn, nơi có đá kê chân.") and `map.river.fixed` ("Sông Đuống chảy về phía đông. Cây cầu tre cháu sửa đã vững rồi.").
+- **The river:** `map.river` ("Sông Đuống chảy ra biển. Chỗ này nước sâu. Hãy lội qua chỗ cạn, nơi có đá kê chân.") and `map.river.fixed` ("Sông Đuống chảy ra biển. Cây cầu tre cháu sửa đã vững rồi.").
 - **The guess of the bridge:** `mentor.bridge.guessRight` ("Chỗ gãy cần {m} tấm. Cháu đoán {n} tấm: đúng rồi!"), `mentor.bridge.guessOff` ("… gần đúng rồi."), `mentor.bridge.guessFar` ("… Lần sau cháu nhìn kỹ chỗ gãy rồi đoán nhé."), and the same lines of Nghé with "Bạn".
 - **The hopscotch:** `loco.rest` ("Nghỉ chân ở đây. Giờ nhảy về: đến ô trước mảnh sành thì nhặt nó lên.").
 - **The river end:** `dlg.river.friends.n1` ("Hai con [[thuongluong]] nhỏ đã hiền lại, rồi bơi về với dòng sông.").
@@ -769,7 +769,7 @@ The note of the week (`docs/LEARNLOG.md`, "The weekly note") is now a few senten
 - **"Thép" (#127):** `dlg.smith.forge.water` ("Rồi bác nhúng thép nóng vào nước. Xèo! Hơi nước bay lên, và thép cứng lại."), `dlg.smith.trial.done.n1` ("Nghe tiếng xèo kìa! Thép nóng gặp nước lạnh thì cứng lại. …"), `smith.fair.why` ("Nhúng nước lạnh thì thép nguội thật nhanh; nguội nhanh thì thép cứng lại."), `smith.fair.rest` ("Giờ cháu làm các thanh thép còn lại: đỏ như quả gấc thì nhúng nhé."), and the word line `word.thep` ("Thép là sắt nung lâu trong lửa than."), at all grades, the first time that a line says "thép". "Sắt" stays for the things of the legend (ngựa sắt, roi sắt) and for the talk of the village.
 - **The right color after a wrong bar (#127):** `smith.color.dark.gac` ("Lúc nãy sắt mới đỏ sẫm như hòn than. Đỏ như quả gấc này thì nhúng."), and the same for `cool`, `orange`, and `yellow`.
 - **Please check:** "ống bễ" and "đe" in the words of a child of six; "Thép là sắt nung lâu trong lửa than." as a first line about steel.
-- **What the people say (#130):** `world.bridge.short` ("Tấm này ngắn quá: chưa tới bờ bên kia."), `mentor.bridge.missing` ("Còn thiếu {n} ô nữa."), `mentor.bridge.missing.one` ("Còn thiếu một ô nữa."), `map.river.plain` ("Sông Đuống chảy về phía đông."), `fisher.tide.up` ("Thủy triều lên rồi: nước sông dâng cao."), `fisher.tight.rule` ("Mỗi khe bằng khe của chú: rộng quá thì cá ra, hẹp quá thì thiếu cọc."), and `woodcutter.ghost` ("Phấn mờ là chỗ em sẽ vạch.").
+- **What the people say (#130):** `world.bridge.short` ("Tấm này ngắn quá: chưa tới bờ bên kia."), `mentor.bridge.missing` ("Còn thiếu {n} ô nữa."), `mentor.bridge.missing.one` ("Còn thiếu một ô nữa."), `map.river.plain` ("Sông Đuống chảy ra biển."), `fisher.tide.up` ("Thủy triều lên rồi: nước sông dâng cao."), `fisher.tight.rule` ("Mỗi khe bằng khe của chú: rộng quá thì cá chui ra."), and `woodcutter.ghost` ("Phấn mờ là chỗ em sẽ vạch.").
 - **The words when they are used (#130, K to grade 2, the first time):** `word.khe` at the first stake of the child, `word.dang` at the second; `word.sugia` ("Sứ giả là người nhà vua sai đi báo tin."), `word.bocoi` ("Bờ cõi là chỗ đất của nước ta giáp với bên ngoài."), `word.quanan` ("Quân Ân là quân giặc đến đánh nước ta."), `word.tieuphu` ("Tiều phu là người đốn củi."), `word.kinhthanh` ("Kinh thành là nơi nhà vua ở."), and `word.choloi` ("Chỗ lội là chỗ nước nông, lội qua được."), each after the line that first says the word.
 - **Please check:** "Bờ cõi là chỗ đất của nước ta giáp với bên ngoài." for a child of six, and whether "quân Ân" needs more than one line.
 - **The demonstration of the boat (#131):** `mentor.show.fisher.boat` ("Chú bấm nút ở đống cọc: một cọc lên thuyền."): the fisher says what he does, not what the child must do.
@@ -949,7 +949,7 @@ These lines are new or changed since the section above. The key comes first, the
 - `horse.bend.early`: Sắt mới đỏ sẫm như hòn than, chưa đủ nóng. Chờ đỏ như quả gấc.
 - `horse.bend.late`: Sắt nguội mất rồi, nên cong. Lần sau nhúng lúc sắt đỏ như quả gấc.
 - `horse.step.bellows.word`: Đủ sắt thì cháu chạm vào ống bễ, rồi bấm nút lớn. Ống bễ thổi gió cho lửa to lên.
-- `horse.step.anvil.word`: Sắt lên đe rồi! Chờ sắt đỏ rực như quả gấc nhé. Đe là một cục sắt to và nặng, để đặt sắt nóng lên.
+- `horse.step.anvil.word`: Sắt vào lò rồi! Chờ sắt đỏ rực như quả gấc nhé. Rồi bác đặt sắt nóng lên đe. Đe là một cục sắt to và nặng.
 - `smith.gift.steel`: Thép cũng là sắt. Bác cho cháu {n} thanh sắt để làm ngựa sắt.
 
 ### The staffs
@@ -1260,7 +1260,7 @@ These lines are new or changed since the section above. I have not checked them 
 
 ### The days after the story (#205)
 
-- The person of a job, inside a sentence: thầy giáo, bác thợ rèn, chú đánh cá, bà lang, anh tiều phu, cô nông dân, bác đánh xe, Tí, bác qua sông.
+- The person of a job, inside a sentence: thầy giáo, bác thợ rèn, chú đánh cá, bà lang, anh tiều phu, cô nông dân, bác đánh xe, Tí, chú qua sông.
 - `day.title`: Một ngày ở làng
 - `day.go.scholar`: Giúp thầy giáo xếp que tính.
 - `day.go.smith`: Giúp bác thợ rèn ở lò rèn.
@@ -1270,7 +1270,7 @@ These lines are new or changed since the section above. I have not checked them 
 - `day.go.duck`: Giúp cô nông dân tìm vịt.
 - `day.go.cart`: Giúp bác đánh xe đẩy xe.
 - `day.go.loco`: Chơi nhảy lò cò với Tí.
-- `day.go.ferry`: Giúp bác khách qua sông.
+- `day.go.ferry`: Giúp chú khách qua sông.
 - `day.go.planting`: Cấy lúa ở Xóm Ruộng.
 - `day.go.ducks`: Cho vịt ăn ở Xóm Ruộng.
 - `day.go.traps`: Đặt lờ bắt cá ở Xóm Ruộng.
@@ -1282,24 +1282,19 @@ These lines are new or changed since the section above. I have not checked them 
 - `day.today.3`: Hôm nay {a} cần em. {b} và {c} cũng tìm em đấy.
 - `day.supper.1`: Cháu về rồi! Bà nấu cơm xong rồi, nóng hổi đây này.
 - `day.supper.2`: Hôm nay cháu giúp được nhiều người quá. Ăn no rồi ngủ ngon nhé.
-- `day.scholar.more`: Hôm nay lớp thầy có thêm bạn mới, nên thầy cần nhiều que hơn.
-- `day.scholar.new`: Que của lớp lại lẫn vào nhau rồi. Con xếp giúp thầy nhé.
+- `day.scholar.more`: Hôm nay thầy cần nhiều que hơn hôm trước.
 - `day.scholar.done`: Cảm ơn con! Cả lớp có que để học rồi.
 - `day.scholar.gift`: Thầy tặng con hộp que này, để cạnh nhà bà nhé.
-- `day.smith.more`: Hôm nay cả làng cần liềm gặt lúa, nên bác rèn nhiều hơn hôm trước.
-- `day.smith.new`: Hôm nay bác rèn cái cuốc cho cô nông dân. Cháu giúp bác nhé.
+- `day.smith.more`: Hôm nay bác rèn nhiều hơn hôm trước.
 - `day.smith.done`: Cảm ơn cháu! Sắt cứng lắm rồi.
 - `day.smith.gift`: Bác tặng cháu cái búa nhỏ này. Cháu đeo ở thắt lưng nhé.
-- `day.fisher.more`: Hôm nay chú làm hàng cọc dài hơn, để bắt nhiều cá hơn.
-- `day.fisher.new`: Nước cuốn mất hàng cọc rồi. Cháu giúp chú làm lại nhé.
+- `day.fisher.more`: Hàng cọc hôm nay dài hơn hôm trước.
 - `day.fisher.done`: Cảm ơn cháu! Hôm nay nhà nào cũng có cá.
 - `day.fisher.gift`: Chú tặng cháu cái lờ bắt cá này, để cạnh nhà bà nhé.
-- `day.healer.more`: Hôm nay nhiều người ho, nên bà cần nhiều lá hơn.
-- `day.healer.new`: Bà hết lá thuốc rồi. Cháu hái giúp bà nhé.
+- `day.healer.more`: Hôm nay bà cần nhiều lá hơn hôm trước.
 - `day.healer.done`: Cảm ơn cháu! Người ốm sắp khỏe rồi.
 - `day.healer.gift`: Bà tặng cháu chậu tía tô này, để cạnh nhà bà cháu nhé.
-- `day.woodcutter.more`: Hôm nay anh làm cái thang, nên cần nhiều tre hơn.
-- `day.woodcutter.new`: Hôm nay anh làm cái ghế. Em chặt tre giúp anh nhé.
+- `day.woodcutter.more`: Hôm nay anh cần nhiều tre hơn hôm trước.
 - `day.woodcutter.done`: Cảm ơn em! Tre này đẹp lắm.
 - `day.woodcutter.gift`: Anh tặng em cái ghế tre này, để cạnh nhà bà nhé.
 - `practice.read`: Con muốn luyện gì? Con chạm vào một hình nhé.
@@ -1347,3 +1342,13 @@ These lines are new or changed since the section above. I have not checked them 
 - `day.touch.fisher`: Lờ có cá rồi! Tối nay bà nướng cá nhé. `day.touch.fisher.none`: Lờ chưa có cá. Sáng mai cháu lại xem nhé. `day.touch.scholar`: Trong hộp có mười que tính. `day.touch.smith`: Keng! Cái đe con kêu hay quá. `day.touch.healer`: Tía tô thơm quá! Bà nấu canh cho cháu nhé. `day.touch.woodcutter`: Cháu ngồi nghỉ một lúc nhé.
 - `day.smith.gift`: Bác tặng cháu cái búa nhỏ và cái đe con này. Cháu đeo búa ở thắt lưng nhé.
 - The dinner: a family sits on a reed mat (chiếu) around a round tray (mâm), with the pot of rice beside the person who serves. The lamp is an oil lamp on a stand. This is right for the old Red River village; please check the shape of the tray and the lamp.
+
+### The small things and the answers (#214)
+
+- The new thing with the chosen helper: `day.scholar.more`: Hôm nay thầy cần nhiều que hơn hôm trước. `day.scholar.fresh.0`: Hôm nay lớp thầy có thêm bạn mới. Con xếp que giúp thầy nhé. `day.scholar.fresh.0.it`: Bạn ấy mới đến lớp thầy hôm nay. `day.scholar.fresh.1`: Hôm nay một bạn ở Xóm Ruộng đến học. Con xếp que giúp thầy nhé. `day.scholar.fresh.1.it`: Bạn ấy ở Xóm Ruộng đến đây học đấy. `day.scholar.fresh.2`: Hôm nay một em bé đến lớp học đếm. Con xếp que giúp thầy nhé. `day.scholar.fresh.2.it`: Em bé này thích đếm que lắm. `day.smith.more`: Hôm nay bác rèn nhiều hơn hôm trước. `day.smith.fresh.0`: Hôm nay bác rèn cái cuốc. Cháu giúp bác nhé. `day.smith.fresh.0.it`: Cái cuốc này cháu giúp bác rèn đấy. `day.smith.fresh.1`: Hôm nay bác rèn cái liềm gặt lúa. Cháu giúp bác nhé. `day.smith.fresh.1.it`: Cái liềm này cháu giúp bác rèn đấy. `day.smith.fresh.2`: Hôm nay bác rèn cái cày cho con trâu kéo. Cháu giúp bác nhé. `day.smith.fresh.2.it`: Cái cày này cháu giúp bác rèn đấy. `day.fisher.more`: Hàng cọc hôm nay dài hơn hôm trước. `day.fisher.fresh.0`: Hôm nay chú bắt cá to. Cháu giúp chú nhé. `day.fisher.fresh.0.it`: Giỏ cá to này là nhờ cháu đấy. `day.fisher.fresh.1`: Hôm nay chú bắt cua. Cháu giúp chú nhé. `day.fisher.fresh.1.it`: Giỏ cua này là nhờ cháu đấy. `day.fisher.fresh.2`: Hôm nay chú bắt tôm. Cháu giúp chú nhé. `day.fisher.fresh.2.it`: Giỏ tôm này là nhờ cháu đấy. `day.healer.more`: Hôm nay bà cần nhiều lá hơn hôm trước. `day.healer.fresh.0`: Hôm nay bác này bị ho. Cháu hái lá thuốc giúp bà nhé. `day.healer.fresh.0.it`: Bác này uống thuốc là hết ho thôi. `day.healer.fresh.1`: Hôm nay em bé này đau bụng. Cháu hái lá thuốc giúp bà nhé. `day.healer.fresh.1.it`: Em bé uống thuốc là hết đau bụng thôi. `day.healer.fresh.2`: Hôm nay cô này bị cảm. Cháu hái lá thuốc giúp bà nhé. `day.healer.fresh.2.it`: Cô này uống thuốc là khỏe thôi. `day.woodcutter.more`: Hôm nay anh cần nhiều tre hơn hôm trước. `day.woodcutter.fresh.0`: Hôm nay anh làm cái thang. Em chặt tre giúp anh nhé. `day.woodcutter.fresh.0.it`: Cái thang này em giúp anh làm đấy. `day.woodcutter.fresh.1`: Hôm nay anh làm cái hàng rào. Em chặt tre giúp anh nhé. `day.woodcutter.fresh.1.it`: Cái hàng rào này em giúp anh làm đấy. `day.woodcutter.fresh.2`: Hôm nay anh làm cái chõng tre. Em chặt tre giúp anh nhé. `day.woodcutter.fresh.2.it`: Cái chõng tre này em giúp anh làm đấy.
+- The third round: `day.go.ferry`: Giúp chú khách qua sông. `day.who.ferry`: chú qua sông `day.planting.third`: Hết ô rồi. Cảm ơn cháu! Cháu muốn cấy thêm thì gọi cô nhé. `day.ducks.third`: Đàn vịt no rồi. Cảm ơn em! Em muốn cho ăn nữa thì gọi chị nhé. `day.traps.third`: Hôm nay đủ cá rồi. Cảm ơn cháu! Cháu muốn đặt lờ nữa thì gọi chú nhé. `day.drum.third`: Cháu đánh trống hay lắm! Cháu muốn đánh nữa thì gọi ông nhé.
+- The bar of the iron horse: `horse.step.hammer`: Sắt lên đe rồi! Các bác đập nào! `horse.step.anvil`: Sắt vào lò rồi! Chờ sắt đỏ rực như quả gấc nhé. `horse.step.anvil.word`: Sắt vào lò rồi! Chờ sắt đỏ rực như quả gấc nhé. Rồi bác đặt sắt nóng lên đe. Đe là một cục sắt to và nặng.
+- The man with the cart, and the farmer: `mentor.cart.show.sizes`: Chồng này {a} hòn, chồng kia {b} hòn. Mỗi lần cháu lấy một chồng, rồi chèn vào hố nhé. `mentor.flood.show.sizes`: Chỗ này {a} thùng, chỗ kia {b} thùng. Mỗi lần cháu xách một chỗ, rồi đổ ra mương nhé.
+- The teacher and the smith: `dlg.teacher.trial.n3.groups`: Bó đầu tiên: {g} que. `dlg.teacher.trial.n4.groups`: Con lấy một sợi dây ở rổ kia, rồi đặt que lên chiếu. Đủ rồi thì con đến chỗ thầy và bấm nút lớn. `smith.quench.again`: Cháu nhớ không? Sắt đỏ thì nhúng ngay. `scholar.bundles`: Được một bó rồi! Thầy cần {n} bó. Mỗi bó một sợi dây.
+- The other changed lines: `map.river`: Sông Đuống chảy ra biển. Chỗ này nước sâu. Hãy lội qua chỗ cạn, nơi có đá kê chân. `map.river.fixed`: Sông Đuống chảy ra biển. Cây cầu tre cháu sửa đã vững rồi. `map.river.plain`: Sông Đuống chảy ra biển. `map.river.bridge`: Sông Đuống chảy ra biển. Chỗ này nước sâu. Cầu đã gãy. Chú đánh cá cần cháu sửa cầu. `dlg.fisher.trial.n2`: Đây là hàng cọc giữ cá của chú. Chú cắm hai cọc đầu rồi. `dlg.fisher.trial.n5`: Mỗi khe bằng khe này nhé. `dlg.fisher.trial.n2.measure`: Đây là hàng cọc giữ cá của chú. Chú cắm một cọc ở đầu hàng rồi. `dlg.fisher.trial.n2.bank`: Đây là hàng cọc giữ cá của chú, từ bờ tới cái phao đỏ. `dlg.fisher.trial.n4.measure`: Mỗi khe dài bằng cây gậy này. Từ cọc này tới phao dài {k} gậy. `dlg.fisher.trial.n4.trees`: Mỗi khe dài bằng cây gậy này. Từ bờ tới phao dài {k} gậy. `dlg.fisher.trial.n4.half`: Mỗi khe dài một gậy rưỡi. Từ bờ tới phao dài {x}. `dlg.giong.boss.n1`: Tướng giặc [[an]] đang ở chân núi Trâu Sơn. Chúng ta cùng đến đó nào! `npc.traveler.name`: Chú qua sông `world.market.east`: Hôm nay xóm bên có phiên chợ đấy. Cháu đi về phía mặt trời mọc nhé. `calling.fisher.line.3`: Học với chú đánh cá: đo bằng cây gậy xem hàng cần bao nhiêu cọc. `calling.fisher.line.5`: Học với chú đánh cá: đo bằng nửa cây gậy. `dlg.fisher.trial.done.n1`: Nhìn kìa, cá ở lại hết rồi! Cháu cắm cọc giỏi như một Ngư dân. `dlg.fisher.practice.end.n1`: Cá ở lại hết rồi, {name}! Chú cảm ơn con. Giờ con chọn nhé: ở lại chơi tiếp, hoặc về chỗ cũ. `practiceLink.cam-coc.title`: Cắm cọc giữ cá `fisher.why.measure`: {k} gậy, mỗi gậy một cọc: {n} cọc. `fisher.why.half`: {x} gậy rưỡi, mỗi khe một gậy rưỡi: {g} khe, {n} cọc. `fisher.why.halfWhole`: {x} gậy, mỗi khe một gậy rưỡi: {g} khe, {n} cọc. `fisher.poles.12`: sáu gậy `fisher.poles.15`: bảy gậy rưỡi `fisher.poles.18`: chín gậy `fisher.poles.21`: mười gậy rưỡi `fisher.tight.here`: Chỗ này chật quá. Mỗi khe bằng khe của chú nhé. `fisher.tight.rule`: Mỗi khe bằng khe của chú: rộng quá thì cá chui ra.
+- The things of the days: the pupil from Xóm Ruộng, the hoe (cuốc), the sickle (liềm), the plow (cày), the bamboo bed (chõng tre), the ladder, the fence, and the baskets of fish, crabs, and shrimps are things of an old Red River village. The iron horse: the bar turns red in the hearth, two smiths hit it on the anvil, and then it goes into the water. Two strikers with one smith is how a village forge worked. Is that right for the time of Hùng kings, or is it too late a picture?

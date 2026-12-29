@@ -351,3 +351,11 @@ I made these choices alone, because the release did not wait. Each one says what
 
 149. **When the red circle helps.** In a work with a number to find, the red circle marks the next right thing only after two tries that did not fit, or after 40 presses with no try. Before that the child finds the way alone. So a child who only follows the signs ends each work, but not at the first try. Is two tries right?
 150. **The last plank floats back.** When the last plank of a row leaves a rest that nothing fits, the fisher sends that plank back, although its length was fine for another row. The red circle then marks another length. Is this good, or must the child choose the plank that goes back?
+
+## Choices for the small things and the answers (#214)
+
+151. **The things of the new days.** Each helper has three new things (for the smith: a hoe, a sickle, and a plow), and they come in turn. With one helper on each second day, a child sees the first one again after six days with the same helper. Are three enough, or do you want more?
+152. **The two smiths of the iron horse.** Two strikers with one smith is how a village forge worked in later times. For the time of the Hùng kings we do not know it. I show them because your answer says that the friends hammer. Is this good for the review by a person who knows the history?
+153. **A touch on the event at night.** At the place of rest, a touch on the ground within one and a half blocks of the person of a small event opens the event and not the sleep. A tired child then presses the big button away from the event, and the button is the sleep again. Is this near enough, or too near?
+154. **The third round.** Each talk after the two rounds gives one more round, so a child can also have a fourth and a fifth one. Must the person stop after the third?
+
