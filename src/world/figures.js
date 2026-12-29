@@ -1370,7 +1370,7 @@ export function workThing(look) {
       [0, 1, 2].forEach((i) => parts.push(P(`puff${i}`, [0.4 + i * 0.16, 0.3, 0.4 + i * 0.16], 'paper', [0.5 + (i % 2 ? 0.2 : -0.12), 1.35 + i * 0.5, -1.35])));
       if (look.food.includes('f')) parts.push(P('plate', [1.15, 0.08, 0.6], 'diep', [0, 0.24, 0.6]), P('fish', [0.75, 0.2, 0.3], 'ochre', [-0.05, 0.36, 0.6]), P('fishBack', [0.55, 0.08, 0.2], 'wood', [-0.05, 0.48, 0.6]), P('tail', [0.2, 0.18, 0.42], 'ochre', [0.45, 0.36, 0.6]), P('eye', [0.08, 0.1, 0.1], 'ink', [-0.36, 0.42, 0.72]));
       if (look.food.includes('e')) parts.push(P('eggDish', [0.75, 0.1, 0.65], 'indigoPale', [-0.45, 0.25, -0.2]), P('eggA', [0.28, 0.32, 0.28], 'paper', [-0.6, 0.42, -0.2]), P('eggB', [0.28, 0.32, 0.28], 'paper', [-0.28, 0.42, -0.2]));
-      if (look.food.includes('g')) parts.push(P('greenDish', [0.75, 0.2, 0.7], 'diep', [0.5, 0.3, -0.2]), P('greens', [0.6, 0.16, 0.55], 'green', [0.5, 0.46, -0.2]), P('leaf', [0.3, 0.14, 0.25], 'greenPale', [0.42, 0.58, -0.15]));
+      if (look.food.includes('g')) parts.push(P('dishOfGreens', [0.75, 0.2, 0.7], 'diep', [0.5, 0.3, -0.2]), P('greens', [0.6, 0.16, 0.55], 'green', [0.5, 0.46, -0.2]), P('leaf', [0.3, 0.14, 0.25], 'greenPale', [0.42, 0.58, -0.15]));
       for (const x of [-1.35, 1.35]) {
         parts.push(P(`foot${x}`, [0.34, 0.1, 0.34], 'ashLight', [x, 0.11, 0.55]), P(`bowl${x}`, [0.66, 0.28, 0.66], 'diep', [x, 0.28, 0.55]), P(`band${x}`, [0.7, 0.07, 0.7], 'indigo', [x, 0.36, 0.55]));
         if (look.bowl) parts.push(P(`rice${x}`, [0.52, 0.06 + look.bowl * 0.07, 0.52], 'paper', [x, 0.42 + look.bowl * 0.03, 0.55]));

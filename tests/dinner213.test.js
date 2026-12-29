@@ -50,6 +50,9 @@ function eat(w, presses = []) {
     return false;
   });
   assert.equal(s.legend(), null, 'the scene ends');
+  // The three had one object for the motion: Nghé pushed the hero back on the next day, and presses did nothing.
+  const motions = ['hero', 'npc:grandma', 'friend:nghe'].map((id) => getEntity(s.state, id)?.motion).filter(Boolean);
+  assert.equal(new Set(motions).size, motions.length, 'each figure has its own motion');
   return { seen, seconds: (s.state.tick - t0) * STEP };
 }
 

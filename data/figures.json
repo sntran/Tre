@@ -538,6 +538,14 @@
     "ferry": {
       "kind": "ferry"
     },
+    "plank-1": {
+      "kind": "plank",
+      "n": 1
+    },
+    "plank-2": {
+      "kind": "plank",
+      "n": 2
+    },
     "plank-3": {
       "kind": "plank",
       "n": 3

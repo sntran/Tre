@@ -67,7 +67,7 @@ import { workBoxes, workCovers } from '../world/fade.js';
 import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, gridOf, seeThrough, sizeOf } from './world/sight.js';
 import { workRects } from './world/systems/follow.js';
-import { FACES, hidden, faceSpot, faceTo } from './faces.js';
+import { FACES, hidden, hidesOne, faceSpot, faceTo } from './faces.js';
 import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, stakeResult, MODEL_DOSES } from './world/trials.js';
 import { nextLevel } from './practice.js';
 import { createMentoring, decimalWords, tieRingAt } from './mentoring.js';
@@ -1138,7 +1138,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const now = scene.at(t);
     for (const [id, fields] of Object.entries(now.cast)) {
       const e = getEntity(state, id) ?? (fields.look ? addEntity(state, { id }) : null);
-      if (e) Object.assign(e, fields);
+      // Each figure has its own motion: two figures with the same object moved each other for the whole next day.
+      if (e) Object.assign(e, fields, fields.motion ? { motion: { ...fields.motion } } : {});
     }
     for (const id of now.gone) if (getEntity(state, id)) removeEntity(state, id);
     legend.view = now.view;
@@ -2605,7 +2606,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (id && ev.mark === 'legend' && gather) comeToTalk(id, gather.at);
       else if (id && ev.mark === 'legend' && !inLine(id, s)) lineUp(id);
     }
-    if (ev.speaker && ev.speaker !== 'narrator') twoFaces(ev.speaker);
+    if (ev.speaker && ev.speaker !== 'narrator') twoFaces(ev.speaker, s.touch);
     emit({ type: 'open', screen: s.screen, ...ev });
   }
   // Two faces in each talk (#213): "In each talk the child sees two faces." When the hero hides the person, or
@@ -2619,7 +2620,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       .sort((a, b) => distHb(a.position, h) - distHb(b.position, h))[0] ?? null;
   }
   const riderOf = (e) => (e.id === 'hero' && e.riding ? { r: 1, h: 3.4 } : sizeOf(e));
-  function twoFaces(name) {
+  function twoFaces(name, named = []) {
     const h = hero();
     if (!h || raidOn() || legend || growing || h.jump || h.fall || h.sits) return;
     const q = speakerNear(name);
@@ -2628,11 +2629,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     endFaces();
     const [a, b] = [{ ...h.position, size: riderOf(h) }, { ...q.position, size }];
     let to = null;
-    if (hidden(a, b, viewAz) > FACES.most) {
+    const others = named.map((id) => getEntity(state, id)).filter((e) => e?.person && e.position && !e.hidden && e !== q && sizeOf(e)).map((e) => ({ ...e.position, size: sizeOf(e) }));
+    if (hidden(a, b, viewAz) > FACES.most || hidesOne(a, others, viewAz)) {
       const rects = workRects(state);
       const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && !rects.some((r) => p.x > r.x0 - 1 && p.x < r.x1 + 1 && p.z > r.z0 - 1 && p.z < r.z1 + 1)
         && query(state, 'person', 'position').every((e) => e === q || e.hidden || distHb(e.position, p) >= PERSON_BODY) && !solidAt(p);
-      to = faceSpot(a, b, viewAz, { free, ground: (p) => env.groundY(p.x / 2, p.z / 2) });
+      const ground = (p) => env.groundY(p.x / 2, p.z / 2);
+      to = faceSpot(a, b, viewAz, { free, ground, others }) ?? (hidden(a, b, viewAz) > FACES.most ? faceSpot(a, b, viewAz, { free, ground }) : null);
     }
     const at = to ?? h.position;
     q.position.facing = faceTo(q.position, at, viewAz);
@@ -6570,17 +6573,25 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // Two smiths of the village stand behind the anvil with their hammers while the iron horse is in work, and hit the
   // red bar in turn (#214, answer 147).
   const MATES = [[-2.9, -1.6], [2.9, -1.6]]; // half blocks from the anvil: to the right on the screen, to the camera
+  // The first mate waits behind the other one until the hero comes to the anvil, so that he does not stand in front of
+  // the hearth and the bellows.
+  const MATE_WAIT = [4.4, -4.4];
   function matesAtAnvil() {
     const tz = trialZone('horse');
     const a = tz && !tz.zone.done && !raidOn() ? tz.zone.anvil : null;
-    MATES.forEach(([r, f], i) => {
+    const near = a && (tz.zone.hammer || distHb(hero().position, a) < 5);
+    MATES.forEach((place, i) => {
+      const [r, f] = i || near ? place : MATE_WAIT;
       const id = `mate:horse:${i + 1}`;
       const e = getEntity(state, id);
       if (!a || legend) {
         if (e) removeEntity(state, id);
         return;
       }
-      const at = { x: a.x + Math.cos(viewAz) * r + Math.sin(viewAz) * f, z: a.z - Math.sin(viewAz) * r + Math.cos(viewAz) * f };
+      const to = { x: a.x + Math.cos(viewAz) * r + Math.sin(viewAz) * f, z: a.z - Math.sin(viewAz) * r + Math.cos(viewAz) * f };
+      const way = e ? Math.hypot(to.x - e.position.x, to.z - e.position.z) : 0;
+      const step = way > 0.16 ? 0.16 / way : 1; // about ten half blocks in one second
+      const at = e ? { x: e.position.x + (to.x - e.position.x) * step, z: e.position.z + (to.z - e.position.z) * step } : to;
       const mate = e ?? addEntity(state, { id, keep: false, look: `forge-mate-${i + 1}`, position: { ...at, y: env.groundY(at.x / 2, at.z / 2), facing: 0 } });
       Object.assign(mate.position, at, { facing: Math.atan2(a.x - at.x, a.z - at.z) });
       // The blow of now: the first and the third of one mate, the second of the other.

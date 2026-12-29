@@ -40,9 +40,13 @@ export function hidden(hero, person, az, elevation = ELEVATION) {
   return Math.max(coverOn({ ...h, depth: q.depth + 1 }, q), coverOn({ ...q, depth: h.depth + 1 }, h));
 }
 
+// Does the hero hide one of these people?
+export const hidesOne = (hero, others, az, elevation = ELEVATION) => others.some((o) => coverOn(onScreen(hero, hero.size, az, elevation), onScreen(o, o.size, az, elevation)) > FACES.most);
+
 // The spot of the hero beside the person, on the side of the screen where the hero already is, or null when no
-// spot is free. free(q): the ground there is open. ground(q): its height in half blocks.
-export function faceSpot(hero, person, az, { free, ground = () => person.y, elevation = ELEVATION }) {
+// spot is free. free(q): the ground there is open. ground(q): its height in half blocks. others: the people that the
+// line names (the row of the five helpers): the hero does not hide them.
+export function faceSpot(hero, person, az, { free, ground = () => person.y, elevation = ELEVATION, others = [] }) {
   const right = { x: Math.cos(az), z: -Math.sin(az) };
   const front = { x: Math.sin(az), z: Math.cos(az) };
   const side = (hero.x - person.x) * right.x + (hero.z - person.z) * right.z >= 0 ? 1 : -1;
@@ -52,7 +56,7 @@ export function faceSpot(hero, person, az, { free, ground = () => person.y, elev
     const off = (k + wide * 2) * s;
     const q = { x: person.x + right.x * off + front.x * d, z: person.z + right.z * off + front.z * d };
     q.y = ground(q);
-    if (!free(q) || hidden({ ...q, size: hero.size }, person, az, elevation) > FACES.most) continue;
+    if (!free(q) || hidden({ ...q, size: hero.size }, person, az, elevation) > FACES.most || hidesOne({ ...q, size: hero.size }, others, az, elevation)) continue;
     const far = Math.hypot(q.x - hero.x, q.z - hero.z) + (s === side ? 0 : 2);
     if (!best || far < best.far) best = { ...q, far };
   }

@@ -11,8 +11,8 @@ import { lookOfKey, figureOf } from '../src/world/figures.js';
 import { sessionCamera } from '../src/world/hit.js';
 
 const figures = load('data/figures.json').figures;
-// A person (the hero, a villager, a child of a game) is drawn from a figure of a person.
-const isPerson = (e) => e.id === 'hero' || e.person || String(e.id).startsWith('villager:') || (figures[e.look] && !figures[e.look].kind);
+// A person (the hero, the pale hero of a jump, a villager, a child of a game) is drawn from a figure of a person.
+const isPerson = (e) => e.id === 'hero' || e.look === 'hero' || e.person || String(e.id).startsWith('villager:') || (figures[e.look] && !figures[e.look].kind);
 
 test('for each task, each grade from K to 5, and two seeds, each thing that the task makes has a look with a figure', async () => {
   const missing = [];

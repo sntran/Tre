@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { storyFlags } from './days.js';
+import { load } from './helpers.js';
 import { getEntity, query } from '../src/core/world/state.js';
 import { STEP } from '../src/core/story.js';
 import { sizeOf } from '../src/core/world/sight.js';
@@ -87,4 +88,31 @@ for (const [title, place] of [['the village', ['phu-dong', 50, 27]], ['XÃ³m Ruá»
     }
   }
   assert.ok(talks > 20, `${talks} talks`);
+});
+
+test('in the row of the five helpers, the hero hides none of the people that the line names, from each side of the row', async () => {
+  const row = load('data/callings.json').callings.map((c) => `npc:${c.person}`);
+  let seen = 0;
+  for (const id of row) for (let i = 0; i < 8; i += 1) {
+    let s = null;
+    await runHeadless({ name: 'row', profile: { name: 'An', grade: 2, lang: 'vi', seed: 7, flags: storyFlags() }, clock: 9 * 1440 + 420, at: ['phu-dong', 50, 27], steps: [{ wait: 0.5 }] }, { onSession: (x) => { s = x; } });
+    const run = (sec, until = () => false) => { for (let k = 0; k < sec / STEP && !until(); k += 1) { s.step(); s.events(); } };
+    while (s.screen) { s.command({ type: 'next' }); run(0.2); }
+    const h = getEntity(s.state, 'hero');
+    const p = getEntity(s.state, id).position;
+    Object.assign(h.position, { x: p.x + Math.sin((i * Math.PI) / 4) * 4, z: p.z + Math.cos((i * Math.PI) / 4) * 4 });
+    const keys = [];
+    s.listen((e) => { if (e.type === 'open') keys.push(e.textKey); });
+    s.command({ type: 'tap', target: { person: id } });
+    run(6, () => keys.includes('calling.row'));
+    run(0.6);
+    if (!keys.includes('calling.row')) continue;
+    seen += 1;
+    const box = (e) => onScreen(e.position, sizeOf(e), AZ);
+    for (const other of row) {
+      const over = coverOn(box(h), box(getEntity(s.state, other)));
+      assert.ok(over <= 0.1, `${id} from side ${i}: the hero hides ${other}: ${over.toFixed(2)}`);
+    }
+  }
+  assert.ok(seen >= 20, `the line of the row: ${seen} times`);
 });
