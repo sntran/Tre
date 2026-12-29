@@ -757,7 +757,7 @@ The note of the week (`docs/LEARNLOG.md`, "The weekly note") is now a few senten
 - **The river end:** `dlg.river.friends.n1` ("Hai con [[thuongluong]] nhỏ đã hiền lại, rồi bơi về với dòng sông.").
 - **The ferry:** `puzzle.ferry.next.back` ("Mang {thing} quay lại."), `puzzle.ferry.next.over` ("Giờ chở {thing} sang bờ bên kia."), `puzzle.ferry.next.empty` ("Giờ cháu đi đò về, không chở gì.").
 - **The callings:** `calling.smith.who` ("Thợ rèn là người làm đồ bằng sắt."), `calling.fisher.who` ("Ngư dân là người đánh cá."), `calling.healer.who` ("Thầy thuốc là người chữa bệnh."), `calling.woodcutter.who` ("Tiều phu là người đốn củi."), and the same lines after the done line of each trial (`dlg.<calling>.trial.done.who`).
-- **The words of the tasks (K to grade 2, the first time):** `word.dang` ("Đăng là hàng cọc giữ cá."), `word.tide` ("Thủy triều lên là nước sông dâng cao."), `word.khe` ("Khe là chỗ hở giữa hai cọc."), `word.vanmo` ("Ván mờ là chỗ cháu sẽ đặt ván."), `word.scout` ("Lính trinh sát là lính đi xem đường.").
+- **The words of the tasks (K to grade 2, the first time):** `word.dang` ("Đăng là hàng cọc giữ cá."), `word.tide` ("Thủy triều lên là nước sông dâng cao."), `word.khe` ("Khe là chỗ hở giữa hai cọc."), `word.vanmo` ("Ván mờ là chỗ sẽ đặt ván."), `word.scout` ("Lính trinh sát là lính đi xem đường.").
 - **Please check:** whether "cái đăng" is the word of the north for the row of stakes, "thủy triều lên" for the rise of the river, "chữa bệnh" for the work of a healer of long ago, and "đốn củi" for the work of a tiều phu. Other words that the children did not know and that have no line yet: "cọc", "thử thách", "do thám", and "quân Ân".
 
 ## The new lines after the play tests of #115 to #122 (#124 to #133)
