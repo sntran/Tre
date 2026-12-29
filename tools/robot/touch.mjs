@@ -4,7 +4,11 @@
 // tests/touch208.test.js keeps the lists whole: each line that asks for a touch has its things in its data.
 import { readFileSync } from 'node:fs';
 import { tapTarget, sessionScreen, viewCamera, LIFT } from '../../src/world/hit.js';
-import { getEntity } from '../../src/core/world/state.js';
+import { getEntity, query } from '../../src/core/world/state.js';
+import { STEP } from '../../src/core/story.js';
+import { fileURLToPath } from 'node:url';
+import { playSigns, WORKS } from './signs.mjs';
+import { runHeadless } from '../../tests/story-run.js';
 
 const vi = JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8'));
 // The words that ask for a touch, in the two languages.
@@ -73,4 +77,142 @@ export function touchOf(session, ids, { marks = false, az = Math.PI / 4 } = {}) 
     }
   }
   return null;
+}
+
+// The law of the walk (#211): a touch on a thing that has a red circle, or that a line names, starts a walk from
+// each place where the hero can stand, and at its end the big button acts on that thing. The places: beside the
+// work, in the boat of the ferry, one cell of each kind of ground (the stones of the ford, the shallow water, the
+// stairs, a paddy, a yard), and between two people; on foot and on Nghé.
+const AROUND = 34; // cells around the work
+const WALK_MOST = 60; // seconds
+export function strangePlaces(s) {
+  const h = getEntity(s.state, 'hero').position;
+  const map = s.tileMap;
+  const c = { x: Math.floor(h.x / 2), y: Math.floor(h.z / 2) };
+  const out = new Map();
+  const add = (name, x, z) => { if (!out.has(name)) out.set(name, { x, z }); };
+  const boat = getEntity(s.state, 'ferry:pz') ?? query(s.state, 'ferry', 'position').sort((a, b) => Math.hypot(a.position.x - h.x, a.position.z - h.z) - Math.hypot(b.position.x - h.x, b.position.z - h.z))[0];
+  if (boat && Math.hypot(boat.position.x - h.x, boat.position.z - h.z) < 160) add('the boat', boat.position.x, boat.position.z);
+  for (let r = 2; r <= AROUND; r++) for (let y = c.y - r; y <= c.y + r; y++) for (let x = c.x - r; x <= c.x + r; x++) {
+    if (Math.max(Math.abs(x - c.x), Math.abs(y - c.y)) !== r || !map.inside(x, y) || !map.walkable(x, y)) continue;
+    add(`the ${map.groundAt(x, y)}`, x * 2 + 1, y * 2 + 1);
+    const step = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map.walkable(x + dx, y + dy) && (map.heightAt?.(x + dx, y + dy) ?? 0) !== (map.heightAt?.(x, y) ?? 0));
+    if (step) add('the stairs', x * 2 + 1, y * 2 + 1);
+  }
+  const people = query(s.state, 'person', 'position').filter((e) => !e.hidden).map((e) => e.position);
+  let pair = null;
+  for (const a of people) for (const b of people) {
+    const d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (a !== b && d > 1 && d < 14 && (!pair || d < pair.d) && Math.hypot(a.x - h.x, a.z - h.z) < 2 * AROUND) pair = { d, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+  }
+  if (pair) add('between two people', pair.x, pair.z);
+  return out;
+}
+
+const kindOfThing = (s, id) => { const e = getEntity(s.state, id); return e?.item ? `${e.item.kind}@${e.item.zone}` : id; };
+
+// Play a work with the child who follows the signs, and before the first touch of each kind of thing touch it
+// from each strange place. Returns the places, the count of the touches, and what the law found.
+export async function playTouches(work, grade, { seed = 7, minutes = 20, log = null, most = 3, only = null } = {}) {
+  const done = new Set();
+  const places = new Set();
+  const found = [];
+  let touches = 0;
+  const probe = ({ s, circle, heard, targetOf, run, isFor, say }) => {
+    const id = circle().find((x) => targetOf(x) && !done.has(kindOfThing(s, x)));
+    if (!id || done.size >= most || s.screen || s.busy) return false;
+    done.add(kindOfThing(s, id));
+    const h = getEntity(s.state, 'hero');
+    const nghe = getEntity(s.state, 'friend:nghe');
+    const back = { ...h.position };
+    for (const [name, at] of strangePlaces(s)) {
+      if (only && !only.includes(name)) continue;
+      for (const ride of nghe && !nghe.hidden && !h.hands?.holds && !h.riding ? [false, true] : [false]) {
+        if (!circle().includes(id) || !targetOf(id)) return true; // the work went on
+        const where = `${name}${ride ? ', on Nghé' : ''}`;
+        delete h.route;
+        Object.assign(h.position, at);
+        if (ride) {
+          Object.assign(nghe.position, at);
+          h.riding = nghe.id;
+        }
+        run(0.3);
+        const from = { ...h.position };
+        const lines = heard.length;
+        places.add(where);
+        touches += 1;
+        say(`law ${where}: touch ${id}`);
+        const target = targetOf(id);
+        if (!target) return true;
+        s.command(target.pet ? { type: 'pet', id } : { type: 'tap', target });
+        run(1.2);
+        run(WALK_MOST, () => !h.route && !s.busy && !h.jump);
+        run(1);
+        const a = s.action();
+        const went = Math.hypot(h.position.x - from.x, h.position.z - from.z) > 0.5;
+        const far = (x) => { const p = getEntity(s.state, x).position; return Math.hypot(p.x - h.position.x, p.z - h.position.z); };
+        const here = circle().includes(id) && targetOf(id) && !s.screen && !s.busy;
+        // A ring of the fisher marks the place for the next stake: with empty hands, the act of the work is to take one.
+        const ring = /^why:/.test(id) && !h.hands?.holds && a?.work;
+        if (here && !ring && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
+        if (h.riding) delete h.riding;
+        if (heard.length === lines && !went && here && !a) say('   nothing at all');
+      }
+    }
+    Object.assign(h.position, back);
+    run(0.3);
+    return true;
+  };
+  const r = await playSigns(work, grade, { seed, minutes, log, probe });
+  return { work, grade, touches, places: [...places], things: [...done], done: r.done, findings: [...found, ...(r.done ? [] : [`${work} ${grade || 'K'}: the work is open at the end`])] };
+}
+
+// A touch on the face of each person of the village ends at the talk, on foot and on Nghé (#211).
+export async function playFaces(grade, { seed = 7, log = null, from = [[8, 6], [-14, 5]] } = {}) {
+  let s = null;
+  await runHeadless({ name: 'faces', profile: { name: 'An', grade, lang: 'vi', seed, flags: { 'intro.seen': true, 'prologue.started': true } }, clock: 540, at: ['phu-dong', 41, 30], steps: [{ wait: 1 }] }, { onSession: (x) => { s = x; } });
+  const run = (sec, until = null) => { for (let i = 0; i < sec / STEP; i++) { if (s.screen) s.command({ type: ['dialogue', 'say'].includes(s.screen) ? 'next' : 'close' }); s.step(); s.events(); if (until?.()) return; } };
+  const h = getEntity(s.state, 'hero');
+  const nghe = getEntity(s.state, 'friend:nghe');
+  const found = [];
+  let touches = 0;
+  for (const p of s.persons().filter((q) => q.kind === 'npc')) for (const ride of [false, true]) for (const [dx, dz] of from) {
+    const e = getEntity(s.state, p.entity);
+    if (!e || e.hidden) continue;
+    const near = [];
+    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+      const q = { x: Math.floor(e.position.x / 2) + dx + x, y: Math.floor(e.position.z / 2) + dz + y };
+      if (s.tileMap.inside(q.x, q.y) && s.tileMap.walkable(q.x, q.y)) near.push({ ...q, d: Math.hypot(x, y) });
+    }
+    if (!near.length) continue;
+    const c = near.sort((a, b) => a.d - b.d)[0];
+    delete h.route;
+    delete h.riding;
+    Object.assign(h.position, { x: c.x * 2 + 1, z: c.y * 2 + 1 });
+    Object.assign(nghe.position, h.position);
+    if (ride) h.riding = nghe.id;
+    run(0.4);
+    touches += 1;
+    s.command({ type: 'tap', target: { person: p.entity } });
+    run(0.6);
+    if (h.route && s.action()?.act?.startsWith('ride')) found.push(`${grade || 'K'}: ${p.entity}${ride ? ', on Nghé' : ''}: the button is ${s.action().act} during the walk`);
+    run(40, () => !h.route);
+    run(1);
+    const a = s.action();
+    if (!a || a.target !== p.entity) found.push(`${grade || 'K'}: ${p.entity}${ride ? ', on Nghé' : ''}: the walk ends with ${a ? `${a.act} ${a.target}` : 'no act'}, ${Math.hypot(e.position.x - h.position.x, e.position.z - h.position.z).toFixed(1)} half blocks away`);
+  }
+  return { grade, touches, findings: found };
+}
+
+// node tools/robot/touch.mjs [--works bridge,ferry] [--grades 0,1,2] [--faces] [--log]
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const opt = (name, value) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : value);
+  const grades = opt('grades', '0,1,2,3,4,5').split(',').map(Number);
+  const log = args.includes('--log') ? console.log : null;
+  const print = (name, r) => console.log(`${name.padEnd(11)} grade ${r.grade || 'K'}  touches ${String(r.touches).padStart(3)}  found ${r.findings.length}${r.places ? `  [${r.places.join(' | ')}] ${r.things.length} things` : ''}${r.findings.length ? `\n    ${r.findings.join('\n    ')}` : ''}`);
+  for (const grade of grades) {
+    if (args.includes('--faces')) print('faces', await playFaces(grade, { log }));
+    else for (const work of opt('works', Object.keys(WORKS).join()).split(',')) print(work, await playTouches(work, grade, { log }));
+  }
 }
