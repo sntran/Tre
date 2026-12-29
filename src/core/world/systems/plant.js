@@ -188,6 +188,7 @@ export function plantAct(world, e, want, env) {
   let target;
   if (plot.form === 'choose') {
     res = judgeChoice(plot, want.which ?? 'plot');
+    if (res.result !== 'exact') (p.tried ??= []).push(want.which); // the red circle leaves this plot (#210)
     parts = [plot.given];
     target = plot.given;
   } else if (plot.form === 'divide') {

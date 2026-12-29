@@ -722,6 +722,8 @@ async function press(io, spec) {
     if (!tap?.target) return `nothing to walk to for ${JSON.stringify(spec)}`;
     await io.send({ type: 'tap', target: tap.target }, tap.point);
     await io.advance(0.2, null);
+    // A touch on a row of the guess is the guess (#210): no press after it.
+    if (spec.guess !== undefined) return null;
     await io.advance(20, () => !hero().route);
     await io.advance(0.15, null);
   }

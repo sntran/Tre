@@ -107,6 +107,8 @@ export function envFor(tileMap, extra = {}) {
     view: extra.view ?? (() => null),
     // rider(): the grown Gióng rides with the hero (#146): the share has no second Gióng.
     rider: extra.rider ?? (() => false),
+    // grade(): the grade of the child (#210: the small planks of the bridge at K and grade 1).
+    grade: extra.grade ?? (() => 2),
     // The switches of the experiments (src/core/experiments.js), for example predict.
     switches: extra.switches ?? {},
     // The small joys (the joys of data/world/life.json): the catch of the fisher, and the notice of Nghé.

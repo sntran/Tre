@@ -25,6 +25,12 @@ export function kindOf(key) {
   return 'line';
 }
 
+// The lines of the way: a riddle, the talk of Nghé on the road, the news of the village, the name of a place. When
+// a work or a game starts, they stop, and the line of the work comes at once (#212: the children said the rule
+// of the court while the voice still spoke of Nghé and of a riddle).
+const WAY_LINE = /^(riddle|trick|world|way|place|road|clue|region)\./;
+export const wayLine = (line) => Boolean(line) && !line.talk && (WAY_LINE.test(line.key ?? '') || (line.id === 'friend:nghe' && !/^mentor\./.test(line.key ?? '')));
+
 // The speaker of a bubble: an NPC id (npc:fisher → fisher), a friend id (friend:nghe → nghe), or
 // the entity id.
 export function speakerOf(id) {

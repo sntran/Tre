@@ -72,7 +72,7 @@ test('a break at the bridge: the hero sits and eats a rice ball, Nghé comes for
       { until: { event: 'open', with: { textKey: 'mentor.break' }, timeout: 20 } },
       { wait: 2.5 },
       { expect: [{ count: { entities: 'rice-ball-half', min: 1 } }] },
-      { wait: 4 },
+      { wait: 7 },
     ],
   }, {
     onSession: (x) => {
@@ -88,7 +88,8 @@ test('a break at the bridge: the hero sits and eats a rice ball, Nghé comes for
   assert.ok(!hero.gesture, 'the hero stands up after the break');
   assert.ok(seen.includes('hero:peck') && seen.includes('friend:nghe:peck'), `the hero eats, and Nghé gets a bite: ${seen.join(', ')}`);
   const after = lines.slice(lines.lastIndexOf('mentor.break') + 1);
-  assert.ok(after.some((k) => /^num\./.test(k)), `the next help comes after the break: ${after.join(', ')}`);
+  // The help names what is missing; a row that does not fit gets no count (#210).
+  assert.deepEqual(after.slice(0, 2), ['mentor.bridge.mark', 'mentor.bridge.missing'], `the next help comes after the break: ${after.join(', ')}`);
   assert.ok(!query(s.state, 'demo').some((e) => /^rice-ball/.test(e.look) && !e.hidden), 'the rice ball is gone');
 });
 

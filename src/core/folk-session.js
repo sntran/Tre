@@ -9,9 +9,9 @@
 // setDone(game) (the end of a set: true when a practice ends it), busy(), day(), view() (the angle
 // of the view: the camera is toward (sin, cos) of it).
 
-import { addEntity, removeEntity, getEntity } from './world/state.js';
+import { addEntity, removeEntity, getEntity, query } from './world/state.js';
 import { createRng, hashSeed } from './rng.js';
-import { courtPlan, courtOf, callSquare, FIRST_REACH, aimSquare, throwPlace, judgeThrow, createHops, hop, ropePlan, createRope, stepRope, jumpRope } from './folkgames.js';
+import { courtPlan, courtOf, callSquare, FIRST_REACH, aimSquare, throwPlace, judgeThrow, createHops, squareAt, beforeShard, hop, ropePlan, createRope, stepRope, jumpRope } from './folkgames.js';
 
 const S = 2; // half blocks: the side of a square of the court
 const INVITE = 14; // half blocks: the children ask a hero this near
@@ -22,6 +22,7 @@ const HOLD_GRADE = 2; // the highest grade where a quick press of the jump waits
 const NEAR_START = 4; // half blocks: a hero this near the start line stands at it
 const STILL_START = 8; // half blocks: a hero who stands still this near the start line for STILL_WAIT
 const STILL_WAIT = 1; // seconds
+const THROW_HELP = 2; // misses of the throw before the see-through shard stops on the called square
 const REACH_MORE = 2; // squares: after a throw in the called square, the calls go this much farther
 const WHY_TIME = 3.2; // seconds of the line after a miss, before the next turn
 const OTHER_THROW = 0.8; // seconds from the start of the turn of another child to the throw
@@ -36,16 +37,19 @@ const COVER_PAD = 0.9; // half blocks: half a square, and a little more
 const VIEW_SLOPE = 0.5; // the slope of the view over the ground (src/world/view.js: atan 0.5)
 const FEET_CLEAR = 1; // half blocks between the body of a child and the edge of a square
 const KID_APART = 2.6; // half blocks between two children who stand aside
-const SHOW_SHARD = 3; // seconds of the line that shows the shard, before the first call
+const SHOW_THROW = 1.4; // seconds of the line of the shard, before the child of the first turn throws it
+const SHOW_HOP = 0.38; // seconds of a hop of the first turn
+const PICK_LINE = 1.6; // seconds of the line of the shard at home, before the prize
 const ASK_TIME = 15; // seconds that the button stays the next game after the ask
 const PRIZE_LINE = 3; // seconds of the line of the prize, before the ask to play again
 const STEP_LINE = 2.5; // seconds from the line of the first square to the line of the step
 const JOIN_TIME = 3.5; // seconds of the line of the start, before the next line
 // The lines that name the start line, and those that name the shard (#114).
+const FRIEND_APART = 3; // half blocks: Nghé from a child beside the court
 const START_WORDS = new Set(['loco.join']);
 // A line of a miss says where the shard fell: the shard glows with it too (#114: at night the
 // shard was dark on the court).
-const SHARD_WORDS = new Set(['loco.shard', 'loco.in', 'loco.pick', 'loco.rest', 'loco.fail.shard', 'loco.demo', 'loco.how.throw', 'loco.how.hop', 'loco.out', 'loco.other.far', 'loco.other.near', 'loco.line']);
+const SHARD_WORDS = new Set(['loco.shard', 'loco.in', 'loco.fail.shard', 'loco.far', 'loco.demo', 'loco.how.throw', 'loco.how.hop', 'loco.out', 'loco.other.far', 'loco.other.near', 'loco.line']);
 const num = (n) => ({ key: `num.${Math.max(1, Math.min(150, n))}` });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -80,7 +84,7 @@ export function createFolk(deps) {
   function courtPoints(f, court) {
     const half = Math.ceil(court.length / 2);
     const squares = court.map((s) => along(f, (s.row + 0.5) * S, (s.side ? 0.5 : -0.5) * S));
-    return { squares, rest: along(f, (half + 0.6) * S), start: along(f, -0.8 * S, -0.5 * S), home: along(f, -0.8 * S, 0.5 * S), half };
+    return { squares, rest: along(f, (half + 0.6) * S), start: along(f, -0.8 * S, -0.5 * S), home: along(f, -0.8 * S, 0.5 * S), aside: along(f, -0.8 * S, 1.6 * S), half }; // aside: the place of another child who plays, beside the hero (#212)
   }
   // The place of the shard on the court at a place of the line (squares from the start line).
   function shardPoint(f, court, place) {
@@ -108,6 +112,8 @@ export function createFolk(deps) {
       addEntity(world(), { id: 'folk:shard', keep: false, look: 'shard', hidden: true, position: at(along(f, -0.3 * S, -0.5 * S)) });
       // The see-through shard of the aim (#114): it steps along the court while the button is held.
       addEntity(world(), { id: 'folk:aim', keep: false, look: 'shard', ghost: true, bright: true, see: true, hidden: true, position: at(along(f, -0.3 * S, -0.5 * S)) });
+      // The see-through hero of the long hop (#212): it stands where a longer press lands.
+      addEntity(world(), { id: 'folk:leap', keep: false, look: 'hero', ghost: true, bright: true, see: true, hidden: true, position: at(along(f, -0.3 * S, -0.5 * S)) });
       // The square of the see-through shard glows, so that a child sees it on a phone.
       addEntity(world(), { id: 'folk:aimglow', keep: false, look: 'place-glow', hidden: true, position: at(along(f, -0.3 * S, -0.5 * S)) });
     }
@@ -156,7 +162,7 @@ export function createFolk(deps) {
       // The level of the child chooses the court (#99: a child of grade 1 got a court from 47).
       const level = levelOf(skill);
       const plan = courtPlan(def.loCo.levels, skill, rngOf('court'), level);
-      game = { kind, skill, level, plan, court: courtOf(plan), rounds: 0, misses: {}, demoed: false, call: null, prev: null, phase: 'walk', wait: 8, retry: false, first: true };
+      game = { kind, skill, level, plan, court: courtOf(plan), rounds: 0, badThrows: 0, call: null, prev: null, phase: 'walk', wait: 8, retry: false, first: true };
       setCourt(game.court);
       standAside();
       // The view turns so that no house covers the court (the event workView, #38).
@@ -195,6 +201,7 @@ export function createFolk(deps) {
     }
     played(kind);
     deps.emit({ type: 'folk', game: kind, on: true });
+    deps.emit({ type: 'workStart', key: kind });
     return true;
   }
   // The days when the child played each game (the weekly note of the parent page, #25).
@@ -242,6 +249,21 @@ export function createFolk(deps) {
       const p = spots[k];
       e.position = at(p, facingOf(p, along(f, (pts.half / 2) * S)));
     });
+    friendAside(f, pts, asideSpots(f, az, keep, pts.half, def.loCo.children.length + 12), spots);
+  }
+  // Nghé stands beside the court during the game (#212: she stood on the start place): on a free spot, a body
+  // away from the children and from each square.
+  function friendAside(f, pts, tries, kids) {
+    const pet = query(world(), 'follow').find((e) => e.follow.target === 'hero');
+    if (!pet || !game) return;
+    const far = (p) => Math.min(...[...pts.squares, pts.rest, pts.start, pts.home].map((q) => dist(p, q)));
+    const p = tries.filter((q) => kids.every((k) => dist(q, k) >= FRIEND_APART)).sort((a, b) => far(b) - far(a))[0] ?? along(f, -3.5 * S, 3 * S);
+    const mid = along(f, (pts.half / 2) * S);
+    pet.follow.goal = { x: p.x, z: p.z, face: facingOf(p, mid), court: true };
+  }
+  function friendBack() {
+    const pet = query(world(), 'follow').find((e) => e.follow.goal?.court);
+    if (pet) delete pet.follow.goal;
   }
   // The spots of n children near the court, at least a body apart, where no body covers a point of
   // the court in the view from the azimuth az. The nearest spots to the court come first.
@@ -323,8 +345,7 @@ export function createFolk(deps) {
     if (!folk.shardShown) {
       folk.shardShown = true;
       say('loco.shard', {});
-      later(SHOW_SHARD, () => { if (game?.phase === 'show') callNow(); });
-      return;
+      return showTurn();
     }
     callNow();
   }
@@ -353,7 +374,8 @@ export function createFolk(deps) {
   }
   function aimStep() {
     const n = game.court.length;
-    const k = aimSquare(game.held, def.loCo, n);
+    // After two misses the see-through shard stops on the called square (#212).
+    const k = Math.min(aimSquare(game.held, def.loCo, n), game.badThrows >= THROW_HELP ? game.call.square : n);
     if (k === game.aimAt) return;
     game.aimAt = k;
     showAim(shardPoint(geo.loco, game.court, k + 0.5));
@@ -371,7 +393,12 @@ export function createFolk(deps) {
   }
   function throwEnd() {
     if (game?.phase !== 'aim') return;
-    const place = throwPlace(game.held, def.loCo, game.court.length);
+    if (game.badThrows >= THROW_HELP && game.aimAt < game.call.square) {
+      showAim(null);
+      game.phase = 'throw';
+      return say('loco.how.throw', {});
+    }
+    const place = game.badThrows >= THROW_HELP ? game.call.square + 0.5 : throwPlace(game.held, def.loCo, game.court.length);
     const r = judgeThrow(game.court, game.call.square, place, def.loCo);
     showAim(null);
     const shard = getEntity(world(), 'folk:shard');
@@ -385,6 +412,7 @@ export function createFolk(deps) {
     deps.skill({ type: 'skill', skill: game.skill, level: game.level, task: 'folk-loco', id: 'folk:shard', correct: r.result === 'in', solved: r.result === 'in', efficient: r.result === 'in', first: game.first, mashing: false, evidence: true, parts: [Math.round(place * 10) / 10], target: game.call.square + 0.5 });
     game.first = false;
     game.throwMisses = r.result === 'in' ? 0 : (game.throwMisses ?? 0) + 1;
+    game.badThrows = r.result === 'in' ? 0 : game.badThrows + 1;
     if (r.result === 'in') {
       // A throw in the called square: the next calls can go farther (#114).
       const folk = (deps.profile.folk ??= {});
@@ -459,13 +487,20 @@ export function createFolk(deps) {
     });
     deps.emit({ type: 'demo', game: 'loco', throw: k });
   }
-  // A press of the jump on the court: one square, or two over the shard with a long press.
+  // The point of a place of the path of the hops (src/core/folkgames.js).
+  function hopPoint(pos) {
+    const pts = courtPoints(geo.loco, game.court);
+    if (pos < 0) return pts.start;
+    const square = squareAt(game.hops, pos);
+    return square !== null ? pts.squares[square] : pos > game.court.length ? pts.home : pts.rest;
+  }
+  // A press of the hop on the court: one square, or over the shard with a long press.
   function hopPress(held) {
     if (game?.phase !== 'hop') return false;
     // At grades K to 2, a press during a hop waits and acts when the hop ends (#132: three quick
     // presses ended the turn near its end; rule 22: mashing is no evidence, not an error).
     const early = def.loCo.settle - (now - game.hops.last);
-    if (early > 0 && Number(deps.profile.grade ?? 1) <= HOLD_GRADE) {
+    if (early > 0 && now >= game.hops.last && Number(deps.profile.grade ?? 1) <= HOLD_GRADE) {
       if (!game.hopWait) {
         game.hopWait = true;
         later(early + 0.01, () => {
@@ -477,69 +512,70 @@ export function createFolk(deps) {
       return true;
     }
     const long = held >= def.loCo.long;
-    const pts = courtPoints(geo.loco, game.court);
     const events = hop(game.hops, { long, time: now }, def.loCo);
     for (const ev of events) {
       if (ev.type === 'land') {
-        jumpTo(pts.squares[ev.square]);
+        jumpTo(hopPoint(game.hops.pos));
         // The children say the number of the square (count on).
         say(`num.${ev.value}`, {}, childOf(ev.square));
       } else if (ev.type === 'rest') {
-        jumpTo(pts.rest);
-        // At the half circle a child says the way back, and the shard glows (#122: "I counted một to
-        // mười! … But nothing happens now. Did I win?"). When the shard lies on the last square,
-        // the line of the pick says it.
-        if (!events.some((x) => x.type === 'pick')) later(def.loCo.hop + 0.1, () => say('loco.rest', {}));
-        later(def.loCo.hop + 0.2, () => deps.command({ type: 'face', id: 'hero', x: geo.loco.o.x, z: geo.loco.o.z }));
-      } else if (ev.type === 'pick') {
-        later(def.loCo.hop + 0.15, () => {
-          const shard = getEntity(world(), 'folk:shard');
-          if (shard) shard.hidden = true;
-          say('loco.pick', {});
-          deps.emit({ type: 'pick', id: 'hero', item: 'folk:shard' });
-        });
+        jumpTo(hopPoint(game.hops.pos));
+        // At the half circle a child says the way down the other side (#122: "Did I win?").
+        later(def.loCo.hop + 0.1, () => say('loco.rest', {}));
       } else if (ev.type === 'home') {
-        jumpTo(pts.home);
-        later(def.loCo.hop + 0.2, () => roundDone());
-      } else turnEnds(ev);
+        jumpTo(hopPoint(game.hops.pos));
+        later(def.loCo.hop + 0.2, shardBack);
+      } else slipBack(ev);
     }
-    deps.emit({ type: 'hopPress', long, events: events.map((e) => e.type) });
+    if (events.length) deps.emit({ type: 'hopPress', long, events: events.map((e) => e.type) });
     return true;
   }
   const childOf = (k) => (k % 2 ? 'folk:child:1' : 'npc:loco-child');
   function jumpTo(p) {
     deps.command({ type: 'jump', id: 'hero', kind: 'jump', to: { x: p.x, z: p.z }, top: 0.9, time: def.loCo.hop, splash: false });
   }
-  // A landing on the shard, a press too soon (on a line), or a long hop over a square with no
-  // shard: the turn goes to the next child, with no loss.
-  function turnEnds(ev) {
+  // A slip costs one square, not the turn (#212): a foot on a line, or on the square of the shard. The friends
+  // say it at once, and the hero hops back to the last good square.
+  function slipBack(ev) {
+    const g = game;
     say(`loco.fail.${ev.type}`, {});
-    const kind = ev.type;
-    game.misses[kind] = (game.misses[kind] ?? 0) + 1;
-    deps.skill({ type: 'skill', skill: game.skill, level: game.level, task: 'folk-loco', id: 'hero', correct: false, solved: false, efficient: false, first: false, mashing: kind === 'line', evidence: true, parts: game.hops.landed.map((i) => game.court[i].value), target: game.court.length });
-    deps.emit({ type: 'turn', end: kind });
-    game.retry = true;
-    // The children as peers: after two misses of the same kind, an older child shows the skip once
-    // on another square; after two presses too soon, they draw a shorter court.
-    if ((kind === 'shard' || kind === 'skip') && game.misses[kind] >= 2 && !game.demoed) {
-      game.demoed = true;
-      demo();
-      return;
-    }
-    if (kind === 'line' && game.misses.line >= 2 && game.court.length > def.loCo.short) {
-      game.misses.line = 0;
-      game.plan = { ...game.plan, squares: def.loCo.short };
-      game.court = courtOf(game.plan);
-      game.call = null;
-      setCourt(game.court);
-      later(1.2, () => say('loco.slow', {}));
-    }
-    otherTurn();
+    deps.emit({ type: 'hopSlip', kind: ev.type });
+    if (ev.type === 'shard') jumpTo(courtPoints(geo.loco, game.court).squares[ev.square]);
+    later(ev.type === 'shard' ? def.loCo.hop + 0.25 : def.loCo.hop, () => { if (game === g && g.phase === 'hop') jumpTo(hopPoint(g.hops.pos)); });
   }
-  // There and back with the shard is a full game with its prize (#203: two children left at "two more
+  // In front of the shard (#212): a child says the long hop, and the see-through hero stands where it lands.
+  function stepLeap() {
+    const ghost = getEntity(world(), 'folk:leap');
+    const glow = getEntity(world(), 'folk:aimglow');
+    if (!ghost) return;
+    const on = game?.kind === 'loco' && game.phase === 'hop' && beforeShard(game.hops) && now - game.hops.last > def.loCo.settle;
+    if (on && ghost.hidden) {
+      const p = at(hopPoint(game.hops.pos + 2), Math.atan2(geo.loco.dir.x, geo.loco.dir.z));
+      for (const e of [ghost, glow]) {
+        Object.assign(e.position, p);
+        e.hidden = false;
+      }
+      say('loco.far', {});
+    } else if (!on && !ghost.hidden) {
+      ghost.hidden = true;
+      if (glow) glow.hidden = true;
+    }
+  }
+  // Home, beside the start: the shard is the hero's again, and the turn is done.
+  function shardBack() {
+    if (game?.phase !== 'hop') return;
+    game.phase = 'home';
+    const shard = getEntity(world(), 'folk:shard');
+    say('loco.pick', {});
+    if (shard) shard.hidden = true;
+    deps.emit({ type: 'pick', id: 'hero', item: 'folk:shard' });
+    const g = game;
+    later(PICK_LINE, () => { if (game === g) roundDone(); });
+  }
+  // One way around with the shard is a full game with its prize (#203: two children left at "two more
   // turns"). Then the children ask to play again, and the button is the start of the next game.
   function roundDone() {
-    deps.skill({ type: 'skill', skill: game.skill, level: game.level, task: 'folk-loco', id: 'hero', correct: true, solved: true, efficient: true, first: false, mashing: false, evidence: true, parts: game.hops.landed.map((i) => game.court[i].value), target: game.court.length });
+    deps.skill({ type: 'skill', skill: game.skill, level: game.level, task: 'folk-loco', id: 'hero', correct: true, solved: true, efficient: game.hops.slips === 0, first: false, mashing: false, evidence: true, parts: game.hops.landed.map((i) => game.court[i].value), target: game.court.length });
     game.rounds += 1;
     deps.emit({ type: 'round', game: 'loco', rounds: game.rounds });
     if (deps.practice() === 'loco') return endSet('loco.good');
@@ -547,6 +583,39 @@ export function createFolk(deps) {
     endSet(first ? 'loco.prize' : 'loco.good');
     askedUntil = now + PRIZE_LINE + ASK_TIME;
     later(PRIZE_LINE, () => { if (!game) say('loco.again', {}); });
+  }
+  // The first game of a child (#212): a child of the village plays one turn first, with the throw, the hops one
+  // way around, and the long hop over the shard.
+  function showTurn() {
+    const g = game;
+    game.phase = 'other';
+    const kid = getEntity(world(), 'folk:child:1');
+    const pts = courtPoints(geo.loco, game.court);
+    const shard = getEntity(world(), 'folk:shard');
+    const home = kid ? { ...kid.position } : null;
+    const facing = Math.atan2(geo.loco.dir.x, geo.loco.dir.z);
+    const s = 1;
+    const path = [...pts.squares.slice(0, pts.half), pts.rest, ...pts.squares.slice(pts.half), pts.aside].filter((p) => p !== pts.squares[s]);
+    const go = (t, fn) => later(t, () => { if (game === g && g.phase === 'other') fn(); });
+    if (kid) Object.assign(kid.position, at(pts.aside, facing));
+    go(SHOW_THROW, () => {
+      if (!shard) return;
+      Object.assign(shard.position, at(pts.squares[s]));
+      shard.thrown = { t: 0, from: { ...(kid?.position ?? pts.start) } };
+      say('loco.demo', {}, kid?.id);
+    });
+    path.forEach((p, k) => go(SHOW_THROW + 1 + k * SHOW_HOP, () => {
+      if (!kid) return;
+      Object.assign(kid.position, at(p, facing + (k > pts.half - 1 ? Math.PI : 0)));
+      kid.hop = { t: 0 };
+    }));
+    later(SHOW_THROW + 1 + path.length * SHOW_HOP + 0.3, () => {
+      if (kid && home) Object.assign(kid.position, home);
+      if (game !== g) return;
+      if (shard) Object.assign(shard.position, at(along(geo.loco, -0.3 * S, -0.5 * S)));
+      callNow();
+    });
+    deps.emit({ type: 'showTurn', by: kid?.id ?? null, shard: s });
   }
   // The turn of another child, in view and short (#114: "I didn't see their turn"): the child
   // throws the shard to a near square at the start line and hops up the court over it, then the
@@ -560,7 +629,7 @@ export function createFolk(deps) {
     const home = kid ? { ...kid.position } : null;
     const s = 1 + (game.rounds + (game.prev ?? 0)) % 2;
     const facing = Math.atan2(geo.loco.dir.x, geo.loco.dir.z);
-    if (kid) Object.assign(kid.position, at(pts.start, facing));
+    if (kid) Object.assign(kid.position, at(pts.aside, facing));
     later(OTHER_THROW, () => {
       if (shard) {
         Object.assign(shard.position, at(pts.squares[s]));
@@ -583,27 +652,6 @@ export function createFolk(deps) {
     say('loco.turn', {}, kid?.id);
     deps.emit({ type: 'otherTurn', shard: s, hops: squares });
   }
-  // An older child shows the skip once: a pebble on another square, and the hops over it.
-  function demo() {
-    game.phase = 'demo';
-    const kid = getEntity(world(), 'folk:child:2') ?? getEntity(world(), 'folk:child:1');
-    const pts = courtPoints(geo.loco, game.court);
-    const over = game.hops.shard === 2 ? 3 : 2;
-    say('loco.demo', {}, kid?.id);
-    const shard = getEntity(world(), 'folk:shard');
-    if (shard) Object.assign(shard.position, at(pts.squares[over])), shard.hidden = false;
-    const home = kid ? { ...kid.position } : null;
-    const steps = [over - 2, over - 1, over + 1, over + 2].filter((i) => i >= 0);
-    steps.forEach((i, k) => later(1 + k * 0.7, () => {
-      if (!kid) return;
-      Object.assign(kid.position, at(pts.squares[i], kid.position.facing));
-      kid.hop = { t: 0 };
-      deps.callout(`num.${game.court[i].value}`, {}, kid.id);
-    }));
-    later(1 + steps.length * 0.7 + 0.8, () => { if (kid) Object.assign(kid.position, home); otherTurn(); });
-    deps.emit({ type: 'demo', game: 'loco', over });
-  }
-
   // ---------------------------------------------------------------- Nhảy dây
   function newRope() {
     const plan = ropePlan(def.rope.levels, game.skill, rngOf(`rope:${game.rounds}`));
@@ -615,6 +663,11 @@ export function createFolk(deps) {
   function ropePress() {
     if (game?.kind !== 'rope' || game.phase !== 'rope') return false;
     const events = jumpRope(game.rope, def.rope);
+    // The jump comes with the rope (the help after two misses).
+    if (!events.some((ev) => ev.type === 'ready')) ropeHop(events, true);
+    return true;
+  }
+  function ropeHop(events, tap) {
     const count = game.rope.count;
     deps.command({ type: 'jump', id: 'hero', kind: 'hop', to: { x: hero().position.x, z: hero().position.z }, top: 1.2, time: 0.34, splash: false });
     for (const ev of events) {
@@ -622,11 +675,10 @@ export function createFolk(deps) {
         game.offBeat = 0;
         say(`num.${ev.count}`, {});
       }
-      if (ev.type === 'miss') ropeMiss(ev, true);
+      if (ev.type === 'miss') ropeMiss(ev, tap);
       if (ev.type === 'done') ropeDone(ev);
     }
     deps.emit({ type: 'ropeJump', events: events.map((e) => e.type), count });
-    return true;
   }
   function ropeMiss(ev, tap) {
     if (ev.count > 0) say('rope.miss.from', { n: num(ev.count) });
@@ -660,7 +712,7 @@ export function createFolk(deps) {
     deps.emit({ type: 'folk', game: kind, on: false, rounds: game.rounds });
     if (kind === 'loco') startGlow(false);
     game = null;
-    for (const id of ['folk:shard', 'folk:aim', 'folk:aimglow']) {
+    for (const id of ['folk:shard', 'folk:aim', 'folk:aimglow', 'folk:leap']) {
       const e = getEntity(world(), id);
       if (e) e.hidden = true;
     }
@@ -692,6 +744,7 @@ export function createFolk(deps) {
     showRope(ropeOn());
     const h = hero();
     if (!h) return;
+    if (game?.kind !== 'loco') friendBack();
     // The rope turns, with or without the hero.
     const rope = getEntity(world(), 'folk:rope');
     if (rope) {
@@ -702,6 +755,7 @@ export function createFolk(deps) {
     for (const e of world().entities) if (e.hop && e.folkChild) { e.hop.t += dt; if (e.hop.t > 0.5) delete e.hop; }
     const shard = getEntity(world(), 'folk:shard');
     if (shard?.thrown) { shard.thrown.t += dt; if (shard.thrown.t > 0.6) delete shard.thrown; }
+    stepLeap();
     if (!game) return invite(h);
     // The view turned (to the court, at the start of the game): the children go to the side away
     // from the camera again (#99: they stood in front of the court).
@@ -738,10 +792,11 @@ export function createFolk(deps) {
       aimStep();
     }
     else if (game.phase === 'rope') {
-      for (const ev of stepRope(game.rope, dt, def.rope)) {
-        if (ev.type === 'beat') deps.emit({ type: 'ropeBeat', k: ev.k });
-        if (ev.type === 'miss') ropeMiss(ev, false);
-      }
+      const events = stepRope(game.rope, dt, def.rope);
+      for (const ev of events) if (ev.type === 'beat') deps.emit({ type: 'ropeBeat', k: ev.k });
+      const jump = events.filter((ev) => ev.type !== 'beat');
+      if (jump.some((ev) => ev.type === 'count')) ropeHop(jump, false);
+      else for (const ev of jump) ropeMiss(ev, false);
     }
   }
   // The children ask a hero who comes near and does not play.
@@ -782,7 +837,16 @@ export function createFolk(deps) {
     }
     // The throw only near the start line (#132: far away by the buffaloes, the shard still flew).
     const start = game.kind === 'loco' ? courtPoints(geo.loco, game.court).start : null;
-    if (game.kind === 'loco' && (game.phase === 'throw' || game.phase === 'aim') && dist(h.position, start) <= THROW_NEAR) {
+    if (game.kind === 'loco' && game.phase === 'throw' && dist(h.position, start) > THROW_NEAR) {
+      // Away from the start line the press walks there (#212: the button was empty in the court).
+      add({ act: 'start', icon: 'shard', target: 'hero', at: h.position, rank: 0, go: true, run: () => deps.goTo(start) }, reach + 1);
+    } else if (game.kind === 'loco' && game.phase === 'hop') {
+      // The hops (#212): one press, one square; in front of the shard a longer press hops over it.
+      if (beforeShard(game.hops)) add({ act: 'leap', icon: 'leap', target: 'hero', at: h.position, rank: 0, hold: true, run: () => { if (game) game.leapAt = now; }, release: () => hopPress(now - (game?.leapAt ?? now)) }, reach + 1);
+      else add({ act: 'hop', icon: 'jump', target: 'hero', at: h.position, rank: 0, run: () => hopPress(0) }, reach + 1);
+    } else if (game.kind === 'rope' && game.phase === 'rope') {
+      add({ act: 'hop', icon: 'jump', target: 'hero', at: h.position, rank: 0, run: ropePress }, reach + 1);
+    } else if (game.kind === 'loco' && (game.phase === 'throw' || game.phase === 'aim') && dist(h.position, start) <= THROW_NEAR) {
       add({ act: 'throw', icon: 'shard', target: 'hero', at: h.position, rank: 0, hold: true, run: throwStart, release: throwEnd }, reach + 1);
     }
   }
@@ -804,7 +868,7 @@ export function createFolk(deps) {
     return true;
   }
 
-  // A press of the jump: the rope counts it at once; the court waits for the end of the press.
+  // A press of the small jump button: the rope counts it at once; the court waits for the end of the press.
   const jump = () => (game?.kind === 'rope' ? ropePress() : game?.kind === 'loco' && game.phase === 'hop');
   const jumpUp = (held) => hopPress(held);
 

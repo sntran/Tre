@@ -100,7 +100,8 @@ test('the first call comes with no press when the hero stands still by the start
   assert.equal(kid.gesture?.act, 'point');
   assert.ok(Math.hypot(kid.gesture.x - start.x, kid.gesture.z - start.z) < 1e-9, 'the child points at the start line');
   assert.ok(t.events.some((e) => e.type === 'names' && e.ids.includes('folk:start')), 'the start line glows with the line');
-  t.run(9);
+  // A child of the village plays the first turn before the call (#212).
+  t.run(13);
   assert.ok(t.events.some((e) => e.type === 'folkCall'), 'the call came with no press');
   // The line of the start is said whole before the line of the shard.
   assert.ok(t.said.findIndex((l) => l.key === 'loco.join') < t.said.findIndex((l) => l.key === 'loco.shard'));

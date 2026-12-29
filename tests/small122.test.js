@@ -3,6 +3,7 @@
 // calf, the hint of the ferry from the banks, no face over a work, and a short line for a new word.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { squareAt } from '../src/core/folkgames.js';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
 import { load } from './helpers.js';
@@ -59,7 +60,8 @@ test('the line of a guess of the bridge says the count that the gap needed, and 
       ...[4, 4, 4].flatMap((n, i) => [{ press: { plank: n } }, { until: { event: 'pick', timeout: 20 } }, { press: { screenOf: 'bridge-gap' } }, { until: { event: 'put', timeout: 20 } }, { wait: i === 2 ? 1 : 1.5 }]),
       { press: { screenOf: 'bridge-gap' } },
       { until: { event: 'solid', timeout: 20 } },
-      { wait: 1 },
+      // The count of the right row in gold comes first (#210).
+      { wait: 12 },
     ],
   }, {
     onSession: (x) => {
@@ -108,7 +110,7 @@ function makeFolk(az = Math.PI / 4) {
 test('at the half circle a child says the way back and the shard glows; on the way back the numbers are said', () => {
   const t = makeFolk();
   assert.ok(t.folk.join('loco'));
-  for (let i = 0; i < 12 / DT && t.folk.stateOf().phase !== 'throw'; i++) t.folk.tick(DT);
+  for (let i = 0; i < 20 / DT && t.folk.stateOf().phase !== 'throw'; i++) t.folk.tick(DT);
   const call = t.folk.stateOf().call;
   const a = t.act();
   a.run();
@@ -118,22 +120,22 @@ test('at the half circle a child says the way back and the shard glows; on the w
   assert.equal(t.folk.stateOf().phase, 'hop', t.said.map((l) => l.key).join(', '));
   const court = t.folk.stateOf().court;
   const n = court.length;
-  // Hop up and back: a long press over the square of the shard.
-  let pos = -1;
+  // One way around (#212): up one side, the rest at the top, and down the other side; a long press over the
+  // square of the shard.
+  const half = n / 2;
   const keysFrom = (k) => t.said.slice(k).map((l) => l.key);
   let atRest = 0;
-  while (pos < 2 * n + 1) {
-    const sq = (p) => (p >= 0 && p < n ? p : p > n && p <= 2 * n ? 2 * n - p : null);
-    const long = sq(pos + 1) === call;
-    if (pos + 1 === n) atRest = t.said.length;
-    t.folk.jumpUp(long ? folkData.loCo.long + 0.1 : 0.1);
-    pos += long ? 2 : 1;
+  for (let i = 0; i < 16 && t.folk.stateOf()?.phase === 'hop'; i++) {
+    const { hops } = t.folk.stateOf();
+    const next = squareAt({ court }, hops.pos + 1);
+    if (next === null && hops.pos < half + 1) atRest = t.said.length;
+    t.folk.jumpUp(next === call ? folkData.loCo.long + 0.1 : 0.1);
     t.run(folkData.loCo.settle + 0.6);
   }
   const back = keysFrom(atRest);
-  assert.ok(back.includes('loco.rest') || back.includes('loco.pick'), back.join(', '));
-  if (call !== n - 1) assert.equal(back[0], 'loco.rest', back.join(', '));
-  assert.ok(back.filter((k) => k.startsWith('num.')).length >= n - 2, `the numbers on the way back: ${back.join(', ')}`);
+  assert.equal(back[0], 'loco.rest', back.join(', '));
+  assert.ok(back.filter((k) => k.startsWith('num.')).length >= half - 1, `the numbers on the way down: ${back.join(', ')}`);
+  assert.ok(back.includes('loco.pick'), 'the shard comes back to the hero at the end');
 });
 
 test('from each of the four angles of the view, no child of the hopscotch stands on a square, with the width of the body', () => {
@@ -332,7 +334,7 @@ test('each name of a calling has a line of what it is, after the done line', () 
   assert.equal(vi['calling.woodcutter.who'], 'Tiều phu là người chặt cây trong rừng.');
 });
 
-test('at grade 1 the words of the fisher come when they are used (#130): "khe" at the first stake while the stakes glow, "đăng" at the second, and the tide while it rises; at grade 3 no word line', async () => {
+test('at grade 1 the words of the fisher come when they are used (#130): "khe" at the first stake while the stakes bob, "đăng" at the second, and the tide while it rises; at grade 3 no word line', async () => {
   const s0 = load('tests/stories/trial-fisher.json');
   // Up to the first tide.
   const upTo = s0.steps.findIndex((x) => x.until?.event === 'tide') + 1;
@@ -345,7 +347,7 @@ test('at grade 1 the words of the fisher come when they are used (#130): "khe" a
         s = x;
         x.listen((e) => {
           if (e.type === 'open' && e.textKey) said.push({ key: e.textKey, screen: e.screen });
-          if (e.type === 'cue' && said.at(-1)?.key.startsWith('word.')) cues.push(...e.ids);
+          if (e.type === 'cue' && said.at(-1)?.key.startsWith('word.')) cues.push(...e.bobs); // they bob, with no red circle: they are nothing to touch (#210)
         });
       },
     });
@@ -358,7 +360,7 @@ test('at grade 1 the words of the fisher come when they are used (#130): "khe" a
   assert.deepEqual(g1.said.filter((l) => l.screen === 'dialogue').map((l) => l.key), ['dlg.fisher.trial.n1', 'dlg.fisher.trial.n2', 'dlg.fisher.trial.n4', 'dlg.fisher.trial.n5']);
   assert.ok(keys.indexOf('word.khe') > keys.indexOf('dlg.fisher.trial.n5') && keys.indexOf('word.dang') > keys.indexOf('word.khe'), keys.join(', '));
   assert.ok(keys.includes('fisher.tide.up'), keys.join(', '));
-  assert.ok(g1.cues.includes('stake:fisher:a'), `the stakes glow: ${g1.cues.join(', ')}`);
+  assert.ok(g1.cues.includes('stake:fisher:a'), `the stakes bob: ${g1.cues.join(', ')}`);
   assert.ok(g1.s.profile.flags['word.khe'], 'the flag keeps it');
   // Grade 3 (the boat): the talk only.
   const g3 = await play(3, s0.steps.findIndex((x) => x.read === true) + 1);

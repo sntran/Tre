@@ -218,6 +218,9 @@ export function tapDance(st, task, drum, data) {
   return out;
 }
 
+// The next beat of the dance that the child has not hit, or null.
+export const nextBeat = (st, task) => task.targets.find((t) => !st.hit.includes(t)) ?? null;
+
 const SLOWEST = 2; // seconds: for a dance of an old save, which has no slowest beat
 // A miss: the dancers stop with a laugh, and the drummer starts again from the last good jump, a
 // little slower, never slower than the slowest beat (#9: the presses of a child who pressed fast made

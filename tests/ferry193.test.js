@@ -191,6 +191,6 @@ test('no bank hides a plank of the pile at the bridge, at each turn of the view 
   let s = null;
   await runHeadless({ ...raw, steps: raw.steps.slice(0, 3) }, { onSession: (x) => { s = x; } });
   const planks = query(s.state, 'item', 'position').filter((e) => e.item.zone === 'bridge-pile');
-  assert.equal(planks.length, 9);
+  assert.equal(planks.length, 11, 'three of each length, and the two small planks of grade 1 (#210)');
   assert.deepEqual(planks.flatMap((e) => TURNS.map((az) => coverOf(s.map, s.tileMap, e, az)).filter(Boolean).map((c) => `${e.id} ${c}`)), []);
 });

@@ -11,7 +11,7 @@ import { basketRowAt, matSlot, spareStake, inHands, DESK_COLORS, AIM_RISE } from
 import { atWork } from './world/systems/schedule.js';
 import { STEP } from './world/step.js';
 import { allowedSlots, takeBackSlot, stakeResult, rowAtFloat } from './world/trials.js';
-import { UNIT_PACE, COUNT_LEAD, ROW_NAME, EXTRA_LINE, springEnd, layEnd, PIECE_NAME, PIECES_LINE, shortPiece, badPiece, layPlan, LAY_PACE, LAY_LINE, QUICK_PIECE, DIFF_SHOW, REST_LINE } from './world/zones.js';
+import { UNIT_PACE, COUNT_LEAD, WRONG_SHOW, ROW_NAME, EXTRA_LINE, springEnd, layEnd, PIECE_NAME, PIECES_LINE, shortPiece, badPiece, layPlan, LAY_PACE, LAY_LINE, QUICK_PIECE, DIFF_SHOW, REST_LINE } from './world/zones.js';
 
 // The zones where the parts of a try go, in the order of the search.
 const PLACES = ['exact', 'bundle', 'basket', 'line', 'forge', 'woodpile', 'spots'];
@@ -388,7 +388,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     // counts the child's own work on the place (the rods on the mat, each row of the basket) and
     // marks what went wrong. The move of the mentor comes after the count; a mark is the count.
     // A right cut of the woodcutter is counted too (#80: the stem went away with no count and no line).
-    const count = task && (!input.solved || task.tz?.zone.cutPieces) ? doMove(key, 'count', { target: input.target, solved: Boolean(input.solved) }) : 0;
+    const count = task && input.wait === undefined && (!input.solved || task.tz?.zone.cutPieces) ? doMove(key, 'count', { target: input.target, solved: Boolean(input.solved) }) : 0;
     // The world fixes the work (the extra rods or bunches go back): the work is right, and no help
     // comes (#74: no demonstration, no smaller, no share, no offer). The record keeps the try as a
     // try with help.
@@ -402,7 +402,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     if (count > 0 && r.move === 'mark') return;
     // The count of the desks of the share says the next step (#116): no move after it.
     if (count > 0 && key === 'trial-scholar' && task?.tz?.zone.plan?.form === 'share' && SHARE_SHOWS.has(r.move)) return;
-    if (r.move !== 'wait') schedule(key, r.move, { remembered: r.remembered, delay: (count > 0 ? count + COUNT_GAP : 0) + (r.delay ?? 0), target: input.target, solved: input.solved });
+    if (r.move !== 'wait') schedule(key, r.move, { remembered: r.remembered, delay: (count > 0 ? count + COUNT_GAP : input.wait ?? 0) + (r.delay ?? 0), target: input.target, solved: input.solved });
   }
 
   // The work of a wrong try is right once its extra things are back: more rods than a bundle, or
@@ -444,12 +444,12 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
   }
 
   // A plank too long on the bridge: the world judged the try at once (no skill event); the mentor
-  // reads it as a miss.
+  // reads it as a miss. Its help waits for the line of the fisher and the way of the plank back (#210).
   function long(ev) {
     const task = taskOf('bridge');
     if (!task || !defOf('bridge')) return;
     const parts = itemsOf(task.place).map((e) => e.item.size);
-    commit('bridge', { parts, target: task.place.zone.gap, solved: false, mashing: false, resets: 0, skill: null }, task);
+    commit('bridge', { parts, target: task.place.zone.gap, solved: false, mashing: false, resets: 0, skill: null, wait: WRONG_SHOW + 6 }, task);
   }
 
   // An event of the world: the actions of the hands of the hero (a thing taken, put, added, or
@@ -1792,7 +1792,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
   function markSteps(task, fam, info, s, t) {
     if (task.tz?.zone.stem && task.tz.zone.marks?.length && !task.tz.zone.cut) return stemSteps(task, s, t);
     const parts = itemsOf(task.place);
-    if (task.place?.zone.rule === 'span' && parts.length) return unitSteps(task, parts, s, t);
+    if (task.place?.zone.rule === 'span' && parts.length) return shortSteps(task, parts, s, t);
     s.say(t, lineOf(task.key, 'mark'));
     let total = 0;
     // The things of one unit each (the ducks), counted by groups from grade 3 and with the total at
@@ -1961,86 +1961,43 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     return t + 2;
   }
 
-  // The count of a try on the bridge (#71: the count "ba, tám, mười ba" went plank by plank, and no
-  // child knew why): the person counts the units of the planks one by one from the near end,
-  // "một, hai, ba, bốn", and the mark of each unit lights up at its word. The count stops at the far
-  // bank: the part of a plank that is too long glows there, and the fisher says so (the place
-  // system). A short try ends with a point at the empty part of the gap. The world keeps the planks
-  // of the try for the time of the count (countTime in src/core/world/zones.js).
-  // The planks of the last count of each gap (its round): a later count of the same gap counts on
-  // from the planks that stayed (#90: after each plank that was too long, the fisher counted every
-  // unit from "một" to "mười hai" again, about 10 seconds, and the children waited).
-  const counted = new Map();
-  function unitSteps(task, parts, s, t) {
+  // The mark of a short row on the bridge: the person points at the empty part and says how much is missing
+  // (#130). No count and no gold here (#210): they are only for a row that fits (countRow). A plank that is too
+  // long has its line from the world (src/core/world/systems/place.js).
+  function shortSteps(task, parts, s, t) {
     const z = task.place.zone;
-    const long = parts.reduce((a, e) => a + (e.item.size ?? 0), 0) > z.gap;
-    // After a plank that is too long, the line of the fisher comes from the world at once.
-    if (!long) s.say(t, lineOf(task.key, 'mark'));
-    const key = `${task.place.id}:${z.round ?? 0}`;
-    const last = counted.get(key) ?? [];
-    counted.set(key, parts.map((e) => e.id));
-    let stay = 0;
-    while (stay < parts.length && parts[stay].id === last[stay]) stay += 1;
-    // The planks that stayed: their units glow at once, and the count starts with the last of
-    // them ("… mười một, mười hai"). The plank after them is never one that stayed.
-    stay = Math.min(stay, parts.length - 1);
-    let u = 0;
-    let from = 0;
-    for (const e of parts.slice(0, stay)) {
-      const top = e.position.y + 0.8 + 0.02;
-      for (let i = 0; i < (e.item.size ?? 1) && u < z.gap; i++) {
-        u += 1;
-        s.steps.push({ at: t, spawn: { look: 'unit-glow', x: z.lane, z: z.from + u - 0.5, y: top } });
-      }
+    const u = parts.reduce((a, e) => a + (e.item.size ?? 0), 0);
+    if (u >= z.gap) return t;
+    s.say(t, lineOf(task.key, 'mark'));
+    const end = { x: z.lane, z: z.from + u + 0.5 };
+    s.point(t + 2, end, 2);
+    s.mark(t + 2, end, 4);
+    const miss = z.gap - u;
+    s.say(t + 2.2, miss === 1 ? 'mentor.bridge.missing.one' : 'mentor.bridge.missing', { n: { key: `num.${Math.min(30, miss)}` } });
+    return t + 4;
+  }
+
+  // The count of a right row on the bridge (#210): the bridge is solid, and the person counts the units of the
+  // planks from the near end, "một, hai, ba", and each unit turns gold at its word (#71). Return its seconds.
+  function countRow(zoneEnt) {
+    const w = world();
+    const z = zoneEnt.zone;
+    const person = getEntity(w, defOf('bridge')?.person);
+    const nghe = getEntity(w, 'friend:nghe');
+    const near = person && !person.hidden && atWork(person, w.clock.minutes) && Math.hypot(person.position.x - z.lane, person.position.z - z.from) <= AWAY;
+    const who = near ? person : nghe && !nghe.hidden ? nghe : null;
+    if (!who) return 0;
+    const steps = [];
+    for (let u = 1; u <= z.gap; u++) {
+      const at = COUNT_LEAD + (u - 1) * UNIT_PACE;
+      steps.push({ at, spawn: { look: 'unit-glow', x: z.lane, z: z.from + u - 0.5, y: z.deckY + 0.02 } });
+      if (u <= 30) steps.push({ at: at + 0.05, say: { id: who.id, key: `num.${u}`, params: {}, happened: true } });
     }
-    if (u > 0) {
-      s.point(t + COUNT_LEAD, { x: z.lane, z: z.from + u - 0.5 }, UNIT_PACE);
-      if (u <= 30) s.say(t + COUNT_LEAD + 0.05, `num.${u}`);
-      from = u - 1;
-    }
-    for (const e of parts.slice(stay)) {
-      if (u >= z.gap) break;
-      s.point(t + COUNT_LEAD + (u - from) * UNIT_PACE, { x: z.lane, z: z.from + u + (e.item.size ?? 1) / 2 }, (e.item.size ?? 1) * UNIT_PACE);
-      // The top of the plank: a plank on the gap has its top at the deck, and one that is too long
-      // lies on the far bank, higher.
-      const top = e.position.y + 0.8 + 0.02;
-      for (let i = 0; i < (e.item.size ?? 1) && u < z.gap; i++) {
-        u += 1;
-        const at = t + COUNT_LEAD + (u - 1 - from) * UNIT_PACE;
-        s.steps.push({ at, spawn: { look: 'unit-glow', x: z.lane, z: z.from + u - 0.5, y: top } });
-        if (u <= 30) s.say(at + 0.05, `num.${u}`);
-      }
-    }
-    t += COUNT_LEAD + (u - from) * UNIT_PACE;
-    const end = long ? { x: z.lane, z: z.from + z.gap + 1 } : { x: z.lane, z: z.from + u + 0.5 };
-    s.point(t, end, 2);
-    s.mark(t, end, 4);
-    // A short try: the count ends with what is missing, at the empty part (#130: the count of the
-    // deck did not say how much more the next plank must cover).
-    if (!long && u < z.gap) {
-      const miss = z.gap - u;
-      s.say(t + 0.2, miss === 1 ? 'mentor.bridge.missing.one' : 'mentor.bridge.missing', { n: { key: `num.${Math.min(30, miss)}` } });
-      t += 1.8;
-    }
-    if (long) {
-      // After the count of a plank that is too long: the next step, and the planks of the pile that
-      // fit the rest of the gap glow until the next pick (#85: the child took the same long plank
-      // five times, and nothing said what to do next; #90: the planks shorter than the long one
-      // glowed, but none of them fitted a rest of 1 or 2). When no plank fits the rest, the person
-      // says so, and the last plank that stays glows: the big button takes it back.
-      const rest = z.gap - parts.slice(0, -1).reduce((a, e) => a + (e.item.size ?? 0), 0);
-      const fit = task.piles.flatMap(itemsOf).filter((e) => !e.item.held && (e.item.size ?? 1) <= rest).map((e) => e.id);
-      const stay = parts.at(-2);
-      if (!fit.length && stay) {
-        s.say(t + 2, lineOf(task.key, 'stuck'));
-        s.steps.push({ at: t + 2, glow: { ids: [stay.id] } });
-      } else {
-        s.say(t + 2, lineOf(task.key, 'shorter'));
-        s.steps.push({ at: t + 2, glow: { ids: fit } });
-      }
-      return t + 4.5;
-    }
-    return t + 2;
+    const end = COUNT_LEAD + z.gap * UNIT_PACE + 1;
+    steps.push({ at: end, end: true });
+    endScript(w, getEntity(w, 'script:bridge'));
+    addEntity(w, { id: 'script:bridge', script: { key: 'bridge', move: 'count', t: 0, watch: false, i: 0, steps, spawned: [] } });
+    return end;
   }
 
   // A demonstration on another instance, next to the person: the parts of another target, the
@@ -2322,6 +2279,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     long,
     touched,
     worldEvent,
+    countRow,
     checkThing,
     wave,
     taskOfPerson,

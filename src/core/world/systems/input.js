@@ -111,8 +111,9 @@ export function input(world, dt, rng, env) {
       world.events.push({ type: 'flick', id: e.id, sound: 'huff' });
     } else if (c.type === 'stay' && e.schedule) {
       e.schedule.stay = Boolean(c.on);
-    } else if (c.type === 'jump' && e.position && !e.jump && !e.fall && !e.riding) {
-      // The jump starts with a short crouch; the move system plays its arc.
+    } else if (c.type === 'jump' && e.position && !e.jump && !e.fall && (!e.riding || c.out)) {
+      // The jump starts with a short crouch; the move system plays its arc. out: the hop to the land from a
+      // place with no way out, also on Nghé (#211).
       delete e.intent;
       delete e.route;
       e.jump = { t: 0, crouch: CROUCH, from: { x: e.position.x, z: e.position.z, y: e.position.y }, to: { x: c.to.x, z: c.to.z }, top: c.top, time: c.time, splash: Boolean(c.splash), fall: c.fall ?? null };

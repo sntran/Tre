@@ -40,7 +40,7 @@ test('at night the lines of Nghé turn the view to the planks for the guess, and
   let s = null;
   const views = [];
   const lines = [];
-  const failures = await runHeadless({ name: 'bridge-night-view', profile: profile({ 'trial.fisher.done': true }), clock: 1260, at: ['phu-dong', 46, 61], steps: [{ wait: 6 }, { press: { guess: 3 } }, { until: { event: 'guess', timeout: 5 } }, { wait: 2 }] }, {
+  const failures = await runHeadless({ name: 'bridge-night-view', profile: profile({ 'trial.fisher.done': true }), clock: 1260, at: ['phu-dong', 46, 61], steps: [{ wait: 6 }, { press: { guess: 3 } }, { until: { event: 'guess', timeout: 5 } }, { wait: 4 }] }, {
     onSession: (x) => { s = x; x.listen((e) => { if (e.type === 'workView') views.push({ ...e, hero: { ...getEntity(x.state, 'hero').position }, rows: query(x.state, 'guess').map((g) => ({ id: g.id, ...g.position })) }); if (e.type === 'open') lines.push(e.textKey); }); },
   });
   assert.deepEqual(failures, []);

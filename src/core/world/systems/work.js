@@ -27,6 +27,7 @@ import { query, getEntity, addEntity, removeEntity, takeWork } from '../state.js
 import { REACH, nearestPoint, BASKET_FLOOR, ROLL_STEP, ROLL_TIME, LAY_STEP, springTime, layTime, cutCount, badPiece, layCount, SHORT_SHOW, CUT_STAY, CUT_STAY_RIGHT, DIFF_SHOW } from '../zones.js';
 import { taskOf, basketPlan, rodsPlan, rowPlan, rowAtFloat, boatResult, stemPlan, fracCut, colorAt, colorRight, fairResult, MODEL_DOSES, tieResult, tightSlot, allowedSlots, takeBackSlot, glowAt, quenchResult, stakeResult, basketResult, cutResult, staffResult, trialSkill, feedResult, tenResult, hearthResult, shareResult } from '../trials.js';
 import { exactResult } from '../days.js';
+import { GUIDE_FAILS } from '../../guide.js';
 import { createRng, hashSeed } from '../../rng.js';
 import { STEP } from '../step.js';
 import { atWork } from './schedule.js';
@@ -1211,12 +1212,14 @@ export function gatherHand(world, thing, from) {
   const plan = tz?.zone.plan;
   if (!plan || plan.form !== 'share' || tz.zone.done || thing.item.kind !== 'rod' || thing.item.task !== 'trial-scholar' || !thing.item.held) return;
   const zone = from ? zoneEnt(world, from)?.zone : null;
-  if (!zone || !['heap', 'bundle'].includes(zone.rule)) return;
+  // Out of the box too, when it has one more for each desk (#211).
+  const box = zone?.id === 'box';
+  if (!zone || !(box || ['heap', 'bundle'].includes(zone.rule))) return;
   const loose = zone.items.map((id) => getEntity(world, id)).filter((r) => r && r.item.kind === 'rod' && !r.item.held && !r.hidden && !r.item.set);
   // The rest of the share, which is not enough for a round, goes in one handful too (#206).
   const heap = zoneEnt(world, 'rods')?.zone;
   const all = ['rods', 'mat'].reduce((n, id) => n + freeThings(world, zoneEnt(world, id)?.zone).length, 0);
-  const rest = loose.length < plan.k - 1 && loose.length === all && !freeThings(world, heap, 'rodbundle').length;
+  const rest = !box && loose.length < plan.k - 1 && loose.length === all && !freeThings(world, heap, 'rodbundle').length;
   if (plan.k < 2 || !loose.length || (loose.length < plan.k - 1 && !rest)) return;
   const more = loose.slice(-(plan.k - 1));
   for (const r of more) {
@@ -1230,6 +1233,7 @@ export function gatherHand(world, thing, from) {
   const holder = getEntity(world, thing.item.held);
   if (holder) holder.carry = thing.look;
   if (zone.rule === 'heap') packHeap(world, zone);
+  else if (box) packDesk(world, zone);
   else packMat(world, zone);
 }
 // The other rods of a handful (entities).
@@ -1643,7 +1647,9 @@ function act(world, e, want, env) {
       // Too many: the last things go back to the pile, until the place is not over.
       let rest = sum;
       while (rest > task.need && brought.length) {
-        const t = brought.pop();
+        // First a thing that is not more than the extra (#210: for four extra bowls, a tray of five went back).
+        const k = brought.findLastIndex((x) => x.item.size <= rest - task.need);
+        const [t] = brought.splice(k >= 0 ? k : brought.length - 1, 1);
         place.zone.items = place.zone.items.filter((id) => id !== t.id);
         rest -= t.item.size;
         toHeap(world, t);
@@ -1704,6 +1710,12 @@ function act(world, e, want, env) {
     const trough = zoneEnt(world, 'trough');
     const warm = tz.zone.form === 'water' && (trough?.zone.warm ?? 0) >= task.warmAfter;
     const right = color ? colorRight(color) : quenchResult(value, task.glow);
+    // After two bent bars the smith holds the tongs (#210): a press before the red does not spoil the bar, and
+    // he says what to wait for.
+    if (!right && forgeHelped(tz) && color !== 'orange' && color !== 'yellow') {
+      say(world, 'call', 'npc:smith', { key: 'mentor.show.smith.rest', happened: true });
+      return;
+    }
     const solved = right && !warm;
     if (tz.zone.quenches !== undefined) tz.zone.quenches += 1;
     commit(world, tz, task, { solved, first: tz.zone.quenches === undefined ? undefined : tz.zone.quenches === 1, parts: color ? [['dark', 'cherry', 'orange', 'yellow', 'cool'].indexOf(color)] : [Math.round(value * 10)], target: color ? 1 : Math.round(task.glow.hot * 10) });
@@ -1731,6 +1743,8 @@ function act(world, e, want, env) {
     } else {
       iron.look = 'iron-bent';
       tz.zone.bent = BEND;
+      // The errors of the ore before the fire are no bent bars (#210).
+      tz.zone.bends = (tz.zone.bends ?? 0) + 1;
       const early = color ? color === 'dark' || color === 'cool' : value > 0 && tz.zone.heat % (task.glow.rise + task.hold + task.glow.dim + task.glow.cold) < task.glow.rise;
       say(world, 'bend', iron.id, { sound: 'plank-down', early, color, warm });
       // The smith says what happened first, in words that a child knows (#70): not hot enough yet,
@@ -1755,7 +1769,6 @@ function act(world, e, want, env) {
       if (gac) {
         tz.zone.gacBack = GAC_SHOW;
         gac.position = { x: iron.position.x + 0.8, y: iron.position.y + 1.2, z: iron.position.z, facing: 0 };
-        world.events.push({ type: 'glowThings', ids: [gac.id] });
       }
       if (key === 'smith.warm') {
         const smith = getEntity(world, 'npc:smith');
@@ -1864,7 +1877,8 @@ function act(world, e, want, env) {
     // grade 1 cut at the first ring, and she never learned to hold the button): the mark shows at
     // the first ring, and the person says to hold the button longer.
     const heldFor = aim?.t ?? want.held ?? 0;
-    if (want.at == null && aim?.culm === i && heldFor < AIM_RISE && culm && !tz.zone.cut) {
+    const goal = ringHelp(tz, task);
+    if (want.at == null && aim?.culm === i && (heldFor < AIM_RISE || (goal && aim.at < goal)) && culm && !tz.zone.cut) {
       addEntity(world, { id: 'aim:staffs', position: { ...culm.position, y: culm.position.y + 1 }, look: 'chalk' });
       tz.zone.quick = QUICK_SHOW;
       return say(world, 'quick', tz.id, { culm: i, sound: 'tap' });
@@ -2059,6 +2073,11 @@ function addIron(world, tz, id) {
   say(world, 'fire', tz.id, { sound: 'lantern' });
 }
 
+// The help at the fire after GUIDE_FAILS bent bars, and the red of the bar now.
+const RED_STAY = 15;
+const forgeHelped = (tz) => (tz.zone.bends ?? 0) >= GUIDE_FAILS;
+const forgeRed = (z, task) => (task.colors ? colorRight(colorAt(z.heat, task.colors)) : quenchResult(glowAt(z.heat, task.glow, task.hold), task.glow));
+
 function tickForge(world, tz, dt, env) {
   const task = taskFor(env, tz.zone);
   if (tz.zone.gacBack) {
@@ -2121,7 +2140,12 @@ function tickForge(world, tz, dt, env) {
     if (!h || Math.hypot(h.position.x - tz.zone.anvil.x, h.position.z - tz.zone.anvil.z) > REACH + 3) return;
     delete tz.zone.waitHero;
   }
-  tz.zone.heat += dt;
+  // With his help, the red stays until the child dips the bar (at most RED_STAY seconds).
+  if (forgeHelped(tz) && forgeRed(tz.zone, task) && (tz.zone.redFor ?? 0) < RED_STAY) tz.zone.redFor = (tz.zone.redFor ?? 0) + dt;
+  else {
+    tz.zone.heat += dt;
+    if (!forgeRed(tz.zone, task)) delete tz.zone.redFor;
+  }
   let hot;
   if (task.colors) {
     // The colors of the fire (#102): no sound and no glow of the cue says when.
@@ -2148,7 +2172,6 @@ function tickForge(world, tz, dt, env) {
     tz.zone.gacBack = GAC_SHOW;
     gac.position = { x: iron.position.x + 0.8, y: iron.position.y + 1.2, z: iron.position.z, facing: 0 };
     say(world, 'call', 'npc:smith', { key: 'smith.gac', params: {} });
-    world.events.push({ type: 'glowThings', ids: [gac.id] });
   }
   tz.zone.demoHot = (tz.zone.demoHot ?? 0) + dt;
   if (tz.zone.demoHot < DEMO_WAIT) return;
@@ -2979,6 +3002,8 @@ function tickShare(world, tz, dt, env) {
 
 // The mark of a slash goes up the culm while the button is down (up to the reach of the hand);
 // after the pieces that are not equal break, their culms grow again.
+// The right ring for the help after AIM_MISSES misses: of the sample staff, or of a staff that stands; else null.
+const ringHelp = (tz, task) => ((tz.zone.fails ?? 0) >= AIM_MISSES ? task.length ?? tz.zone.pieces.find((p) => p !== null) ?? null : null);
 function tickSlash(world, tz, dt, env) {
   const aim = tz.zone.aim;
   if (aim) {
@@ -2986,6 +3011,9 @@ function tickSlash(world, tz, dt, env) {
     aim.t += dt;
     const was = aim.at;
     aim.at = aimAt(aim.t, task.reach, aimRise(tz.zone));
+    // After two misses the knife stops at the right ring (#210).
+    const goal = ringHelp(tz, task);
+    if (goal && aim.at > goal) aim.at = goal;
     const culm = getEntity(world, `culm:staffs:${aim.culm}`);
     const mark = getEntity(world, 'aim:staffs');
     if (culm && mark) mark.position = { ...culm.position, y: culm.position.y + aim.at };

@@ -351,9 +351,9 @@ function heapThingNear(things, hit, reach = 1) {
 export const askingChild = (e, session) => Boolean(e.folkChild && String(e.id).startsWith('npc:') && !session.inTask());
 
 export function tapTarget(p, w) {
-  // The plank outlines of the prediction take a tap only with empty hands: with a plank in the
-  // hands, the child puts it (#47).
-  const ghost = w.carrying ? null : guessUnder(p, w.cam, w.guesses ?? []);
+  // The plank outlines of the prediction take a tap also with a thing in the hands (#210): the first plank on
+  // the gap takes the outlines away, so an outline is never in the way of a put.
+  const ghost = guessUnder(p, w.cam, w.guesses ?? []);
   if (ghost) return { guess: { zone: ghost.guess.zone, n: ghost.guess.n } };
   const raid = w.raidAt?.(p);
   if (raid) return raid;

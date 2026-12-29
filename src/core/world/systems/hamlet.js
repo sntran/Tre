@@ -20,7 +20,8 @@
 export const WRITES = ['work', 'zone', 'item', 'position', 'look', 'keep', 'gesture', 'hop', 'hamletPart', 'hamletTap', 'events'];
 
 import { query, getEntity, addEntity, removeEntity, takeWork } from '../state.js';
-import { judgePour, scoopsOf, showsShare, judgeTraps, createDance, stepDance, tapDance } from '../../hamlet.js';
+import { judgePour, scoopsOf, showsShare, judgeTraps, createDance, stepDance, tapDance, nextBeat } from '../../hamlet.js';
+import { GUIDE_FAILS } from '../../guide.js';
 import { trialSkill } from '../trials.js';
 import { factKey } from '../../planting.js';
 import { packHeap } from './work.js';
@@ -331,6 +332,14 @@ function drumWork(world, want) {
   // A second beat of a fast hand on the same jump, or just after the start, is no wrong beat (#209).
   const beat = r.dance.start + r.dance.time / r.dance.period;
   if (r.dance.time < FAST_HAND || (r.dance.last !== null && Math.abs(beat - r.dance.last) <= r.beat.window)) return;
+  // After two wrong beats a press before the jump is no miss (#210): the hero holds the stick up, and the drum
+  // sounds with the jump.
+  const next = nextBeat(r.dance, danceTask(r));
+  if (tz.zone.fails >= GUIDE_FAILS && next !== null && beat < next - r.beat.window) {
+    if (r.stick === undefined) say(world, 'stick', tz.id, { sound: 'tap' });
+    r.stick = want.which ?? 0;
+    return;
+  }
   danceEvents(world, tz, tapDance(r.dance, danceTask(r), want.which ?? 0, r.beat));
 }
 
@@ -342,6 +351,14 @@ function drum(world, dt) {
     if (d.hop.t > 0.5) delete d.hop;
   }
   if (!r?.dance || r.paused || r.done) return;
+  // The stick that waits for the jump.
+  if (r.stick !== undefined && r.dance.start + (r.dance.time + dt) / r.dance.period >= nextBeat(r.dance, danceTask(r))) {
+    const which = r.stick;
+    delete r.stick;
+    r.idle = 0;
+    danceEvents(world, tz, tapDance(r.dance, danceTask(r), which, r.beat));
+    if (r.done) return;
+  }
   const out = stepDance(r.dance, danceTask(r), dt, r.beat);
   for (const ev of out) if (ev.type === 'miss') r.idle += 1;
   danceEvents(world, tz, out);

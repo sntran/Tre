@@ -126,6 +126,10 @@ export function barterTask(def, level, rng, rice) {
   if (most < l.lots[0]) return null;
   const lots = rng.int(l.lots[0], most);
   const need = lots * a;
-  const pile = Array(Math.min(rice, need + (def.extra ?? 0))).fill(1);
+  // A larger trade has trays of five bowls in the pile, and always the loose bowls that make the number (#210:
+  // twenty bowls one by one were more than forty presses).
+  const all = Math.min(rice, need + (def.extra ?? 0));
+  const trays = need > 6 ? Math.floor((need - 1) / 5) : 0;
+  const pile = [...Array(trays).fill(5), ...Array(all - trays * 5).fill(1)];
   return { need, keep: 0, pile, skill: l.skill, level: l.level ?? 1, lost: false, goods, rate: [a, b], lots, k: lots * b };
 }

@@ -1,5 +1,5 @@
 // The bridge of the play test of #85 to #89 (#90): no dead end when no plank fits the rest of the
-// gap, a count that counts on, planks on the gap that look like planks, the rows of the guess
+// gap, no count of a wrong row, planks on the gap that look like planks, the rows of the guess
 // beside the gap, and a demonstration with a gap of its own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -134,71 +134,103 @@ test('after a plank that is too long, only the planks that fit the rest glow', a
   for (const id of glow) assert.equal(getEntity(s.state, id).item.size, 3, `only the planks of 3 fit a rest of 3: ${id}`);
 });
 
-test('a second count counts on from the planks that stayed: "tám, chín, mười, mười một"', async () => {
+test('a plank that is too long gets no count and no gold; the count and the gold come when the row fits (#210)', async () => {
   const said = [];
-  let mark = -1;
+  const gold = [];
+  const lines = [];
+  let s = null;
+  let solid = -1;
   const failures = await runHeadless({
-    name: 'bridge-count-on', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61],
+    name: 'bridge-count-right', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61],
     steps: [
       ...start,
       { press: { guess: 3 } },
       { until: { event: 'guess', timeout: 3 } },
-      { wait: 2 },
+      { wait: 3 },
       ...plank(4), { until: { event: 'put', timeout: 20 } }, { wait: 1.5 },
       ...plank(4), { until: { event: 'put', timeout: 20 } }, { wait: 1.5 },
-      ...plank(5), { until: { event: 'long', timeout: 20 } },
+      ...plank(5), { until: { event: 'long', timeout: 20 } }, { wait: 0.5 },
+      { expect: [{ entity: 'why:bridge-gap:over', look: 'over-1' }] },
       { until: { event: 'float', timeout: 20 } },
-      { wait: 6 },
-      ...plank(3), { until: { event: 'put', timeout: 20 } }, { wait: 1 },
+      { wait: 3 },
+      ...plank(4), { until: { event: 'put', timeout: 20 } }, { wait: 1 },
       { press: { screenOf: 'bridge-gap' } },
-      { until: { event: 'float', timeout: 30 } },
-      { wait: 8 },
-    ],
-  }, {
-    onSession: (x) => {
-      x.listen((e) => {
-        if (e.type === 'open' && /^num\./.test(e.textKey ?? '')) said.push(e.textKey);
-        if (e.type === 'float' && mark < 0) mark = said.length;
-      });
-    },
-  });
-  assert.deepEqual(failures, []);
-  const first = said.slice(0, mark);
-  const second = said.slice(mark);
-  assert.equal(first[0], 'num.1', `the first count counts all: ${first.join(' ')}`);
-  assert.equal(first.at(-1), 'num.12');
-  // (A demonstration can come after the short try, with its own numbers.)
-  assert.deepEqual(second.slice(0, 4), ['num.8', 'num.9', 'num.10', 'num.11'], `the second count counts on: ${second.join(' ')}`);
-});
-
-test('the rows of the guess lie beside the gap; at the foot of a row it glows, the person says it, and the check chooses it', async () => {
-  let s = null;
-  const lines = [];
-  const cues = [];
-  const failures = await runHeadless({
-    name: 'bridge-rows', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61],
-    steps: [
-      ...start,
-      { tap: { guess: 3 } },
-      { until: { event: 'open', with: { textKey: 'mentor.bridge.row' }, timeout: 20 } },
-      { wait: 1 },
-      { press: true },
-      { until: { event: 'guess', timeout: 5 } },
+      { until: { event: 'solid', timeout: 30 } },
+      { wait: 12 },
     ],
   }, {
     onSession: (x) => {
       s = x;
       x.listen((e) => {
         if (e.type === 'open') lines.push([e.textKey, e.params?.n?.key]);
-        if (e.type === 'cue') cues.push(e.ids);
+        if (e.type === 'open' && /^num\./.test(e.textKey ?? '')) said.push(e.textKey);
+        if (e.type === 'solid') solid = said.length;
+        if (e.type === 'cue' || e.type === 'open') gold.push([solid >= 0, query(s.state, 'position').filter((q) => q.look === 'unit-glow').length]);
       });
     },
   });
   assert.deepEqual(failures, []);
+  assert.deepEqual(lines.find(([k]) => k === 'world.bridge.long'), ['world.bridge.long', 'num.4'], 'the fisher says how long the rest is');
+  assert.equal(solid, 0, `no count before the row fits: ${said.join(' ')}`);
+  assert.ok(gold.every(([right, n]) => right || n === 0), 'no gold before the row fits');
+  assert.deepEqual(said, Array.from({ length: 12 }, (_, i) => `num.${i + 1}`), 'the count of the right row');
+  assert.equal(Math.max(...gold.map(([, n]) => n)), 12, 'each unit of the right row is gold');
+  const { figureOf, thingLook } = await import('../src/world/figures.js');
+  assert.ok(figureOf(thingLook('over-2')).parts.every((p) => p.color === 'vermilion'), 'the part that is too long is red');
+});
+
+test('the rows of the guess lie beside the gap; at the foot of a row it glows, the person says it, and the check chooses it', async () => {
+  let s = null;
+  const lines = [];
+  const cues = [];
+  const run = (steps) => runHeadless({ name: 'bridge-rows', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61], steps: [...start, ...steps] }, {
+    onSession: (x) => {
+      s = x;
+      lines.length = 0;
+      x.listen((e) => {
+        if (e.type === 'open') lines.push([e.textKey, e.params?.n?.key]);
+        if (e.type === 'cue') cues.push(e.ids);
+      });
+    },
+  });
+  assert.deepEqual(await run([]), []);
+  const { foot } = getEntity(s.state, 'guess:bridge-gap:2').guess;
+  // The hero of the start is at 46, 61 of the map of Phù Đổng.
+  const hero = getEntity(s.state, 'hero').position;
+  // A walk to the ground beside the foot of a row (a tap on the row itself is the guess at once, #210).
+  const failures = await run([
+    { tap: { cell: [46 + (foot.x - hero.x) / 2 - 0.7, 61 + (foot.z - hero.z) / 2] } },
+    { until: { event: 'open', with: { textKey: 'mentor.bridge.row' }, timeout: 20 } },
+    { wait: 1 },
+    { press: true },
+    { until: { event: 'guess', timeout: 5 } },
+  ]);
+  assert.deepEqual(failures, []);
   const row = lines.find(([k]) => k === 'mentor.bridge.row');
-  assert.deepEqual(row, ['mentor.bridge.row', 'num.3'], 'the person says the row before the check');
-  assert.ok(cues.some((ids) => ids.length === 1 && ids[0] === 'guess:bridge-gap:3'), `the row glows: ${JSON.stringify(cues)}`);
-  assert.equal(getEntity(s.state, 'zone:bridge-gap').zone.guess, 3, 'the check chooses that row');
+  assert.deepEqual(row, ['mentor.bridge.row', 'num.2'], 'the person says the row before the check');
+  assert.ok(cues.some((ids) => ids.length === 1 && ids[0] === 'guess:bridge-gap:2'), `the row glows: ${JSON.stringify(cues)}`);
+  assert.equal(getEntity(s.state, 'zone:bridge-gap').zone.guess, 2, 'the check chooses that row');
+});
+
+test('a touch on a row is the guess at once: while the talk is open, and with a plank in the hands; the fisher answers it (#210)', async () => {
+  for (const steps of [
+    // In the second line of the talk ("Đây là ván"): the talk ends, and the guess stands.
+    [{ until: { event: 'open', with: { screen: 'dialogue' }, timeout: 5 } }, { do: { type: 'next' } }, { wait: 0.3 }, { tap: { guess: 4 } }],
+    [...start, { press: { plank: 4 } }, { until: { event: 'pick', timeout: 20 } }, { tap: { guess: 4 } }],
+  ]) {
+    let s = null;
+    const lines = [];
+    const failures = await runHeadless({ name: 'bridge-touch-row', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61], steps: [...steps, { wait: 0.3 }] }, {
+      onSession: (x) => {
+        s = x;
+        x.listen((e) => { if (e.type === 'open') lines.push([e.textKey, e.params?.n?.key]); });
+      },
+    });
+    assert.deepEqual(failures, []);
+    assert.equal(s.screen, null, 'no talk is open');
+    assert.equal(getEntity(s.state, 'zone:bridge-gap').zone.guess, 4);
+    assert.deepEqual(lines.at(-1), ['mentor.bridge.guessed', 'num.4'], JSON.stringify(lines));
+  }
 });
 
 test('the demonstration puts its planks across a small gap of its own length between two stones, on land beside the child', async () => {

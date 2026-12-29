@@ -1000,6 +1000,10 @@
       "kind": "rice-bowl",
       "n": 1
     },
+    "rice-5": {
+      "kind": "rice-tray",
+      "n": 5
+    },
     "mud": {
       "kind": "mud"
     },

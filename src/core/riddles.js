@@ -9,7 +9,7 @@
 // meeting), tricks ({ <child>: <day> }), asked (the trick questions so far, in order).
 //
 // deps: data, profile, world() (the world state), map() (the map now, with its objects), day(), minutes(), busy() (a
-// screen, a task, or a raid), say(id, textKey, params), sound(name), point(person, p), walkTo(p),
+// screen, a task, or a raid), near() (a work is in reach, or the hero walks), say(id, textKey, params), sound(name), point(person, p), walkTo(p),
 // rng() (0 to 1).
 import { getEntity } from './world/state.js';
 
@@ -62,6 +62,10 @@ export function createRiddles(deps) {
   const st = () => (deps.profile.riddles ??= { open: null, found: [], last: null, fit: null, tricks: {} });
   // The trick question that waits for its answer: { id, child, t }.
   let trick = null;
+  // A trick question after a tap on a child: it waits until the hero is near nothing for some seconds (#212:
+  // the riddle came in front of the talk of the game).
+  let ask = null; // { ref, id, t }
+  let rest = 0; // seconds: how long the hero is near nothing
   // The walk of the answer: the thing that the hero walks to.
   let walk = null;
   const hero = () => getEntity(deps.world(), 'hero');
@@ -103,6 +107,23 @@ export function createRiddles(deps) {
     // answer of a trick question after its wait, and the end of the walk of an answer.
     tick(dt) {
       const s = st();
+      const busy = deps.busy();
+      rest = busy || deps.near?.() ? 0 : rest + dt;
+      if (busy) trick = ask = null; // a work starts: its lines come first (#212)
+      if (ask && (ask.t -= dt) <= 0) ask = null;
+      if (ask && rest >= data.rest) {
+        const { ref, id } = ask;
+        ask = null;
+        // Each trick question once, in order; after the last, they come again.
+        s.asked ??= [];
+        if (s.asked.length >= data.tricks.length) s.asked = [];
+        const q = data.tricks.find((x) => !s.asked.includes(x.id));
+        s.asked.push(q.id);
+        s.tricks[ref] = deps.day();
+        trick = { id: q.id, child: id, t: data.wait };
+        deps.say(id, `trick.${q.id}`, {});
+        return;
+      }
       if (trick) {
         trick.t -= dt;
         if (trick.t <= 0) {
@@ -118,7 +139,7 @@ export function createRiddles(deps) {
           found('answer');
         }
       }
-      if (deps.busy()) return;
+      if (busy) return;
       if (s.fit) {
         const t = tellerNear();
         if (t) {
@@ -129,7 +150,7 @@ export function createRiddles(deps) {
         }
         return;
       }
-      if (s.open || s.last === deps.day() || !evening()) return;
+      if (s.open || s.last === deps.day() || !evening() || rest < data.rest) return;
       const t = tellerNear();
       const r = nextRiddle();
       if (!t || !r) return;
@@ -179,19 +200,17 @@ export function createRiddles(deps) {
     // The riddle again (the button of the notebook).
     again: () => (st().open ? `riddle.${st().open.id}` : null),
     // A tap on a child of the village: sometimes a trick question (at most one each day from each
-    // child, never in a folk game or a task). True when the child asked one.
+    // child, never in a folk game or a task). True when the child will ask one. A tap on the child who asked is
+    // the touch that brings the answer (#212).
     child(ref, id) {
       const s = st();
-      if (!data.children.includes(ref) || deps.busy() || trick || s.tricks[ref] === deps.day()) return false;
+      if (trick?.child === id) {
+        trick.t = 0;
+        return true;
+      }
+      if (!data.children.includes(ref) || ask || deps.busy() || trick || s.tricks[ref] === deps.day()) return false;
       if (deps.rng() >= data.chance) return false;
-      // Each trick question once, in order; after the last, they come again.
-      s.asked ??= [];
-      if (s.asked.length >= data.tricks.length) s.asked = [];
-      const q = data.tricks.find((x) => !s.asked.includes(x.id));
-      s.asked.push(q.id);
-      s.tricks[ref] = deps.day();
-      trick = { id: q.id, child: id, t: data.wait };
-      deps.say(id, `trick.${q.id}`, {});
+      ask = { ref, id, t: data.keep };
       return true;
     },
     // The trick question that waits for its answer (for the tests).

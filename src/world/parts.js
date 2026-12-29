@@ -8,8 +8,10 @@
 
 export const P = (name, size, color, at, extra = {}) => ({ name, size, color, at, parent: extra.parent ?? 'body', pivotTop: Boolean(extra.pivotTop), pivotBottom: Boolean(extra.pivotBottom), mark: Boolean(extra.mark), noInk: Boolean(extra.noInk), hang: extra.hang ?? null });
 
-// The planks of the bridge have units in two tones.
-export const PLANK_TONES = Object.freeze(['yellowPale', 'ochre']);
+// Each length of plank of the bridge has its own wood, in two tones for its units (#210: "Which one is shorter?
+// They are so small on my phone."): grey, green, pale, orange, and dark brown. No plank is yellow or red: gold is
+// for a right row, and red is for the part that is too long.
+export const PLANK_TONES = Object.freeze({ 1: ['ash', 'ashLight'], 2: ['green', 'greenPale'], 3: ['yellowPale', 'paper'], 4: ['ochre', 'yellowPale'], 5: ['wood', 'ochre'] });
 
 // The tools of the people: a person holds one in the hand, and it has no look of its own on the
 // ground. A thing that the hero picks up has its own look: the hands draw that look

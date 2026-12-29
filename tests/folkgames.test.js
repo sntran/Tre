@@ -2,7 +2,7 @@
 // on, over the shard, a line), and the rope of nhảy dây by groups (src/core/folkgames.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { courtPlan, courtOf, callSquare, throwPlace, judgeThrow, createHops, hop, saidNumbers, ropePlan, createRope, stepRope, jumpRope, chantOf } from '../src/core/folkgames.js';
+import { courtPlan, courtOf, callSquare, throwPlace, judgeThrow, createHops, squareAt, beforeShard, hop, saidNumbers, ropePlan, createRope, stepRope, jumpRope, chantOf } from '../src/core/folkgames.js';
 import { createRng } from '../src/core/rng.js';
 import { load } from './helpers.js';
 
@@ -63,27 +63,46 @@ function play(court, shard, presses) {
   return { st, events };
 }
 
-test('the children say the numbers of the squares where the hero lands (count on), and the hero hops over the shard there and back', () => {
+test('one turn is one way around the court (#212): up one side, a rest at the top, down the other side, and home beside the start; the children say the number of each square (count on)', () => {
   const court = courtOf({ start: 36, step: 1, squares: 10 });
-  // The shard on the third square (38): one hop, then a long hop over it.
-  const presses = ['hop', 'hop', 'long', ...Array(7).fill('hop')];
-  // The way back: down to the square before the shard, a pick, then a long hop over it and home.
-  const { st, events } = play(court, 2, [...presses, ...Array(7).fill('hop'), 'long', 'hop', 'hop']);
+  // The shard on the third square (38): two hops, then a long hop over it.
+  const { st, events } = play(court, 2, ['hop', 'hop', 'long', 'hop', 'hop', ...Array(6).fill('hop')]);
   assert.equal(st.end, 'home', JSON.stringify(events.slice(-3)));
-  assert.deepEqual(saidNumbers(st).slice(0, 4), [36, 37, 39, 40], 'count on past the shard, never from one');
-  assert.ok(!saidNumbers(st).includes(38), 'never the square of the shard');
-  assert.ok(events.some((e) => e.type === 'rest') && events.some((e) => e.type === 'pick'));
-  assert.ok(events.findIndex((e) => e.type === 'pick') < events.findIndex((e) => e.type === 'home'));
+  assert.deepEqual(saidNumbers(st), [36, 37, 39, 40, 41, 42, 43, 44, 45], 'count on past the shard, never from one, and each square one time');
+  assert.deepEqual(events.map((e) => e.type), ['land', 'land', 'land', 'land', 'rest', 'land', 'land', 'land', 'land', 'land', 'home'], 'the rest is after the first side');
   assert.deepEqual(events.filter((e) => e.type === 'land').map((e) => e.value), saidNumbers(st));
+  // The squares of a hop are neighbors on the court: never from one end to the other.
+  const place = (p) => (p === null ? { side: 0.5, row: 5 } : court[p]);
+  let last = place(0);
+  for (let pos = 1; pos <= 10; pos++) {
+    const next = place(squareAt(st, pos));
+    assert.ok(Math.abs(next.row - last.row) <= 1, `from row ${last.row} to row ${next.row}`);
+    last = next;
+  }
+  assert.equal(last.row, 0, 'the last square is beside the first one');
+  // For each square of the shard: at most twelve presses.
+  for (let shard = 0; shard < 9; shard++) {
+    const t = createHops(court, shard);
+    let n = 0;
+    while (!t.done && n < 20) hop(t, { long: beforeShard(t), time: (n += 1) }, L);
+    assert.equal(t.end, 'home');
+    assert.ok(n <= 11, `shard ${shard}: ${n} presses`);
+  }
 });
 
-test('a landing on the shard, a press before the hero stands (a line), or a long hop over a square with no shard ends the turn, with no loss', () => {
+test('a slip costs one square and never the turn (#212): a press before the hero stands, or a short press at the shard; a long press at another square is one hop', () => {
   const court = courtOf({ start: 1, step: 1, squares: 10 });
-  assert.equal(play(court, 2, ['hop', 'hop', 'hop']).st.end, 'shard');
-  assert.equal(play(court, 5, [1, 1.1]).st.end, 'line');
-  assert.equal(play(court, 5, ['hop', 'long']).st.end, 'skip');
-  const { st } = play(court, 5, ['hop', 'hop', 'hop']);
-  assert.equal(st.end, null, 'the turn goes on');
+  const short = play(court, 2, ['hop', 'hop', 'hop']);
+  assert.deepEqual(short.events.at(-1), { type: 'shard', square: 2, back: 1 });
+  assert.equal(short.st.end, null, 'the turn goes on');
+  assert.equal(short.st.pos, 1, 'from the last good square');
+  // Three fast presses: one hop, and one square back at most.
+  const fast = play(court, 5, [1, 2, 3, 3.1, 3.2]);
+  assert.deepEqual(fast.events.map((e) => e.type), ['land', 'land', 'land', 'line']);
+  assert.equal(fast.st.pos, 1);
+  assert.equal(fast.st.end, null);
+  assert.deepEqual(hop(fast.st, { time: 3.2 + L.slip + L.settle }, L), [{ type: 'land', square: 2, value: 3 }], 'then the hero goes on');
+  assert.equal(play(court, 5, ['hop', 'long']).st.pos, 1);
   assert.deepEqual(hop(createHops(court, 0), { long: true, time: 1 }, L)[0], { type: 'land', square: 1, value: 2 }, 'over the first square from the start line');
 });
 

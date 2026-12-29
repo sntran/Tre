@@ -65,61 +65,56 @@ export function judgeThrow(court, target, place, data) {
   return { result: i === target ? 'in' : 'other', square: i };
 }
 
-// The hops of a turn. The path of the hero: -1 before the start line, 0 to n-1 the squares up and
-// down, n the half circle to rest, n+1 to 2n the squares back, 2n+1 home (off the court). The
-// hero must never land on the square of the shard: a long press hops over it. On the way back,
-// the hero picks up the shard from the place before it.
+// The hops of a turn: one way around the court (#212). The path of the hero: -1 before the start line,
+// 0 to h-1 the squares of the first side (h: half of the squares), h the half circle to rest at the top,
+// h+1 to n the squares of the other side, and n+1 home, beside the start. The hero never stands on the
+// square of the shard: a long press hops over it, and at home the shard is the hero's again.
 export function createHops(court, shard) {
-  return { court, shard, pos: -1, picked: false, landed: [], last: -Infinity, done: false, end: null };
+  return { court, shard, pos: -1, landed: [], last: -Infinity, slips: 0, done: false, end: null };
 }
 
 // The square of a place of the path (null: before the court, the half circle, or home).
 export function squareAt(st, pos) {
   const n = st.court.length;
-  if (pos >= 0 && pos < n) return pos;
-  if (pos > n && pos <= 2 * n) return 2 * n - pos;
+  const half = Math.ceil(n / 2);
+  if (pos >= 0 && pos < half) return pos;
+  if (pos > half && pos <= n) return pos - 1;
   return null;
 }
+// The next place of the path has the shard: the hop there is the long one.
+export const beforeShard = (st) => !st.done && squareAt(st, st.pos + 1) === st.shard;
 
-// A press of the jump button at a time (seconds). long: a long press (two squares). Return the
-// events: { type: 'land', square, value }, { type: 'rest' }, { type: 'pick' }, { type: 'home' },
-// or the end of the turn: { type: 'shard', square } (on the shard), { type: 'line' } (a press
-// before the hero stands again), { type: 'skip', square } (over a square that has no shard).
+// A press of the jump at a time (seconds). long: a long press (two places, only over the shard: at each
+// other place it is one hop too). Return the events: { type: 'land', square, value }, { type: 'rest' },
+// { type: 'home' } (the end of the turn), or a slip that costs one square and not the turn: { type:
+// 'line', square } (a press before the hero stands: back to the square before; square: null before the court) or
+// { type: 'shard', square, back } (a short press at the shard: back to the square before it).
+// A press while the hero steps back is no press.
 export function hop(st, { long = false, time = 0 }, data) {
-  if (st.done) return [];
+  if (st.done || time < st.last) return [];
   const n = st.court.length;
-  if (time - st.last < data.settle) return end(st, { type: 'line' });
-  const to = Math.min(2 * n + 1, st.pos + (long ? 2 : 1));
-  if (long) {
-    // Over one place: only over the square of the shard (before and after the hero picks it up).
-    const over = squareAt(st, st.pos + 1);
-    if (over !== st.shard) return end(st, { type: 'skip', square: over });
+  if (time - st.last < data.settle) {
+    st.pos = Math.max(-1, st.pos - 1);
+    return slip(st, { type: 'line', square: squareAt(st, st.pos) }, time, data);
   }
-  const square = squareAt(st, to);
-  if (square !== null && square === st.shard) return end(st, { type: 'shard', square });
-  st.pos = to;
+  const over = beforeShard(st);
+  if (over && !long) return slip(st, { type: 'shard', square: st.shard, back: squareAt(st, st.pos) }, time, data);
+  st.pos += over ? 2 : 1;
   st.last = time;
-  const out = [];
+  const square = squareAt(st, st.pos);
   if (square !== null) {
     st.landed.push(square);
-    out.push({ type: 'land', square, value: st.court[square].value });
-  } else if (to === n) out.push({ type: 'rest' });
-  // On the way back, the place before the shard: the hero picks it up.
-  if (to >= n && !st.picked && squareAt(st, to + 1) === st.shard) {
-    st.picked = true;
-    out.push({ type: 'pick' });
+    return [{ type: 'land', square, value: st.court[square].value }];
   }
-  if (to === 2 * n + 1) {
-    st.done = true;
-    st.end = 'home';
-    out.push({ type: 'home' });
-  }
-  return out;
+  if (st.pos <= n) return [{ type: 'rest' }];
+  st.done = true;
+  st.end = 'home';
+  return [{ type: 'home' }];
 }
 
-function end(st, ev) {
-  st.done = true;
-  st.end = ev.type;
+function slip(st, ev, time, data) {
+  st.slips += 1;
+  st.last = time + data.slip;
   return [ev];
 }
 
@@ -155,10 +150,18 @@ export function stepRope(st, dt, data) {
   const now = turnAt(st);
   const out = [];
   for (let k = before + 1; k <= Math.floor(now); k++) out.push({ type: 'beat', k });
+  if (st.ready && Math.floor(now) > before && Math.floor(now) >= 1) {
+    st.ready = false;
+    out.push(...jumpRope(st, data));
+    if (st.done) return out;
+  }
   const k = Math.floor(now - data.window / st.period);
   if (st.in && k >= 1 && k > st.jumped) out.push(...missRope(st, data));
   return out;
 }
+
+// After so many misses a press before the beat is no miss (#210): the hero bends the knees, and jumps with the rope.
+export const ROPE_HELP = 2;
 
 // A press of the jump. Right on a beat (within the window) that the hero did not jump yet: one
 // group more. Return { type: 'count', count } (and { type: 'done' } at the number to reach), or a
@@ -167,6 +170,10 @@ export function jumpRope(st, data) {
   if (st.done || st.wait > 0) return [];
   const t = turnAt(st);
   const k = Math.round(t);
+  if (st.misses >= ROPE_HELP && t < Math.max(0, st.jumped) + 1 - data.window / st.period) {
+    st.ready = true;
+    return [{ type: 'ready' }];
+  }
   if (k < 1 || Math.abs(t - k) * st.period > data.window || k <= st.jumped) return missRope(st, data);
   st.jumped = k;
   st.in = true;
@@ -186,6 +193,7 @@ export function jumpRope(st, data) {
 function missRope(st, data) {
   st.misses += 1;
   st.in = false;
+  st.ready = false;
   st.period = Math.min(data.slowest, st.period * data.slower);
   st.time = 0;
   st.jumped = 0;

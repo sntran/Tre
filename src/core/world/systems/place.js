@@ -10,12 +10,12 @@
 //     empty part of the gap stay for some seconds, so that the child sees how much was missing.
 //     Nghé comes to the edge and pulls the hero out. The last plank floats back to the pile.
 // A plank that is too long answers at once: it sticks out past the far end and wobbles, its part
-// over the far bank glows, the fisher says "Tấm này dài quá.", and after the count of the person it
+// over the far bank is red, the fisher says how long the rest of the gap is (#210), and then it
 // slides back into the water and floats back to the pile. Nothing is lost, so that the two
 // failures cost the same.
 // The gap has the marks of a ruler, one for each unit, beside the planks (rule 8 of the design:
-// the planks first, then the marks beside them). After a try the person counts the units one by
-// one, and the planks of the try stay until the count ends (countTime, #71).
+// the planks first, then the marks beside them). A row that fits is counted aloud in gold, unit by
+// unit; a wrong try is not, and it stays while the person says what is wrong (WRONG_SHOW, #210).
 // When a put leaves a rest of the gap that no plank of the pile fits (#90: the gap of 12 after 5
 // and 5, and the pile has planks of 3, 4, and 5), the way cannot be finished: the world says so at
 // once (the event 'stuck', with the last plank on the gap), before the child tries more planks.
@@ -35,7 +35,7 @@ import { query, getEntity, addEntity, removeEntity } from '../state.js';
 import { DAY_MINUTES } from '../clock.js';
 import { faceOf } from '../move.js';
 import {
-  REACH, putReach, canPut, canTake, spanSlot, packPile, judge, skillEvents, sizesOf, sum, openRound, openGap, reachOf, oldDeck, nearestPoint, countTime, PILE_REACH,
+  REACH, putReach, canPut, canTake, spanSlot, packPile, judge, minParts, skillEvents, sizesOf, sum, openRound, openGap, reachOf, oldDeck, nearestPoint, WRONG_SHOW, noteTried, PILE_REACH,
 } from '../zones.js';
 import { isMashing } from '../../learnlog.js';
 import { putWork, canTakeWork, toHeap, freeSlot, takeOut, thingSound, walkFrom, gatherHand, looseHand } from './work.js';
@@ -175,7 +175,9 @@ function pick(world, e, thing, env, dt, hand = false) {
     } else zoneEnt.zone.items = zoneEnt.zone.items.filter((id) => id !== thing.id);
     if (zoneEnt.zone.rule === 'pile') packPile(world, zoneEnt.zone);
     else if (!working) {
-      // A plank taken back from the span: a reset of the attempt.
+      // A plank taken back from the span: a reset of the attempt. The plank that left a rest that nothing
+      // fits did not go at that place (#210).
+      if (zoneEnt.zone.stuck === thing.id) noteTried(zoneEnt.zone, sum(sizesOf(world, zoneEnt.zone.items)), thing.item.size);
       delete zoneEnt.zone.stuck;
       const a = attemptOf(world, zoneEnt.zone);
       a.last = world.tick;
@@ -223,6 +225,8 @@ function put(world, e, zoneEnt, env, dt, at = null) {
   const near = [zoneEnt.position, ...(zone.rule === 'pile' ? zone.items.map((id) => getEntity(world, id)).filter(Boolean).map(middleOf) : [])];
   if (Math.min(...near.map((q) => dist(e.position, q))) > REACH + (zone.rule === 'pile' ? PILE_REACH : 0)) return say(world, 'far', e.id);
   release(e, thing);
+  // The next plank comes while the long one still wobbles: the long one slides back now (#210).
+  if (zone.rule === 'span' && zone.effect) floatBack(world, zoneEnt, defOf(env, zone), getEntity(world, zone.effect.id), env);
   thing.item.zone = zone.id;
   zone.items.push(thing.id);
   hintSeen(world, dt);
@@ -242,26 +246,28 @@ function put(world, e, zoneEnt, env, dt, at = null) {
   if (judge(before + thing.item.size, zone.gap) !== 'long') {
     say(world, 'put', e.id, { item: thing.id, zone: zone.id, sound: 'plank-down' });
     const rest = zone.gap - before - thing.item.size;
-    if (rest > 0 && !pileSizes(world, zone).some((n) => n <= rest)) {
+    if (rest > 0 && !hasSmall(zone, defOf(env, zone), env) && !pileSizes(world, zone).some((n) => n <= rest)) {
       zone.stuck = thing.id;
       say(world, 'stuck', zoneEnt.id, { item: thing.id, rest });
     }
     return;
   }
   // A plank that is too long after planks that leave a rest that no plank fits: the plank before
-  // it is the plank to take back (the person says so after the count, src/core/mentoring.js).
+  // it is the plank to take back (the person says so when the long plank is back on the pile).
   const stay = zone.items.at(-2);
-  if (stay && !pileSizes(world, zone).some((n) => n <= zone.gap - before)) zone.stuck = stay;
-  // Too long: the plank sticks out past the far end and wobbles, and the fisher calls out. The
-  // world shows the failure, but it is not a commit: it sends no skill event.
+  if (stay && !hasSmall(zone, defOf(env, zone), env) && !pileSizes(world, zone).some((n) => n <= zone.gap - before)) zone.stuck = stay;
+  // Too long: the plank sticks out past the far end and wobbles, its part over the far bank is red, and the
+  // fisher says how long the rest of the gap is. The world shows the failure, but it is not a commit: it
+  // sends no skill event.
   const out = defOf(env, zone).outcomes.long;
+  noteTried(zone, before, thing.item.size);
   zone.fails += 1;
-  zone.effect = { kind: 'wobble', id: thing.id, t: 0, time: out.wobble, rest: Math.max(out.wobble, countTime(zone.gap)) };
-  // The part of the plank over the far bank glows (#71).
+  zone.effect = { kind: 'wobble', id: thing.id, t: 0, time: out.wobble, rest: Math.max(out.wobble, WRONG_SHOW) };
+  // The part of the plank over the far bank is red (#71, #210).
   const over = before + thing.item.size - zone.gap;
   addEntity(world, { id: `why:${zone.id}:over`, why: { zone: zone.id }, position: { x: zone.lane, y: thing.position.y + 0.8, z: zone.from + zone.gap, facing: 0 }, look: `over-${over}` });
   say(world, 'long', zoneEnt.id, { item: thing.id, sound: out.sound });
-  if (out.call) say(world, 'call', `npc:${out.call.who}`, { key: out.call.key });
+  if (out.call) say(world, 'call', `npc:${out.call.who}`, { key: out.call.key, params: { n: { key: `num.${zone.gap - before}` } } });
 }
 
 // The sizes of the planks in the piles of a span (not in the hands).
@@ -371,7 +377,7 @@ function tip(world, zoneEnt, def, h) {
   const lastId = zone.items[zone.items.length - 1];
   const p = h.position;
   const covered = sum(sizesOf(world, zone.items));
-  zone.effect = { kind: 'tip', id: lastId, t: 0, time: Math.max(def.outcomes.short.show ?? 2, countTime(covered)) };
+  zone.effect = { kind: 'tip', id: lastId, t: 0, time: Math.max(def.outcomes.short.show ?? 2, WRONG_SHOW) };
   delete h.riding;
   delete h.intent;
   delete h.route;
@@ -398,6 +404,7 @@ function tickSpan(world, zoneEnt, dt, env, rng) {
   if (!def) return;
   decks(world, zoneEnt);
   ruler(world, zoneEnt);
+  smallPlanks(world, zoneEnt, def, env);
   zoneEnt.position = reachOf(zone);
   for (const g of query(world, 'guess')) {
     if (g.guess.left === undefined) continue;
@@ -419,17 +426,17 @@ function tickSpan(world, zoneEnt, dt, env, rng) {
     if (!thing) zone.effect = null;
     else if (fx.kind === 'wobble') {
       thing.tilt = Math.sin(fx.t * 18) * 0.12 * Math.max(0, 1 - fx.t / fx.time);
-      // The plank stays still with its glow until the count of the person ends.
+      // The plank stays still with its red part while the person says what is wrong.
       if (fx.t >= (fx.rest ?? fx.time)) {
         zone.effect = { kind: 'slide', id: fx.id, t: 0 };
-        if (getEntity(world, `why:${zone.id}:over`)) removeEntity(world, `why:${zone.id}:over`);
+        noOver(world, zone);
       }
     } else if (fx.kind === 'slide') {
       // The plank slides back and down into the water.
       thing.tilt = -Math.min(0.6, fx.t * 1.5);
       thing.position.z -= dt * 4;
       thing.position.y -= dt * 7;
-      if (fx.t >= SLIDE) afterFailure(world, zoneEnt, def, thing, env);
+      if (fx.t >= SLIDE) floatBack(world, zoneEnt, def, thing, env);
     } else if (fx.kind === 'tip') {
       // The last plank dips under the hero and stays there with the marks of the empty part of
       // the gap, for some seconds. Then it floats back to the pile.
@@ -457,9 +464,17 @@ function tickSpan(world, zoneEnt, dt, env, rng) {
   }
 }
 
+// The red part of a plank that is too long goes with the plank.
+const noOver = (world, zone) => getEntity(world, `why:${zone.id}:over`) && removeEntity(world, `why:${zone.id}:over`);
+function floatBack(world, zoneEnt, def, thing, env) {
+  noOver(world, zoneEnt.zone);
+  delete thing.tilt;
+  afterFailure(world, zoneEnt, def, thing, env, { long: true });
+}
+
 // After a failure (a plank slid back, or a plank dipped under the hero): the plank floats back to
 // the pile, and the hint comes when it is time for it.
-function afterFailure(world, zoneEnt, def, thing, env) {
+function afterFailure(world, zoneEnt, def, thing, env, { long = false } = {}) {
   const zone = zoneEnt.zone;
   const at = { x: thing.position.x, z: thing.position.z + thing.item.size / 2 };
   zone.items = zone.items.filter((id) => id !== thing.id);
@@ -468,7 +483,7 @@ function afterFailure(world, zoneEnt, def, thing, env) {
   const a = attemptOf(world, zone);
   a.last = world.tick;
   a.failed = true;
-  say(world, 'float', zoneEnt.id, { item: thing.id, at, sound: 'splash' });
+  say(world, 'float', zoneEnt.id, { item: thing.id, at, sound: 'splash', ...(long ? { long } : {}) });
   if (!query(world, 'fall').length) maybeHint(world, zoneEnt, def);
 }
 
@@ -630,6 +645,18 @@ export function addPlanks(world, zoneEnt, def, sizes) {
     pile?.zone.items.push(id);
   }
   if (pile) packPile(world, pile.zone);
+}
+
+// The small planks of K and grade 1 (#210): the pile always has one of each small length, so that each row
+// can end well, whatever the child put before. From grade 2, a row can need a plank back. A gap that the
+// planks of the pile cannot fill (the rain broke a small plank) gets them at each grade.
+const hasSmall = (zone, def, env) => Boolean(def?.small) && ((env.grade?.() ?? 2) <= def.small.upTo || minParts(zone.gap, zone.sizes) === Infinity);
+function smallPlanks(world, zoneEnt, def, env) {
+  const zone = zoneEnt.zone;
+  if (zone.set || !hasSmall(zone, def, env)) return;
+  const sizes = pileSizes(world, zone);
+  const lack = def.small.sizes.filter((n) => !sizes.includes(n));
+  if (lack.length) addPlanks(world, zoneEnt, def, lack);
 }
 
 // The old deck of the bridge at both ends of the gap, as two things of the world. While the

@@ -22,6 +22,7 @@ const plank = (size) => [
 
 test('after a plank that is too long, the fisher says to take a shorter one, and the shorter planks glow until the child takes one', async () => {
   let s = null;
+  let pile = []; // when the long plank is back on it
   const lines = [];
   const cues = [];
   const spots = [];
@@ -48,6 +49,7 @@ test('after a plank that is too long, the fisher says to take a shorter one, and
       s = x;
       x.listen((e) => {
         if (e.type === 'open') lines.push(e.textKey);
+        if (e.type === 'float') pile = getEntity(s.state, 'zone:bridge-pile').zone.items.map((id) => getEntity(s.state, id));
         if (e.type === 'cue') {
           cues.push(e.ids);
           spots.push(e.spots);
@@ -57,7 +59,6 @@ test('after a plank that is too long, the fisher says to take a shorter one, and
   });
   assert.deepEqual(failures, []);
   assert.ok(lines.includes('mentor.bridge.shorter'), `the line of a shorter plank: ${lines.join(', ')}`);
-  const pile = getEntity(s.state, 'zone:bridge-pile').zone.items.map((id) => getEntity(s.state, id));
   const shorter = pile.filter((p) => p.item.size < 5).map((p) => p.id).sort();
   assert.ok(shorter.length > 0);
   assert.ok(cues.some((ids) => ids.length && [...ids].sort().join() === shorter.join()), `the shorter planks glow: ${JSON.stringify(cues.at(-1))}`);
@@ -175,7 +176,8 @@ const guessRun = async (guess, sizes) => {
       ...sizes.flatMap((n, i) => [...plank(n), { until: { event: 'put', timeout: 20 } }, { wait: i === sizes.length - 1 ? 1 : 1.5 }]),
       { press: { screenOf: 'bridge-gap' } },
       { until: { event: 'solid', timeout: 20 } },
-      { wait: 1 },
+      // The count of the right row in gold comes first (#210).
+      { wait: 12 },
     ],
   }, { onSession: (x) => { x.listen((e) => { if (e.type === 'open' && /guess(Right|Off|Far)$/.test(e.textKey ?? '')) said.push({ key: e.textKey, n: e.params.n.key, m: e.params.m.key }); }); } });
   return { failures, said };

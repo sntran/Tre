@@ -3,7 +3,6 @@
 // and the numbers come from the work itself. act(): one act of the open work; false: no such work is open.
 import { getEntity, query } from '../src/core/world/state.js';
 import { duckAt } from '../src/core/hamlet.js';
-import { squareAt } from '../src/core/folkgames.js';
 
 export function dayWorks({ io, wait, press, play, zone, holds, things, trial, data, log }) {
   const now = () => io.session();
@@ -59,17 +58,23 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
       // The time of the hold sends the shard to the called square. call is the place of the square in the
       // court, from 0, and not its number.
       const hold = data.folkgames.loCo.rate * (g.call + 0.5);
+      if (now().action()?.act === 'start') await io.send({ type: 'hands' });
       if (now().action()?.act !== 'throw') return void (await wait(1)), true;
       await io.send({ type: 'hold', on: true });
       await wait(hold);
       await io.send({ type: 'hold', on: false });
-      await wait(3, () => now().folk()?.phase === 'hop');
+      await wait(4, () => now().folk()?.phase === 'hop');
       return true;
     }
     if (g.phase === 'hop' && g.hops) {
-      const { pos, shard } = g.hops;
-      await io.send({ type: 'jumpUp', held: squareAt({ court: g.court }, pos + 1) === shard ? 0.6 : 0.1 });
-      await wait(1);
+      // The big button hops, and in front of the shard a longer press hops over it (#212).
+      const act = now().action()?.act;
+      if (act === 'leap') {
+        await io.send({ type: 'hold', on: true });
+        await wait(0.8);
+        await io.send({ type: 'hold', on: false });
+      } else if (act === 'hop') await io.send({ type: 'hands' });
+      await wait(1.2);
       return true;
     }
     await wait(1);

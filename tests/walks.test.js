@@ -141,7 +141,8 @@ test('the bridge starts with a short talk of the fisher, one new word in each li
   const story = load('bridge');
   const lines = [];
   const names = [];
-  const failures = await runHeadless({ ...story, steps: story.steps.slice(0, 6) }, { onSession: (s) => s.listen((ev) => {
+  // The fisher first says the guess again (#210), and then what comes next.
+  const failures = await runHeadless({ ...story, steps: [...story.steps.slice(0, 6), { wait: 3 }] }, { onSession: (s) => s.listen((ev) => {
     if (ev.type === 'open' && (ev.screen === 'dialogue' || ev.screen === 'callout')) lines.push(ev.textKey);
     if (ev.type === 'names') names.push([...ev.ids, ...ev.spots.map(() => 'spot')]);
   }) });

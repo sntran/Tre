@@ -569,14 +569,15 @@ export function ferryBoat() {
   return { kind: 'still', parts, scale: 1, height: 2, shadow: 0 };
 }
 
-// A new plank for the bridge, n units long (one unit is one half block). The units are pale and
-// ochre in turn, with a red dot painted on each and a thin ink line between two units, as the
+// A new plank for the bridge, n units long (one unit is one half block). The units have the two tones
+// of the wood of this length in turn (#210), with a red dot painted on each and a thin ink line between two units, as the
 // marks of a ruler (#71), so that the child sees the length and can count it. The plank lies along
 // +z from its position; its top is at 0.8.
 export function plank(n) {
   const parts = [];
+  const tones = PLANK_TONES[n] ?? PLANK_TONES[5];
   for (let i = 0; i < n; i++) {
-    parts.push(P(`unit${i}`, [2, 0.8, 1], PLANK_TONES[i % 2], [0, 0.4, i + 0.5]));
+    parts.push(P(`unit${i}`, [2, 0.8, 1], tones[i % 2], [0, 0.4, i + 0.5]));
     parts.push(P(`dot${i}`, [0.45, 0.04, 0.45], 'vermilion', [0, 0.82, i + 0.5], { mark: true }));
     // A thick ink line between two units, so that each unit is one block on a phone (#85).
     if (i > 0) parts.push(P(`tick${i}`, [2, 0.06, 0.18], 'ink', [0, 0.82, i], { mark: true }));
@@ -678,9 +679,11 @@ export function gapMarks(n) {
 // The marks of a ruler along an open gap of the bridge, n units long (#71): a pale line on each
 // side of the lane of the planks, and a pale tick across for each unit, a long tick for each fifth.
 // They lie under the top of the planks, so that a plank on the gap covers its ticks and the lines
-// stay beside it (#90).
+// stay beside it (#90). The empty part has the same bands as a plank, one for each unit in two tones (#210), so
+// that the child compares it with a plank.
 export function rulerMarks(n) {
   const parts = [];
+  for (let i = 0; i < n; i++) parts.push(P(`band${i}`, [2, 0.08, 0.92], i % 2 ? 'indigoPale' : 'ashLight', [0, -0.06, i + 0.5]));
   for (const s of [-1, 1]) parts.push(P(`side${s}`, [0.2, 0.15, n], 'yellowPale', [s * 1.25, 0, n / 2]));
   for (let i = 0; i <= n; i++) {
     const long = i % 5 === 0;
@@ -689,10 +692,10 @@ export function rulerMarks(n) {
   return { kind: 'still', parts, scale: 1, height: 0.15, shadow: 0 };
 }
 
-// The glow on the part of a plank over the far bank (#71): n units, yellow, on the top of the plank.
+// The part of a plank over the far bank (#71): n units, red (#210), over the top and the sides of the plank.
 export function overGlow(n) {
   const parts = [];
-  for (let i = 0; i < n; i++) parts.push(P(`u${i}`, [2.2, 0.12, 0.9], 'yellow', [0, 0.06, i + 0.5]));
+  for (let i = 0; i < n; i++) parts.push(P(`u${i}`, [2.3, 0.6, 0.94], 'vermilion', [0, -0.18, i + 0.5]));
   return { kind: 'still', parts, scale: 1, height: 0.12, shadow: 0 };
 }
 
@@ -1450,6 +1453,12 @@ export function workThing(look) {
     case 'rice-ball': return still([P('leaf', [0.7, 0.06, 0.7], 'green', [0, 0.03, 0]), P('rice', [0.5, 0.42, 0.45], 'paper', [0, 0.27, 0])], 0.4);
     case 'rice-ball-half': return still([P('leaf', [0.7, 0.06, 0.7], 'green', [0, 0.03, 0]), P('rice', [0.5, 0.26, 0.45], 'paper', [0, 0.19, 0])], 0.4);
     case 'rice-ball-bit': return still([P('leaf', [0.7, 0.06, 0.7], 'green', [0, 0.03, 0]), P('rice', [0.22, 0.14, 0.2], 'paper', [0.1, 0.13, 0])], 0.4);
+    // Five bowls of rice in a row on a wooden tray (#210: sixteen bowls one by one were too many walks).
+    case 'rice-tray': {
+      const parts = [P('tray', [3.1, 0.1, 0.9], 'wood', [0, 0.05, 0])];
+      for (let i = 0; i < look.n; i++) parts.push(P(`bowl${i}`, [0.5, 0.26, 0.5], 'diep', [(i - (look.n - 1) / 2) * 0.6, 0.22, 0]), P(`rice${i}`, [0.38, 0.1, 0.38], 'paper', [(i - (look.n - 1) / 2) * 0.6, 0.38, 0]));
+      return { ...still(parts, 0.45), hold: 'front' };
+    }
     case 'rice-bowl': return still([P('foot', [0.4, 0.1, 0.4], 'ashLight', [0, 0.05, 0]), P('bowl', [0.7, 0.24, 0.7], 'diep', [0, 0.22, 0]), P('band', [0.74, 0.06, 0.74], 'indigoPale', [0, 0.31, 0]), P('rice', [0.56, 0.1, 0.56], 'paper', [0, 0.38, 0])], 0.44);
     // The mud under the wheel of a stuck cart.
     // With n: one long hole across the view, with a dark pit for each stone in rows of six, at the

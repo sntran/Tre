@@ -280,6 +280,19 @@ export function follow(world, dt, rng, env) {
         break;
       }
     }
+    // Never at rest in the deep water or in a boat that waits (#211: after a crossing she stood in the boat, the
+    // hero got on her there, and no touch started a walk): she goes on to the hero until she is on the land.
+    const deep = (q) => /^(water|sea)$/.test(env.groundAt?.(q.x, q.z) ?? '');
+    if (m.speed < 0.2 && !leader.aboard && deep(p) && !deep(leader.position)) {
+      const lx = leader.position.x - p.x;
+      const lz = leader.position.z - p.z;
+      const ld = Math.hypot(lx, lz) || 1;
+      const on = Math.min(ld, dt * 6);
+      p.x += (lx / ld) * on;
+      p.z += (lz / ld) * on;
+      p.facing = faceOf(lx, lz);
+      m.speed = 6;
+    }
     p.y = env.groundY(p.x / 2, p.z / 2);
     // The hero rests at night (stands still): Nghé lies down beside the hero.
     const near = Math.hypot(leader.position.x - p.x, leader.position.z - p.z) < 7;

@@ -9,7 +9,7 @@
 //   pots: the healer at the well needs a number of bowls of water, with a pot of 5 and a pot of 3.
 //
 // deps: data (puzzles), profile, world(), env() (groundY), map() (its objects), day(), seed(),
-// grade(), busy(), chosen() (the id of the last tap), tapped() (a tap since the last act), say(id, textKey, params), sound(name),
+// grade(), busy(), quiet() (no thing in the hands, and no open work: a talk can start by itself), chosen() (the id of the last tap), tapped() (a tap since the last act), say(id, textKey, params), sound(name),
 // give(gift, from), skill(ev), log(kind, data), look(points) (the view shows these points with the
 // hero, half blocks), must(id) (a job of the day: the puzzle comes today).
 import { getEntity, addEntity, removeEntity } from './world/state.js';
@@ -87,6 +87,43 @@ export function pourInto(from, to, cap) {
 
 // The level of the pots for a grade.
 export const potsLevel = (def, grade) => def.levels.find((l) => grade >= l.grades[0] && grade <= l.grades[1]) ?? def.levels[0];
+
+// The next act at the pots on a shortest way to `need` bowls in one pot: { act, pot } (#210). levels: the water of
+// each pot; held: the pot in the hands, or null.
+export function nextPotAct(sizes, need, levels, held) {
+  const key = (s) => `${s.levels.join()}:${s.held}`;
+  const start = { levels: [...levels], held };
+  const from = new Map([[key(start), null]]);
+  const queue = [start];
+  while (queue.length) {
+    const s = queue.shift();
+    const h = s.held;
+    if (h !== null && s.levels[h] === need) {
+      let k = key(s);
+      let first = { act: 'jar', pot: h };
+      for (let p = from.get(k); p; p = from.get(p.key)) first = p.move;
+      return first;
+    }
+    const to = (act, pot, next, hand) => ({ move: { act, pot }, next: { levels: next, held: hand } });
+    const set = (i, n) => s.levels.map((v, j) => (j === i ? n : v));
+    const moves = [];
+    if (h === null) sizes.forEach((_, i) => moves.push(to('take', i, s.levels, i)));
+    else {
+      const o = 1 - h;
+      const [mine, other] = pourInto(s.levels[h], s.levels[o], sizes[o]);
+      moves.push(to('fill', h, set(h, sizes[h]), h), to('pour', o, h === 0 ? [mine, other] : [other, mine], h), to('empty', h, set(h, 0), h), to('set', h, s.levels, null));
+    }
+    for (const { move, next } of moves) {
+      if (from.has(key(next))) continue;
+      from.set(key(next), { key: key(s), move });
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+// The healer shows the way after so many pots that were not right (#210): the red circle marks the next thing.
+const POTS_GUIDE = 2;
 
 export function createPuzzles(deps) {
   const data = deps.data;
@@ -339,7 +376,8 @@ export function createPuzzles(deps) {
   }
   // The well, the two pots, the jar, and the drain.
   // Is the hero at the pots: near bà lang, or at the well?
-  const potsNear = () => Boolean(healerNear() && (heroNear(healerNear().id, OFFER_NEAR) || heroNear('pz:well', OFFER_NEAR / 2)));
+  // A pot in the hands is the riddle also before bà lang comes to the well (#210: the next press did nothing).
+  const potsNear = () => Boolean(pots?.held != null && heroNear('pz:well', OFFER_NEAR)) || Boolean(healerNear() && (heroNear(healerNear().id, OFFER_NEAR) || heroNear('pz:well', OFFER_NEAR / 2)));
   function lookPots(turn) {
     const ids = ['pz:pot:0', 'pz:pot:1', 'pz:well', 'pz:jar', 'pz:drain'].filter((id) => getEntity(w(), id));
     deps.look(ids.map((id) => ({ ...getEntity(w(), id).position })), turn);
@@ -462,7 +500,7 @@ export function createPuzzles(deps) {
     if (!PZ || !isDay(PZ) || !deps.profile.flags?.[PZ.after] || st('pots').solved === day) return;
     if (!placeOf(PZ, PZ.well)) return;
     const lv = potsLevel(PZ, deps.grade());
-    pots = { day, lv, levels: [0, 0], held: null, jar: 0, hint: 0, offered: false, asked: false, idle: 0, demo: null };
+    pots = { day, lv, levels: [0, 0], held: null, jar: 0, hint: 0, offered: false, asked: false, idle: 0, demo: null, wrong: 0 };
     // The place of each pot: a ring of straw. A tap on it and a press put the pot in the hands back.
     lv.sizes.forEach((cap, i) => addEntity(w(), { keep: true, id: `pz:spot:${i}`, item: { kind: 'pzspot', size: 1, task: null, zone: null, held: null, set: true, fixed: true, covered: true }, position: { ...placeOf(PZ, PZ.spots[i]), facing: 0 }, look: 'band' }));
     lv.sizes.forEach((cap, i) => addEntity(w(), { keep: true, id: `pz:pot:${i}`, item: { kind: 'pzpot', size: 1, task: null, zone: null, held: null, set: true, fixed: true }, position: { ...placeOf(PZ, PZ.spots[i]), facing: 0 }, look: `pzpot-${cap}-0` }));
@@ -551,12 +589,27 @@ export function createPuzzles(deps) {
         deps.give(PZ.gift, h?.id ?? 'hero');
         after(3, () => clearPots());
       } else {
+        p.wrong += 1;
         if (h) deps.say(h.id, n > p.lv.need ? 'puzzle.pots.over' : 'puzzle.pots.short', {});
+        if (h && p.wrong === POTS_GUIDE) after(4, () => { if (pots === p && !p.solved) deps.say(h.id, PZ.hints[1], {}); });
         // She pours the jar back into the well, and the child can try again.
         after(2.5, () => { if (pots) getEntity(w(), 'pz:jar').look = `pzjar-${p.lv.need}-0`; });
       }
     }
     if (pots) [0, 1].forEach(potLook);
+    // The circle and the button are the same act.
+    const way = potGuide();
+    if (way) deps.glow?.([way.target]);
+  }
+  const POT_ACT = { take: ['take', 'hand-pick'], set: ['set', 'hand-put'], fill: ['fill', 'water'], empty: ['empty', 'clear'], pour: ['pour', 'jar'], jar: ['give', 'hand-give'] };
+  // The next act of the way that the healer shows, or null while the child finds it alone.
+  function potGuide() {
+    if (!pots || pots.solved || pots.demo || pots.wrong < POTS_GUIDE) return null;
+    const m = nextPotAct(pots.lv.sizes, pots.lv.need, pots.levels, pots.held);
+    if (!m) return null;
+    const target = { take: `pz:pot:${m.pot}`, set: `pz:spot:${m.pot}`, fill: 'pz:well', empty: 'pz:drain', pour: `pz:pot:${m.pot}`, jar: 'pz:jar' }[m.act];
+    const [act, icon] = POT_ACT[m.act];
+    return { act, icon, target };
   }
 
   // ---- The step, the acts of the button, and the wave ------------------------------------------
@@ -578,7 +631,7 @@ export function createPuzzles(deps) {
       // and the traveler says it again (#193).
       if (ferry?.offered) ferryToGrade();
       // The traveler says the puzzle when the hero comes near, one time each day.
-      if (ferry && !ferry.offered && h && !deps.busy()) {
+      if (ferry && !ferry.offered && h && !deps.busy() && deps.quiet()) {
         const t = getEntity(w(), 'pz:traveler');
         if (t && dist(t.position, h) <= OFFER_NEAR && ferryToGrade()) {
           ferry.offered = true;
@@ -593,7 +646,7 @@ export function createPuzzles(deps) {
         lookBoth(false);
         deps.say('pz:traveler', 'puzzle.ferry.boat', {});
       }
-      if (pots?.asked && !pots.demo) pots.idle += dt;
+      if ((pots?.asked || pots?.held != null) && !pots.demo) pots.idle += dt;
       if (pots && h) {
         // The grade changed (in the parent area) before the first move: the need of the new grade,
         // and the healer says it again.
@@ -610,7 +663,7 @@ export function createPuzzles(deps) {
         if (healerE && !mark) addEntity(w(), { keep: true, id: 'pz:mark:pots', position: { ...healerE.position, y: healerE.position.y + 4.2 }, look: 'mark-side' });
         else if (healerE && mark) mark.position = { ...healerE.position, y: healerE.position.y + 4.2 };
         else if (!healerE && mark) removeEntity(w(), 'pz:mark:pots');
-        if (!pots.offered && healerE && !deps.busy() && dist(healerE.position, h) <= OFFER_NEAR) {
+        if (!pots.offered && healerE && !deps.busy() && deps.quiet() && dist(healerE.position, h) <= OFFER_NEAR) {
           pots.offered = true;
           // The view shows the things of the puzzle, with no turn: the child may only pass by.
           lookPots(false);
@@ -687,13 +740,13 @@ export function createPuzzles(deps) {
           const dry = pots.levels[pots.held] === 0;
           const o = getEntity(w(), `pz:pot:${other}`);
           if (pots.levels[pots.held] < pots.lv.sizes[pots.held] || chosen === 'pz:well') add({ act: 'fill', icon: 'water', target: 'pz:well', at: at(PZ.well), rank: this.next()?.target === 'pz:well' ? -20 : chosen === 'pz:well' ? -1 : chosen === null ? 1 : 2, run: () => potAct('fill') }, reach + 1);
-          if (o && ((!dry && pots.levels[other] < pots.lv.sizes[other]) || chosen === o.id)) add({ act: 'pour', icon: 'jar', target: o.id, at: o.position, rank: chosen === o.id ? -1 : 1, run: () => potAct('pour', other) }, reach);
-          add({ act: 'empty', icon: 'clear', target: 'pz:drain', at: at(PZ.drain), rank: chosen === 'pz:drain' ? -1 : 1, run: () => potAct('empty') }, reach);
+          if (o && ((!dry && pots.levels[other] < pots.lv.sizes[other]) || chosen === o.id)) add({ act: 'pour', icon: 'jar', target: o.id, at: o.position, rank: this.next()?.target === o.id ? -20 : chosen === o.id ? -1 : 1, run: () => potAct('pour', other) }, reach);
+          add({ act: 'empty', icon: 'clear', target: 'pz:drain', at: at(PZ.drain), rank: this.next()?.target === 'pz:drain' ? -20 : chosen === 'pz:drain' ? -1 : 1, run: () => potAct('empty') }, reach);
           if (!dry || chosen === 'pz:jar') add({ act: 'give', icon: 'hand-give', target: 'pz:jar', at: at(PZ.jar), rank: this.next()?.target === 'pz:jar' ? -20 : chosen === 'pz:jar' ? -1 : 1, run: () => potAct('jar') }, reach);
           // A tap on the place of the pot in the hands (its ring of straw), and then a press, puts
           // it back there.
           const spot = getEntity(w(), `pz:spot:${pots.held}`);
-          if (spot && chosen === spot.id) add({ act: 'set', icon: 'hand-put', target: spot.id, at: spot.position, rank: -1, run: () => potAct('set') }, reach);
+          if (spot && (chosen === spot.id || this.next()?.target === spot.id)) add({ act: 'set', icon: 'hand-put', target: spot.id, at: spot.position, rank: this.next()?.target === spot.id ? -20 : -1, run: () => potAct('set') }, reach);
         }
       }
     },
@@ -732,7 +785,7 @@ export function createPuzzles(deps) {
     // A puzzle goes on near the hero: the faces of the people of the story do not show on the screen
     // (#110: the rice of the ferry was under the arrows at the edge, and a tap on it walked the hero
     // to the woodcutter), as at a task.
-    here: () => Boolean((ferry && ferry.offered && !ferry.solved && (heroNear('pz:traveler', OFFER_NEAR * 2) || heroNear('ferry:pz', OFFER_NEAR) || atOtherLanding())) || (pots && pots.offered && !pots.solved && potsNear())),
+    here: () => Boolean((ferry && ferry.offered && !ferry.solved && (heroNear('pz:traveler', OFFER_NEAR * 2) || heroNear('ferry:pz', OFFER_NEAR) || atOtherLanding())) || (pots && (pots.offered || pots.started) && !pots.solved && potsNear())), // started: a pot taken before the talk (#210)
     // The next act at the pots as bà lang says it: the big pot, the well, and then her jar. With no tap, a
     // press walks there (#203: the well was out of reach, and each press said the puzzle again). After a
     // time of presses only, the button is as before.
@@ -741,9 +794,10 @@ export function createPuzzles(deps) {
       const away = boatAway();
       const tap = deps.chosen();
       if (away && !deps.busy() && (!tap || /^(pz:|ferry:pz)/.test(tap))) return { act: 'cross', icon: 'boat', target: 'ferry:pz', at: { x: away.x, y: hero().position.y, z: away.z } };
-      if (!pots?.asked || pots.solved || pots.demo || pots.idle >= STAR_WAIT) return null;
+      if (!(pots?.asked || pots?.held != null) || pots.solved || pots.demo || (pots.idle >= STAR_WAIT && pots.wrong < POTS_GUIDE)) return null;
       const to = (act, icon, target) => ({ act, icon, target, at: getEntity(w(), target)?.position ?? placeOf(PZ, PZ[target.slice(3)]) });
-      const c = pots.held === null ? to('take', 'hand-pick', 'pz:pot:0')
+      const way = potGuide();
+      const c = way ? to(way.act, way.icon, way.target) : pots.held === null ? to('take', 'hand-pick', 'pz:pot:0')
         : pots.levels[pots.held] === 0 ? to('fill', 'water', 'pz:well') : to('give', 'hand-give', 'pz:jar');
       // Another thing that the child tapped comes first.
       const chosen = deps.chosen();

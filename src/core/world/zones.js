@@ -13,7 +13,8 @@
 //     plank on this gap), guess ('pending', null when skipped, or the number of planks that the
 //     child predicted), attempt (the times and sizes since the last commit, for the mashing
 //     signs), set (the span is solid), done (the last round is set), day (the day of the last
-//     set), effect (a tip, a wobble, a slide), hint (seconds), made (a count for new ids) }
+//     set), effect (a tip, a wobble, a slide), hint (seconds), made (a count for new ids), tried (the
+//     lengths that did not go at each place of the gap, #210) }
 // A thing that the hero can carry is an entity { id, item: { kind, size, task, zone, held, set },
 // position, look }. task: the zone that owns it; zone: the zone where it lies now, or null.
 // Units: half blocks. A thing snaps to the half-block grid: its position is whole numbers.
@@ -41,13 +42,15 @@ export const PILE_ROW = 4; // half blocks from one row of a pile to the next
 // The planks lie on low logs across the rows (#197: at two turns of the view, the bank hid the row of
 // the short planks).
 export const PILE_UP = 0.6; // half blocks: the top of the logs over the ground
-// The count of a try on the bridge (#71: "ba, tám, mười ba" was the length plank by plank, and no
-// child knew why): the person counts the units of the planks one by one, "một, hai, ba, bốn", and
-// the mark of each unit lights up at its word. The world keeps the planks of the try until the
-// count ends (countTime: the seconds of the count of n units).
+// The count of a right row on the bridge: the person counts the units of the planks one by one, "một, hai,
+// ba, bốn", and each unit turns gold at its word (#71). Gold and a count are only for work that is right
+// (#210: after a plank that was too long, the fisher counted to twelve in gold, and the children thought
+// that they had won).
 export const UNIT_PACE = 0.6; // seconds between two counted units
 export const COUNT_LEAD = 1.2; // seconds from the start of the count to its first unit
-export const countTime = (units) => COUNT_LEAD + units * UNIT_PACE + 1;
+// Seconds: a plank that is too long stays with its red part while the person says how long the rest is, and
+// a plank that is too short stays with the red frames of the empty part (#210).
+export const WRONG_SHOW = 4;
 // The times of the count after a wrong tie or a wrong give, for the world and for the person who
 // counts (src/core/mentoring.js), so that the things go back after their words (#74).
 export const SPRING_TIME = 1.2; // seconds from the commit to the first counted rod or bunch
@@ -209,6 +212,7 @@ export function openGap(zone, from, gap, sizes, levels) {
   zone.commits = 0;
   zone.guess = 'pending';
   zone.attempt = null;
+  zone.tried = {};
   zone.set = false;
   zone.effect = null;
   zone.hint = 0;
@@ -227,7 +231,8 @@ export const sum = (list) => list.reduce((a, b) => a + b, 0);
 export function canPut(zone, item) {
   const kinds = [].concat(zone.accepts);
   if (!kinds.includes(item.item.kind)) return false;
-  if (zone.rule === 'span') return !zone.set && !zone.effect;
+  // A plank that is too long goes back at once when the next plank comes (#210).
+  if (zone.rule === 'span') return !zone.set && zone.effect?.kind !== 'tip';
   // The bunches of the model basket of the healer go only onto its leaves and back (#101).
   if (zone.rule === 'leaf' || zone.model) return Boolean(item.item.model);
   if (zone.rule === 'basket' || zone.rule === 'heap') return !item.item.model;
@@ -261,11 +266,42 @@ export function packPile(world, zone) {
   for (const id of zone.items) {
     const e = getEntity(world, id);
     if (!e) continue;
-    const row = Math.max(0, zone.sizes.indexOf(e.item.size));
+    // The small planks of the young grades (#210) share one row before the others, on the land: the river is on
+    // the other side.
+    const row = zone.sizes.indexOf(e.item.size);
     const x = rows.get(row) ?? 0;
     rows.set(row, x + e.item.size + PILE_GAP);
     e.position = { x: zone.x + x, y: zone.y + PILE_UP, z: zone.z + row * PILE_ROW, facing: Math.PI / 2 };
   }
+}
+
+// The planks that did not go at a place of a span, by the length of the planks before it (#210): a plank that
+// was too long, or a plank that left a rest that nothing fits. The places after it start again.
+export function noteTried(zone, before, size) {
+  zone.tried = Object.fromEntries(Object.entries(zone.tried ?? {}).filter(([k]) => Number(k) <= before));
+  zone.tried[before] = [...new Set([...(zone.tried[before] ?? []), size])];
+}
+
+// The next plank after a plank that did not go (#210): the one rule for the red circle, for the voice, and
+// for the big button. { planks: [ids] }: the planks of the pile that fit the rest and that did not go at this place,
+// the next one of the button first: a plank after which the pile can still fill the gap. { lift: id }: with no such
+// plank, the last plank on the span comes off. Null: nothing failed at this place, and the child chooses.
+export function nextPlank(world, zone) {
+  // (The plank that is too long still wobbles on the gap.)
+  const stay = zone.items.filter((id) => id !== zone.effect?.id);
+  const before = sum(sizesOf(world, stay));
+  const rest = zone.gap - before;
+  const tried = zone.tried?.[before] ?? [];
+  if (zone.set || rest <= 0 || !tried.length) return null;
+  const last = tried.at(-1);
+  // The longest plank that is shorter than the last one comes first, and then the longer ones.
+  const rank = (n) => (n < last ? last - n : 100 + n);
+  const pile = world.entities.filter((e) => e.item?.task === zone.id && !e.item.held && getEntity(world, `zone:${e.item.zone}`)?.zone.rule === 'pile');
+  const fills = (e) => minParts(rest - e.item.size, pile.filter((q) => q !== e).map((q) => q.item.size)) < Infinity;
+  const planks = pile.filter((e) => e.item.size <= rest && !tried.includes(e.item.size));
+  const good = new Set(planks.filter(fills).map((e) => e.item.size));
+  if (good.size) return { planks: planks.sort((a, b) => good.has(b.item.size) - good.has(a.item.size) || rank(a.item.size) - rank(b.item.size)).map((e) => e.id) };
+  return stay.length ? { lift: stay.at(-1) } : null;
 }
 
 // What the things in a span make against the gap: 'short', 'exact', or 'long'. A span that is

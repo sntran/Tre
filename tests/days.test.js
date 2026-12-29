@@ -78,8 +78,12 @@ test('a market day is barter: the seller trades all her goods at the rate of the
       assert.ok(market.goods.includes(t.goods));
       assert.equal(t.need, t.lots * a, 'the rice for all the lots');
       assert.equal(t.k, t.lots * b, 'all the goods of the seller');
-      assert.equal(t.pile.length, t.need + market.extra, 'the bowls by the mat, with some more');
-      assert.ok(t.pile.every((x) => x === 1));
+      const sum = (l) => l.reduce((a, x) => a + x, 0);
+      assert.equal(sum(t.pile), t.need + market.extra, 'the bowls by the mat, with some more');
+      assert.ok(t.pile.every((x) => x === 1 || (x === 5 && t.need > 6)), 'bowls, and trays of five for a larger trade');
+      assert.ok(t.pile.length <= 12, 'not too many walks');
+      const fives = t.pile.filter((x) => x === 5).length;
+      assert.ok(t.pile.filter((x) => x === 1).length >= t.need - fives * 5 && fives * 5 < t.need, 'the pile makes the number');
       assert.ok(t.k <= 20 && t.need <= 20, 'small numbers');
     }
   }
@@ -97,7 +101,7 @@ test('a market day is barter: the seller trades all her goods at the rate of the
   // Little rice: fewer lots, and only the rice of the basket lies by the mat.
   const few = barterTask(market, 1, createRng(3), 7);
   assert.equal(few.lots, 3);
-  assert.equal(few.pile.length, 7);
+  assert.equal(few.pile.reduce((a, x) => a + x, 0), 7);
   assert.equal(barterTask(market, 1, createRng(3), 5), null, 'too little rice: no barter');
 });
 

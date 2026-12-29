@@ -36,7 +36,7 @@ import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
-import { bubbleLine, createVoiceQueue, doneBy } from '../core/bubblevoice.js';
+import { bubbleLine, createVoiceQueue, doneBy, wayLine } from '../core/bubblevoice.js';
 import { voiceOf } from '../core/voices.js';
 import { namesOf } from '../core/naming.js';
 import { createDialogueBox, glossLine, wordGloss, otherOnce, otherLineOn, FACE_FIRST, FACE_PACE } from './dialogue.js';
@@ -725,6 +725,7 @@ export async function mountVillage(ctx, params = {}) {
       const gloss = glossLine(ctx, ev.textKey, { params: ev.params, speaker: String(ev.id ?? '').startsWith('npc:') ? ev.id.slice(4) : null });
       // The line is spoken in the voice of its person, in its turn (#60, src/core/bubblevoice.js).
       const line = bubbleLine(ev, lineVoice);
+      if (/^puzzle\.[a-z]+\.start/.test(String(ev.textKey ?? ''))) stopWayLines(); // a side work starts
       // The names of the glossary show as names (#114: "[[nghecalf]] của cháu là trâu con đấy.").
       const text = tn(ev.textKey, ev.params);
       showBubble(ev.id, gloss ? `${text}\n${gloss}` : text, null, line, ev.avoid ?? []);
@@ -1537,6 +1538,15 @@ export async function mountVillage(ctx, params = {}) {
     }
     for (const x of items) voiceQueue.offer({ id: 'talk', talk: true, key: x.key ?? null, text: x.text ?? null, params, voice: x.voice, kind: 'world', choice: x.choice ?? null }, speaking() || Boolean(spoken), performance.now() / 1000);
   }
+  function stopWayLines() {
+    voiceQueue.forget(wayLine);
+    if (wayLine(spoken?.line)) {
+      stopVoice();
+      spoken = null;
+    }
+    for (const b of bubbles.filter((x) => !x.icon && wayLine(x.line))) b.el.remove();
+    bubbles = bubbles.filter((x) => x.icon || !wayLine(x.line));
+  }
   function stepVoice() {
     // A voice that sends no end (no voice on the device): the turn ends after the time that the
     // line takes to say, about 12 letters each second.
@@ -1952,6 +1962,10 @@ export async function mountVillage(ctx, params = {}) {
         setTimeout(() => veil.remove(), SLEEP_DARK + 900);
         return;
       }
+      // A work or a game starts: the older lines of the way stop, with their bubbles (#212).
+      case 'workStart':
+        stopWayLines();
+        return;
       // Experience (#8): the shoot of the bamboo grows; at a new level a new section grows and shines.
       case 'growth':
         drawBamboo(ev.up, true);

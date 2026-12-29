@@ -104,7 +104,7 @@ test('at grade 3 a quick press is still a press on the line', () => {
   assert.ok(presses.at(-1).events.includes('line'), JSON.stringify(presses));
 });
 
-// Play one full turn: the throw to the called square, and the hops there and back over the shard.
+// Play one full turn: the throw to the called square, and the hops one way around over the shard.
 function fullTurn(t) {
   const square = t.events.filter((e) => e.type === 'folkCall').at(-1).square;
   const act = t.act();
@@ -124,7 +124,7 @@ function fullTurn(t) {
 test('one full turn is a full game with its prize, and then the children ask to play again (#203)', () => {
   const t = atStart();
   fullTurn(t);
-  assert.equal(t.folk.stateOf(), null, 'the game is over after one turn there and back');
+  assert.equal(t.folk.stateOf(), null, 'the game is over after one turn around the court');
   assert.equal(t.prizes.length, 1);
   assert.deepEqual(t.prizes[0][2], data.loCo.prize);
   t.run(5);
@@ -139,7 +139,8 @@ test('one full turn is a full game with its prize, and then the children ask to 
 test('a court with a step says the step at the start (#203: "Mỗi ô thêm bốn nhé.")', () => {
   const folk = makeFolk({ level: 2, grade: 3, skill: 'math.mul.10' });
   assert.ok(folk.folk.join('loco'));
-  folk.run(11);
+  // A child of the village plays the first turn before the call (#212).
+  folk.run(18);
   const step = folk.said.find((l) => l.key === 'loco.step');
   const { court } = folk.folk.stateOf();
   assert.equal(court[1] - court[0], 4);
@@ -149,6 +150,6 @@ test('a court with a step says the step at the start (#203: "Mỗi ô thêm bố
 });
 
 test('the line of the shard says what happened', () => {
-  assert.equal(vi['loco.pick'], 'Nhặt được mảnh sành rồi! Giờ nhảy qua ô đó.');
+  assert.equal(vi['loco.pick'], 'Mảnh sành của bạn đây!'); // the hero gets the shard at the end (#212)
   assert.ok(!/nhặt (nó|mảnh sành) lên/i.test(vi['loco.pick']), 'no act that has no button');
 });

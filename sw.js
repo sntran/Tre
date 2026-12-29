@@ -52,6 +52,7 @@ const FILES = [
   'art/ui/jar.svg',
   'art/ui/jump.svg',
   'art/ui/knife.svg',
+  'art/ui/leap.svg',
   'art/ui/lock.svg',
   'art/ui/map.svg',
   'art/ui/menu.svg',
