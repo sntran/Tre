@@ -86,7 +86,8 @@ test('the picture of another station comes only after the iron of the child was 
   session.command({ type: 'tap', target: { thing: 'iron:smith' } });
   session.events();
   run(session, 15, () => !getEntity(session.state, 'hero').route);
-  // Three quick misses before the iron is ever hot.
+  // Three quick presses before the iron is ever hot: two bend it, and then the smith holds the tongs (#210), so
+  // the third does not bend it, and he says what to wait for.
   const glows = [];
   session.listen((ev) => { if (ev.type === 'glow') glows.push(ev.id); });
   for (let k = 0; k < 3; k++) {
@@ -96,8 +97,9 @@ test('the picture of another station comes only after the iron of the child was 
     session.command({ type: 'hands' });
     session.events();
     run(session, 0.5);
+    assert.equal(iron(session).look === 'iron-bent', k < 2, `press ${k + 1}`);
   }
-  run(session, 0.5);
   assert.deepEqual(glows, [], 'the iron was never hot');
+  assert.ok(lines.includes('mentor.show.smith.rest'), lines.join(' '));
   assert.ok(!lines.includes('mentor.picture.smith'), lines.join(' '));
 });

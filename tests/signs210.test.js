@@ -30,7 +30,8 @@ test('the group of the way: the sizes make the need, with as many of the things 
     return g && [...g].map((i) => [...on, ...off][i]).reduce((a, b) => a + b, 0);
   };
   assert.equal(sum([5, 3], [2, 2, 1], 10), 10);
-  assert.deepEqual([...groupFor([4, 3], [3, 6], 10)].sort(), [0, 3], 'the smallest number of things more');
+  assert.deepEqual([...groupFor([4, 3], [3, 6], 10)].sort(), [0, 1, 2], 'the things that are there stay');
+  assert.deepEqual([...groupFor([4], [3, 3, 6], 10)].sort(), [0, 3], 'the smallest number of things more');
   assert.deepEqual([...groupFor([4, 3], [3], 10)].sort(), [0, 1, 2]);
   assert.equal(groupFor([], [4, 4], 5), null);
   assert.deepEqual(marksOf({ form: 'equal', parts: 3, length: 12 }), [4, 8]);

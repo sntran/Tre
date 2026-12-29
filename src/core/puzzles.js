@@ -794,6 +794,13 @@ export function createPuzzles(deps) {
       const away = boatAway();
       const tap = deps.chosen();
       if (away && !deps.busy() && (!tap || /^(pz:|ferry:pz)/.test(tap))) return { act: 'cross', icon: 'boat', target: 'ferry:pz', at: { x: away.x, y: hero().position.y, z: away.z } };
+      // A touch on the well or on the jar with empty hands: a pot comes first, the nearest one (#211).
+      if (this.potThing(tap) && pots.held === null) {
+        const own = /^pz:(pot|spot):(\d)$/.exec(tap);
+        const near = [0, 1].map((i) => getEntity(w(), `pz:pot:${i}`)).filter(Boolean).sort((a, b) => dist(a.position, hero().position) - dist(b.position, hero().position))[0];
+        const e = own ? getEntity(w(), `pz:pot:${own[2]}`) : near;
+        if (e) return { act: 'take', icon: 'hand-pick', target: e.id, at: e.position };
+      }
       if (!(pots?.asked || pots?.held != null) || pots.solved || pots.demo || (pots.idle >= STAR_WAIT && pots.wrong < POTS_GUIDE)) return null;
       const to = (act, icon, target) => ({ act, icon, target, at: getEntity(w(), target)?.position ?? placeOf(PZ, PZ[target.slice(3)]) });
       const way = potGuide();
@@ -803,6 +810,8 @@ export function createPuzzles(deps) {
       const chosen = deps.chosen();
       return !chosen || chosen === c.target || chosen === healerNear()?.id ? c : null;
     },
+    // Is this a thing of the open riddle of the pots? A touch on it starts its work from each place (#211).
+    potThing: (id) => Boolean(pots && !pots.solved && !pots.demo && /^pz:(pot:|spot:|well$|jar$|drain$)/.test(id ?? '')),
     // Does the child work at a puzzle now? The stars of the story do not show then. A side quest that a
     // person only offered never hides the way of the story, and a work with no move for a time shows it
     // again (#203: a child at K pressed the button on the way, bà lang said the puzzle of the pots, and

@@ -131,6 +131,9 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
     const h = getEntity(s.state, 'hero');
     const nghe = getEntity(s.state, 'friend:nghe');
     const back = { ...h.position };
+    const hour = s.state.clock.minutes;
+    // A box with a line of a person: the child reads on.
+    const talkOff = () => { for (let i = 0; i < 12 && ['say', 'dialogue'].includes(s.screen); i++) { s.command({ type: 'next' }); run(0.5); } };
     for (const [name, at] of strangePlaces(s)) {
       if (only && !only.includes(name)) continue;
       for (const ride of nghe && !nghe.hidden && !h.hands?.holds && !h.riding ? [false, true] : [false]) {
@@ -143,6 +146,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
           h.riding = nghe.id;
         }
         run(0.3);
+        talkOff();
         const from = { ...h.position };
         const lines = heard.length;
         places.add(where);
@@ -152,22 +156,31 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         if (!target) return true;
         s.command(target.pet ? { type: 'pet', id } : { type: 'tap', target });
         run(1.2);
-        run(WALK_MOST, () => !h.route && !s.busy && !h.jump);
-        run(1);
+        // The end of the walk: the hero stands still for a moment (he goes around a table in two ways), and then the
+        // button has three seconds, because a person can end a move there.
+        let still = 0;
+        run(WALK_MOST, () => { still = !h.route && !s.busy && !h.jump && (h.motion?.speed ?? 0) < 0.2 ? still + STEP : 0; return still > 0.8; });
+        run(3, () => s.action());
+        run(0.2);
+        talkOff();
         const a = s.action();
         const went = Math.hypot(h.position.x - from.x, h.position.z - from.z) > 0.5;
         const far = (x) => { const p = getEntity(s.state, x).position; return Math.hypot(p.x - h.position.x, p.z - h.position.z); };
         const here = wants().includes(id) && targetOf(id) && !s.screen && !s.busy;
         // The touch on a place with empty hands (a gap, a mat, the ring of the next stake) fetches a thing of the same
         // work for it, and the touch on a thing of a game starts the game.
-        const place = targetOf(id)?.ground && !h.hands?.holds && a?.act === 'pick';
+        const place = (targetOf(id)?.ground && !h.hands?.holds && a?.act === 'pick') || (/^pz:(well|jar)$/.test(id) && a?.act === 'take' && String(a.target).startsWith('pz:pot:'));
         const game = id.startsWith('folk:') && a?.act === 'play';
-        if (here && !place && !game && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
+        // The dip of the iron is the act on the trough.
+        const dip = id === 'zone:trough' && a?.act === 'quench';
+        if (here && !place && !game && !dip && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
         if (h.riding) delete h.riding;
         if (heard.length === lines && !went && here && !a) say('   nothing at all');
       }
     }
     Object.assign(h.position, back);
+    // The hour of before: the law is long, and an event of the day goes at night.
+    s.state.clock.minutes = hour;
     run(0.3);
     return true;
   };

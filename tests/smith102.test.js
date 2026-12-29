@@ -114,11 +114,18 @@ test('each grade gets its forge: the colors from grade 3, with no glow sound and
 });
 
 test('too early or too late: the piece bends, and the smith says the color that it had', async () => {
-  const { said, events, zone } = await play(3, ['orange', 'yellow', 'dark']);
-  assert.deepEqual(events.filter((e) => e.type === 'skill').map((e) => e.solved), [false, false, false]);
-  const lines = said.map((l) => l.key).filter((k) => k.startsWith('smith.color.'));
+  const { said, events, zone } = await play(3, ['yellow', 'dark']);
+  assert.deepEqual(events.filter((e) => e.type === 'skill').map((e) => e.solved), [false, false]);
+  const colors = (list) => list.map((l) => l.key).filter((k) => k.startsWith('smith.color.'));
   // Each with the right color, while the gấc comes up next to the iron (#127).
-  assert.deepEqual(lines, ['smith.color.orange.gac', 'smith.color.yellow.gac', 'smith.color.dark.gac']);
+  assert.deepEqual(colors(said), ['smith.color.yellow.gac', 'smith.color.dark.gac']);
+  // After two bent bars the smith holds the tongs (#210): a third press too early bends nothing, and he says what
+  // to wait for.
+  const third = await play(3, ['orange', 'yellow', 'dark']);
+  assert.deepEqual(third.events.filter((e) => e.type === 'skill').map((e) => e.solved), [false, false]);
+  assert.deepEqual(colors(third.said), ['smith.color.orange.gac', 'smith.color.yellow.gac']);
+  assert.ok(third.said.some((l) => l.key === 'mentor.show.smith.rest'), third.said.map((l) => l.key).join(', '));
+  assert.ok(!third.zone.done);
   assert.equal(said.find((l) => l.key === 'smith.color.dark.gac').text, 'Lúc nãy sắt mới đỏ sẫm như hòn than. Đỏ như quả gấc này thì nhúng.');
   assert.ok(!zone.done);
 });

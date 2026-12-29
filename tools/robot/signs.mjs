@@ -104,7 +104,7 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     if (e.type === 'pick' && lifted) lifted = null;
   };
   const failures = await runHeadless(story, { onSession: (x) => { s = x; x.listen(listen); } });
-  const stats = { work, grade, seed, done: false, touches: 0, presses: 0, seconds: 0, failures: failures.map((f) => f.message) };
+  const stats = { work, grade, seed, done: false, touches: 0, presses: 0, rounds: {}, seconds: 0, failures: failures.map((f) => f.message) };
   const random = createRng(`signs:${work}:${grade}:${seed}`);
   const t0 = s.state.tick;
   const hero = () => getEntity(s.state, 'hero');
@@ -166,7 +166,7 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
       run(0.4);
       run(12, () => !hero().route && !s.busy);
       run(0.7);
-      if (s.screen || s.busy || over()) continue;
+      if (s.screen || s.busy || over() || stickUp()) continue; // the touch did the act
       const a = s.action();
       if (a) {
         touched = '';
@@ -175,6 +175,11 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
         press(a);
       }
       quiet = 0;
+      continue;
+    }
+    // The stick is up in the hand and waits for the jump (the drum): the child waits too.
+    if (stickUp()) {
+      run(0.3);
       continue;
     }
     // 2. The big button. The ride and the look are no work: with nothing else, the child follows the star.
@@ -214,8 +219,14 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
       }
     }
   }
+  function stickUp() {
+    return query(s.state, 'zone').some((z) => z.zone.trial === 'drum' && z.zone.round?.stick !== undefined);
+  }
   function press(a) {
     stats.presses += 1;
+    // The presses of each round of an activity of Xóm Ruộng (#214: no round has more than 25).
+    const z = query(s.state, 'zone').find((q) => q.zone.rule === 'trial' && !q.zone.done && Number.isInteger(q.zone.round?.index))?.zone;
+    if (z) stats.rounds[`${z.trial} ${z.round.index + 1}`] = (stats.rounds[`${z.trial} ${z.round.index + 1}`] ?? 0) + 1;
     say(`press ${a.act} ${a.target ?? ''}${lengthOf(a.target) ? ` (${lengthOf(a.target)})` : ''}`);
     if (a.hold) {
       s.command({ type: 'hold', on: true, id: a.id });
@@ -261,6 +272,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const seeds = opt('seeds', '7').split(',').map(Number);
   for (const work of works) for (const grade of grades) for (const seed of seeds) {
     const r = await playSigns(work, grade, { seed, minutes: Number(opt('minutes', 20)), log: args.includes('--log') ? console.log : null }).catch((e) => ({ done: false, touches: 0, presses: 0, seconds: 0, findings: [`crash: ${e.stack?.slice(0, 300)}`], failures: [] }));
-    console.log(`${work.padEnd(11)} grade ${grade || 'K'}  seed ${seed}  ${r.done ? 'done' : 'OPEN'}  touches ${String(r.touches).padStart(3)}  presses ${String(r.presses).padStart(3)}  ${String(r.seconds).padStart(4)} s${r.findings.length || r.failures.length ? `\n    ${[...r.findings, ...r.failures].join('\n    ')}` : ''}`);
+    console.log(`${work.padEnd(11)} grade ${grade || 'K'}  seed ${seed}  ${r.done ? 'done' : 'OPEN'}  touches ${String(r.touches).padStart(3)}  presses ${String(r.presses).padStart(3)}  ${String(r.seconds).padStart(4)} s${Object.keys(r.rounds ?? {}).length ? `  rounds ${Object.values(r.rounds).join(' ')}` : ''}${r.findings.length || r.failures.length ? `\n    ${[...r.findings, ...r.failures].join('\n    ')}` : ''}`);
   }
 }
