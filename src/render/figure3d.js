@@ -208,6 +208,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
   hulls.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PARTS * 3), 3);
   const INK = new THREE.Color(C.ink);
   const EDGE = { yellowPale: new THREE.Color(C.yellowPale) };
+  let lamp = false;
   let night = 0; // the night of the world (world.sky.night)
   const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
   // A flat, dark disc under each figure, so that the child finds the hero in a busy frame.
@@ -350,7 +351,9 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
     // The look of a figure changed under the same key (the band of the hero, #198): build it again.
     forget(id) { figures.delete(id); },
     // After each step of the world: note the new place of each entity, and add or remove figures.
-    sync(world) {
+    // lamp: a scene in the light of a lamp goes on (#213).
+    sync(world, { lamp: inLight = false } = {}) {
+      lamp = inLight;
       const seen = new Set();
       wind = world.wind ?? null;
       night = world.sky?.night ?? 0;
@@ -541,7 +544,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         // The target of the button has a thicker outline; a ghost has none.
         const marked = f.id === targetId;
         // The hero has a thin light edge at dusk and at night (#65: a black shape in the dark).
-        const edge = edgeOf(f.id, night);
+        const edge = edgeOf(f.id, night, lamp);
         const hull = marked ? L.hull * 2.6 : edge ? L.hull * edge.k : L.hull;
         const hullColor = edge ? EDGE[edge.tone] : INK;
         if (marked) {

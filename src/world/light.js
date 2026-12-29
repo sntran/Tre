@@ -8,7 +8,9 @@ export const EDGE_FROM = 0.15;
 
 // The edge of a figure at a night: { tone, k } (a light ink outline, k times as thick), or null.
 // Only the hero has one: in the dark, the hero never looks like a black shape.
-export function edgeOf(id, night = 0) {
+// lamp: the hero sits in the light of the lamp at the mat of bà (#213), and needs no edge.
+export function edgeOf(id, night = 0, lamp = false) {
+  if (lamp) return null;
   if (id !== 'hero' || !(night > EDGE_FROM)) return null;
   return { tone: 'yellowPale', k: 2.2 };
 }

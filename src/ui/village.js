@@ -1174,7 +1174,7 @@ export async function mountVillage(ctx, params = {}) {
     while (acc >= STEP && alive) {
       acc -= STEP;
       session.step();
-      figures.sync(state);
+      figures.sync(state, { lamp: Boolean(session.legend()?.light) });
       figures.see(session.seeThrough?.() ?? [], session.showThrough?.() ?? []);
       flush();
     }

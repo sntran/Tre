@@ -11,6 +11,7 @@ test('the hero has a light edge at dusk and at night, and nobody else has one; n
   const e = edgeOf('hero', 0.6);
   assert.ok(e && e.k > 1 && e.tone === 'yellowPale');
   assert.equal(edgeOf('npc:teacher', 0.9), null);
+  assert.equal(edgeOf('hero', 0.9, true), null, 'in the light of the lamp of bà the hero has no edge (#213)');
 });
 
 test('each open task near the hero has a pool of light that holds its places, its things, and the stem', () => {
