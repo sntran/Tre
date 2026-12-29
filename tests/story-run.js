@@ -13,6 +13,8 @@ import { addPoint, restorePoint, whereOf } from '../src/core/restore.js';
 import { createTerrain } from '../src/world/terrain.js';
 import { figureOf, heroLook, thingLook } from '../src/world/figures.js';
 import { getEntity } from '../src/core/world/state.js';
+import { sizeOf } from '../src/core/world/sight.js';
+import { insideOf } from '../src/core/faces.js';
 import { activityOf, practiceStart } from '../src/core/practice.js';
 import { loadGameData, load } from './helpers.js';
 import { test } from 'node:test';
@@ -176,6 +178,34 @@ export { data };
 
 // The tests of one part of the stories in tests/stories/: the stories in name order, dealt into
 // the parts one by one, as cards.
+// The pairs of figures that are inside each other now: the hero, Nghé, and the people near the hero (#216).
+function insidePairs(session) {
+  const S = session.state;
+  const hero = getEntity(S, 'hero');
+  const figs = S.entities.filter((e) => (e === hero || e.person || e.follow) && e.position && !e.hidden && !e.riding && e.id !== hero.riding && !String(e.id).startsWith('mount:') && sizeOf(e) && Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z) <= 7)
+    .map((e) => ({ id: e.id, ...e.position, size: sizeOf(e), long: Boolean(e.follow) }));
+  const out = [];
+  for (const [i, a] of figs.entries()) for (const b of figs.slice(i + 1)) if (insideOf(a, b)) out.push(`${a.id} in ${b.id}`);
+  return out;
+}
+// One second after a box of a talk opens, no figure is inside another one. bad gets each pair that is.
+function watchPairs(session, bad) {
+  let open = null;
+  session.listen((e) => {
+    if (e.type === 'open' && e.screen === 'dialogue') open = { key: e.textKey, at: session.state.tick };
+    if (e.type === 'close') open = null;
+  });
+  const step = session.step;
+  session.step = (...a) => {
+    const r = step(...a);
+    if (open && (session.state.tick - open.at) * STEP >= 1) {
+      for (const p of insidePairs(session)) bad.add(`${open.key}: ${p}`);
+      open = null;
+    }
+    return r;
+  };
+}
+
 export function storyTests(part, parts) {
   const dir = new URL('./stories/', import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
@@ -183,8 +213,10 @@ export function storyTests(part, parts) {
     if (i % parts !== part) continue;
     const story = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
     test(`story ${story.name}: ${story.about?.en ?? ''}`, async () => {
-      const failures = await runHeadless(story);
+      const inside = new Set();
+      const failures = await runHeadless(story, { onSession: (x) => watchPairs(x, inside) });
       assert.deepEqual(failures.map((f) => `step ${f.step}: ${f.message}`), []);
+      assert.deepEqual([...inside], [], 'at each box of a talk, no figure is inside another one (#216)');
     });
   }
 }
