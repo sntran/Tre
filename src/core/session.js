@@ -6985,6 +6985,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const WORKLESS = new Set(['talk', 'look', 'ride', 'sleep']);
   // Half blocks: a press walks the hero to the work of the task this far away at most (#54).
   const FAR_WORK = 80;
+  const BY_PILE = 20; // half blocks: the hero is beside the heap or the pile of the thing in the hands
   const CLUMP_NEAR = 16; // half blocks: the knife of the staffs is on the button this near to the clump (#187)
   // The press walks the hero to a work of the task out of reach, and does its act at the end of
   // the walk (as after a tap on the place).
@@ -7599,7 +7600,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
           } }, REACH);
           continue;
         }
-        add({ act: 'pick', icon: 'hand-pick', target: e.id, keys, at: middleOf(e), size, rank: 1, work: openTask(e.item.task) || (openSpan(e.item.task) && zoneOf(e.item.task).zone.items.length > 0), run: () => takeHand(e) }, REACH + (rule === 'pile' ? PILE_REACH : 0));
+        add({ act: 'pick', icon: 'hand-pick', target: e.id, keys, at: middleOf(e), size, rank: 1, work: openTask(e.item.task) || (openSpan(e.item.task) && (zoneOf(e.item.task).zone.items.length > 0 || mentoring.activeKey() === 'bridge')), run: () => takeHand(e) }, REACH + (rule === 'pile' ? PILE_REACH : 0));
       }
       // Take back: the thing that the child tapped on a place (the opposite of a put), from where
       // the hero stands to put. Only after a tap on the thing itself, with the heap in reach or
@@ -7941,11 +7942,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
     }
     if (chosen?.guide) return list.filter(tapped).reduce((a, b) => ((b.target === chosen.id) - (a.target === chosen.id) || a.rank - b.rank) > 0 ? b : a);
-    const far = list.far.filter((c) => inTaskArea(taskOfCandidate(c), h.position));
+    // Beside its pile, a thing in the hands goes to its place, also before the talk of the work (#210: at the far side
+    // of the planks the press put the plank on the ground and took it again, for ever).
+    const inHand = getEntity(state, holding());
+    const byPile = Boolean(inHand?.item) && query(state, 'zone').some((z) => ['heap', 'pile'].includes(z.zone.rule) && z.position && canPut(z.zone, inHand) && distHb(h.position, z.position) <= BY_PILE);
+    const carry = (c) => byPile && c.act === 'put';
+    const far = list.far.filter((c) => carry(c) || (taskOn() && inTaskArea(taskOfCandidate(c), h.position)));
     // A drop on the ground is no work of the task (#85: with a plank in the hands at the pile, the
     // press walks to the gap).
     const drop = (c) => c.act === 'put' && c.rank >= 10;
-    if (taskOn() && !tappedNear && !list.some((c) => (c.work || !WORKLESS.has(c.act)) && !drop(c)) && far.length) {
+    if (!tappedNear && !list.some((c) => (c.work || !WORKLESS.has(c.act)) && !drop(c)) && far.length) {
       const c = far.reduce((a, b) => (b.d + b.rank * 0.5 < a.d + a.rank * 0.5 ? b : a));
       return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
     }

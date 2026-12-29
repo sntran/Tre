@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
-import { playSigns } from '../tools/robot/signs.mjs';
+import { playSigns, WORKS } from '../tools/robot/signs.mjs';
 import { getEntity, query } from '../src/core/world/state.js';
 import { figureOf, thingLook } from '../src/world/figures.js';
 
@@ -20,6 +20,24 @@ for (const grade of [0, 1, 2, 3, 4, 5]) {
       if (long >= 0) assert.ok(!r.heard.slice(long, solid).some((e) => e.type === 'open' && e.textKey === 'num.12'), 'no count to twelve for a plank that is too long');
       // At K and grade 1 no row has a dead end: no plank must come back.
       if (grade <= 1) assert.ok(!r.heard.some((e) => e.type === 'stuck'), 'no dead end at K and grade 1');
+    }
+  });
+}
+
+for (const grade of [0, 2, 4]) {
+  test(`grade ${grade || 'K'}: the child can come from each side of the gap and of the planks`, async () => {
+    // From the far side of the planks, each press put the plank on the ground and took it again; on the west side of
+    // the gap, the button was empty after the talk of the fisher.
+    const { at } = WORKS.bridge;
+    try {
+      for (const [x, y] of [[48.4, 58.5], [49, 60], [50, 61], [51, 63], [46.5, 62], [44.5, 63], [45, 60]]) {
+        WORKS.bridge.at = ['phu-dong', x, y];
+        const r = await playSigns('bridge', grade, { seed: 7, minutes: 4 });
+        assert.deepEqual(r.findings, [], `from ${x}, ${y}`);
+        assert.ok(r.done && r.presses <= 25, `from ${x}, ${y}: ${r.presses} presses`);
+      }
+    } finally {
+      WORKS.bridge.at = at;
     }
   });
 }
