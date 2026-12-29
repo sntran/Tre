@@ -10,6 +10,7 @@ Chúng tôi viết cho các bậc cha mẹ và cho bất kỳ ai muốn biết v
 
 | Ngày | Bài viết |
 | --- | --- |
+| 28/12/2026 | [Vòng tròn đỏ chỉ sai](2026-12-28-the-red-circle-was-wrong.vi.md) |
 | 27/12/2026 | [Sau tiếng reo mừng](2026-12-27-after-the-cheering.vi.md) |
 | 26/12/2026 | [Đoạn kết mà có em không được nghe](2026-12-26-the-end-that-some-children-never-hear.vi.md) |
 | 25/12/2026 | [Đếm đúng mà vẫn trượt](2026-12-25-right-and-still-a-miss.vi.md) |
