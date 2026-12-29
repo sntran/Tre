@@ -248,6 +248,8 @@ export function createRaid(raids, id, level = 0, loss = null, teach = [], easy =
     loss: loss ?? (level > 0 ? 'small' : 'none'),
     aims: {},
     bamboo: null,
+    // The posts where a hungry creature ate a rice ball (kind.roam, #214).
+    fed: [],
     stop: easy.stop ?? 0,
     // One enemy at a time (an easy raid, #55); every: an enemy stops at each post, with no post that
     // it skips (up to grade 3 at every raid, #194).
@@ -417,7 +419,8 @@ function stepBack(raid, count) {
 export function freeAnchors(raid) {
   for (const e of raid.enemies) {
     if (e.anchor == null) continue;
-    if (MOVES.has(e.state) && raid.aimHold) {
+    // A creature that ate goes to its next post at once.
+    if (MOVES.has(e.state) && raid.aimHold && e.goal !== null) {
       e.state = 'wait';
       e.t = Math.max(e.t, AFTER);
     }
@@ -581,6 +584,7 @@ function tickEnemy(raid, e, dt, ctx, out) {
     onLine(raid, e, postAt(raid, d), out);
     return;
   }
+  if (kind.roam && raid.posts.length && !raid.returning && e.goal !== 'wall') return roam(raid, e, kind, dt, out);
   // One enemy at a post (#141): while an enemy stands at the post in front, the next one stands at
   // the post behind, or waits at the side of the road between two posts.
   const front = raid.posts.filter((q) => q.d < d - AT_POST).reduce((a, q) => (!a || q.d > a.d ? q : a), null);
@@ -627,7 +631,7 @@ function tickEnemy(raid, e, dt, ctx, out) {
   }
   // In an easy raid, the enemy stops at each post for some seconds (#55): the child has time to
   // count the post and to press.
-  if (raid.stop > 0) {
+  if (raid.stop > 0 && !kind.roam) {
     const post = raid.posts.find((q) => (!e.stops || e.stops.includes(q.d)) && !e.waited.includes(`post:${q.d}`) && d <= q.d + 0.2 && d > q.d - 2);
     if (post) {
       e.waited.push(`post:${post.d}`);
@@ -671,6 +675,34 @@ function tickEnemy(raid, e, dt, ctx, out) {
   }
 }
 
+// A hungry creature swims (kind.roam, #214: the baby thuồng luồng always stood at post four, and a child stopped
+// the count). It goes to a post and waits for its rice ball. Each rice ball that it eats sends the next one to
+// another post, so that a child counts anew. With no ball for some seconds it swims one post nearer, and from
+// the first post to the wall.
+const ROAM = { speed: 5, stay: 12 }; // half blocks a second, and seconds at a post
+function nextPost(raid) {
+  const free = (d) => !raid.enemies.some((o) => o.goal === d && alive(o));
+  const order = raid.posts.map((q) => q.d).sort((a, b) => hashSeed(`${raid.seed}:${raid.id}:roam:${a}`) - hashSeed(`${raid.seed}:${raid.id}:roam:${b}`));
+  const open = order.filter((d) => !raid.fed.includes(d));
+  return open.find(free) ?? order.find((d) => free(d) && d !== raid.fed.at(-1)) ?? order[0];
+}
+function roam(raid, e, kind, dt, out) {
+  if (e.goal == null) {
+    e.goal = nextPost(raid);
+    e.stay = 0;
+  }
+  const side = across(raid, e.to);
+  const at = { x: raid.wall.x + raid.dir.x * e.goal - raid.dir.z * side, z: raid.wall.z + raid.dir.z * e.goal + raid.dir.x * side };
+  if (!walkTo(e, at, ROAM.speed, dt)) return;
+  e.facing = faceTo(e, raid.wall);
+  if (e.on !== e.goal) out.push({ type: 'pause', id: e.id, post: e.goal });
+  onLine(raid, e, { d: e.goal }, out);
+  if (!raid.hold) e.stay += dt;
+  if (e.stay < Math.max(ROAM.stay, raid.stop * 2)) return;
+  e.stay = 0;
+  e.goal = raid.posts.map((q) => q.d).filter((d) => d < e.goal).at(-1) ?? 'wall';
+}
+
 // A hit on an enemy: the damage pops up, and an enemy with enough hits retreats. A general at the
 // last hit of his phase stands, stunned, for the next phase.
 function hit(raid, e, damage, by, out) {
@@ -679,6 +711,10 @@ function hit(raid, e, damage, by, out) {
   // and the enemy waits for the next try).
   if (raid.hold?.tool === 'sling') raid.hold = null;
   e.hits = Math.min(e.max, e.hits + damage);
+  if (raid.kinds[e.kind].roam) {
+    raid.fed = [...(raid.fed.length >= raid.posts.length ? raid.fed.slice(-1) : raid.fed), postOf(raid, e)];
+    e.goal = null;
+  }
   // A rice ball is food, not a blow: the creature eats it.
   out.push({ type: 'hit', id: e.id, by, damage, left: e.max - e.hits, sound: by === 'riceball' ? 'pickup' : 'hit' });
   if (e.hits < e.max) return true;

@@ -32,7 +32,7 @@
     "scout": { "look": "scout", "speed": 1.0, "hits": 2, "trap": 4, "torch": { "range": 14, "tell": 2, "every": 8, "fly": 1.2, "first": 0 } },
     "soldier": { "look": "soldier", "speed": 0.8, "hits": 2, "trap": 3, "shield": 5 },
     "general": { "look": "general", "speed": 0.7, "hits": 3, "trap": 0, "boss": true, "sword": { "reach": 6, "tell": 2, "every": 6, "first": 0 } },
-    "serpent": { "look": "river-serpent", "speed": 0.9, "hits": 2, "trap": 0, "calm": true }
+    "serpent": { "look": "river-serpent", "roam": true, "speed": 0.9, "hits": 2, "trap": 0, "calm": true }
   },
   "raids": {
     "scouts": {

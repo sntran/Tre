@@ -37,6 +37,7 @@ import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
 import { bubbleLine, createVoiceQueue, doneBy, wayLine } from '../core/bubblevoice.js';
+import { cardStep } from '../core/printcard.js';
 import { voiceOf } from '../core/voices.js';
 import { namesOf } from '../core/naming.js';
 import { createDialogueBox, glossLine, wordGloss, otherOnce, otherLineOn, FACE_FIRST, FACE_PACE } from './dialogue.js';
@@ -1602,7 +1603,7 @@ export async function mountVillage(ctx, params = {}) {
     if (!icon && !String(id).startsWith('friend:')) talkOver(id);
     // A line of a person comes first: the card of a new print goes (the print stays in the
     // notebook; #90: the card covered the line of the row of the guess).
-    if (!icon && printCard) dropPrint();
+    if (!icon && printCard) stepPrint({ line: true });
     // A new line of a person takes the place of the last one (a mentor counts aloud, one word at a time).
     for (let i = bubbles.length - 1; i >= 0; i--) {
       if (bubbles[i].id !== id || Boolean(bubbles[i].icon) !== Boolean(icon)) continue;
@@ -1727,24 +1728,42 @@ export async function mountVillage(ctx, params = {}) {
   // The lines of a card of a print in the voice queue.
   const isPrintLine = (l) => l.id === 'print' || l.id === 'print-first' || String(l.id).startsWith('print-word-');
   let printEv = null; // the event of the card on the screen
+  let printAt = 0; // the time when the card came
+  let printSaid = 0; // the time when the voice last said a line of the card
+  // The card goes, and its lines go with it: the voice never says a picture that is not on the screen (#214).
   const dropPrint = () => {
+    voiceQueue.forget(isPrintLine);
+    if (spoken && isPrintLine(spoken.line)) {
+      stopVoice();
+      spoken = null;
+    }
     printCard?.remove();
     printCard = null;
     printEv = null;
     printGone = performance.now();
   };
+  // What the card does now (src/core/printcard.js): it stays, it goes, or it goes and comes again later.
+  function stepPrint({ screen = false, line = false } = {}) {
+    if (!printCard) return;
+    const now = performance.now();
+    const saying = Boolean(spoken && isPrintLine(spoken.line));
+    const unsaid = voiceQueue.has(isPrintLine);
+    if (saying || unsaid) printSaid = now;
+    const does = cardStep({ shown: now - printAt, quiet: now - printSaid, first: printCard.classList.contains('first'), unsaid, saying, screen, line });
+    if (does === 'stay') return;
+    if (does === 'back' && printEv) {
+      if (printCard.classList.contains('first')) profile.notebook.told = false;
+      printQueue.unshift(printEv);
+    }
+    dropPrint();
+  }
   function pumpPrints() {
     const modal = ctx.ui.querySelector('.modal-layer');
     // A screen opens over the card: the card goes (the print stays in the notebook), so that it is
     // not a target next to the buttons of the screen. Its line leaves the voice queue with it, and
     // a card whose line did not play yet comes back after the screen (#162: "Tranh mới: …" played
     // during a talk, with no card on the screen).
-    if (printCard && modal) {
-      const unsaid = voiceQueue.has(isPrintLine);
-      voiceQueue.forget(isPrintLine);
-      if (unsaid && printEv) printQueue.unshift(printEv);
-      dropPrint();
-    }
+    stepPrint({ screen: Boolean(modal) });
     if (speaking() || spoken || voiceQueue.size()) voiceAt = performance.now();
     // A card waits until the work is over and the hands are empty (#207: a card came over the share, with a
     // sack in the hands).
@@ -1805,6 +1824,8 @@ export async function mountVillage(ctx, params = {}) {
     ctx.ui.append(card);
     printCard = card;
     printEv = ev;
+    printAt = performance.now();
+    printSaid = printAt;
     // The voice says the card in its turn, as a line of a bubble (#72: a child who cannot read
     // yet did not know the card). A print of a skill has the name that a child knows (#77). The
     // word "sổ tay" is said one time (#81: the voice said "Sổ tay có tranh mới" eight times, and a
@@ -1821,7 +1842,6 @@ export async function mountVillage(ctx, params = {}) {
     const line = { id: 'print', key: 'note.newName', params: { name }, voice: lineVoice(null), kind: 'line' };
     voiceQueue.offer(line, speaking() || Boolean(spoken), performance.now() / 1000);
     words.forEach((w, i) => voiceQueue.offer({ id: `print-word-${i}`, key: null, text: w, params: {}, voice: lineVoice('grandma'), kind: 'line' }, true, performance.now() / 1000));
-    setTimeout(() => { if (printCard === card) dropPrint(); }, (first ? 10000 : 5000) + words.length * 4000);
   }
   // The lights of the bursts of a success (#62): a warm light for a moment, also at night.
   let cheerLights = [];

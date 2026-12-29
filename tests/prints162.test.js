@@ -1,6 +1,7 @@
 // The prints of the notebook (#162): a print always draws (it tries again with a growing wait),
 // each print shows the whole thing from its usual side, each skill has its own print, the print of
 // a place is what the child had in the hands there, and the card and its voice go together.
+import { cardStep } from '../src/core/printcard.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -117,7 +118,11 @@ test('the print of the raid of the river is a rice ball, not a stone', () => {
 
 test('a screen over the card takes its line out of the voice queue, and the card comes back after the screen', () => {
   const src = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
-  const pump = src.slice(src.indexOf('function pumpPrints'), src.indexOf('function showPrint'));
+  const pump = src.slice(src.indexOf('const dropPrint'), src.indexOf('function showPrint'));
   assert.match(pump, /voiceQueue\.forget\(isPrintLine\)/);
   assert.match(pump, /printQueue\.unshift\(printEv\)/);
+  assert.match(pump, /stepPrint\(\{ screen: Boolean\(modal\) \}\)/);
+  assert.equal(cardStep({ shown: 900, unsaid: true, screen: true }), 'back');
+  assert.equal(cardStep({ shown: 900, saying: true, screen: true }), 'back');
+  assert.equal(cardStep({ shown: 900, quiet: 900, screen: true }), 'go');
 });
