@@ -3548,6 +3548,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // next act is there. boxOut: the rod that a press takes out; none when the share is right, except after a
   // touch on the box.
   const sharing = (task) => { const tz = task === 'trial-scholar' ? trialZone('scholar') : null; return Boolean(tz && !tz.zone.done && tz.zone.plan?.form === 'share'); };
+  let boxTaken = null; // the thing in the hands that a press took out of the box
   const boxChosen = (z) => chosen?.id === z.id || z.zone.items.includes(chosen?.id);
   const freeRods = () => ['rods', 'mat'].reduce((n, id) => n + (zoneOf(id)?.zone.items.length ?? 0), 0);
   const worthOf = (zone) => zone.items.reduce((n, id) => n + (getEntity(state, id)?.item.value ?? 1), 0);
@@ -7805,8 +7806,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         if (zone.rule === 'desk' && zoneOf(chosen?.id?.replace(/^zone:/, ''))?.zone.rule === 'desk' && chosen.id !== z.id) continue;
         // A loose rod of the share goes to a desk, never to the mat by itself: the mat only opens a bundle (#211).
         if (zone.id === 'mat' && held.item.kind === 'rod' && sharing(zone.task) && chosen?.id !== z.id) continue;
-        // One rod for each desk in the hands goes to the desks, not back into the box.
-        if (zone.id === 'box' && sharing(zone.task) && chosen?.id !== z.id && 1 + (held.item.with?.length ?? 0) >= trialZone('scholar').zone.plan.k) continue;
+        // With no touch on the box, only the rest goes into it: loose rods that are not enough for a round, when no
+        // other rod is free. A bundle, a round for the desks, and a rod from the box go to the desks (#211: a child
+        // who only pressed put a bundle into the box, took it out, and put it back, many times).
+        if (zone.id === 'box' && sharing(zone.task) && !boxChosen(z) && (held.item.kind !== 'rod' || held.id === boxTaken || freeRods() || 1 + (held.item.with?.length ?? 0) >= trialZone('scholar').zone.plan.k)) continue;
         // The share (#177: "I put them on Gióng's mat and they jumped to Nghé's mat."): after a tap
         // on a mat, the put goes to that mat (it glows, and the ghost of the sack is on it); with no
         // tap, to the next mat that has less (#206: a tap on a mat for each of twelve sacks).
@@ -10239,6 +10242,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         then();
       }
       if (['put', 'pick', 'take', 'drop'].includes(ev.type)) { readyFinish.clear(); saidEnough.clear(); }
+      if (ev.type === 'pick') boxTaken = ev.from === 'box' ? ev.item : null;
       if (ev.type === 'pick') rowOut = /^plant-rows-/.test(ev.from ?? '') ? ev.item : null; // a stake out of the rows (#209)
       // The tasks where the child put a thing (#54).
       if (ev.type === 'put' && ev.zone) {

@@ -147,7 +147,9 @@ function pick(world, e, thing, env, dt, hand = false) {
   if (working ? !canTakeWork(world, thing) : zoneEnt && !canTake(zoneEnt.zone, thing.id)) return;
   const at = zoneEnt?.zone.rule === 'span' ? zoneEnt.position : middleOf(thing);
   // From a place of a task, the hands take a thing back from where they put it.
-  const nearPlace = working && dist(e.position, zoneEnt.position) <= REACH + 2;
+  // The nearest point of the place, as the action button measures (#211: at the end of the wide mat of the teacher
+  // the button showed the take, and the press did nothing).
+  const nearPlace = working && Math.min(dist(e.position, zoneEnt.position), dist(e.position, nearestPoint(zoneEnt, e.position))) <= REACH + 2;
   // A pile is long: the hands reach a plank of it a little farther, as a put on it (#71: the plank of
   // the chosen length can lie in the back row).
   const pileReach = zoneEnt?.zone.rule === 'pile' ? PILE_REACH : 0;

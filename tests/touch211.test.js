@@ -161,3 +161,23 @@ test('the share is right: no press takes the rest out of the box, only a touch o
   run(1.5);
   assert.ok(zone('box').items.length < k - 1);
 });
+
+test('a child who only presses at the share of grade 4 never puts the same thing into the box again and again', async () => {
+  for (const seed of [1, 3, 4, 10]) {
+    let s = null;
+    const failures = await runHeadless({ ...s0, profile: { ...s0.profile, grade: 4, seed }, steps: s0.steps.slice(0, first) }, { onSession: (x) => { s = x; } });
+    assert.deepEqual(failures, []);
+    const into = {}; // how many times each thing went into the box
+    s.listen((e) => { if (e.type === 'put' && e.zone === 'box') into[e.item] = (into[e.item] ?? 0) + 1; });
+    let asks = 0;
+    for (let i = 0; i < 40 && !asks; i++) {
+      const a = s.action();
+      if (a?.target === 'npc:teacher') asks += 1;
+      else if (a) s.command({ type: 'hands', id: a.id });
+      for (let t = 0; t < 2.4 / STEP; t++) { if (s.screen) s.command({ type: 'next' }); s.step(); s.events(); }
+    }
+    assert.ok(Object.values(into).every((n) => n <= 1), `seed ${seed}: ${JSON.stringify(into)}`);
+    assert.ok(Object.keys(into).every((id) => !id.startsWith('rodbundle')), `seed ${seed}: no bundle goes into the box by itself`);
+    assert.ok(asks, `seed ${seed}: all rods are out, and the button is the teacher`);
+  }
+});
