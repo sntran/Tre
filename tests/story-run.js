@@ -5,6 +5,7 @@ import { storyProfile, storyOnPlane, playStory, createLaws, STORY_EPOCH, STEP } 
 import { createSkillGraph } from '../src/core/skills.js';
 import { createLearner } from '../src/core/learner.js';
 import { createLogger } from '../src/core/logger.js';
+import { checkEvent } from '../src/core/learnlog.js';
 import { createRng } from '../src/core/rng.js';
 import { serialize, deserialize } from '../src/core/save.js';
 import { saveWorld } from '../src/core/world/save.js';
@@ -91,6 +92,8 @@ export async function runHeadless(raw, { onSession = null, log: keepLog = false,
       if (kind === 'attempt') return logger.attempt(fields);
       if (kind === 'action') return logger.action(fields.kind);
       if (kind === 'questStep') return logger.questStep();
+      // A story drops its log, so the logger does not check it: an event that the schema does not know stops the story (#214).
+      if (!keepLog) checkEvent({ type: kind, t: now(), variant: 'base', ...fields }, data.learnlog);
       return logger.record(kind, fields);
     };
     session = createSession({ data, profile, learner: () => learner, log, save: store, now, terrainOf });

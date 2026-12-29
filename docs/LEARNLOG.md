@@ -39,7 +39,7 @@ Each event has `type`, `t` (the time), and `variant`, and the fields of its kind
 | `raid` | raid, won | the session, at the end of a raid (#58) |
 | `sleep` | from, to (the minutes of the clock of the world) | the session, when the child sleeps to the dawn (#9) |
 | `puzzle` | id (ferry or pots), moves, least (the crossings of the ferry, and the least number), need, hint (the water of the pots, and the hints) | the session, when the child solves a riddle (#205; before, this event was lost) |
-| `day` | n (the number of the day), own (the job with the chosen helper), village, hamlet (the other jobs; null for none) | the session, at the start of a day after the story (#205) |
+| `day` | n (the number of the day), own (the job with the chosen helper; null on a day with no job of the helper), village, other (a second job of the village on such a day), hamlet (the other jobs; null for none) | the session, at the start of a day after the story (#205) |
 | `quiz` | skill, fact (null when the question is not a fact of the table), known (the fact is confident in the world), correct | the quiz of the teacher, for each short question (the outside check of rule 26) |
 
 The scenes never write the log. They call `ctx.log(kind, fields)`, the one way in (`src/core/logger.js`). The logger adds the time and the variant, keeps the open session, and counts the time of play.

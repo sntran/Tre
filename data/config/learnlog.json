@@ -93,7 +93,7 @@
     "set": { "activity": "id", "end": ["done", "stay", "back"] },
     "sleep": { "from": "number", "to": "number" },
     "puzzle": { "id": "id", "moves": "count?", "least": "count?", "need": "count?", "hint": "count?" },
-    "day": { "n": "count", "own": "id?", "village": "id?", "hamlet": "id?" },
+    "day": { "n": "count", "own": "id?", "village": "id?", "other": "id?", "hamlet": "id?" },
     "raid": { "raid": "id", "won": "bool", "help": "bool" },
     "quiz": { "skill": "id", "fact": "id?", "known": "bool", "correct": "bool" }
   },

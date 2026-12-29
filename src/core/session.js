@@ -1492,7 +1492,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'hud' });
     const [one = null, two = null, third = null] = profile.days.jobs;
     const own = one === profile.calling ? one : null;
-    log('day', { n: profile.days.n, own, village: own ? two : one, ...(own ? {} : { other: two }), hamlet: third });
+    log('day', { n: profile.days.n, own, village: own ? two : one, other: own ? null : two, hamlet: third });
     save('day');
     if (first) return;
     const jobs = profile.days.jobs.map((id) => dayDefs.jobs[id]);
