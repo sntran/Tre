@@ -26,6 +26,17 @@ export function followFocus(focus, last, now, dt, ease = Math.min(1, dt * VIEW.l
   return { x: x + (now.x - x) * ease, z: z + (now.z - z) * ease };
 }
 
+// The frame of a talk, a walk to a face, or a work that ended (#214: bà named the gift beside the mat in the
+// evening, and in the next morning the frame still held the mat, so the hero walked at the edge of the screen and
+// the child did not see the way). It holds while the hero comes nearer to its things or stays with them. It ends
+// when the hero goes LEAD_LEAVE cells away again. An open work has its own frame.
+// lead: { near }, the shortest way (cells) from the hero to the middle of the things up to now.
+export const LEAD_LEAVE = 3;
+export function leadHolds(lead, way) {
+  lead.near = Math.min(lead.near ?? Infinity, way);
+  return way <= lead.near + LEAD_LEAVE;
+}
+
 // The size on the glass (#83): the zooms are for a phone of 390 × 844 points (about 64 × 138 mm).
 // On another screen the view shows the world at the same size on the glass, so that the hero is
 // about 11 mm high on a small phone and on an iPad too (not huge there). The millimeters of a

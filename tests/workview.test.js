@@ -8,7 +8,7 @@ import { planeOf, load } from './helpers.js';
 import { placesOf } from '../src/core/world/env.js';
 import { readFileSync } from 'node:fs';
 import { workBoxes, workCovers, workTurn, TALL } from '../src/world/fade.js';
-import { VIEW, TALK_SAFE, viewSize, inView, inSafe, figureBox, frameWork } from '../src/world/view.js';
+import { VIEW, TALK_SAFE, viewSize, inView, inSafe, figureBox, frameWork, leadHolds, LEAD_LEAVE } from '../src/world/view.js';
 
 // The frame of a work on a phone held upright (#83: the village frames each work as big as it
 // can, and never farther than the far view).
@@ -205,4 +205,38 @@ test('each thing that a line of the fisher names is in the world, glows, and is 
       for (const p of pts) assert.ok(inSafe(figureBox(p), lead.focus, { az: to, size, safe: TALK_SAFE }), `${n.line}: a named thing is under the talk box or off the screen`);
     }
   }
+});
+
+test('the frame of a talk that ended goes when the hero walks away, and holds while the hero comes nearer (#214)', () => {
+  // The mat of bà, and the way of the hero from it in the morning (cells).
+  const gift = [{ x: 9365, y: 3, z: 6273 }, { x: 9365.5, y: 3, z: 6272.7 }];
+  const mid = { x: 9365.25, z: 6272.85 };
+  const lead = {};
+  const way = (p) => Math.hypot(p.x - mid.x, p.z - mid.z);
+  // To the mat: the frame holds at each step, also from far.
+  for (let z = 6287; z >= 6275; z -= 0.25) assert.ok(leadHolds(lead, way({ x: 9366, z })), `on the way to the mat, ${z}`);
+  // Away from the mat, in each direction: the frame goes after a short walk, long before the hero is at the edge.
+  const w = (h) => (h * 390) / 844;
+  for (let k = 0; k < 8; k++) {
+    const l = { ...lead };
+    let gone = null;
+    for (let d = 0; d <= 16 && gone === null; d += 0.25) {
+      const p = { x: 9366 + Math.cos((k * Math.PI) / 4) * d, y: 3, z: 6275 + Math.sin((k * Math.PI) / 4) * d };
+      if (!leadHolds(l, way(p))) {
+        gone = d;
+        break;
+      }
+      for (const az of ANGLES) {
+        const f = frame([p, ...gift], { az, min: viewSize(390, 844, 0).h * 0.8, lift: 1.5 });
+        const side = (p.x - f.focus.x) * Math.cos(az) - (p.z - f.focus.z) * Math.sin(az);
+        assert.ok(Math.abs(side) < w(f.h) * 0.4, `the hero is ${(side / w(f.h)).toFixed(2)} from the middle after ${d} cells`);
+      }
+    }
+    assert.ok(gone !== null && gone <= LEAD_LEAVE * 2 + 2, `the frame goes after ${gone} cells`);
+  }
+});
+
+test('the village uses this rule for each frame with no open work (#214)', () => {
+  const src = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
+  assert.match(src, /const holds = w !== work \|\| leadHolds\(work, way\) \|\| work\.talk;/);
 });

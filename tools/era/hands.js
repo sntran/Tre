@@ -24,6 +24,7 @@ let turnNow = 0;
 const note = (text) => { notes.push({ turn: turnNow, text }); window.__log(`      note: ${text}`); };
 
 const LOST = 5; // seconds
+const EDGE = 0.15; // of the screen: a hero nearer to a border than this stands at the edge
 const LOST_ROOM = 60; // pixels: a hero at the border, on the way back into the view, is not lost
 const finger = (p) => window.__finger(p.x, p.y);
 async function tapEl(el, what) {
@@ -274,6 +275,7 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
   // screen was empty for 20 seconds): while the child plays, the hero is on the screen. A hero who is off
   // the screen for LOST seconds is a problem, and the play fails.
   let lost = 0;
+  let edge = 0;
   const watching = setInterval(() => {
     const v = village();
     const s = v?.session;
@@ -282,6 +284,13 @@ export async function start({ turns = 400, wrong = 0, mistakes = false, stops = 
     const off = p && !(p.x > -LOST_ROOM && p.x < window.innerWidth + LOST_ROOM && p.y > -LOST_ROOM && p.y < window.innerHeight + LOST_ROOM);
     lost = off ? lost + 0.5 : 0;
     if (lost === LOST) console.error(`the hero is off the screen at turn ${turnNow}: ${Math.round(p.x)}, ${Math.round(p.y)}`);
+    // With no open work and no raid, the hero stands in the middle part of the screen (#214: the frame of a
+    // talk stayed, the hero walked at the edge, and the child did not see the way).
+    const raid = p ? getEntity(v.state(), 'raid')?.raid : null;
+    const free = p && !s.work() && !(raid && !raid.result) && !v.state().entities.some((e) => e.demo);
+    const inside = p && p.x > window.innerWidth * EDGE && p.x < window.innerWidth * (1 - EDGE) && p.y > window.innerHeight * EDGE && p.y < window.innerHeight * (1 - EDGE);
+    edge = free && !inside ? edge + 0.5 : 0;
+    if (edge === LOST) console.error(`the hero stays at the edge of the screen at turn ${turnNow}: ${Math.round(p.x)}, ${Math.round(p.y)}`);
   }, 500);
   const shot = (name) => window.__shot(turnNow, name);
   const io = {

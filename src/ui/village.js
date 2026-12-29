@@ -27,7 +27,7 @@ import { WATER_KINDS } from '../world/chunks.js';
 import { workBoxes, workTurn, stillTurn, BUILDINGS, heroCovered, coveredPart, heroWindow, WINDOW_WAIT } from '../world/fade.js';
 import { createTurns, createStill, stickAngle } from '../world/turns.js';
 import { taskPools } from '../world/light.js';
-import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, mmOf } from '../world/view.js';
+import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, leadHolds, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
 import { tapTarget, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
@@ -1382,7 +1382,10 @@ export async function mountVillage(ctx, params = {}) {
       const w = work?.talk ? work : live ? { points: live.points.map(wu), person: live.person, close: live.close, key: live.key } : work;
       if (w?.points.length) {
         const mid = w.points.reduce((a, p) => ({ x: a.x + p.x / w.points.length, z: a.z + p.z / w.points.length }), { x: 0, z: 0 });
-        if (Math.hypot(heroAt.x - mid.x, heroAt.z - mid.z) > WORK_AWAY) {
+        const way = Math.hypot(heroAt.x - mid.x, heroAt.z - mid.z);
+        // A frame with no open work ends when the hero walks away from its things (#214).
+        const holds = w !== work || leadHolds(work, way) || work.talk;
+        if (way > WORK_AWAY || !holds) {
           if (w === work) {
             work = null;
             viewTurns.away();
