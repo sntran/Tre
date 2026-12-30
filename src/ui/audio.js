@@ -39,6 +39,7 @@ function tone(freq, start, length, { type = 'sine', volume = 0.3, glide = null }
   osc.type = type;
   osc.frequency.setValueAtTime(freq, start);
   if (glide) osc.frequency.exponentialRampToValueAtTime(glide, start + length);
+  g.gain.value = 0.0001;
   g.gain.setValueAtTime(0.0001, start);
   g.gain.exponentialRampToValueAtTime(volume, start + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, start + length);
@@ -60,10 +61,12 @@ function noise(start, length, { volume = 0.3, filter = 1200, q = 1, sweep = null
   f.frequency.setValueAtTime(filter, start);
   if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, start + length);
   f.Q.value = q;
-  // A start of 4 thousandths of a second: a noise that is there at once is a click.
+  // The start is a straight line of some thousandths of a second: a noise that is there at once is a click.
+  const soft = Math.min(0.014, length * 0.3);
   const g = pen.ac.createGain();
-  g.gain.setValueAtTime(0.0001, start);
-  g.gain.exponentialRampToValueAtTime(volume, start + 0.004);
+  g.gain.value = 0; // the first sample can come a moment before the start
+  g.gain.setValueAtTime(0, start);
+  g.gain.linearRampToValueAtTime(volume, start + soft);
   g.gain.exponentialRampToValueAtTime(0.0001, start + length);
   src.connect(f).connect(g).connect(pen.dest);
   src.start(start, ((filter + length * 97) % 19) / 19);
@@ -120,7 +123,7 @@ const SOUNDS = {
   snore: (t) => { noise(t, 0.9, { volume: 0.06, filter: 300, q: 2 }); tone(70, t, 0.9, { type: 'triangle', volume: 0.05, glide: 60 }); },
   crow: (t) => { tone(500, t, 0.18, { type: 'sawtooth', volume: 0.05, glide: 700 }); tone(700, t + 0.2, 0.5, { type: 'sawtooth', volume: 0.05, glide: 450 }); },
   bell: (t) => { tone(196, t, 3, { volume: 0.12 }); tone(392.4, t, 2.2, { volume: 0.05 }); tone(588, t, 1.4, { volume: 0.03 }); },
-  // The small joys: a duckling peeps, a buffalo huffs at a tap, and the drum of the lion dance.
+  // The small joys: a duckling peeps, a buffalo huffs at a tap, and the drum of the dance at Tết.
   hoot: (t) => { tone(330, t, 0.3, { type: 'triangle', volume: 0.07, glide: 300 }); tone(330, t + 0.4, 0.45, { type: 'triangle', volume: 0.07, glide: 290 }); },
   peep: (t) => { tone(1800, t, 0.06, { type: 'triangle', volume: 0.04, glide: 2200 }); tone(1900, t + 0.1, 0.06, { type: 'triangle', volume: 0.04, glide: 2300 }); },
   huff: (t) => noise(t, 0.35, { volume: 0.08, filter: 500, q: 1 }),
