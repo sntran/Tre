@@ -2498,7 +2498,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const gapE = getEntity(state, 'zone:bridge-gap');
     const rowPts = outlines.flatMap((g) => [{ ...g.position }, { ...g.position, z: g.position.z + (g.guess.len ?? 4) }, ...(g.guess.foot ? [{ x: g.guess.foot.x, y: g.position.y, z: g.guess.foot.z }] : [])]);
     const ends = gapE ? [gapE.zone.from, gapE.zone.from + gapE.zone.gap].map((z) => ({ x: gapE.zone.lane, y: gapE.position.y, z })) : [];
-    emit({ type: 'workView', key: 'bridge', points: [...rowPts, ...ends], sight: [...rowPts, ...ends] });
+    emit({ type: 'workView', key: 'bridge', rows: true, points: [...rowPts, ...ends], sight: [...rowPts, ...ends] });
     if (here) talk('bridge.start');
     else if (nghe && !nghe.hidden) {
       emit({ type: 'open', screen: 'callout', id: nghe.id, textKey: 'mentor.nghe.bridge.guess', params: {} });
@@ -2539,12 +2539,21 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const who = near ? fisher : nghe && !nghe.hidden ? nghe : null;
     if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: 'mentor.bridge.next', params: {} });
     if (pile) setCue([pile.id]);
-    // The line names the pile and the gap: the view leads to the pile and to both ends of the gap
-    // (#71: at night the pile stayed out of the screen after the turn to the planks for the guess).
+    showBridge();
+  }
+  // The line names the pile and the gap: the view leads to the pile and to both ends of the gap
+  // (#71: at night the pile stayed out of the screen after the turn to the planks for the guess).
+  function showBridge(turn = true) {
+    const pile = getEntity(state, 'zone:bridge-pile');
     const gap = getEntity(state, 'zone:bridge-gap');
     const ends = gap ? [gap.zone.from, gap.zone.from + gap.zone.gap].map((z) => ({ x: gap.zone.lane, y: gap.position.y, z })) : [];
     const pts = [...(pile?.position ? [{ ...pile.position }] : []), ...ends];
-    if (pts.length) emit({ type: 'workView', key: 'bridge', points: pts, sight: pts });
+    if (pts.length) emit({ type: 'workView', key: 'bridge', points: pts, sight: pts, ...(turn ? {} : { turn: false }) });
+  }
+  // A child who lays a plank with no guess: the pale rows go, and the view goes back to the planks and the gap
+  // (#215: it stayed on the place of the rows, the planks were small, and the pile was not on the screen).
+  function stepBridgeView() {
+    if (lastWork?.key === 'bridge' && lastWork.rows && !query(state, 'guess', 'position').length && bridgeOpen()) showBridge(false);
   }
 
   // When the gap is solid, the person says the guess against the planks that the child put, in
@@ -3295,7 +3304,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'visit', id: 'tet' });
       return;
     }
-    if (c.open.startsWith('tet-')) {
+    if (c.open === 'tet-go' || c.open === 'tet-later') {
       works.event({ type: 'choice', open: c.open });
       return;
     }
@@ -10440,6 +10449,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepGuessLine();
     stepGuessRow();
     stepBridgeLines();
+    stepBridgeView();
     stepLeaveTask();
     stepPending();
     stepMatAfterPick();

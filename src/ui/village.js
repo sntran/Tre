@@ -1412,7 +1412,8 @@ export async function mountVillage(ctx, params = {}) {
     if (r && !r.result && r.away) return null;
     // On the back of Nghé the view follows the ride; a raid has its frame also then (#203: a child of
     // grade 4 rode to the raid with the traps, and the posts and the pile were not on the screen).
-    if (hero().riding && !(r && !r.result)) return null;
+    // A talk about the things of a work holds the ride still, and its things show (#215: the rows of the bridge).
+    if (hero().riding && !(r && !r.result) && !session.screen) return null;
     if (r && !r.result) {
       pts = [...framePoints(r).map((p) => ({ x: p.x / 2, y: groundY(p.x / 2, p.z / 2), z: p.z / 2 })), ...raidView.points().map((p) => ({ ...p, y: groundY(p.x, p.z) }))];
       // The pile of traps is in the view while a villager waits for the first trap (#151: "the pile

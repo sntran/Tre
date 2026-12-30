@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { playSigns, WORKS } from '../tools/robot/signs.mjs';
+import { playMasher } from '../tools/robot/masher.mjs';
 import { getEntity, query } from '../src/core/world/state.js';
 import { figureOf, thingLook } from '../src/world/figures.js';
 
@@ -149,4 +150,18 @@ test('at night the child mends the bridge too, and a press of the sleep during t
   const slept = heard.findIndex((e) => e.type === 'sleep');
   assert.ok(slept >= 0, 'the child sleeps');
   assert.deepEqual(heard.slice(slept).filter((e) => /^num\./.test(e.textKey ?? '')).map((e) => e.textKey), [], 'no number in the morning');
+});
+
+test('a child who lays planks with no guess: the view goes from the place of the pale rows back to the pile and the gap (#215)', async () => {
+  const r = await playMasher('bridge', 2, { seed: 1 });
+  const views = r.heard.filter((e) => e.type === 'workView' && e.key === 'bridge');
+  const rows = views.findIndex((e) => e.rows);
+  assert.ok(rows >= 0, 'the talk shows the rows');
+  const after = views.slice(rows + 1);
+  assert.ok(after.length, 'a new view after the rows');
+  const { rows: still, points } = after.at(-1);
+  assert.ok(!still);
+  // The pile and the two ends of the gap: 10 cells or less from one side to the other.
+  assert.equal(points.length, 3);
+  assert.ok(Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x)) <= 20);
 });
