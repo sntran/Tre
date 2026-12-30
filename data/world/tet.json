@@ -1,0 +1,18 @@
+{
+ "_about": "Tết in the yard of bà (#223, src/core/tet.js, src/works/tet/). seasons: the days of the real calendar, from the 23rd day of the last month of the moon year (ông Công ông Táo) to the fourth day of the new year, by the calendar of Vietnam (UTC+7). On these days the invitation of bà is the first thing of the morning, for each child, and the title screen shows the pot. every: on the other days, bà offers the evening on each so many days of the game, to a child with all the flags of needs. hours: the hours of the clock at the start of each part.",
+ "seasons": [
+  { "from": "2027-01-30", "to": "2027-02-09" },
+  { "from": "2028-01-19", "to": "2028-01-29" },
+  { "from": "2029-02-06", "to": "2029-02-16" },
+  { "from": "2030-01-26", "to": "2030-02-05" },
+  { "from": "2031-01-16", "to": "2031-01-26" },
+  { "from": "2032-02-04", "to": "2032-02-14" },
+  { "from": "2033-01-23", "to": "2033-02-03" },
+  { "from": "2034-01-13", "to": "2034-01-23" },
+  { "from": "2035-01-31", "to": "2035-02-11" },
+  { "from": "2036-01-20", "to": "2036-01-31" }
+ ],
+ "every": 5,
+ "needs": ["trial.scholar.done", "trial.smith.done", "trial.fisher.done", "trial.healer.done", "trial.woodcutter.done"],
+ "hours": [14.5, 17.5, 7]
+}

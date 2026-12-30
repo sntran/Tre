@@ -308,6 +308,25 @@ const tall = Number(fire) > 1 ? 1 : 0.5;
   },
   // A piece of wood for the fire, a coconut shell with a handle for the water, and a puff of steam (size 1 to 3).
   cui: () => still([box('a', -0.2, 0.2, 0, 0.35, -1.3, 1.3, 'ochre'), box('b', 0.25, 0.6, 0, 0.32, -1.1, 1.2, 'wood'), box('c', 0, 0.36, 0.34, 0.66, -1.2, 1.1, 'ochre')], 0.7),
+  // Tết in the yard (#223): the cakes hang in a row on a bamboo pole; the gifts of the smith, of the woodcutter, and of a
+  // child; and the broom of the clean yard.
+  day: (n = 4) => {
+    const N = Number(n);
+    const w = N * 1.25 + 0.6;
+    const parts = [box('pole', -w, w, 3.3, 3.55, -0.13, 0.13, 'yellow')];
+    for (const s of [-1, 1]) parts.push(box(`leg${s}`, s * w - 0.15, s * w + 0.15, 0, 3.7, -0.15, 0.15, 'ochre'), box(`foot${s}`, s * w - 0.15, s * w + 0.15, 0, 0.2, -0.9, 0.9, 'ochre'));
+    for (let i = 0; i < N; i++) {
+      const x = (i - (N - 1) / 2) * 2.5;
+      parts.push(box(`tie${i}`, x - 0.06, x + 0.06, 2.4, 3.3, -0.06, 0.06, 'yellowPale'), box(`cake${i}`, x - 0.85, x + 0.85, 0.7, 2.4, -0.4, 0.4, 'green'), box(`a${i}`, x - 0.88, x + 0.88, 1.47, 1.63, -0.43, 0.43, 'yellowPale'), box(`b${i}`, x - 0.08, x + 0.08, 0.67, 2.43, -0.43, 0.43, 'yellowPale'));
+    }
+    return still(parts, 3.8);
+  },
+  kieng: () => still([...[[-0.7, -0.5], [0.7, -0.5], [0, 0.75]].map(([x, z], i) => box(`leg${i}`, x - 0.13, x + 0.13, 0, 1, z - 0.13, z + 0.13, 'ink')), box('n', -0.9, 0.9, 0.95, 1.2, -0.7, -0.45, 'ash'), box('s', -0.9, 0.9, 0.95, 1.2, 0.6, 0.85, 'ash'), box('w', -0.9, -0.65, 0.95, 1.2, -0.6, 0.7, 'ash'), box('e', 0.65, 0.9, 0.95, 1.2, -0.6, 0.7, 'ash')], 1.2),
+  ong: () => still([box('cup', -0.4, 0.4, 0, 1.5, -0.4, 0.4, 'greenPale'), box('knot', -0.46, 0.46, 0.55, 0.7, -0.46, 0.46, 'green'), box('rim', -0.42, 0.42, 1.45, 1.6, -0.42, 0.42, 'yellowPale'), box('water', -0.28, 0.28, 1.55, 1.64, -0.28, 0.28, 'indigoPale')], 1.6),
+  hoa: () => still([box('stems', -0.18, 0.18, 0, 1, -0.18, 0.18, 'green'), box('leafA', -0.6, 0.1, 0.4, 0.55, -0.15, 0.15, 'greenPale'), ...[[-0.35, 1.1, 0], [0.3, 1.25, 0.1], [0, 1.45, -0.25], [0.05, 1.05, 0.35]].map(([x, y, z], i) => box(`f${i}`, x - 0.26, x + 0.26, y - 0.2, y + 0.2, z - 0.26, z + 0.26, i % 2 ? 'yellowPale' : 'yellow'))], 1.7),
+  choi: () => still([box('stick', -1.9, 0.9, 0.2, 0.4, -0.1, 0.1, 'ochre'), box('brush', 0.8, 2.3, 0, 0.55, -0.55, 0.55, 'yellowPale'), box('tie', 0.85, 1.05, 0, 0.6, -0.6, 0.6, 'wood')], 0.6),
+  // The picture of the title screen in the days of Tết: the pot with its fire, the mat, and the cakes.
+  yard: () => still([...THINGS.noi(4, 3, 2).parts, box('mat', 3.6, 8.4, 0, 0.08, -2.4, 3.4, 'yellowPale'), box('matE', 3.6, 8.4, 0, 0.1, 3.1, 3.4, 'vermilion'), ...[[4.9, 0.3], [6.9, 0.3], [5.9, 2]].flatMap(([x, z], i) => [box(`c${i}`, x - 0.75, x + 0.75, 0.1, 1, z - 0.75, z + 0.75, 'green'), box(`cx${i}`, x - 0.78, x + 0.78, 0.1, 1.04, z - 0.09, z + 0.09, 'yellowPale'), box(`cz${i}`, x - 0.09, x + 0.09, 0.1, 1.05, z - 0.78, z + 0.78, 'yellowPale')])], 6.4),
   gao: () => still([box('bowl', -0.5, 0.5, 0, 0.55, -0.5, 0.5, 'wood'), box('water', -0.4, 0.4, 0.5, 0.58, -0.4, 0.4, 'indigoPale'), box('hand', 0.5, 1.7, 0.35, 0.5, -0.1, 0.1, 'ochre')], 0.6),
   hoi: (size = 2) => { const r = 0.25 + Number(size) * 0.18; return still([box('a', -r, r, 0, r * 1.5, -r, r, 'paper'), box('b', -r * 1.5, r * 0.4, r * 0.3, r * 1.2, -r * 0.7, r * 1.1, 'diep')], 1); },
   // The cooked cake with its leaves open: the leaf made the rice green.

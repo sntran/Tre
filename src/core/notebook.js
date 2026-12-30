@@ -46,6 +46,9 @@ export function sentSkills(trials) {
   return out;
 }
 
+// The person who holds the thing of a print: the one who got the last cake of Tết (#223), as a look, or null.
+export const holderOf = (profile) => profile.tet?.tet?.last?.replace(/^npc:/, '') ?? null;
+
 // All the prints of the notebook, in the order of the pages: [{ id, kind, titleKey, look, met,
 // sealed }]. A skill is met after its first skill event (n > 0), and it is sealed when it is
 // mastered. The page with the most met prints comes first (#67: a first page of one print and
@@ -60,10 +63,10 @@ export function notebookOf(def, skills, profile, sent = new Set()) {
     const met = Boolean(e && e.n > 0);
     out.push({ ...skillPrint(def, s, profile.notebook?.from?.[s.id] ?? null, profile.notebook?.from ?? null), met, sealed: met && Boolean(e.mastered) });
   }
-  for (const e of def.entries) out.push({ id: e.id, kind: e.kind, titleKey: e.titleKey, look: e.look ?? null, met: isMet(e.met, profile), sealed: false });
+  for (const e of def.entries) out.push({ id: e.id, kind: e.kind, titleKey: e.titleKey, look: e.look ?? null, ...(e.holder ? { holder: holderOf(profile) } : {}), met: isMet(e.met, profile), sealed: false });
   // The pages with the most met prints first, then in their order; on a page, the met prints come
   // first. So the child sees the prints before the gaps.
-  const kinds = def.kinds ?? ['skill', 'legend', 'creature', 'place'];
+  const kinds = def.kinds ?? ['skill', 'legend', 'creature', 'place', 'tet'];
   const have = {};
   for (const e of out) if (e.met) have[e.kind] = (have[e.kind] ?? 0) + 1;
   const rank = (a, b) => (have[b] ?? 0) - (have[a] ?? 0) || kinds.indexOf(a) - kinds.indexOf(b);

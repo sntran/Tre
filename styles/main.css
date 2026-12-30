@@ -520,6 +520,15 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .mini-bamboo i { display: block; width: 10px; height: 9px; background: var(--green); border: 1px solid var(--ink); }
 .mini-bamboo i.shoot { height: 6px; width: 6px; margin: 0 auto; background: var(--green-pale); }
 .title-full { margin: 0; max-width: 32em; }
+/* The pot of Tết on the title screen (issue 223): the fire makes the paper warm. */
+.title-tet { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; padding: 6px 18px 8px; border: var(--line); border-radius: 14px; background: var(--diep); font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.title-tet-pot { position: relative; display: block; }
+.title-tet-pot::before { content: ''; position: absolute; left: 14%; bottom: 6%; width: 56%; height: 46%; border-radius: 50%; background: radial-gradient(closest-side, rgba(240, 160, 60, 0.75), rgba(240, 160, 60, 0)); animation: tet-fire 1.6s steps(4) infinite alternate; }
+.title-tet-pot canvas { position: relative; }
+@keyframes tet-fire { from { opacity: 0.45; transform: scale(0.94); } to { opacity: 1; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .title-tet-pot::before { animation: none; } }
+.tet-note { width: min(420px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.tet-note p { margin: 0; }
 .practice-note { margin: 0; max-width: 32em; padding: 6px 12px; border: var(--line); border-radius: 10px; background: var(--diep); font-weight: 700; }
 .lang-switch { display: flex; gap: 8px; }
 .lang-switch .btn[aria-pressed="true"] { background: var(--vermilion); color: var(--diep); }

@@ -37,6 +37,7 @@ export const FILES = {
   scatter: 'data/world/scatter.json',
   events: 'data/world/events.json',
   daywork: 'data/world/daywork.json',
+  tet: 'data/world/tet.json',
   practice: 'data/world/practice.json',
   mentors: 'data/world/mentors.json',
   planting: 'data/world/planting.json',

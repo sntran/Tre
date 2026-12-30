@@ -43,7 +43,8 @@ import { goalOfNow, planDay, doneJob, openJobs, daysOpen, mealOf } from './daywo
 import { storyStars } from './stars.js';
 import { timeOfDay, DAY_MINUTES } from './world/clock.js';
 import { addXp, questSteps } from './growth.js';
-import { noteSeen, entriesOfKey, skillPrint } from './notebook.js';
+import { noteSeen, entriesOfKey, skillPrint, holderOf } from './notebook.js';
+import { dateOf, offerOf, callOf } from './tet.js';
 import { offOf, weekOf } from './learnlog.js';
 import { snapFacts } from './planting.js';
 import { clueLine as clueOf, hiddenAt, areaOf, inArea, openFinds, wayOf, wayPoint, questMark, onWay } from './clues.js';
@@ -214,6 +215,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The practice of a visit from a practice link (src/core/practice.js), or null: { id, trial,
   // person, set, level, back, round, stayed }.
   let practice = null;
+  let tetFrom = 0; // the first day of the game when bà can ask for Tết (#223)
   // The mentors of the tasks: the person who gives a task watches the child and answers (docs/MENTOR.md).
   const mentoring = createMentoring({
     data, profile, learner, log, emit, world: () => state, env: () => env, nameOf: (id) => nameOf(id), chosen: () => chosen?.id ?? null, choose: (id) => { chosen = { id, along: null, help: true }; },
@@ -332,6 +334,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The hour of the sky for a work of a whole night: minutes from the midnight before this day.
     clock: (() => { let day = null; return (minutes) => { day ??= Math.floor(state.clock.minutes / DAY_MINUTES) * DAY_MINUTES; if (minutes === null) day = null; else setClock(day + minutes); }; })(),
     flag: (key) => Boolean(profile.flags?.[key]),
+    // What Tết in the yard uses more (#223): the real time, the day of the game, a print of the notebook, a talk, the way
+    // back, and a card.
+    now, day: () => today(), note: (key) => noteKey(key), talk: (id) => talk(id), leave: () => practiceChoice(false),
+    show: (name, params = {}) => queue(() => openScreen({ screen: name }, { cmd: { open: name, ...params } })),
   });
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
   const playing = () => Boolean(folk.active() || works.sits());
@@ -491,6 +497,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     pending = [];
     later = [];
     visit.last = Math.round(state.clock.minutes);
+    tetFrom = profile.flags['intro.seen'] ? 1 : today() + 1;
     updateLive(true);
     refreshPeople();
     placeEvents();
@@ -1814,6 +1821,24 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       save('home');
     });
   }
+  // Tết in the yard of bà (#223; src/core/tet.js, data/world/tet.json). In the days of Tết the invitation is the first
+  // thing of the morning; on the other days bà says it when the child comes near her. One time in a day; a talk with
+  // her says it again. A child who plays for the first time hears it on the next day, or at the next start.
+  const tetOffer = () => (practice ? null : offerOf(data.tet, profile, { date: dateOf(now()), day: today() }));
+  function stepTet() {
+    if (state.tick % 15 || !data.tet || practice || !tetFrom || today() < tetFrom || profile.tet?.tet?.call === today()) return;
+    if (screen || busy || legend || pending.length || raidOn() || taskOn() || holding() || rowStays || darkNow() || !profile.flags['intro.seen']) return;
+    const why = tetOffer();
+    if (!why) return;
+    const grandma = getEntity(state, 'npc:grandma');
+    if (why !== 'season' && !(grandma && !grandma.hidden && distHb(grandma.position, hero().position) <= DAY_CALL)) return;
+    tetCall();
+  }
+  function tetCall() {
+    (profile.tet ??= {}).tet = { ...profile.tet.tet, call: today() };
+    save('tet');
+    talk(callOf(profile), 'grandma');
+  }
   // A new day starts when the child is awake and at no work (after a night with no sleep too).
   function stepDay() {
     if (state.tick % 15 || !data.daywork || practice || !daysOpen(profile.flags) || rowStays) return;
@@ -1939,7 +1964,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       addEntity(state, { id: ring, noteRing: { until: state.tick + NOTE_RING / STEP }, position: { ...animal.position }, look: 'mentor-mark' });
     }
     for (const e of entriesOfKey(data.notebook, key)) {
-      cards.push({ ev: { type: 'notebook', id: e.id, titleKey: e.titleKey, look: e.look ?? null, kind: e.kind, ...(from ? { from } : {}) }, say: e.say ?? null, tick: state.tick, see: see ?? (e.see ? [e.see] : null), point });
+      cards.push({ ev: { type: 'notebook', id: e.id, titleKey: e.titleKey, look: e.look ?? null, ...(e.holder ? { holder: holderOf(profile) } : {}), kind: e.kind, ...(from ? { from } : {}) }, say: e.say ?? null, tick: state.tick, see: see ?? (e.see ? [e.see] : null), point });
     }
   }
   const NOTE_SAY = 30; // half blocks: the person who says the line of a print
@@ -3261,6 +3286,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (c.open === 'ducks' || c.open === 'traps' || c.open === 'drum') {
       if (enoughToday(c.open)) return;
       hamlet.start(c.open);
+      return;
+    }
+    // Tết in the yard (#223): the child goes to bà, or on to the next part, or the choice is for the open work.
+    if (c.open === 'tet-visit') {
+      syncSave();
+      save('tet');
+      emit({ type: 'visit', id: 'tet' });
+      return;
+    }
+    if (c.open.startsWith('tet-')) {
+      works.event({ type: 'choice', open: c.open });
       return;
     }
     // The choice at the end of a set of a practice: stay and play on, or go back.
@@ -4646,6 +4682,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (job) {
         const id = `${who.id}.trial`;
         if (!eventFirst(id, who.id) && !comeFirst(id, who.id, () => openDayJob(job))) openDayJob(job);
+        return;
+      }
+      if (who.id === 'grandma' && profile.flags['prologue.started'] && !supperNow() && tetOffer()) {
+        tetCall();
         return;
       }
       if (who.id === 'grandma' && supperNow()) {
@@ -10381,6 +10421,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     checkNotebook();
     stepRiceView();
     stepDay();
+    stepTet();
     stepGifts();
     checkGiongSight();
     stepBridgeOpen();
@@ -10870,6 +10911,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // What sounds at the open work (#222), and is this a great moment with no music: a scene of the legend, the growth
     // of Gióng, and his first words.
     workSounds: () => works.sounds(),
+    festive: () => works.festive(),
     hush: () => Boolean(legend || growing || (screen?.screen === 'dialogue' && NO_MUSIC.has(screen.id))),
     raiding: () => raidOn(),
     // The folk game that goes on: { kind, phase, rounds, skill, call, count, court, hops }, or null.

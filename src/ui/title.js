@@ -5,6 +5,9 @@ import { listProfiles } from './storage.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
 import { speak } from './speak.js';
 import { newAdventure } from '../core/restore.js';
+import { dateOf, seasonOf } from '../core/tet.js';
+import { activityOf } from '../core/practice.js';
+import { thingLook } from '../world/figures.js';
 
 const LONG_PRESS = 600; // milliseconds: a long press on a profile card opens its sheet
 
@@ -70,6 +73,22 @@ function openSheet(ctx, p) {
   ctx.ui.append(layer);
 }
 
+// In the days of Tết (#223) the title screen shows the pot in the yard of bà with its fire. A press goes there: with one
+// player at once, with more players after the choice of who plays, and with none after a short start.
+function tetCard(ctx, good) {
+  const open = () => {
+    ctx.practiceLink = activityOf(ctx.data.practice, 'tet');
+    if (good.length === 1) return ctx.playProfile(good[0].id);
+    if (!good.length) return ctx.go('create');
+    ctx.practiceNote = { key: 'practiceLink.pick', params: { title: { key: ctx.practiceLink.titleKey } } };
+    return ctx.go('title');
+  };
+  return h('button', { class: 'title-tet', type: 'button', onclick: open }, [
+    h('span', { class: 'title-tet-pot' }, [portraitCanvas(ctx, thingLook('tet:yard'), { framing: 'print', size: 132 })]),
+    h('span', { text: t('title.tet') }),
+  ]);
+}
+
 export async function mountTitle(ctx) {
   const profiles = await listProfiles();
   const good = profiles.filter((p) => !p.damaged);
@@ -103,6 +122,7 @@ export async function mountTitle(ctx) {
     text.append(h('p', { class: 'practice-note', role: 'status', text: t(note.key, note.params) }));
     if (!ctx.practiceLink) ctx.practiceNote = null;
   }
+  if (seasonOf(ctx.data.tet, dateOf(Date.now())) && !ctx.practiceLink) text.append(tetCard(ctx, good));
   if (good.length) {
     const list = h('div', { class: 'profiles' });
     good.forEach((p, i) => list.append(profileCard(ctx, p, i === 0)));

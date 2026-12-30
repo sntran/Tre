@@ -11,6 +11,9 @@ import { notebookOf, notebookCount, printArt, sentSkills } from '../core/noteboo
 // The print of an entry: the figure of its look, the picture of a place, or of a subject.
 export function printOf(ctx, entry, size = 64) {
   const look = entry.look ? ctx.data.figures.figures[entry.look] : null;
+  // A person with the thing of the print in the hands (the last cake of Tết, #223).
+  const who = entry.holder ? ctx.data.figures.figures[entry.holder] : null;
+  if (look && who) return portraitCanvas(ctx, { ...who, item: undefined, carried: look }, { framing: 'full', size });
   if (look) return portraitCanvas(ctx, look, { framing: printFraming(look), size });
   return img(printArt(entry), 'note-art');
 }

@@ -1,7 +1,7 @@
 // The world at rest, in three.js: smoke from the kitchens at the meals, steam from the rice pot,
 // a thin thread of incense at the đình, butterflies over the flowers by day, a dragonfly over the
 // paddies, and a fish that jumps at the ford now and then. The small joys that need no state: peach
-// blossoms on the trees and red couplets at the doors at Tết, and a firefly that lands on the horn
+// blossoms on the trees and leaves at the doors at Tết, and a firefly that lands on the horn
 // of Nghé on a rare night. Renderer only: no state, and no reward.
 // All of them are small boxes in one instanced mesh (one draw call), and they move in steps, as a
 // print (docs/ART.md, "The world breathes").
@@ -76,7 +76,7 @@ export function createAmbient(scene, emit) {
       }
       column(emit.incense ?? [], 1.4, 4, 0.5, 0.12, () => 'paperDeep');
       // Tết: the pot of bánh chưng steams all day, the trees have peach blossoms, and each door
-      // has two red couplets on its posts.
+      // has a green leaf (lá dong) on each post: no paper with writing in the time of the Hùng Kings (#223).
       if (tet) {
         column(emit.tetPots ?? [], 0.5, 1.8, 0.8, 0.3, () => 'diep');
         (emit.crowns ?? []).forEach((c, j) => {
@@ -86,7 +86,7 @@ export function createAmbient(scene, emit) {
             put(c.x + Math.cos(a) * c.r * 0.85, c.y + c.r * up, c.z + Math.sin(a) * c.r * 0.85, 0.34, 0.34, 0.34, i % 3 ? 'vermilionPale' : 'diep');
           }
         });
-        for (const d of emit.doors ?? []) for (const side of [-1, 1]) put(d.x + side * 0.75, d.y + 0.9, d.z + 0.08, 0.22, 1.2, 0.05, 'vermilion');
+        for (const d of emit.doors ?? []) for (const side of [-1, 1]) put(d.x + side * 0.75, d.y + 0.9, d.z + 0.08, 0.22, 1.2, 0.05, 'green');
       }
       // A firefly on the horn of Nghé: it blinks in two steps.
       if (horn && night > 0.5) put(horn.x, horn.y + 0.1, horn.z, 0.14, 0.14, 0.14, Math.floor(t * 2) % 2 ? 'yellow' : 'yellowPale');

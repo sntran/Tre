@@ -1,8 +1,8 @@
 {
   "name": "tet-dinh",
   "about": {
-    "vi": "Ngày Tết ở sân đình: nồi bánh chưng bốc hơi, câu đối đỏ ở cửa, hoa đào trên cây, và buổi trưa có múa lân với tiếng trống. Không có gì để đếm, không có phần thưởng.",
-    "en": "Tết in the yard of the đình: the pot of bánh chưng steams, red couplets are at the doors, peach blossoms are on the trees, and at noon a lion dances to a drum. Nothing to count, and no reward."
+    "vi": "Ngày Tết ở sân đình: nồi bánh chưng bốc hơi, lá dong xanh ở cửa, hoa đào trên cây, và buổi trưa có người múa theo tiếng trống. Không có gì để đếm, không có phần thưởng.",
+    "en": "Tết in the yard of the đình: the pot of bánh chưng steams, green leaves are at the doors, peach blossoms are on the trees, and at noon a dancer goes around to a drum. Nothing to count, and no reward."
   },
   "profile": { "name": "An", "grade": 2, "lang": "vi", "seed": 7, "flags": { "intro.seen": true } },
   "clock": 29460,

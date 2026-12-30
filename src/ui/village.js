@@ -2137,6 +2137,11 @@ export async function mountVillage(ctx, params = {}) {
         fade.classList.add('on');
         setTimeout(() => { if (alive) ctx.go('village', { arrive: true, name: ev.name }); }, 400);
         return;
+      case 'visit':
+        // The way to an activity of the practice links from inside the game (#223: bà asks the child to Tết).
+        fade.classList.add('on');
+        setTimeout(() => { if (alive) ctx.go('village', { practice: activityOf(data.practice, ev.id), arrive: true }); }, 400);
+        return;
       case 'goBack':
         // "Go back" at the end of a practice: a short change to the place before the visit (or
         // to the start of the game, when the profile had no place).
@@ -2166,7 +2171,7 @@ export async function mountVillage(ctx, params = {}) {
     if (work?.fire) fires.push(work.fire);
     if (mealAt(hour, data.day?.ambient)) for (const k of nearby().kitchens) fires.push({ x: k.x * 2, z: k.z * 2 });
     return {
-      raid: session.raiding(), hush: session.hush(), pot: Boolean(work?.pot), tet: Boolean(work?.tet) || isTet(dayIndex(state.clock.minutes), data.day?.ambient), hour,
+      raid: session.raiding(), hush: session.hush(), pot: Boolean(work?.pot), tet: Boolean(work?.tet) || session.festive() || isTet(dayIndex(state.clock.minutes), data.day?.ambient), hour,
       place: { hero, near: nearGround((x, z) => tileMap.groundAt(Math.floor(x / 2), Math.floor(z / 2)), hero), fires, pots, children, roosters, hour, night: sk.night, rain: sk.rain, wind: Math.max(g.paddy, g.hedge), az: view.angle },
     };
   }
@@ -3067,7 +3072,7 @@ export async function mountVillage(ctx, params = {}) {
       night: state.sky?.night ?? 0,
       wind: state.wind,
       meal: mealAt(hour, amb),
-      tet: isTet(today, amb),
+      tet: session.festive() || isTet(today, amb),
       horn: ngheAt ? { x: ngheAt.x, y: ngheAt.y + ngheAt.height, z: ngheAt.z } : null,
     });
     const rope = getEntity(state, 'folk:rope');

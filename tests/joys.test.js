@@ -43,7 +43,7 @@ test('the days and hours of a small joy: rare days from the seed, Tết, an hour
   assert.deepEqual(rare(11), days, 'the same seed gives the same days');
   assert.notDeepEqual(rare(12), days, 'another seed, other days');
   assert.equal(days[days.indexOf(true)], rareOn(11, days.indexOf(true), A).includes('kingfisher'));
-  // Tết: two days of the year; the lion dance only at noon of those days.
+  // Tết: two days of the year; the dance to the drum only at noon of those days.
   const tet = A.year.tet[0];
   assert.equal(whenOn({ tet: true }, 11, tet * 1440 + 600, A), true);
   assert.equal(whenOn({ tet: true }, 11, (tet + 2) * 1440 + 600, A), false);
@@ -100,11 +100,13 @@ test('a rare thing is there only on its day; at Tết the pot of bánh chưng is
   const tet = village(A.year.tet[0] * 1440 + 600);
   run(tet, 0.1);
   assert.equal(kind(tet, 'banh-chung')[0].hidden, undefined);
-  assert.equal(kind(tet, 'lion')[0].hidden, true, 'the lion dances only at noon');
+  assert.equal(kind(tet, 'drum-dancer')[0].hidden, true, 'the dance is only at noon');
   const noon = village(A.year.tet[0] * 1440 + 12 * 60);
   const events = run(noon, 2);
-  const lion = kind(noon, 'lion')[0];
-  assert.equal(lion.hidden, undefined);
+  const dancer = kind(noon, 'drum-dancer')[0];
+  assert.equal(dancer.hidden, undefined);
+  // No lion and no red papers in the time of the Hùng Kings (#223, docs/REVIEW.md).
+  assert.equal(kind(noon, 'lion').length, 0);
   assert.ok(events.some((e) => e.type === 'beat' && e.sound === 'tom'), 'the drum of the dance');
   const plainDay = village(5 * 1440 + 600);
   run(plainDay, 0.1);

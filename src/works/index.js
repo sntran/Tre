@@ -26,6 +26,8 @@
 //   help(by)        the child asks for help ('hand'), or needs it ('time'); true when the person helps
 //   tick(dt)        one step of the world
 //   view()          the points that the camera shows (half blocks), or null
+//   after(id)       another work is done, and this work opened it: true when this work goes on from there (#223)
+//   festive()       is it Tết in the village now?
 //   end(why)        the end: 'done', 'away', or 'stop'
 //   save()          what a save keeps of the open work, or null; load(saved) brings it back
 //
@@ -35,11 +37,21 @@ import { createCart } from './cart/index.js';
 import { createGoi } from './goi-banh/index.js';
 import { createNoi } from './noi-banh/index.js';
 import { createCat } from './cat-banh/index.js';
+import { createTet } from './tet/index.js';
 
-export const FOLDERS = Object.freeze({ cart: createCart, 'goi-banh': createGoi, 'noi-banh': createNoi, 'cat-banh': createCat });
+export const FOLDERS = Object.freeze({ cart: createCart, 'goi-banh': createGoi, 'noi-banh': createNoi, 'cat-banh': createCat, tet: createTet });
 
 export function createWorks(ctx, folders = FOLDERS) {
-  const works = new Map(Object.entries(folders).map(([id, create]) => [id, create(ctx)]));
+  // A work can open another one (Tết in the yard has three of them, #223). When that one is done, the work that opened
+  // it goes on; else the session hears of it.
+  const own = {
+    ...ctx,
+    open: (id, o) => Boolean(works.get(id)?.open(o)),
+    end: (id, why = 'done') => works.get(id)?.end?.(why),
+    done: (id) => { if (!list.some((w) => w.after?.(id))) ctx.done(id); },
+    finish: (id) => ctx.done(id),
+  };
+  const works = new Map(Object.entries(folders).map(([id, create]) => [id, create(own)]));
   const list = [...works.values()];
   // The work that has the child comes first.
   const now = () => [...works].find(([, w]) => w.sits?.()) ?? [...works].find(([, w]) => w.active?.()) ?? null;
@@ -56,6 +68,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     targets: () => list.flatMap((w) => (w.active?.() ? w.targets?.() ?? [] : [])),
     touch: (id, o = {}) => list.some((w) => w.active?.() && Boolean(w.touch?.(id, o))),
     sky: () => list.find((w) => w.active?.() && w.sky)?.sky() ?? null,
+    festive: () => list.some((w) => w.festive?.()),
     sounds: () => list.find((w) => w.active?.() && w.sounds)?.sounds() ?? null,
     lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
     marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),

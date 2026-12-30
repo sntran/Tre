@@ -15,7 +15,7 @@ import { serialize, deserialize } from '../src/core/save.js';
 import { figureOf } from '../src/world/figures.js';
 import { worldOf } from './helpers.js';
 
-const METHODS = ['arrive', 'open', 'active', 'act', 'targets', 'touch', 'commit', 'event', 'help', 'tick', 'view', 'end', 'save', 'load', 'sits', 'drag', 'state', 'person', 'marks', 'lights', 'sky', 'sounds'];
+const METHODS = ['arrive', 'open', 'active', 'act', 'targets', 'touch', 'commit', 'event', 'help', 'tick', 'view', 'end', 'save', 'load', 'sits', 'drag', 'state', 'after', 'festive', 'person', 'marks', 'lights', 'sky', 'sounds'];
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('each folder of src/works is a work of the game, with its rules, its data, and its view, and only the methods of the interface', () => {

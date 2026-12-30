@@ -3,7 +3,7 @@
 // does not.
 //   when: a thing that is there only on some days or hours (a rare thing of the seed, the days of
 //     Tết, the hours after a rain, an hour of the day). Out of them it is hidden.
-//   dance: the lion dance of Tết goes around its place in steps, with a beat of the drum.
+//   dance: the dancer of Tết goes around its place in steps, with a beat of the drum.
 //   flick: a tap on a sleeping animal makes it flick an ear (the input system starts it).
 //   catch: now and then the net of the fisher comes up with a fish, and the fisher holds it up.
 //     The fisher keeps the span of the catch (haul), so that one catch is one splash (#49).
@@ -52,7 +52,7 @@ export function joys(world, dt, rng, env) {
     if (on) delete e.hidden;
     else e.hidden = true;
   }
-  // The lion dance: a step around the circle each `step` seconds, a beat of the drum each `beat`.
+  // The dance to the drum: a step around the circle each `step` seconds, a beat of the drum each `beat`.
   for (const e of query(world, 'dance', 'position')) {
     if (e.hidden) continue;
     const d = e.dance;

@@ -1,0 +1,16 @@
+{
+  "name": "practice-tet",
+  "about": {
+    "vi": "Tết ở sân nhà bà: An đã gói bánh và canh nồi. Sáng nay cả làng sang chơi, mỗi người mang một thứ nhỏ. An cắt bánh, rồi để phần cái bánh cuối cùng cho bác thợ rèn. Tranh ấy vào sổ tay, và An về chỗ cũ.",
+    "en": "Tết in the yard of bà: An wrapped the cakes and watched the pot. This morning the whole village comes, and each person brings a small thing. An gives the last cake to the smith. That picture goes into the notebook, and An goes back."
+  },
+  "profile": { "name": "An", "grade": 1, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "prologue.started": true }, "tet": { "goi-banh": { "cakes": [{ "n": 4, "crook": 0 }, { "n": 4, "crook": 1 }], "sets": 1 }, "tet": { "part": 3, "sets": 1 } } },
+  "practice": "tet",
+  "steps": [
+    { "wait": 1 },
+    { "expect": [{ "text": { "shown": "tet.last.ask" } }] },
+    { "do": { "type": "tap", "target": { "work": "npc:smith" } } }, { "wait": 0.4 },
+    { "do": { "type": "hands" } }, { "wait": 6 },
+    { "expect": [{ "text": { "shown": "tet.last.smith" } }, { "text": { "shown": "tet.day.long" } }] }
+  ]
+}

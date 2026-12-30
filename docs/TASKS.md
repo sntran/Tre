@@ -1159,3 +1159,15 @@ A child who only pressed the big button was right at the first try in five works
 - **The need of each grade**: K: one string for bà and the child, and then for two guests. Grade 1: two persons, and then four. Grade 2: three, four, and four in another way (a square and a triangle are both one fourth). Grade 3: eight pieces, one for bà and some for the fisher, and the voice says the part after the act. Grade 4: eight pieces that lie on a piece of bà: two of eight are one of four, and four of eight are one half. Grade 5: three cakes for four persons, and then for eight.
 - **The world answers**: with a big and a small piece the persons look at the two, and the next cake is there at once. With too few pieces a bowl stays empty, and the person holds it out. With too many a piece is left, and Nghé looks at it. Nobody says "wrong".
 - **The guests**: a person who is far away comes as a guest of the mat and goes at the end. Bà sits behind the cake, and no person sits in front of a face.
+
+## Tết in the yard of bà (#223)
+
+The three works of the cakes are one line now: the wrap in the afternoon, the pot at night, and the cut in the morning. The code is in `src/works/tet/`, the dates and the rule of the invitation are in `data/world/tet.json` and `src/core/tet.js`.
+
+- **The way in.** Bà asks in the morning (`offerOf`), the pot on the title screen goes there with one touch, and the link is `?practice=tet`. The child comes back to the place of before.
+- **One work opens the others.** The interface of the works (`src/works/index.js`) lets a work open another one (`open`), and `after(id)` says that this one is done. So the wrap, the pot, and the cut do not know that they are parts of an evening, and their practice links stay as they are.
+- **The save** is `profile.tet.tet`: `{ part, sets, last, done, day, call }`. `part` is the part that waits (0 to 3). The cakes of the child are in `profile.tet['goi-banh']`, so they hang in the row, go in the pot, and lie on the leaf with their own look.
+- **The guests.** In the evening the fisher brings wood and bà lang brings leaves. In the morning the five helpers, chị Hến, and two children of the lò cò come, each with a small thing. A touch or a press greets one of them. They sit in three rows with gaps, and `tests/tet223.test.js` checks that no face is behind another person.
+- **The last cake.** Only a touch says for whom it is. The picture goes into the notebook with that person and the cake (`holder` in `data/notebook.json`).
+- **The parents** see one card after the morning, and the same two lines on the page of the week.
+- **Tools.** `node --test tests/tet223.test.js` plays the evening at K, grade 2, and grade 4.

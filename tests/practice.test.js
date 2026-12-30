@@ -12,6 +12,7 @@ import { createRng } from '../src/core/rng.js';
 import { taskOf as goiTask } from '../src/works/goi-banh/rules.js';
 import { nightOf } from '../src/works/noi-banh/rules.js';
 import { roundsOf } from '../src/works/cat-banh/rules.js';
+import { PARTS as TET_PARTS } from '../src/works/tet/data.js';
 
 const practice = load('data/world/practice.json');
 // The works of the second story, and the skills of their grades (K to 5).
@@ -63,6 +64,11 @@ test('each activity has its texts, its trial, its skills, its place, and its sto
       // A work in its own folder (#219): bà of the yard, and the skills of its grades.
       assert.equal(a.person, 'grandma', `${a.id}: the person of the work`);
       assert.deepEqual([...a.skills].sort(), [...WORKS.get(a.task)].sort(), `${a.id}: the skills of the grades`);
+    } else if (a.task === 'tet') {
+      // The whole evening of Tết (#223): the parts are the works before it, and each skill is one of them.
+      assert.equal(a.person, 'grandma', `${a.id}: the person of the evening`);
+      for (const part of TET_PARTS) assert.ok(a.skills.some((s) => WORKS.get(part).has(s)), `${a.id}: a skill of ${part}`);
+      assert.ok(a.skills.every((s) => TET_PARTS.some((part) => WORKS.get(part).has(s))), `${a.id}: only skills of its parts`);
     } else {
       const def = trials.find((t) => t.id === a.trial);
       assert.ok(def, `${a.id}: trial ${a.trial}`);

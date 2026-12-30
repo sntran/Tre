@@ -12,6 +12,19 @@ import { setFriendName, chosenGlossNames, setFlag } from '../core/profile.js';
 import { eraExam, practiceChoices, practiceSkill } from '../core/exam.js';
 import { helpPictureOf } from '../core/generators.js';
 
+// The card for the parents after the morning of Tết (#223): what the child did, and one thing for the real table.
+registerModal('tetNote', (ctx, cmd = {}) => new Promise((resolve) => {
+  const layer = h('div', { class: 'modal-layer' });
+  const close = () => { layer.remove(); resolve(); };
+  layer.append(h('div', { class: 'panel tet-note' }, [
+    h('div', { class: 'panel-head' }, [h('h2', { text: t('parent.tet.title') })]),
+    ...tetLines(ctx.profile, cmd.cakes).map((text) => h('p', { text })),
+    button(t('ui.ok'), close, { cls: 'btn big red' }),
+  ]));
+  ctx.ui.append(layer);
+}));
+export const tetLines = (profile, cakes = 3) => [t('parent.tet.did', { name: profile.hero.name, cakes: { key: `num.${cakes}` } }), t('parent.tet.table')];
+
 // Practice with the teacher (#205): the questions are the set of the last test of the grade of the child,
 // each with its picture, four in a round. A wrong answer gets the same sum again with its picture, never
 // another sum ("He told me! 8!"). kind 'exam': the short practice of one thing after the last test (#198).

@@ -457,9 +457,9 @@
    "solid": 1.8,
    "joy": true
   },
-  "lion": {
+  "drum-dancer": {
    "looks": [
-    "lion"
+    "dancer-red"
    ],
    "when": {
     "tet": true,

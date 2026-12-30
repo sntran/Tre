@@ -513,30 +513,6 @@ export function banhChung() {
   return { kind: 'still', parts, scale: 0.55, height: 3.8, shadow: 1.6 };
 }
 
-// The lion of the lion dance (múa lân) at Tết: a big head with a horn and wide eyes, a body of
-// cloth, and four legs in indigo trousers (two dancers).
-export function lion() {
-  const parts = [P('trunk', [3.2, 1.8, 6], 'yellow', [0, 4.2, -0.4])];
-  for (const z of [-2.4, -0.4, 1.6]) parts.push(P(`stripe${z}`, [3.3, 1.85, 0.5], 'vermilion', [0, 4.2, z]));
-  parts.push(P('fringe', [3.4, 0.4, 6], 'diep', [0, 3.2, -0.4]));
-  const legs = [['legFL', -0.8, 1.8], ['legFR', 0.8, 1.8], ['legBL', -0.8, -2.6], ['legBR', 0.8, -2.6]];
-  for (const [name, x, z] of legs) parts.push(P(name, [0.7, 3.2, 0.7], 'indigo', [x, 3.2, z], { pivotTop: true }));
-  parts.push(P('head', [0.01, 0.01, 0.01], null, [0, 5.2, 2.8]));
-  parts.push(P('skull', [3.6, 3, 2.6], 'vermilion', [0, 0.4, 0.6], { parent: 'head' }));
-  parts.push(P('brow', [3.8, 0.6, 2.7], 'yellow', [0, 1.7, 0.6], { parent: 'head' }));
-  parts.push(P('horn', [0.6, 1.2, 0.6], 'yellow', [0, 2.5, 1], { parent: 'head' }));
-  parts.push(P('mouth', [2.6, 0.6, 0.3], 'ink', [0, -0.7, 1.95], { parent: 'head', mark: true }));
-  parts.push(P('beard', [2.4, 1.2, 0.4], 'diep', [0, -1.4, 1.8], { parent: 'head' }));
-  for (const ex of [-0.9, 0.9]) {
-    const n = ex > 0 ? 'R' : 'L';
-    parts.push(P(`eyeW${n}`, [1, 1, 0.05], 'diep', [ex, 0.8, 1.93], { parent: 'head', mark: true }));
-    parts.push(P(`eye${n}`, [0.5, 0.5, 0.06], 'ink', [ex, 0.8, 1.95], { parent: 'head', mark: true }));
-    parts.push(P(`ear${n}`, [0.5, 1, 0.5], 'yellow', [ex * 1.9, 1.6, 0.2], { parent: 'head' }));
-  }
-  parts.push(P('tail', [0.6, 2.2, 0.6], 'vermilion', [0, 4.6, -3.4], { pivotTop: true }));
-  return { kind: 'quadruped', parts, scale: 0.66, height: 7.2, shadow: 2.6 };
-}
-
 // A wooden cart with two wheels and two shafts. The shafts point to the front (+z).
 export function cart() {
   const parts = [
@@ -1706,11 +1682,26 @@ export function printFraming(look) {
   return f.kind === 'biped' && (f.parts ?? []).some((p) => p.name === 'head' || p.name === 'skull') ? 'bust' : 'print';
 }
 
+// The small ribbon of Tết (#223): a band around the neck, and a bow on top of the head, where the camera sees it.
+const RIBBONS = {
+  nghe: { fine: [[6.3, 0.9, 0.9], [0, 6.2, 3.9], [0, 2.9, 0.4], 1.2], coarse: [[2.3, 1.95, 0.35], [0, 2.6, 1.45], [0, 0.95, 0.5], 0.5] },
+  duck: { fine: [[1.7, 0.6, 1.7], [0, 2, 1.6], [0, 4.75, 1.8], 0.8], coarse: [[0.75, 0.2, 0.75], [0, 0.55, 0.5], [0, 1.2, 0.6], 0.25], flat: true },
+  duckling: { fine: [[0.8, 0.22, 0.8], [0, 1.55, 0.55], [0, 0.7, 0], 0.32], coarse: [[0.8, 0.22, 0.8], [0, 1.55, 0.55], [0, 0.7, 0], 0.32] },
+};
+function withRibbon(f, kind, fine) {
+  const r = RIBBONS[kind];
+  if (!r) return f;
+  const [size, at, bow, s] = fine ? r.fine : r.coarse;
+  const on = r.flat ? {} : { parent: 'head' };
+  return { ...f, parts: [...f.parts, P('ribbon', size, 'vermilion', at), ...[-1, 1].map((k) => P(`bow${k}`, [s, s * 0.8, s * 0.7], 'vermilion', [bow[0] + k * s * 0.75, bow[1], bow[2]], on)), P('bowKnot', [s * 0.6, s * 0.6, s * 0.8], 'yellow', bow, on)] };
+}
+
 // The figure of a look from data/figures.json. detail: 'fine' (the people and animals on a grid of
 // quarter blocks, src/world/fine.js) or 'coarse' (the parts of this file, for far figures). Things
 // have one level.
 export function figureOf(look, detail = 'fine') {
   const fine = detail !== 'coarse';
+  if (look.ribbon) return withRibbon(figureOf({ ...look, ribbon: false }, detail), look.kind, fine);
   // A thing in the hands of a person: the figure of the thing itself (src/world/carry.js).
   if (look.carried && !look.carriedFigure && !TOOLS.has(look.item)) {
     const thing = figureOf(look.carried, 'coarse');
@@ -1758,6 +1749,5 @@ export function figureOf(look, detail = 'fine') {
   if (look.kind === 'puddle') return puddle();
   if (look.kind === 'piece') return pieceBase(look.rx, look.rz, look.square, look.dark);
   if (look.kind === 'banh-chung') return banhChung();
-  if (look.kind === 'lion') return lion();
   return fine ? personFine(look) : person(look);
 }

@@ -458,6 +458,10 @@
     "nghe": {
       "kind": "nghe"
     },
+    "nghe-tet": {"kind": "nghe", "ribbon": true},
+    "duck-tet": {"kind": "duck", "ribbon": true},
+    "duck-brown-tet": {"kind": "duck", "coat": "brown", "ribbon": true},
+    "duckling-tet": {"kind": "duckling", "ribbon": true},
     "duck": {
       "kind": "duck"
     },
@@ -535,9 +539,6 @@
     "tet-rice-bowl": {"kind":"tet-thing","name":"bowl","args":[]},
     "banh-chung": {
       "kind": "banh-chung"
-    },
-    "lion": {
-      "kind": "lion"
     },
     "owl": {
       "kind": "owl"

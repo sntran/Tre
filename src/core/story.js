@@ -68,7 +68,8 @@ const DAY = 1440;
 // No digit, no operator, and no question mark in a text of the village or a raid.
 const WORLD_TEXT = /[0-9+−×÷=?]/;
 const WORLD_MATH = /[0-9+−×÷=]/;
-const FOLK_TEXT = /^(riddle|trick)\./;
+// ("Cái này để phần ai?", #223, has no right answer: the child gives the last cake to a person.)
+const FOLK_TEXT = /^(riddle|trick)\.|^tet\.last\.ask$/;
 
 // A story with its cells on the plane. world: the world of the regions (src/world/regions.js).
 export function storyOnPlane(story, world) {
@@ -101,6 +102,8 @@ export function storyProfile(story, { now = STORY_EPOCH } = {}) {
   if (p.calling) profile.calling = p.calling;
   // A day after the story (src/core/daywork.js), such as the evening of a day with a fish (#213).
   if (p.days) profile.days = structuredClone(p.days);
+  // What the child made for Tết (src/works/tet, #223), such as the cakes of an earlier day.
+  if (p.tet) profile.tet = structuredClone(p.tet);
   for (const [item, n] of Object.entries(p.items ?? {})) profile.inventory[item] = n;
   // P(L) of some skills at the start (a child who did not master them yet).
   for (const [id, pl] of Object.entries(p.skills ?? {})) profile.learning.skills[id] = { p: pl, r: 1000, n: 0, c: 0, streak: 0, box: 0, due: 0, last: 0, top: 0, recent: '', mastered: false };

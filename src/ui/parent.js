@@ -11,6 +11,7 @@ import { gradeIds, gradeName } from '../core/grades.js';
 import { placedGrade } from '../core/exam.js';
 import { extendTime, remainingMs } from '../core/timelimit.js';
 import { registerModal } from './registry.js';
+import { tetLines } from './modals.js';
 import { saveProfile, deleteProfile, listProfiles, loadProfile, listRestorePoints, restoreProfile } from './storage.js';
 import { gameDay, restoreLabel } from '../core/restore.js';
 import { h, img, button } from './dom.js';
@@ -415,6 +416,8 @@ async function parentArea(ctx, opts = {}) {
         ]))),
         h('p', { class: 'muted', text: t('parent.week.about', { name }) }),
       );
+      // The yard of bà at Tết (#223): what the child did there, and one thing for the real table.
+      if (p.tet?.tet?.done) body.append(h('h3', { text: t('practiceLink.tet.title') }), ...tetLines(p, p.tet['goi-banh']?.cakes?.length).map((text) => h('p', { text })));
       // The table of this week and of last week, side by side.
       body.append(h('h3', { text: t('parent.week.facts.title') }));
       const grid = (str) => {

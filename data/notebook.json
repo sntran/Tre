@@ -1,10 +1,11 @@
 {
- "_about": "The notebook (Sổ tay, #8, src/core/notebook.js): a collection of prints that fills in as the child plays. kinds: the order of the pages. entries: the legends, the creatures, and the places, each with its title (titleKey), its print (look: a look of data/figures.json, drawn with portraitCanvas; a place has the print of a place), and met: the thing that fills it in. met is a key of profile.notebook.seen (talk:<dialogue>: the child heard the talk; creature:<kind>: an animal of the kind came near the hero, or an enemy of the kind came in a raid; map:<id>: the hero was on the map) or flag:<flag> (a story flag). The skills come from data/skills.json (the skills of the era of the story up to one grade over the grade of the child): a skill is met after its first skill event in the world, and a mastered skill has a red seal.",
+ "_about": "The notebook (Sổ tay, #8, src/core/notebook.js): a collection of prints that fills in as the child plays. kinds: the order of the pages. entries: the legends, the creatures, and the places, each with its title (titleKey), its print (look: a look of data/figures.json, drawn with portraitCanvas; a place has the print of a place), and met: the thing that fills it in. met is a key of profile.notebook.seen (talk:<dialogue>: the child heard the talk; creature:<kind>: an animal of the kind came near the hero, or an enemy of the kind came in a raid; map:<id>: the hero was on the map) or flag:<flag> (a story flag). holder: tet (#223): the print shows the person to whom the child gave the last cake of Tết, with the cake in the hands (profile.tet.tet.last). The skills come from data/skills.json (the skills of the era of the story up to one grade over the grade of the child): a skill is met after its first skill event in the world, and a mastered skill has a red seal.",
  "kinds": [
   "skill",
   "legend",
   "creature",
-  "place"
+  "place",
+  "tet"
  ],
  "skillEra": 1,
  "_skills": "The print of each skill (#77; from: the print of the skill when the child earned it first at that task, #81): the name that a child knows (titleKey, no digit and no name of an operation) and the picture of the task where the child used the skill (look: a look of data/figures.json). Each skill has its own picture. The names of the curriculum (skill.<id>) show only in the parent area.",
@@ -278,6 +279,35 @@
    "kind": "place",
    "titleKey": "place.roadthanglong",
    "met": "map:road-thanglong"
+  },
+  {
+   "id": "tet:banh-chung",
+   "kind": "tet",
+   "titleKey": "note.tet.banh-chung",
+   "look": "banh-chung-cake",
+   "met": "tet:banh-chung"
+  },
+  {
+   "id": "tet:night",
+   "kind": "tet",
+   "titleKey": "note.tet.night",
+   "look": "tet-pot",
+   "met": "tet:night"
+  },
+  {
+   "id": "tet:banh-tet",
+   "kind": "tet",
+   "titleKey": "note.tet.banh-tet",
+   "look": "banh-tet",
+   "met": "tet:banh-tet"
+  },
+  {
+   "id": "tet:last",
+   "kind": "tet",
+   "titleKey": "note.tet.last",
+   "look": "banh-chung-cake",
+   "holder": "tet",
+   "met": "tet:last"
   }
  ]
 }

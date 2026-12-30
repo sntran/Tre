@@ -360,3 +360,10 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - **The place** (`src/core/soundplaces.js`): the river, the frogs of the paddies and the crickets at night, the cicadas by day, the wind in the bamboo hedge, the kitchen fires at the meals, the pot of bà, children far away, and a rooster at dawn. Each one has a point in the village, gets louder when the hero comes near, and comes from the left or the right.
 - **A new sound** starts and ends softly (at least 3 thousandths of a second), because a wave that jumps is a click. A saw and a square go through a filter.
 - **The check**: `node tools/era/play.mjs --sound` writes the log of a play, and `node tools/sound-log.mjs --check sound.json` makes the recording from it, sample by sample, and looks for clicks, for a loud sound under a voice line, and for a row of phrases that comes again.
+
+## Tết in the yard (#223)
+
+- **The things** (`src/world/tetthings.js`): the cakes in a row on a pole (`day`), the iron stand (`kieng`), the cup of bamboo (`ong`), the flowers (`hoa`), the broom (`choi`), and the yard of the title screen (`yard`).
+- **The ribbon** (`withRibbon` in `src/world/figures.js`) is a red band at the neck and a bow with a yellow knot on the head, because the camera looks from above. The looks `nghe-tet`, `duck-tet`, `duck-brown-tet`, and `duckling-tet` have it. `src/works/tet/view.js` changes the look while it is Tết and gives the old look back.
+- **The title screen.** The picture is one figure, and the light of the fire is a warm spot behind it that moves in steps. With "reduce motion" it stands still.
+- **The last picture.** The child and the person stand in front with the cake between them, and all the others stay in their rows behind them.
