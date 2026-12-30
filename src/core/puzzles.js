@@ -25,6 +25,8 @@ const DEMO_STEP = 1.6; // seconds between the two steps that the healer shows
 // after the person said the puzzle (#110: a wave 40 half blocks away gave a hint before the puzzle).
 export const OFFER_NEAR = 12;
 const BOAT_TAP = 4.4; // half blocks: a tap this near the middle of the boat is a tap on the boat
+const CHASE_R = 1.5; // half blocks: the circle of the dog and the chicken
+const CHASE_OUT = 1.4; // half blocks from the spot of the chicken to the middle of the circle
 const OFFER_LINE = 3.6; // seconds between the short lines of the offer of the ferry
 const LIGHT_LINE = 3.5; // s after the line of the banks: the rule of the empty boat
 const WAIT_HINT = 60; // seconds with no crossing after the offer: the next hint of the ferry comes
@@ -478,8 +480,11 @@ export function createPuzzles(deps) {
     const home = spotOf(sc.bank, eaten);
     if (kind === 'chase') {
       const k = sc.t * 3;
-      b.position = { ...home, x: home.x + Math.cos(k) * 1.6, z: home.z + Math.sin(k) * 1.6, facing: k + Math.PI / 2 };
-      a.position = { ...home, x: home.x + Math.cos(k - 0.9) * 1.6, z: home.z + Math.sin(k - 0.9) * 1.6, facing: k - 0.9 + Math.PI / 2 };
+      // The circle is on the side of the river: on the other side the edge of the road covered the dog.
+      const mid = home.z + (sc.bank === 'a' ? CHASE_OUT : -CHASE_OUT);
+      const run = (at) => ({ ...home, x: home.x + Math.cos(at) * CHASE_R, z: mid + Math.sin(at) * CHASE_R, facing: at + Math.PI / 2 });
+      b.position = run(k);
+      a.position = run(k - 0.9);
     } else {
       a.position = { ...a.position, y: spotOf(sc.bank, eater).y + Math.abs(Math.sin(sc.t * 8)) * 0.3 };
       if (!getEntity(w(), 'pz:spill')) addEntity(w(), { keep: true, id: 'pz:spill', position: { ...home, x: home.x + 0.6 }, look: 'rice-spill' });

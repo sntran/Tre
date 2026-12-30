@@ -168,11 +168,12 @@ test('the cart and the flood: a put says only the number before the help, and wi
   }
 });
 
-test('the full ferry riddle: a press with nothing on the first bank takes the thing of the next move, and never crosses empty', async () => {
+test('the full ferry riddle: a press with nothing in the boat takes the nearest thing, with the help the thing of the next move, and never crosses empty', async () => {
   const h = await playTo('puzzle-ferry', () => [], { grade: 2 });
   const s = h.session;
   const ferry = () => s.puzzles.state().ferry;
   const boat = () => getEntity(s.state, 'ferry:pz').ferry;
+  const hero = () => getEntity(s.state, 'hero');
   const wait = () => h.run(25, () => boat().state === 'wait' && !ferry().scene);
   const tap = (id) => {
     s.command({ type: 'tap', target: id === 'ferry:pz' ? { ground: { x: getEntity(s.state, id).position.x / 2, y: getEntity(s.state, id).position.z / 2, h: 0, thing: false, object: id } } : { thing: id } });
@@ -186,24 +187,43 @@ test('the full ferry riddle: a press with nothing on the first bank takes the th
   h.run(1);
   wait();
   h.run(2);
+  // On the other bank a press takes the chicken again (#215: the nearest thing, not the next right move). A tap on the
+  // boat and a press cross with nothing.
+  assert.deepEqual([s.action()?.act, s.action()?.target], ['take', 'pz:chicken']);
+  tap('ferry:pz');
   h.press();
   h.run(1);
   wait();
   h.run(2);
   assert.deepEqual(ferry().where, { dog: 'a', chicken: 'b', rice: 'a' });
   assert.equal(boat().side, 'a');
-  // The hero stands at the boat, away from the things.
-  const from = h.events.length;
-  Object.assign(getEntity(s.state, 'hero').position, { x: boat().landA.x, z: boat().landA.z });
-  h.run(1);
-  // The press is the next right move (#193): the dog, which the line of the landing names.
-  assert.equal(s.action()?.act, 'take');
-  assert.equal(s.action()?.target, 'pz:dog');
+  const things = () => ['dog', 'chicken', 'rice'].filter((q) => ferry().where[q] === 'a').map((q) => getEntity(s.state, `pz:${q}`));
+  const far = (e) => Math.hypot(e.position.x - hero().position.x, e.position.z - hero().position.z);
+  // The hero stands at each of the two things, and at the boat: the press is the nearest one.
+  for (const p of [...things().map((e) => ({ ...e.position })), { x: boat().landA.x, z: boat().landA.z }]) {
+    Object.assign(hero().position, { x: p.x, z: p.z });
+    h.run(1);
+    assert.equal(s.action()?.act, 'take');
+    assert.equal(s.action()?.target, things().sort((a, b) => far(a) - far(b))[0].id);
+  }
+  const { target } = s.action();
   h.press();
   h.run(1);
   assert.equal(boat().side, 'a', 'the boat waits');
-  assert.equal(ferry().where.dog, 'boat', h.said.join(', '));
-  assert.deepEqual(h.events.filter((e) => e.type === 'cue').at(-1).ids, []);
+  assert.equal(ferry().where[target.slice(3)], 'boat', h.said.join(', '));
+  assert.deepEqual(h.events.filter((e) => e.type === 'cue').at(-1)?.ids ?? [], [], 'no ring shows the move before the help');
+  // With the help on, the press is the move that the traveler names (#193): the chicken comes first.
+  const again = await playTo('puzzle-ferry', () => [], { grade: 2 });
+  again.run(12);
+  again.session.puzzles.state().ferry.helped = true;
+  again.run(1);
+  assert.deepEqual([again.session.action()?.act, again.session.action()?.target], ['take', 'pz:chicken']);
+  for (const p of ['pz:dog', 'pz:rice']) {
+    const at = getEntity(again.session.state, p).position;
+    Object.assign(getEntity(again.session.state, 'hero').position, { x: at.x, z: at.z });
+    again.run(1);
+    assert.equal(again.session.action()?.target, 'pz:chicken', `at ${p}`);
+  }
 });
 
 test('the staffs: the presser, who listens to the count after two same answers, makes the staffs with no loop of fails', async () => {
