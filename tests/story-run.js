@@ -188,7 +188,8 @@ function insidePairs(session) {
   for (const [i, a] of figs.entries()) for (const b of figs.slice(i + 1)) if (insideOf(a, b)) out.push(`${a.id} in ${b.id}`);
   return out;
 }
-// One second after a box of a talk opens, no figure is inside another one. bad gets each pair that is.
+// One second after a box of a talk opens, and then each second to its end, no figure is inside another one. bad gets
+// each pair that is.
 function watchPairs(session, bad) {
   let open = null;
   session.listen((e) => {
@@ -200,7 +201,7 @@ function watchPairs(session, bad) {
     const r = step(...a);
     if (open && (session.state.tick - open.at) * STEP >= 1) {
       for (const p of insidePairs(session)) bad.add(`${open.key}: ${p}`);
-      open = null;
+      open.at = session.state.tick;
     }
     return r;
   };

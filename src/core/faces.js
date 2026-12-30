@@ -79,18 +79,19 @@ export const tooNear = (a, b, az, elevation = ELEVATION) => insideOf(a, b) || hi
 
 // Room for each figure of a talk (#216): the figures in `fixed` stay, and each figure of `moving` (the first one
 // first) that is too near to a figure with a place goes to the nearest free spot. free(q, f): the ground there is
-// open for f. Return [{ id, x, y, z }] of the figures that move.
-export function spaceFor(fixed, moving, az, { free, ground, elevation = ELEVATION }) {
+// open for f. loose(q, f): the same with fewer wishes, for a figure that finds no spot. Return [{ id, x, y, z }] of the
+// figures that move.
+export function spaceFor(fixed, moving, az, { free, loose = null, ground, elevation = ELEVATION }) {
   const placed = [...fixed];
   const out = [];
   for (const f of moving) {
     const clear = (q) => placed.every((g) => !tooNear(q, g, az, elevation));
     let at = f;
     if (!clear(f)) {
-      for (let r = 1; r <= FACES.room && at === f; r += 0.75) for (let i = 0; i < 16 && at === f; i++) {
+      for (const open of [free, loose]) for (let r = 1; open && r <= FACES.room && at === f; r += 0.75) for (let i = 0; i < 16 && at === f; i++) {
         const q = { ...f, x: f.x + Math.sin((i * Math.PI) / 8) * r, z: f.z + Math.cos((i * Math.PI) / 8) * r };
         q.y = ground(q);
-        if (free(q, f) && clear(q)) at = q;
+        if (open(q, f) && clear(q)) at = q;
       }
       if (at !== f) out.push({ id: f.id, x: at.x, y: at.y, z: at.z });
     }

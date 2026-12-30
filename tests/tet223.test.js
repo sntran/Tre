@@ -196,6 +196,28 @@ test('each guest has a small thing and one short line, and no face is behind ano
   for (const a of gifts) for (const b of gifts) if (a !== b) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) >= 2.2);
 });
 
+test('each person of the four works has a place on open ground, never in the house', async () => {
+  const works = await Promise.all(['goi-banh', 'noi-banh', 'cat-banh'].map((id) => import(`../src/works/${id}/data.js`)));
+  const { s } = await open({ grade: 2, tet: { 'goi-banh': { sets: 1, cakes: [{ n: 4, crook: 0 }] }, tet: { part: LAST, sets: 1 } } });
+  const half = Math.SQRT1_2; // the mat stands across the picture: a turn of 45 degrees
+  const on = ([u, v]) => ({ x: (u + v) * half, z: (v - u) * half });
+  const [hero, seat] = [getEntity(s.state, 'hero').position, on(CHILD)];
+  const centre = { x: hero.x - seat.x, z: hero.z - seat.z };
+  const bad = [];
+  const check = (name, at) => {
+    const q = on(at);
+    const [x, y] = [Math.floor((centre.x + q.x) / 2), Math.floor((centre.z + q.z) / 2)];
+    if (s.tileMap.isBlocked(x, y)) bad.push(`${name} ${at}`);
+  };
+  for (const [name, at] of Object.entries({ CHILD, HOST, ...BESIDE })) check(name, at);
+  for (const g of [...MORNING, ...EVENING]) check(g.id, g.at);
+  for (const [i, w] of works.entries()) for (const [name, at] of Object.entries(w)) {
+    if (['CHILD', 'HOST'].includes(name)) check(`${PARTS[i]} ${name}`, at);
+    if (['SEATS', 'MANY', 'EIGHT'].includes(name)) for (const x of at) check(`${PARTS[i]} ${name}`, x.at);
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('the parts in their order, and the ribbons of the ducks and of Nghé', () => {
   assert.deepEqual([0, 1, 2, 3].map(workOf), [...PARTS, null]);
   assert.equal(partOf(null), 0);

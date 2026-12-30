@@ -9,9 +9,9 @@ export const PARTS = Object.freeze(['goi-banh', 'noi-banh', 'cat-banh']);
 export const LAST = PARTS.length; // the last cake
 
 export const CHILD = Object.freeze([-6.6, 6.6]);
-export const HOST = Object.freeze([0, -16.5]);
+export const HOST = Object.freeze([0, -13.6]);
 export const LOOK = Object.freeze([0, 9]); // where the persons look, so that the child sees the faces
-export const VIEW = Object.freeze([[-9.2, -17.5, 5], [9.2, -17.5, 5], [-9.2, 14], [9.2, 14]]);
+export const VIEW = Object.freeze([[-9.2, -14.6, 5], [9.2, -14.6, 5], [-9.2, 14], [9.2, 14]]);
 
 // The evening: the pot waits, and two neighbours come. from: where the person comes from.
 export const EVENING = Object.freeze([
@@ -22,16 +22,16 @@ export const POT = Object.freeze([0, -2]);
 export const BESIDE = Object.freeze({ child: [-5.6, -1.6], host: [5.6, -2.4] }); // the child and bà at the pot
 
 // The morning: the five helpers, chị Hến, and two children of the lò cò. Each one brings a small thing of their own.
-// They sit in rows with gaps, so that no face is behind another.
+// They sit in a half circle on the open ground of the yard, so that no face is behind another.
 export const MORNING = Object.freeze([
-  { id: 'npc:teacher', look: 'teacher', at: [-5.6, -16.5], from: [-15, -19], gift: 'rod-bundle' },
-  { id: 'npc:smith', look: 'smith', at: [5.6, -16.5], from: [15, -19], gift: 'tet:kieng' },
-  { id: FISHER, look: 'fisher', at: [8, -8.4], from: [16, -9], gift: 'fish' },
-  { id: HEALER, look: 'healer', at: [-8, -8.4], from: [-16, -9], gift: 'herb-ngai' },
-  { id: 'npc:woodcutter', look: 'woodcutter', at: [2.1, -9], from: [13, -13], gift: 'tet:ong' },
-  { id: 'npc:duck-girl', look: 'duck-girl', at: [-2.8, -9], from: [-13, -13], gift: 'duckling-tet' },
-  { id: 'npc:loco-child', look: 'loco-child', at: [7, 0.2], from: [15, 2], gift: 'stone' },
-  { id: 'npc:loco-child-2', look: 'loco-child-2', at: [-7, -1], from: [-15, 1], gift: 'tet:hoa' },
+  { id: 'npc:teacher', look: 'teacher', at: [-5, -12.8], from: [-15, -9], gift: 'rod-bundle' },
+  { id: 'npc:smith', look: 'smith', at: [5.1, -8.5], from: [15, 0], gift: 'tet:kieng' },
+  { id: FISHER, look: 'fisher', at: [7.7, -5.9], from: [16, 2], gift: 'fish' },
+  { id: HEALER, look: 'healer', at: [-7.6, -8], from: [-16, -6], gift: 'herb-ngai' },
+  { id: 'npc:woodcutter', look: 'woodcutter', at: [2.55, -11.1], from: [13, 0], gift: 'tet:ong' },
+  { id: 'npc:duck-girl', look: 'duck-girl', at: [-2.5, -13.4], from: [-13, -7], gift: 'duckling-tet' },
+  { id: 'npc:loco-child', look: 'loco-child', at: [6.8, 0.6], from: [15, 5], gift: 'stone' },
+  { id: 'npc:loco-child-2', look: 'loco-child-2', at: [-7, -2.4], from: [-15, 1], gift: 'tet:hoa' },
 ]);
 // The gifts lie on the mat in two rows.
 export const giftAt = (i) => [-3.4 + (i % 4) * 2.4, 2 + Math.floor(i / 4) * 3];

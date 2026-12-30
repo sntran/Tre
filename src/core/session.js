@@ -2755,7 +2755,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const others = named.map((id) => getEntity(state, id)).filter((e) => e?.person && e.position && !e.hidden && e !== q && sizeOf(e)).map((e) => ({ ...e.position, size: sizeOf(e) }));
     if (hidden(a, b, viewAz) > FACES.most || hidesOne(a, others, viewAz)) {
       const rects = workRects(state);
-      const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && !rects.some((r) => p.x > r.x0 - 1 && p.x < r.x1 + 1 && p.z > r.z0 - 1 && p.z < r.z1 + 1)
+      const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && !inStairs(p) && !rects.some((r) => p.x > r.x0 - 1 && p.x < r.x1 + 1 && p.z > r.z0 - 1 && p.z < r.z1 + 1)
         && query(state, 'person', 'position').every((e) => e === q || e.hidden || distHb(e.position, p) >= PERSON_BODY) && !solidAt(p);
       const ground = (p) => env.groundY(p.x / 2, p.z / 2);
       to = faceSpot(a, b, viewAz, { free, ground, others }) ?? (hidden(a, b, viewAz) > FACES.most ? faceSpot(a, b, viewAz, { free, ground }) : null);
@@ -2786,16 +2786,19 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A person of a gathering goes only to a good place of the gathering (#209).
     const center = gatherAt ? getEntity(state, gatherAt)?.position : null;
     const good = (p, f) => !center || !getEntity(state, f.id)?.gathered || goodSpot(p, center, f.id, true);
-    const free = (p, f) => good(p, f) && tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && Math.abs(env.groundY(p.x / 2, p.z / 2) - at.y) <= 1 && !inStairs(p)
+    const loose = (p, f) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && Math.abs(env.groundY(p.x / 2, p.z / 2) - at.y) <= 1 && !inStairs(p)
       && !rects.some((q) => p.x > q.x0 - 1 && p.x < q.x1 + 1 && p.z > q.z0 - 1 && p.z < q.z1 + 1) && !solidAt(p) && !(f.long && bodyIn(state, env, p, p.facing));
+    const free = (p, f) => good(p, f) && loose(p, f);
     endRooms();
-    rooms = spaceFor(fixed, moving.map((e) => figure(e)), viewAz, { free, ground: (p) => env.groundY(p.x / 2, p.z / 2) }).map((to) => {
+    rooms = spaceFor(fixed, moving.map((e) => figure(e)), viewAz, { free, loose, ground: (p) => env.groundY(p.x / 2, p.z / 2) }).map((to) => {
       const e = getEntity(state, to.id);
       if (e.gathered) borrow(e, 'gather', { x: to.x, z: to.z });
       else if (e.schedule) e.schedule.scene = { x: to.x, z: to.z, until: state.tick + Math.round(LINE_KEEP / STEP) };
       return { id: to.id, from: { ...e.position }, to, t: 0, time: starting ? STEP : Math.min(FACES.time * 2, distHb(to, e.position) / FACES.speed) };
     });
     if (starting) stepRooms();
+    // The view of a person who gets up for the talk (sceneOf) shows the places after these steps.
+    if (risen) riseView((e) => (e === h ? at : rooms.find((r) => r.id === e.id)?.to ?? e.position));
   }
   function stepRooms() {
     for (const r of rooms) {
@@ -2871,6 +2874,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const h = hero().position;
     Object.assign(e.position, { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: Math.atan2(h.x - q.x, h.z - q.z) });
     dropWay(e);
+    came = { id, x: q.x, z: q.z };
+  }
+  // This person stays there to the end of the talk (#216: in a slow box the mother walked home through the messenger).
+  let came = null;
+  function stepCame() {
+    if (screen?.screen !== 'dialogue') risen = null;
+    if (!came) return;
+    const e = getEntity(state, came.id);
+    if (screen?.screen !== 'dialogue' || !e?.schedule) came = null;
+    else if (!((e.schedule.scene?.until ?? 0) > state.tick + 1)) e.schedule.scene = { x: came.x, z: came.z, until: state.tick + 2 };
   }
   // A talk has places (#158: three see-through people stood in one pile while baby Gióng spoke):
   // the speaker stays in the middle, and the hero and the people and animals near the speaker stand
@@ -3048,14 +3061,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     dropWay(up);
     delete up.lie;
     delete up.hidden;
-    if (up.schedule) {
-      up.schedule.spot = { x, z };
-      up.schedule.hold = true;
-    }
-    emit({ type: 'workView', key: `scene-${scene.up}`, points: [{ ...up.position }, { ...by.position }, { ...h.position }], sight: [{ ...up.position }] });
+    if (up.schedule) up.schedule.spot = { x, z };
+    risen = scene;
+    riseView();
+  }
+  function riseView(at = (e) => e.position) {
+    const [up, by] = [risen.up, risen.beside].map((id) => getEntity(state, `npc:${id}`));
+    if (up && by) emit({ type: 'workView', key: `scene-${risen.up}`, points: [up, by, hero()].map((e) => ({ ...at(e) })), sight: [{ ...at(up) }] });
   }
   // The people who lie on a mat until a flag (lie: { unless }, #113: "Bé Gióng nằm im" came, and he
-  // stood): at the spot of the day, on a mat under them.
+  // stood): at the spot of the day, on a mat under them. A person who gets up for a talk (sceneOf) stands to its end.
+  let risen = null;
   const LIE_TURN = 0.7; // radians: the face of a person who lies, from the camera
   const LIE_LONG = 2.8; // half blocks: a child who lies
   function stepLie() {
@@ -3066,7 +3082,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const e = getEntity(state, p.entity);
       const mat = `mat:lie:${p.ref}`;
       const still = Math.hypot(e?.motion?.vx ?? 0, e?.motion?.vz ?? 0) < 0.05 && !e?.route;
-      const lie = Boolean(e && !e.hidden && still && !profile.flags?.[def.unless] && !e.schedule?.hold);
+      const lie = Boolean(e && !e.hidden && still && !profile.flags?.[def.unless] && !e.schedule?.hold && risen?.up !== p.ref);
       if (lie) {
         e.lie = true;
         // The person turns the eyes to the hero, but never away from the child who looks at the screen (#216:
@@ -10441,6 +10457,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepNearHeap();
     stepFaces();
     stepRooms();
+    stepCame();
     stepLater();
     stepStow();
     stepOutOfPerson();
