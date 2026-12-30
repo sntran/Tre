@@ -22,6 +22,7 @@ export const flat = (u, v) => ({ x: (v + u) * HALF, z: (v - u) * HALF });
 // with the child), child, host (places [u, v]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
 // lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat],
 // or a function that gives them) }.
+const VIEW_OF = (o) => o.view ?? [[-6, -5], [6, -5], [-6, 9], [6, 9]];
 export function createTable(ctx, o) {
   const things = new Map(); // id -> { u, v, up, turn, look, fly, ... }
   let timers = [];
@@ -250,8 +251,7 @@ export function createTable(ctx, o) {
     // The child stands somewhere else: the touch brings the child back to the mat, and then the thing is chosen.
     if (!sits) {
       back = { id, d: Infinity, still: 0 };
-      const p = at(...o.child);
-      ctx.goTo({ x: p.x / 2, y: p.z / 2 });
+      ctx.goTo(at(...o.child));
       return true;
     }
     const again = chosen === id;
@@ -360,7 +360,18 @@ export function createTable(ctx, o) {
     framed = key;
     ctx.emit({ type: 'workView', key: o.id, points: view(), sight: [at(0, 0)], turn: false });
   }
-  const view = () => (mid ? (o.view ?? [[-6, -5], [6, -5], [-6, 9], [6, 9]]).map(([u, v, up = 0]) => at(u, v, up)) : null);
+  const view = () => (mid ? VIEW_OF(o).map(([u, v, up = 0]) => at(u, v, up)) : null);
+
+  // Is a point (half blocks) on the mat or close to it? A finger that misses a thing there does nothing; a finger on
+  // the ground farther away is the wish to walk there.
+  const EDGE = 1.5; // half blocks
+  function covers(p) {
+    if (!mid) return false;
+    const [x, z] = [p.x - mid.x, p.z - mid.z];
+    const [u, v] = [(x - z) * HALF, (x + z) * HALF];
+    const [us, vs] = [0, 1].map((i) => VIEW_OF(o).map((q) => q[i]));
+    return u > Math.min(...us) - EDGE && u < Math.max(...us) + EDGE && v > Math.min(...vs) - EDGE && v < Math.max(...vs) + EDGE;
+  }
 
   // ---------------------------------------------------------------- The start and the end
   function open() {
@@ -425,7 +436,7 @@ export function createTable(ctx, o) {
   }
 
   return {
-    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view,
+    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view, covers,
     thing: (id) => things.get(id) ?? null,
     has: (id) => things.has(id),
     on: () => on,

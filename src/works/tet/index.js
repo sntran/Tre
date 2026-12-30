@@ -214,6 +214,7 @@ export function createTet(ctx) {
       dress();
     },
     view: () => table.view(),
+    covers: (p) => table.covers(p),
     end(why) {
       if (why === 'away') { table.stand(); return; }
       if (run && workOf(run.part)) ctx.end(workOf(run.part));

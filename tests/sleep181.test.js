@@ -24,10 +24,23 @@ test('at night with a plank in the hands, a press puts the plank down, and then 
   run(2);
   const hero = getEntity(session.state, 'hero');
   const plank = getEntity(session.state, 'plank:bridge-gap:0');
-  hero.hands.holds = plank.id;
-  plank.item.held = 'hero';
-  plank.hidden = true;
+  const take = () => {
+    hero.hands.holds = plank.id;
+    plank.item.held = 'hero';
+    plank.hidden = true;
+  };
+  // Far from the bridge the plank goes back to its pile by itself (#217), and the button is the sleep.
+  take();
   run(1.2);
+  assert.ok(!hero.hands.holds && !plank.item.held && !plank.hidden, 'far away the plank is on its pile');
+  assert.equal(session.action()?.act, 'sleep', `far away the button: ${session.action()?.act}`);
+  // On the way to the bridge, out of the work, the plank stays in the hands.
+  const bridge = getEntity(session.state, 'zone:bridge-gap').position;
+  const spot = [-39, 39].flatMap((d) => [-8, 0, 8].map((e) => ({ x: bridge.x + d, z: bridge.z + e }))).find((p) => session.tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)));
+  Object.assign(hero.position, spot);
+  take();
+  run(1.2);
+  assert.equal(hero.hands.holds, plank.id, 'the plank stays in the hands');
   assert.equal(session.action()?.act, 'drop', `the button: ${session.action()?.act}`);
   session.command({ type: 'hands', id: session.action().id });
   run(1.2);

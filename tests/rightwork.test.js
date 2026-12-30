@@ -46,7 +46,11 @@ const press = (session, n) => {
 test('the teacher: after a tie of 11 rods the extra rod goes back, he says the mat has ten, no help comes, and the next press ties the bundle', async () => {
   const session = await afterTalk('trial-scholar');
   run(session, 30, () => !session.carried() && mat(session) === 0);
-  for (let k = 0; k < 30 && mat(session) < 11; k++) press(session, 1);
+  // With ten rods on the mat the button is the tie (#217): the child touches a rod for one more.
+  for (let k = 0; k < 30 && mat(session) < 11; k++) {
+    if (mat(session) >= 10 && !session.carried()) send(session, { type: 'tap', target: { thing: session.state.entities.find((e) => e.item?.kind === 'rod' && e.item.zone === 'rods' && !e.item.held).id } });
+    press(session, 1);
+  }
   assert.equal(mat(session), 11);
   const lines = linesOf(session, 'npc:teacher');
   const moves = [];

@@ -454,6 +454,7 @@ export function createNoi(ctx) {
     help: () => table.wave(),
     tick,
     view: () => table.view(),
+    covers: (p) => table.covers(p),
     end(why) {
       if (why === 'away') { table.stand(); return; }
       table.close();

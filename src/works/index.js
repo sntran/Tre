@@ -26,6 +26,7 @@
 //   help(by)        the child asks for help ('hand'), or needs it ('time'); true when the person helps
 //   tick(dt)        one step of the world
 //   view()          the points that the camera shows (half blocks), or null
+//   covers(p)       is the point p (half blocks) on the mat? A touch on the ground beside it ends the sitting
 //   after(id)       another work is done, and this work opened it: true when this work goes on from there (#223)
 //   festive()       is it Tết in the village now?
 //   end(why)        the end: 'done', 'away', or 'stop'
@@ -78,6 +79,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     help: (by = 'hand') => Boolean(now()?.[1].help?.(by)),
     tick: (dt) => { for (const w of list) w.tick?.(dt); },
     view: () => now()?.[1].view?.() ?? null,
+    covers: (p) => Boolean(now()?.[1].covers?.(p) ?? true),
     end: (id, why = 'done') => works.get(id)?.end?.(why),
     save: () => Object.fromEntries([...works].map(([id, w]) => [id, w.save?.() ?? null]).filter(([, s]) => s !== null)),
     load: (saved) => { for (const [id, s] of Object.entries(saved ?? {})) works.get(id)?.load?.(s); },

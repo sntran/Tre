@@ -1036,7 +1036,8 @@ export async function mountVillage(ctx, params = {}) {
     if (!target) return false;
     if (!target.ground) return true;
     const row = session.line();
-    return Boolean(session.placeAt(target.ground.x, target.ground.y) || (row && target.ground.y === row.z / 2));
+    const place = session.placeAt(target.ground.x, target.ground.y);
+    return Boolean((place && !place.startsWith('work:')) || (row && target.ground.y === row.z / 2));
   }
   function countTap(p, chose) {
     tapCount.tap(performance.now() / 1000, p.x, p.y, chose);

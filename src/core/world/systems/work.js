@@ -2881,6 +2881,9 @@ function noRoomLine(world, tz, line, held) {
 // The refused press that shows the ring: the first one (#130: "chật quá" twice before the ring felt
 // like a "wrong" before the child knew there was a choice).
 export const TIGHT_RING = 1;
+// The child who only presses and never walks to the ring: after so many refused presses at one stake the press goes to
+// the ring (#215). Before that a press puts nothing there, so presses alone do not show the space (#63).
+export const TIGHT_GO = 7;
 const RING_AGAIN = 4; // seconds: the line of the ring of the fisher again only after this
 // The line of the ring. The child knows it after two times: then only each second time has the line, and between
 // them the ring glows, the fisher points at it, and "not now" sounds (the robot child heard it five times in twelve

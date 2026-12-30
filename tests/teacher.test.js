@@ -29,9 +29,15 @@ function run(session, seconds, until = () => false) {
     session.events();
   }
 }
-// Presses until the mat has n rods, then a tap on the teacher and a press (the tie).
+// Presses until the mat has n rods, then a tap on the teacher and a press (the tie). With ten rods on the mat the
+// button is the tie (#217), so the child touches a rod for each one more.
+function touchRod(session) {
+  const rod = session.state.entities.find((e) => e.item?.kind === 'rod' && e.item.zone === 'rods' && !e.item.held);
+  if (mat(session) >= 10 && !session.carried()) session.command({ type: 'tap', target: { thing: rod.id } });
+}
 function tie(session, n) {
   for (let k = 0; k < 40 && mat(session) < n; k++) {
+    touchRod(session);
     session.command({ type: 'hands' });
     session.events();
     run(session, 1.2);

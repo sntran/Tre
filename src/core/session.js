@@ -61,7 +61,7 @@ import { ground } from './world/systems/ground.js';
 import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
 import { guideWay, GUIDE_FAILS, GUIDE_PRESSES, GUIDE_HINT } from './guide.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint, nextPlank } from './world/zones.js';
-import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS } from './world/systems/work.js';
+import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS, TIGHT_GO } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
@@ -4887,8 +4887,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       thing.hidden = false;
       thing.position = { ...h.position };
       if (backHome(state, thing)) return;
+      h.hands.holds = thing.id;
+      thing.item.held = 'hero';
     }
-    worldCommand(state, { type: 'drop', id: 'hero' });
+    // A plank of the bridge goes to its pile: at the feet of the hero, the button took it again and never slept.
+    worldCommand(state, { type: thing.item.task ? 'stow' : 'drop', id: 'hero' });
   }
   // A thing that leaves its work goes back to its pile (#217): far from each place of its work, or at a talk about
   // the work of another person. A thing of a journey and the traps of a raid stay in the hands.
@@ -8152,9 +8155,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // gap of the fisher from that point (#115: past the end of the row, the see-through stake
         // jumped back into the middle of the row, far from the hero).
         const row = query(state, 'item').filter((e) => e.item.zone === zone.id && !e.item.held && e.item.slot != null).map((e) => e.item.slot);
-        // While the ring of the fisher shows, the press goes to the ring (#215: each press said the line of the ring
-        // again, and the child who only presses stood there for ever).
-        const ring = getEntity(state, 'why:fisher:next');
+        // After seven refused presses at the ring of the fisher, the press goes to the ring (#215: each press said the
+        // line of the ring again, and the child who only presses stood there for ever).
+        const ring = (trialZone('fisher')?.zone.tights ?? 0) >= TIGHT_GO ? getEntity(state, 'why:fisher:next') : null;
         let slot = Math.max(1, Math.min(zone.length, tapped ?? Math.round((ring?.position.x ?? hp.x) - zone.x)));
         if (row.includes(slot)) {
           const near = slot;
@@ -9158,13 +9161,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (target.person && persons().some((p) => p.entity === target.person) && target.person !== works.of(works.active())?.person?.()) works.end(works.active(), 'away');
       else {
         if (target.person) works.help('hand');
-        else if (target.ground && !target.ground.goal) {
+        else if (target.ground && !target.ground.goal && works.covers({ x: target.ground.x * 2, z: target.ground.y * 2 })) {
           emit({ type: 'tapfx', x: target.ground.x, y: target.ground.y, h: groundY(target.ground.x, target.ground.y) });
           return;
         } else if (!target.ground) return;
       }
       if (target.person && works.sits()) return;
-      if (target.ground?.goal) works.end(works.active(), 'away');
+      // A star, or the ground far from the mat: the child stands up and goes there.
+      if (target.ground) works.end(works.active(), 'away');
     }
     // A sleeping animal flicks an ear, and sleeps on. Nothing more.
     if (target.sleeper) {
@@ -11116,8 +11120,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // work that is open, #183).
       return { id: b.id, act: a.act, icon: a.icon, target: a.target, keys: a.keys ?? [a.target], hold: Boolean(a.hold), ghost: a.ghost ?? null, spot: zone && zone.rule !== 'span' ? spotOf(zone) : null, walk: b.deferred || Boolean(b.a?.go), task: taskOfCandidate(a) };
     },
-    // The place of a task under a map point (cells), or null: a tap there chooses the place.
-    placeAt: (x, y) => workZoneAt(x * 2, y * 2)?.id ?? null,
+    // The place of a task under a map point (cells), or null: a tap there chooses the place. work:<id> is the mat where
+    // the hero sits: a tap beside its things chooses nothing, and the hero stays.
+    placeAt: (x, y) => workZoneAt(x * 2, y * 2)?.id ?? (works.sits() && works.covers({ x: x * 2, z: y * 2 }) ? `work:${works.active()}` : null),
     // The look of the thing in the hands of the hero (a small picture of it on the action button,
     // #43), or null when the hands are empty.
     carried() {

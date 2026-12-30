@@ -170,6 +170,24 @@ test('the mat: the child and bà sit, no animal is on it, the stick stands up, a
   assert.ok(g.s.workState('goi-banh').sits);
 });
 
+test('a finger on the ground: on the mat the child stays, beside it the child stands up and walks there', async () => {
+  const g = await open(2);
+  const hero = () => getEntity(g.s.state, 'hero');
+  const at = { ...hero().position };
+  const mid = getEntity(g.s.state, 'goi-banh:cake').position;
+  const ground = (x, z) => { g.s.command({ type: 'tap', target: { ground: { x: x / 2, y: z / 2, h: 0, thing: false, object: null } } }); g.run(2); };
+  ground(mid.x, mid.z);
+  assert.ok(g.s.workState('goi-banh').sits, 'a finger that misses a thing of the mat changes nothing');
+  assert.ok(g.s.placeAt(mid.x / 2, mid.z / 2).startsWith('work:'));
+  const spot = [[24, 0], [0, 24], [-24, 0], [0, -24], [18, 18], [-18, 18]].map(([x, z]) => ({ x: mid.x + x, z: mid.z + z })).find((p) => g.s.tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)));
+  ground(spot.x, spot.z);
+  assert.ok(!g.s.workState('goi-banh').sits && !hero().sits, 'the child stands');
+  assert.ok(Math.hypot(hero().position.x - at.x, hero().position.z - at.z) > 2, 'the child walks');
+  g.run(8);
+  g.tap(g.st().task.right);
+  g.until(() => g.s.workState('goi-banh').sits);
+});
+
 test('the finger: the nearest thing of the mat takes it, and a finger far from each thing takes none', () => {
   const cam = { project: (x, y, z) => ({ x: (x - z) * 40, y: (x + z) * 20 - y * 40 }) };
   const spots = [{ id: 'a', at: { x: 0, y: 0, z: 0 }, r: 2 }, { id: 'b', at: { x: 4, y: 0, z: -4 }, r: 2 }];
