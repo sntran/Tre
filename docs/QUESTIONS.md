@@ -394,3 +394,9 @@ I made these choices alone, because the release did not wait. Each one says what
 170. **The press lays a slanted string.** The issue says that a press lays a string where the last one was turned to. At the start no string was turned, so the first one is slanted. A straight string beside the middle was fair for four persons at three cakes, by accident. Is the slanted one clear, or does a child think that it must be so?
 171. **The pegs.** The strings go from peg to peg: sixteen at K to grade 4 and twelve (each cake) at grade 5, so a child cannot lay a string a little beside the middle. The small mistakes of the hand do not count, and the choice counts. Do you want a free string with a small tolerance for the older grades?
 172. **Who cuts for eight.** At grade 5 the round with eight persons has the five helpers, bà, and the elder with the child. They come only for this meal and go after it. Is this good, or must the children of lò cò sit there?
+
+## Choices for the music (#222)
+
+173. **I cannot hear.** I made the tunes by the rules (five notes, long ends on hò and xang, room between the lines) and I checked them with numbers: loudness, clicks, and rows. Only a person can say if they are beautiful. Please listen to the six tunes on `docs/reference/sounds.html` and tell me which phrase to change.
+174. **The title screen has no music.** A browser starts sound only after a touch, so the first music comes in the village. Do you want the morning tune after the first touch on the title screen?
+175. **The dream.** The issue says that the music stops at the dream. No dream is in the game up to now. The list of the great moments is in `src/core/session.js` (`NO_MUSIC`, and each scene of the legend), so a dream needs one word there. Is this enough?

@@ -349,3 +349,14 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - **The fish** of the notebook and of the baskets (`fishFine` in `src/world/fine.js`) is drawn from its side: one long body with a pale belly, a fork of a tail, two fins, and one eye. A fish from the front is a spot that no child can read.
 - **The card of a new print** is 320 px wide at most and shows the print at 48 px. It never covers a face.
 - **"Bạn gái"** starts with long hair and a shirt. The picture of the choice and the first look are the same look (`first` in `data/figures.json`).
+
+## The sound (#222)
+
+- **The page to hear it**: `docs/reference/sounds.html` plays each instrument, each tune, each phrase, each sound of the place, and each act alone. The button "A person speaks" shows how the rest goes back under a voice.
+- **No files**: all sounds are made in code with the Web Audio API. `src/sound/instruments.js`: sáo trúc (breath first, then the tone, and a slow shake on a long note), đàn bầu (one string that slides into its note and bends to the next one), đàn tranh (a plucked string, made one time for each note and kept), and trống (a deep skin and a rim). `src/sound/places.js`: the place. `src/ui/audio.js`: the acts.
+- **The tunes** (`src/core/music.js`) are our own, in the five notes hò, xự, xang, xê, cống. Six tunes with four phrases each: morning (a flute), day (a plucked string), night (one string with rests of 14 to 24 seconds), the pot at night (warm and slow), Tết (a flute over the drum), and the raid (the drums first). A hand chooses the next phrase, its instrument, and its low string. A row of four phrases does not come again within three minutes.
+- **What the music hears** (`tuneFor`): the hour, the pot, Tết, a raid. At a great moment (a scene of the legend, Gióng who grows, his first words) it stops in a third of a second. A change of the hour takes some seconds.
+- **The voice is over all**: when a line is spoken, the music goes down to one seventh, the place to one third, and the acts to one fifth. They come back slowly.
+- **The place** (`src/core/soundplaces.js`): the river, the frogs of the paddies and the crickets at night, the cicadas by day, the wind in the bamboo hedge, the kitchen fires at the meals, the pot of bà, children far away, and a rooster at dawn. Each one has a point in the village, gets louder when the hero comes near, and comes from the left or the right.
+- **A new sound** starts and ends softly (at least 3 thousandths of a second), because a wave that jumps is a click. A saw and a square go through a filter.
+- **The check**: `node tools/era/play.mjs --sound` writes the log of a play, and `node tools/sound-log.mjs --check sound.json` makes the recording from it, sample by sample, and looks for clicks, for a loud sound under a voice line, and for a row of phrases that comes again.
