@@ -121,7 +121,7 @@ test('a screen over the card takes its line out of the voice queue, and the card
   const pump = src.slice(src.indexOf('const dropPrint'), src.indexOf('function showPrint'));
   assert.match(pump, /voiceQueue\.forget\(isPrintLine\)/);
   assert.match(pump, /printQueue\.unshift\(printEv\)/);
-  assert.match(pump, /stepPrint\(\{ screen: Boolean\(modal\) \}\)/);
+  assert.match(pump, /stepPrint\(\{ screen: Boolean\(modal \|\| box\) \}\)/);
   assert.equal(cardStep({ shown: 900, unsaid: true, screen: true }), 'back');
   assert.equal(cardStep({ shown: 900, saying: true, screen: true }), 'back');
   assert.equal(cardStep({ shown: 900, quiet: 900, screen: true }), 'go');

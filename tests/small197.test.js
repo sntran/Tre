@@ -90,7 +90,9 @@ test('grade K: after the teacher takes the stick over ten back, a press at once 
   const count = () => h.zone('mat').items.length;
   const rod = () => query(h.session.state, 'item').find((e) => e.item.kind === 'rod' && e.item.zone === 'rods' && !e.item.held);
   h.tap({ thing: rod().id });
+  // With ten sticks on the mat the button is the tie (#217): the child touches a stick for one more.
   for (let i = 0; i < 40 && count() < 11; i++) {
+    if (count() >= 10 && !h.session.carried()) h.tap({ thing: rod().id });
     h.press();
     h.run(1.2);
   }
@@ -132,11 +134,20 @@ for (const grade of [0, 3]) {
   });
 }
 
-test('the ring of the line "đứng bên đe" is on the iron at the anvil', () => {
-  const nodes = load('data/dialogue/village.json').dialogues.flatMap((d) => Object.values(d.nodes));
-  const n = nodes.find((x) => /đứng bên đe/.test(vi[x.textKey] ?? ''));
-  assert.ok(n?.names?.length, 'the line has its ring');
-  assert.ok(n.names.every((id) => !/trough/.test(id)), n.names.join(', '));
+// The two boxes before the first act (#216) and the lines that come later: each thing that a line names has its ring, and
+// the ring of the trough is only at a line that names the trough.
+test('each line of the smith has its ring on the thing that it names: the anvil, the iron, or the trough', () => {
+  const d = load('data/dialogue/village.json').dialogues.find((x) => x.id === 'smith.trial');
+  const lines = [...Object.values(d.nodes), ...d.during];
+  assert.ok(lines.some((n) => /(?<!\p{L})đe(?!\p{L})/u.test(vi[n.textKey])), 'a line names the anvil');
+  assert.ok(lines.some((n) => /máng/.test(vi[n.textKey])), 'a line names the trough');
+  for (const n of lines) {
+    const text = vi[n.textKey];
+    assert.ok(n.names?.length, `${n.textKey}: the line has its ring`);
+    if (/(?<!\p{L})đe(?!\p{L})/u.test(text)) assert.ok(n.names.some((id) => /anvil/.test(id)), `${n.textKey}: ${n.names.join(', ')}`);
+    if (/(?<!\p{L})sắt(?!\p{L})/iu.test(text)) assert.ok(n.names.some((id) => /iron|anvil/.test(id)), `${n.textKey}: ${n.names.join(', ')}`);
+    assert.equal(n.names.some((id) => /trough/.test(id)), /máng/.test(text), `${n.textKey}: ${n.names.join(', ')}`);
+  }
 });
 
 for (const name of ['raid-soldiers', 'raid-boss']) {
