@@ -9081,7 +9081,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The mat of a work (src/works): a touch chooses its things. A touch on its person asks for the line again, and
     // a touch on another person ends the sitting: the child stands up and goes there.
     if (target.work && !holding()) {
-      works.touch(target.work, { to: target.to ?? null });
+      // The play diary hears that the touch chose a thing (the string goes to it): it is no dead touch.
+      if (works.touch(target.work, { to: target.to ?? null })) emit({ type: 'chose', id: target.work });
       return;
     }
     if (works.sits()) {

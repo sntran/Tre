@@ -152,6 +152,7 @@ test('only a touch says for whom the last cake is; a child who does not know get
   g.press();
   assert.equal(g.st().last, null, 'a press gives it to nobody');
   g.tap('npc:duck-girl');
+  assert.ok(g.heard.some((e) => e.type === 'chose' && e.id === 'npc:duck-girl'), 'the play diary hears the touch');
   g.press();
   g.run(2);
   assert.equal(g.st().last, 'npc:duck-girl');
