@@ -241,7 +241,15 @@ const THINGS = {
     for (const [i, [x, z]] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]].entries()) parts.push(box(`stone${i}`, x - 0.6, x + 0.6, 0, Y, z - 0.6, z + 0.6, i % 2 ? 'ashLight' : 'ash'));
     for (const [i, [x, z]] of [[-0.9, 1.6], [0.1, 1.9], [1.1, 1.5]].entries()) parts.push(box(`wood${i}`, x - 0.2, x + 0.2, 0, 0.35, z - 1.4, z + 1.9, i % 2 ? 'ochre' : 'wood'));
     // The fire: small (1) or high (2).
-    if (Number(fire)) for (const [i, [x, h, c]] of [[-1, 0.9, 'vermilion'], [-0.45, 1.3, 'yellow'], [0.1, 1.05, 'vermilion'], [0.65, 1.35, 'yellow'], [1.15, 0.85, 'vermilion']].entries()) parts.push(box(`flame${i}`, x - 0.25, x + 0.25, 0.1, 0.1 + h * (Number(fire) > 1 ? 1.1 : 0.7), 1.1 + (i % 2) * 0.5, 1.7 + (i % 2) * 0.5, c), box(`flameE${i}`, 1.1 + (i % 2) * 0.5, 1.7 + (i % 2) * 0.5, 0.1, 0.1 + h * (Number(fire) > 1 ? 1.1 : 0.7), -x - 0.25, -x + 0.25, c));
+const tall = Number(fire) > 1 ? 1 : 0.5;
+    if (Number(fire)) for (const [i, [x, h]] of [[-1.5, 1.5], [-0.8, 2.2], [-0.1, 1.7], [0.6, 2.4], [1.3, 1.6]].entries()) {
+      // Each flame is a red block with a yellow heart, and it gets thin at its end.
+      const z = 2.2 + (i % 2) * 0.35;
+      for (const [k, [r, from, to, c, out]] of [[0.32, 0.1, h * 0.65, 'vermilion', 0], [0.17, h * 0.65, h, 'vermilion', 0], [0.19, 0.1, h * 0.42, 'yellow', 0.08], [0.09, h * 0.42, h * 0.62, 'yellow', 0.08]].entries()) {
+        const [a, b] = [Math.max(0.1, from * tall), 0.1 + to * tall];
+        parts.push(box(`flame${i}${k}`, x - r, x + r, a, b, z, z + 0.6 + out, c), box(`flameE${i}${k}`, z, z + 0.6 + out, a, b, -x - r, -x + r, c));
+      }
+    }
     // The pot is open. Its walls to the camera are a little lower, so that the child sees the water go down.
     const T0 = Y + H;
     parts.push(box('floor', -W, W, Y, Y + 0.3, -W, W, 'wood'), box('wn', -W - 0.25, W + 0.25, Y, T0, -W - 0.25, -W, 'wood'), box('ww', -W - 0.25, -W, Y, T0, -W, W, 'wood'), box('ws', -W - 0.25, W + 0.25, Y, T0 - 0.5, W, W + 0.25, 'wood'), box('we', W, W + 0.25, Y, T0 - 0.5, -W, W, 'wood'));
@@ -262,18 +270,50 @@ const THINGS = {
     }
     return still(parts, T0 + 0.3, { shadow: 0 });
   },
-  // The torch with n notches; the flame is at the notch burnt.
+  // The torch of the night: a bamboo that lies on two forks, long along x, with n notches (torchStep). It burns from the
+  // left to the right, one notch in one hour: the flame is at the notch burnt.
   duoc: (n = 8, burnt = 0) => {
     const N = Number(n);
-    const b = Number(burnt);
-    const top = 0.8 + (N - b) * NOTCH;
-    const parts = [box('foot', -0.7, 0.7, 0, 0.4, -0.7, 0.7, 'ashLight'), box('pole', -0.3, 0.3, 0.3, top, -0.3, 0.3, 'paperDeep'), box('coal', -0.32, 0.32, top - 0.12, top + 0.06, -0.32, 0.32, 'ink')];
-    for (let k = Math.floor(b) + 1; k <= N; k++) {
-      const y = 0.8 + (N - k) * NOTCH;
-      parts.push(box(`k${k}`, -0.36, 0.36, y - 0.07, y + 0.07, -0.36, 0.36, k % 6 ? 'wood' : 'vermilion'));
-    }
-    if (b < N) parts.push(box('flame', -0.4, 0.4, top + 0.05, top + 0.85, -0.4, 0.4, 'vermilion'), box('core', -0.22, 0.22, top + 0.1, top + 1.15, -0.22, 0.22, 'yellow'));
-    return still(parts, top + 1.2);
+    const b = Math.max(0, Math.min(N, Number(burnt)));
+    const s = torchStep(N);
+    const x = (k) => -(N * s) / 2 + k * s;
+    const y = TORCH_HIGH;
+    const parts = [];
+    for (const [i, u] of [x(0) - 0.4, x(N) + 0.4].entries()) parts.push(box(`leg${i}`, u - 0.14, u + 0.14, 0, y + 0.45, -0.2, 0.2, 'wood'));
+    if (b > 0) parts.push(box('burnt', x(0), x(b), y - 0.1, y + 0.08, -0.12, 0.12, 'ink'));
+    if (b < N) parts.push(box('pole', x(b), x(N), y - 0.28, y + 0.28, -0.3, 0.3, 'paperDeep'));
+    for (let k = Math.floor(b) + (b % 1 ? 1 : 0); k <= N; k++) if (k > b) parts.push(box(`k${k}`, x(k) - 0.07, x(k) + 0.07, y - 0.4, y + 0.4, -0.38, 0.38, 'wood'));
+    if (b < N) parts.push(box('coal', x(b) - 0.05, x(b) + 0.14, y - 0.3, y + 0.3, -0.32, 0.32, 'vermilion'), box('flame', x(b) - 0.32, x(b) + 0.32, y + 0.2, y + 1.15, -0.32, 0.32, 'vermilion'), box('core', x(b) - 0.18, x(b) + 0.18, y + 0.25, y + 1.6, -0.18, 0.18, 'yellow'));
+    return still(parts, y + 1.7);
+  },
+  // The red string that marks a notch of the torch.
+  dau: () => still([box('ring', -0.16, 0.16, TORCH_HIGH - 0.42, TORCH_HIGH + 0.42, -0.42, 0.42, 'vermilion'), box('tailA', -0.13, 0.13, 0.1, TORCH_HIGH - 0.4, 0.3, 0.46, 'vermilion'), box('knot', -0.3, 0.3, TORCH_HIGH + 0.4, TORCH_HIGH + 0.8, -0.2, 0.2, 'vermilion')], TORCH_HIGH + 0.9),
+  // The red string around a picture of the time.
+  'dau-tranh': () => still([box('l', -1.72, -1.46, 0.1, 3.3, -0.22, 0.16, 'vermilion'), box('r', 1.46, 1.72, 0.1, 3.3, -0.22, 0.16, 'vermilion'), box('t', -1.72, 1.72, 3.06, 3.3, -0.22, 0.16, 'vermilion'), box('b', -1.72, 1.72, 0.1, 0.32, -0.22, 0.16, 'vermilion'), box('knot', -0.35, 0.35, 3.3, 3.75, -0.2, 0.2, 'vermilion')], 3.8),
+  // The mat to lie on, with a red edge and a small pillow.
+  chieu: () => still([box('edge', -2.4, 2.4, 0, 0.08, -1.7, 1.7, 'vermilion'), box('mat', -2.1, 2.1, 0.08, 0.12, -1.4, 1.4, 'paper'), box('pillow', -1.9, -1, 0.12, 0.5, -0.9, 0.9, 'indigoPale')], 0.5),
+  // The four pictures of the time for the youngest: 0 day, 1 evening, 2 night, 3 morning. The board looks to +z.
+  canh: (i = 0) => {
+    const W = 1.35;
+    const k = Number(i);
+    const sky = ['indigoPale', 'vermilionPale', 'indigo', 'yellowPale'][k];
+    const land = ['green', 'greenDeep', 'greenDeep', 'greenPale'][k];
+    const parts = [box('board', -W - 0.14, W + 0.14, 0.2, 3.1, -0.2, 0, 'wood'), box('sky', -W, W, 0.35, 2.95, 0, 0.06, sky), box('land', -W, W, 0.35, 1.05, 0.06, 0.1, land)];
+    if (k === 0) parts.push(box('sun', -0.4, 0.4, 1.9, 2.7, 0.06, 0.12, 'yellow'), box('sunB', -0.55, 0.55, 2.05, 2.55, 0.06, 0.11, 'yellow'));
+    if (k === 1) parts.push(box('sun', -0.6, 0.6, 1.05, 1.6, 0.06, 0.09, 'vermilion'), box('sunB', -0.4, 0.4, 1.05, 1.8, 0.06, 0.09, 'vermilion'), box('bird', 0.5, 0.95, 2.3, 2.4, 0.06, 0.09, 'ink'));
+    if (k === 2) parts.push(box('moon', -0.75, -0.05, 1.75, 2.55, 0.06, 0.1, 'yellowPale'), box('dark', -0.45, 0.1, 1.95, 2.6, 0.1, 0.12, 'indigo'), ...[[0.7, 2.5], [0.5, 1.5], [-0.9, 1.35], [1, 1.9]].map(([x, y], n) => box(`star${n}`, x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0.06, 0.1, 'paper')));
+    // The morning: half a sun over the land, and a rooster.
+    if (k === 3) parts.push(box('sun', -1.1, -0.2, 1.05, 1.5, 0.06, 0.09, 'yellow'), box('sunB', -0.95, -0.35, 1.05, 1.7, 0.06, 0.09, 'yellow'), box('body', 0.3, 0.9, 1.15, 1.6, 0.1, 0.14, 'vermilion'), box('neck', 0.25, 0.5, 1.5, 2, 0.1, 0.14, 'vermilion'), box('comb', 0.2, 0.5, 2, 2.15, 0.1, 0.14, 'yellow'), box('tail', 0.85, 1.1, 1.4, 1.95, 0.1, 0.14, 'ink'));
+    return still(parts, 3.2);
+  },
+  // A piece of wood for the fire, a coconut shell with a handle for the water, and a puff of steam (size 1 to 3).
+  cui: () => still([box('a', -0.2, 0.2, 0, 0.35, -1.3, 1.3, 'ochre'), box('b', 0.25, 0.6, 0, 0.32, -1.1, 1.2, 'wood'), box('c', 0, 0.36, 0.34, 0.66, -1.2, 1.1, 'ochre')], 0.7),
+  gao: () => still([box('bowl', -0.5, 0.5, 0, 0.55, -0.5, 0.5, 'wood'), box('water', -0.4, 0.4, 0.5, 0.58, -0.4, 0.4, 'indigoPale'), box('hand', 0.5, 1.7, 0.35, 0.5, -0.1, 0.1, 'ochre')], 0.6),
+  hoi: (size = 2) => { const r = 0.25 + Number(size) * 0.18; return still([box('a', -r, r, 0, r * 1.5, -r, r, 'paper'), box('b', -r * 1.5, r * 0.4, r * 0.3, r * 1.2, -r * 0.7, r * 1.1, 'diep')], 1); },
+  // The cooked cake with its leaves open: the leaf made the rice green.
+  'banh-mo': (n = 5) => {
+    const h = (Number(n) * UNIT) / 2;
+    return still([box('la', -h - 1.3, h + 1.3, 0, 0.08, -h * 0.8, h * 0.8, 'green'), box('laB', -h * 0.8, h * 0.8, 0, 0.1, -h - 1.3, h + 1.3, 'greenDeep'), box('cake', -h, h, 0.1, 1.6, -h, h, 'greenPale'), box('shine', -h + 0.3, h - 0.9, 1.6, 1.64, -h + 0.3, -h + 0.7, 'paper'), box('lineX', -h, h, 1.6, 1.63, -h * 0.35, -h * 0.35 + 0.08, 'green', { mark: true }), box('lineZ', h * 0.3, h * 0.3 + 0.08, 1.6, 1.63, -h, h, 'green', { mark: true })], 1.7);
   },
   'banh-giay': () => still([box('a', -0.9, 0.9, 0.05, 0.6, -0.55, 0.55, 'diep'), box('b', -0.55, 0.55, 0.05, 0.6, -0.9, 0.9, 'diep'), box('c', -0.75, 0.75, 0, 0.7, -0.75, 0.75, 'diep'), box('d', -0.45, 0.45, 0.6, 0.82, -0.45, 0.45, 'paper'), box('leaf', -1.05, 1.05, 0, 0.06, -1.05, 1.05, 'green')], 0.85),
   // The open leaves under a cake of n half blocks.
@@ -284,7 +324,9 @@ const THINGS = {
   bowl: () => still([box('foot', -0.45, 0.45, 0, 0.2, -0.45, 0.45, 'indigoPale'), box('bowl', -0.8, 0.8, 0.15, 0.6, -0.8, 0.8, 'indigoPale'), box('in', -0.62, 0.62, 0.55, 0.64, -0.62, 0.62, 'diep')], 0.7, { hold: 'front' }),
   mieng: (...q) => still(pieceParts(cornersOf(q)), CUT_HIGH),
 };
-export const NOTCH = 0.85; // half blocks from one notch of the torch to the next
+// The torch: the way from one notch to the next (half blocks), and how high it lies.
+export const torchStep = (n) => Math.min(1.5, 13 / Math.max(1, Number(n)));
+export const TORCH_HIGH = 1.1;
 
 const cornersOf = (q) => Array.from({ length: q.length / 2 }, (_, i) => [q[i * 2] / 8, q[i * 2 + 1] / 8]);
 

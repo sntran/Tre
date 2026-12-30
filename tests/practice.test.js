@@ -10,11 +10,12 @@ import { runHeadless, data } from './story-run.js';
 import { load } from './helpers.js';
 import { createRng } from '../src/core/rng.js';
 import { taskOf as goiTask } from '../src/works/goi-banh/rules.js';
+import { nightOf } from '../src/works/noi-banh/rules.js';
 
 const practice = load('data/world/practice.json');
 // The works of the second story, and the skills of their grades (K to 5).
 const skillsOf = (taskOf) => new Set([0, 1, 2, 3, 4, 5].map((g) => taskOf(g, 0, createRng(1)).skill));
-const WORKS = new Map([['goi-banh', skillsOf(goiTask)]]);
+const WORKS = new Map([['goi-banh', skillsOf(goiTask)], ['noi-banh', skillsOf((g) => nightOf(g, createRng(1))[0])]]);
 const trials = load('data/trials.json').trials;
 const vi = load('i18n/vi.json');
 const en = load('i18n/en.json');

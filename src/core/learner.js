@@ -198,7 +198,7 @@ export function createLearner({ graph, config, learning, grade, rng, bank = [], 
   }
 
   function summary(filter = () => true) {
-    return graph.filter(filter).map((s) => {
+    return graph.all().filter(filter).map((s) => {
       const e = learning.skills[s.id];
       return {
         id: s.id,

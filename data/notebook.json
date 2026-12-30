@@ -37,7 +37,7 @@
   "math.rows.columns": { "titleKey": "print.math.rows.columns", "look": "frame-open" },
   "math.perimeter": { "titleKey": "print.math.perimeter", "look": "lat" },
   "math.volume": { "titleKey": "print.math.volume", "look": "frame-filled" },
-  "math.time.hour": { "titleKey": "print.math.time.hour", "look": "torch-notches" },
+  "math.time.hour": { "titleKey": "print.math.time.hour", "look": "night-picture" },
   "math.time.passes": { "titleKey": "print.math.time.passes", "look": "tet-pot-low" },
   "math.multiples.common": { "titleKey": "print.math.multiples.common", "look": "torch-notches" },
   "math.frac.division": { "titleKey": "print.math.frac.division", "look": "cake-eighth" },

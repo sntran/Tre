@@ -1139,3 +1139,14 @@ A child who only pressed the big button was right at the first try in five works
 - **Bà shows it one time** on her own small frame beside the child, while the child lays the first layers.
 - **The look of a cake** stays: neat, or a little crooked after a slip (`profile.tet`). Bà likes the two.
 - **The lines** follow docs/BANHCHUNG.md. The only line with a question mark is "Cái nào vuông?" from the issue; the other lines ask the child to choose.
+
+## Nồi bánh, the night by the pot (#220)
+
+- **The link**: `?practice=noi-banh`. The work is `src/works/noi-banh/`, at the same mat in the yard of bà. One night is 60 to 90 seconds of play.
+- **The start**: four presses put four cakes in the pot (the cakes that the child wrapped, when there are some), and one press lights the fire.
+- **The torch** lies on two forks in front of the pot and burns from the left to the right, one notch in one hour. The child ties a red string at a notch, and a press lets the time run to it, with the moon and the stars. The button with no touch takes the next notch, which is never the right one.
+- **The need of each grade**: K: four pictures (day, evening, night, morning). Grade 1: the hour of the next water, two to four hours from the flame. Grade 2: all the hours of a torch, each two and each three hours. Grade 3: an hour of the evening, an hour after midnight, and ten hours from six in the evening. Grade 4: the first time that wood and water come together. Grade 5: an hour and a half, or two and a half, some times.
+- **The world answers**: at the right mark the pot sings, and bà adds water. At an early mark the water is still high, and the same need comes again from there. At a late mark the water is under the red line, the steam is thin, and the pot hisses; bà adds water, and no cake is lost. The water goes down inside the pot with each hour.
+- **Between two needs** one small thing happens: the fisher sits down with wood, an owl calls, bà tells of her mother, Nghé lies down beside the child, or a star falls. Two in a night, and none of the last night (`profile.tet`).
+- **The sleep**: after the first need a mat lies beside the child. A touch on it and a press: the child sleeps, bà keeps the fire, and the morning comes.
+- **The sky** of a work (`sky` in `src/works/index.js`) gives the stars, the moon, and the star that falls. The hour of the game goes with the torch and comes back after the night.

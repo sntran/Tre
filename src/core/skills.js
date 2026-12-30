@@ -80,6 +80,8 @@ export function createSkillGraph(data) {
     order,
     check,
     isUnlocked,
-    filter: (fn) => list.filter(fn),
+    // The skills that a question can ask. A skill of a story with no exam yet (chapter, #218) has no question: the
+    // child shows it with the hands in the works of that story. all() and get() have it.
+    filter: (fn) => list.filter((s) => !s.chapter && fn(s)),
   };
 }

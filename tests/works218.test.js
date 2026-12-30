@@ -15,7 +15,7 @@ import { serialize, deserialize } from '../src/core/save.js';
 import { figureOf } from '../src/world/figures.js';
 import { worldOf } from './helpers.js';
 
-const METHODS = ['arrive', 'open', 'active', 'act', 'targets', 'touch', 'commit', 'event', 'help', 'tick', 'view', 'end', 'save', 'load', 'sits', 'drag', 'state', 'person', 'marks', 'lights'];
+const METHODS = ['arrive', 'open', 'active', 'act', 'targets', 'touch', 'commit', 'event', 'help', 'tick', 'view', 'end', 'save', 'load', 'sits', 'drag', 'state', 'person', 'marks', 'lights', 'sky'];
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('each folder of src/works is a work of the game, with its rules, its data, and its view, and only the methods of the interface', () => {
@@ -82,7 +82,7 @@ test('the skills of the second story: each has its place in the graph, a print t
   const learning = json('data/config/learning.json');
   assert.deepEqual(graph.check(learning.grades ?? null), []);
   const figures = json('data/figures.json').figures;
-  const mine = graph.filter((s) => s.chapter === 3);
+  const mine = graph.all().filter((s) => s.chapter === 3);
   assert.equal(mine.length, 11);
   const [vi, en, notes, titles] = ['i18n/vi.json', 'i18n/en.json', 'data/notebook.json', 'data/titles.json'].map(json);
   for (const s of mine) {

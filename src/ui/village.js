@@ -2819,6 +2819,34 @@ export async function mountVillage(ctx, params = {}) {
   // The stars of the night at the mat of bà (#213): they turn slowly around a point over the picture, so that the
   // child sees the night go by.
   const NIGHT_STARS = Array.from({ length: 170 }, (_, i) => ({ a: i * 2.399963, r: 0.16 + 1.05 * Math.sqrt((i + 0.5) / 170), size: 1.3 + (i % 4) * 0.8 }));
+  // The sky over the pot (#220): the stars, the moon that goes over the picture from the left to the right, and one star
+  // that falls.
+  function drawMoon(sky, w, hh) {
+    drawStars({ on: sky.on * 0.8, turn: sky.turn }, w, hh);
+    const x = w * (0.1 + 0.62 * sky.moon);
+    const y = hh * (0.33 - 0.12 * Math.sin(Math.PI * sky.moon));
+    const r = Math.min(w, hh) * 0.055;
+    const halo = glow.createRadialGradient(x, y, r * 0.6, x, y, r * 3.2);
+    halo.addColorStop(0, `rgba(236, 226, 190, ${0.35 * sky.on})`);
+    halo.addColorStop(1, 'rgba(236, 226, 190, 0)');
+    glow.fillStyle = halo;
+    glow.fillRect(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+    glow.fillStyle = `rgba(247, 238, 208, ${sky.on})`;
+    glow.beginPath();
+    glow.arc(x, y, r, 0, Math.PI * 2);
+    glow.fill();
+    if (sky.fall === null) return;
+    const [fx, fy] = [w * (0.72 - 0.34 * sky.fall), hh * (0.16 + 0.12 * sky.fall)];
+    const tail = glow.createLinearGradient(fx, fy, fx + w * 0.16, fy - hh * 0.05);
+    tail.addColorStop(0, `rgba(255, 250, 230, ${1 - sky.fall})`);
+    tail.addColorStop(1, 'rgba(255, 250, 230, 0)');
+    glow.strokeStyle = tail;
+    glow.lineWidth = 3;
+    glow.beginPath();
+    glow.moveTo(fx, fy);
+    glow.lineTo(fx + w * 0.16, fy - hh * 0.05);
+    glow.stroke();
+  }
   function drawStars({ on, turn }, w, hh) {
     const top = { x: w * 0.5, y: -hh * 0.06 };
     const low = hh * 0.42; // the stars go pale toward the house and the people
@@ -2927,6 +2955,8 @@ export async function mountVillage(ctx, params = {}) {
       }
     }
     if (legendNow?.stars?.on > 0) drawStars(legendNow.stars, w, hh);
+    const sky = session.workSky();
+    if (sky?.on > 0) drawMoon(sky, w, hh);
     // A shooting star on one night in five: a streak over the top of the frame, in steps.
     const starHour = night > 0.6 ? starOn(state.seed, dayIndex(state.clock.minutes - (state.clock.minutes % 1440 < 360 ? 1440 : 0)), data.day?.ambient) : null;
     if (starHour !== null) {

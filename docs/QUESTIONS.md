@@ -382,3 +382,9 @@ I made these choices alone, because the release did not wait. Each one says what
 164. **The string of grade 4 comes after the layers.** The issue asks for a guess before the first leaf from grade 2. A string goes around a cake, so the child chooses it when the cake is closed, and before the first string goes around. Is this right?
 165. **The question mark of bà.** The lines of the world have no question mark (a rule of the stories). I kept "Cái nào vuông?" because it is in the issue. The other lines say "Cháu chọn … nhé." Do you want more real questions from bà?
 166. **Two cakes, and not three.** Two cakes are 18 to 24 presses. A third one would be over 25. In the yard at Tết (#223) the child has these two cakes in the pot and on the mat.
+
+## Choices for the night by the pot (#220)
+
+167. **The torch lies down.** The issue says that the torch stands beside the pot. A standing torch has its notches 17 points apart on a phone, and a finger covers two of them. So it lies on two forks in front of the pot, and the hours go from the left to the right. Is this good, or must it stand?
+168. **The four pictures of K.** The pictures are boards that stand in a row in front of the pot, with a small lamp at the time of now. Do you want them in the sky, or on the wall of the house?
+169. **The late mark is not done again.** After a late mark bà adds water and the night goes on, so that the night is short. After an early mark the child marks the same need again. Is this right?

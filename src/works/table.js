@@ -20,7 +20,8 @@ export const flat = (u, v) => ({ x: (v + u) * HALF, z: (v - u) * HALF });
 
 // ctx: what a work can use of the game (src/works/index.js). o: { id, person (the entity of the person who sits
 // with the child), child, host (places [u, v]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
-// lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat]) }.
+// lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat],
+// or a function that gives them) }.
 export function createTable(ctx, o) {
   const things = new Map(); // id -> { u, v, up, turn, look, fly, ... }
   let timers = [];
@@ -100,26 +101,48 @@ export function createTable(ctx, o) {
   // ---------------------------------------------------------------- The persons
   const face = (p, to) => Math.atan2(to.x - p.x, to.z - p.z);
   // A person at a place of the mat. sit: the person sits; to: the place where the person looks.
-  function seat(id, u, v, { sit = true, to = [0, 0], pose = null } = {}) {
+  function seat(id, u, v, { sit = true, to = [0, 0], pose = null, lie = false, asleep = false, act = null } = {}) {
     const e = ent(id);
     if (!e?.position) return;
     homes ??= new Map();
     if (!homes.has(id)) homes.set(id, { position: { ...e.position }, look: e.look });
-    seated.set(id, { u, v, sit, to, pose });
+    seated.set(id, { u, v, sit, to, pose, lie, asleep, act });
     delete e.route;
     seatNow(id);
+  }
+  // A person walks from one place of the mat to another in t seconds, and then sits there (o as for seat).
+  function walk(id, from, to, t, opts = {}, then = null) {
+    if (!ent(id)?.position) return false;
+    seat(id, ...from, opts);
+    seated.get(id).go = { from, to, t, age: 0, speed: Math.hypot(to[0] - from[0], to[1] - from[1]) / t, then };
+    return true;
+  }
+  function walkOn(dt) {
+    for (const s of [...seated.values()]) {
+      if (!s.go) continue;
+      const g = s.go;
+      g.age = Math.min(g.t, g.age + dt);
+      s.u = mix(g.from[0], g.to[0], g.age / g.t);
+      s.v = mix(g.from[1], g.to[1], g.age / g.t);
+      if (g.age < g.t) continue;
+      delete s.go;
+      g.then?.();
+    }
   }
   function seatNow(id) {
     const s = seated.get(id);
     const e = ent(id);
     if (!s || !e?.position) return;
     const p = at(s.u, s.v);
-    Object.assign(e.position, p, { facing: face(p, at(...s.to)) });
-    if (e.motion) Object.assign(e.motion, { speed: 0, vx: 0, vz: 0 });
+    const go = s.go;
+    Object.assign(e.position, p, { facing: face(p, at(...(go ? go.to : s.to))) });
+    if (e.motion) Object.assign(e.motion, { speed: go ? go.speed : 0, vx: 0, vz: 0 });
     delete e.route;
     delete e.hidden;
-    if (s.sit) e.sits = { seat: SEAT };
+    if (s.sit && !go) e.sits = { seat: SEAT };
     else delete e.sits;
+    for (const k of ['lie', 'asleep']) if (s[k]) e[k] = true; else delete e[k];
+    if (s.act) e.act = s.act;
     if (s.pose) e.pose = s.pose;
     else delete e.pose;
   }
@@ -131,6 +154,7 @@ export function createTable(ctx, o) {
     delete e.pose;
     delete e.asleep;
     delete e.lie;
+    if (e.follow) delete e.act;
   }
   const say = (key, params = {}, who = o.person) => { if (ent(who)) ctx.callout(who, key, params, { asked: true }); };
   const point = (u, v, who = o.person, t = 2.5) => {
@@ -290,6 +314,7 @@ export function createTable(ctx, o) {
     }
     // The child sits on the mat, and never on the back of Nghé.
     if (ctx.hero()?.riding) delete ctx.hero().riding;
+    walkOn(dt);
     for (const id of seated.keys()) seatNow(id);
     const h = ctx.hero();
     pushed = h?.intent && Math.hypot(h.intent.dx ?? 0, h.intent.dz ?? 0) > 0.3 ? pushed + dt : 0;
@@ -381,14 +406,14 @@ export function createTable(ctx, o) {
   }
 
   return {
-    put, change, drop, dropAll, fly, at, seat, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view,
+    put, change, drop, dropAll, fly, at, seat, walk, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view,
     thing: (id) => things.get(id) ?? null,
     has: (id) => things.has(id),
     on: () => on,
     sits: () => on && sits,
     step: () => step,
     chosen: () => chosen,
-    lights: () => (on && mid && dark() ? (o.light ?? []).map(([u, v, r, clear = 1, flat = 0.7]) => ({ ...at(u, v), r, clear, flat })) : []),
+    lights: () => (on && mid && dark() ? (typeof o.light === 'function' ? o.light() : o.light ?? []).map(([u, v, r, clear = 1, flat = 0.7]) => ({ ...at(u, v), r, clear, flat })) : []),
     // The place of the help, in the red circle of the game.
     marks: () => { const s = sits ? helpSpot() : null; return s && ent(name(s.id)) ? [name(s.id)] : []; },
     targets: () => (on ? spotsNow().map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH })) : []),

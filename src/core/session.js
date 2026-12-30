@@ -329,6 +329,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     kept: (id) => profile.tet?.[id] ?? null, keep: (id, v) => { (profile.tet ??= {})[id] = { ...profile.tet[id], ...structuredClone(v) }; save('tet'); },
     cheer: (by, at, end) => { grow('round'); emit({ type: 'cheer', by, at, end, trial: 'tet' }); },
     done: (id) => { if (practice?.task === id) practiceEnd(practice.person); },
+    // The hour of the sky for a work of a whole night: minutes from the midnight before this day.
+    clock: (() => { let day = null; return (minutes) => { day ??= Math.floor(state.clock.minutes / DAY_MINUTES) * DAY_MINUTES; if (minutes === null) day = null; else setClock(day + minutes); }; })(),
+    flag: (key) => Boolean(profile.flags?.[key]),
   });
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
   const playing = () => Boolean(folk.active() || works.sits());
@@ -10860,6 +10863,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     workTargets: () => (screen || holding() ? [] : works.targets()),
     workState: (id) => works.state(id),
     workLights: () => works.lights(),
+    workSky: () => works.sky(),
     // The folk game that goes on: { kind, phase, rounds, skill, call, count, court, hops }, or null.
     folk: () => folk.stateOf(),
     // The events since the last call.

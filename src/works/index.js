@@ -14,6 +14,8 @@
 //   touch(id, o)    the child touched a target (o.to: the target where a pull of the finger ended); true when
 //                   the work took it
 //   lights()        the light of the mat at night: [{ x, y, z, r (half blocks), clear (0 to 1), flat (0 to 1) }]
+//   sky()           the sky of the work: { on (the stars, 0 to 1), turn, moon (0 to 1, the way of the moon), fall (a
+//                   star that falls, 0 to 1, or null) }, or null
 //   marks()         the entities in the red circle of the help
 //   drag(from, to)  a pull of the finger from one target to a point: { x, z } (half blocks)
 //   commit()        the child says "enough": the act that asks the person to look, or null
@@ -29,8 +31,9 @@
 // in src/core/session.js). A work never reads the session.
 import { createCart } from './cart/index.js';
 import { createGoi } from './goi-banh/index.js';
+import { createNoi } from './noi-banh/index.js';
 
-export const FOLDERS = Object.freeze({ cart: createCart, 'goi-banh': createGoi });
+export const FOLDERS = Object.freeze({ cart: createCart, 'goi-banh': createGoi, 'noi-banh': createNoi });
 
 export function createWorks(ctx, folders = FOLDERS) {
   const works = new Map(Object.entries(folders).map(([id, create]) => [id, create(ctx)]));
@@ -49,6 +52,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     act: (add, reach) => { for (const w of list) if (w.active?.()) w.act?.(add, reach); },
     targets: () => list.flatMap((w) => (w.active?.() ? w.targets?.() ?? [] : [])),
     touch: (id, o = {}) => list.some((w) => w.active?.() && Boolean(w.touch?.(id, o))),
+    sky: () => list.find((w) => w.active?.() && w.sky)?.sky() ?? null,
     lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
     marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),
     drag: (from, to) => list.some((w) => w.sits?.() && Boolean(w.drag?.(from, to))),

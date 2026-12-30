@@ -1,0 +1,460 @@
+// Nồi bánh: the night by the pot (#220). The child puts the cakes in the pot and lights the fire. A torch with notches
+// burns one notch in one hour; bà says what she needs, and the child marks the notch. Then the time runs to it, with
+// the moon and the stars. A mark that is too late makes the pot hiss, and no cake is ever lost. The child can sleep.
+import { createTable } from '../table.js';
+import { PERSON, FISHER, NGHE, CENTRE, CAKES, PLACES, VIEW, HOURS_A_SECOND, START, DAWN, CARD_TIMES, LINES } from './data.js';
+import { potKey, torchKey, cakeKey, openKey, pictureKey, steamKey, notchAt, lampAt, MARK, FRAME, BED, WOOD, SHELL } from './view.js';
+import { gradeOf, nightOf, fitOf, waterAt, smallOf } from './rules.js';
+
+const ID = 'noi-banh';
+const num = (n) => ({ key: `num.${n}` });
+
+export function createNoi(ctx) {
+  let run = null;
+  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW,
+    // Only the fire, the torch, and the faces are in the light.
+    light: () => (run ? [[PLACES.fire[0], PLACES.fire[1] - 1, run.fire > 1 ? 7 : 5.5, 0.95, 0.35], [PLACES.child[0], PLACES.child[1] - 2, 4.2, 0.85, 0.4], [PLACES.host[0], PLACES.host[1] - 3, 4.6, 0.85, 0.4], [...PLACES.top, 4.5, 0.6, 0.6],
+      ...(run.torch ? [[flameAt(run.torch.pos)[0], PLACES.torch[1], 5.5, 0.9, 0.35], [0, PLACES.torch[1], 8.5, 0.75, 0.6]] : []), ...(run.cards ? [[0, PLACES.torch[1], 9, 0.9, 0.6]] : []),
+      ...(run.guest ? [[PLACES.fisher[0], PLACES.fisher[1] - 3, 4, 0.8, 0.4]] : []), ...(run.asleep ? [[PLACES.bed[0], PLACES.bed[1] - 1, 4, 0.7, 0.4]] : [])] : []) });
+  const { put, change, drop, dropAll, fly, say, begin, later } = table;
+
+  // ---------------------------------------------------------------- The pot, the torch, the sky
+  const pot = () => { if (table.has('pot')) change('pot', potKey(run.cakes, run.water, run.fire)); };
+  const flameAt = (k) => notchAt(k, run.torch.n);
+  function light(n, pos = 0) {
+    run.torch = { n, pos };
+    put('torch', torchKey(n, pos), ...PLACES.torch, { turn: Math.PI / 4 });
+  }
+  function burn(pos) {
+    run.pos = pos;
+    if (run.torch) {
+      run.torch.pos = pos;
+      change('torch', torchKey(run.torch.n, pos));
+    }
+    if (run.cards) put('now', 'oil-lamp', ...lampAt(pos));
+  }
+  // The hour of the sky. The pictures of the youngest have their own hours; the other nights go from six in the
+  // evening to the morning.
+  function skyNow() {
+    if (run.cards) {
+      const i = Math.min(2, Math.floor(run.pos));
+      return CARD_TIMES[i] + (CARD_TIMES[i + 1] - CARD_TIMES[i]) * Math.min(1, run.pos - i);
+    }
+    const r = run.rounds;
+    if (run.grade === 3) return START + run.pos * 60;
+    const whole = r.reduce((a, x) => a + (x.fresh ? 1 : 0), 1);
+    const torch = r.slice(0, run.i + 1).filter((x) => x.fresh).length;
+    return START + ((torch + Math.min(1, run.pos / (run.torch?.n ?? 12))) / whole) * (DAWN - 100 - START);
+  }
+  function clock(minutes) {
+    run.minutes = minutes;
+    ctx.clock(minutes);
+  }
+  const steam = (size) => {
+    const id = `puff${run.puff = ((run.puff ?? 0) + 1) % 5}`;
+    const side = ((run.puff % 3) - 1) * 1.1;
+    put(id, steamKey(size), PLACES.pot[0] + side, PLACES.pot[1], { up: 6 });
+    fly(id, PLACES.pot[0] + side * 1.6, PLACES.pot[1], { t: 1.6, up: 9 + size, arc: 0, then: () => drop(id) });
+  };
+  // Bà (or the hand of the child) adds water: a shell flies to the pot, and the water is high again.
+  function addWater() {
+    put('gao', SHELL, PLACES.host[0] - 1.5, PLACES.host[1] + 2, { up: 2 });
+    fly('gao', ...PLACES.pot, { t: 0.5, up: 6.4, arc: 2, then: () => {
+      if (!run) return;
+      drop('gao');
+      run.water = 4;
+      run.last = run.pos;
+      table.sound('pour');
+      pot();
+      steam(3);
+    } });
+  }
+  function addWood() {
+    put('cui', WOOD, ...PLACES.wood, { up: 0 });
+    fly('cui', PLACES.fire[0], PLACES.fire[1], { t: 0.45, up: 0.2, arc: 2, then: () => { drop('cui'); if (run) table.sound('fire'); } });
+  }
+
+  // The world shows something: the button waits.
+  const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] }], press: () => {} });
+
+  // ---------------------------------------------------------------- The time runs
+  // The flame goes to a notch. at(k): what happens at each whole notch, and the seconds that the time stands still there.
+  function goTo(to, { at = null, then }) {
+    run.flow = { to, at, then, still: 0.3, next: Math.floor(run.pos) + 1 };
+    wait();
+  }
+  function flow(dt) {
+    const f = run?.flow;
+    if (!f) return;
+    if (f.still > 0) {
+      f.still -= dt;
+      return;
+    }
+    // Fast in the middle, slow at the end.
+    const left = f.to - run.pos;
+    const speed = (run.cards ? 0.45 : HOURS_A_SECOND) * Math.max(0.35, Math.min(1, left / 0.8));
+    const pos = Math.min(f.to, run.pos + speed * dt);
+    burn(pos);
+    clock(skyNow());
+    run.water = waterAt({ water: run.round.water }, pos, run.last);
+    pot();
+    run.puffT = (run.puffT ?? 0) - dt;
+    if (run.puffT <= 0) {
+      run.puffT = run.water < 1 ? 1.1 : 0.55;
+      steam(run.water < 1 ? 1 : 2);
+    }
+    if (f.at && pos >= f.next - 1e-6) f.still = f.at(f.next++) ?? 0;
+    if (pos >= f.to - 1e-6 && !(f.still > 0)) {
+      run.flow = null;
+      f.then();
+    }
+  }
+
+  // ---------------------------------------------------------------- The start: the cakes and the fire
+  function loadPart() {
+    for (let i = 0; i < CAKES; i++) {
+      const own = run.own[i % Math.max(1, run.own.length)];
+      put(`cake${i}`, cakeKey(own), ...PLACES.cakes[i]);
+    }
+    const left = () => Array.from({ length: CAKES }, (_, i) => `cake${i}`).filter((id) => table.has(id) && !run.gone.has(id));
+    begin({
+      key: 'load', act: 'put', icon: 'hand-put', ask: [LINES.start], show: () => left()[0],
+      spots: () => left().map((id) => ({ id, u: table.thing(id).u, v: table.thing(id).v, look: table.thing(id).look })),
+      press(id) {
+        table.step().idle = 0;
+        run.gone.add(id);
+        fly(id, ...PLACES.pot, { t: 0.55, up: 5, arc: 4, then: () => { drop(id); if (!run) return; run.cakes += 1; pot(); table.sound('splash'); } });
+        if (!left().length) later(0.8, firePart);
+      },
+    });
+  }
+  function firePart() {
+    begin({
+      key: 'fire', act: 'fire', icon: 'fire', ask: [LINES.fire], show: () => 'pot',
+      spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] + 2, r: 4 }],
+      press() {
+        addWood();
+        run.fire = 1;
+        table.sound('fire');
+        pot();
+        later(0.6, () => { run.fire = 2; pot(); steam(2); });
+        wait();
+        later(1.2, () => {
+          if (run.rounds[0].cards) {
+            run.cards = true;
+            PLACES.cards.forEach(([u, v], i) => put(`card${i}`, pictureKey(i), u, v, { turn: Math.PI / 4 }));
+            burn(0);
+          } else {
+            light(run.rounds[0].n);
+            say(run.grade === 3 ? LINES.six : LINES.torch);
+          }
+        });
+        later(run.rounds[0].cards ? 1.4 : 3.6, () => roundPart());
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- One need of bà
+  function roundPart() {
+    const round = run.round = run.rounds[run.i];
+    if (round.fresh) {
+      light(round.n);
+      run.pos = 0;
+      run.last = 0;
+      table.sound('fire');
+    } else run.last = run.pos;
+    round.start = run.pos;
+    if (round.way) round.need = [run.pos + round.way];
+    marks = new Set();
+    markPart(round, {});
+  }
+  let marks = new Set();
+  const spotAt = (k) => (run.cards ? PLACES.cards[k] : flameAt(k));
+  const drawMark = (k, on) => (on ? put(`mark${k}`, run.cards ? FRAME : MARK, ...spotAt(k), { turn: Math.PI / 4 }) : drop(`mark${k}`));
+  function markPart(round, was) {
+    const { need } = round;
+    const first = round.all ? 0 : Math.floor(run.pos) + 1;
+    const from = run.cards ? 0 : first;
+    const places = Array.from({ length: round.n - from + 1 }, (_, i) => from + i).filter((k) => run.cards || k > run.pos);
+    // The first place is the one that a press with no touch takes: the next notch, or the picture of now.
+    const list = run.cards ? [Math.floor(run.pos), ...places.filter((k) => k !== Math.floor(run.pos))] : places;
+    const ask = [round.ask.key, askParams(round)];
+    begin({
+      key: 'mark', act: 'mark', ask, told: [LINES.help[round.all ? 'all' : run.cards ? 'card' : 'notch']],
+      icon: () => (round.all ? 'check' : 'rope'),
+      spots: () => [...(round.all ? [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 2.4 }] : []), ...list.map((k) => ({ id: `n${k}`, u: spotAt(k)[0], v: spotAt(k)[1], up: 1, r: run.cards ? 2 : 0.8, ...(run.cards ? { look: pictureKey(k) } : { look: MARK }) })),
+        ...(run.i > 0 ? [{ id: 'bed', u: PLACES.bed[0], v: PLACES.bed[1], look: BED, r: 1.8 }] : [])],
+      show: () => (round.all ? `n${need.find((k) => !marks.has(k)) ?? need[0]}` : `n${need[0]}`),
+      // The touch ties the red string at the notch; when bà needs all of them, a second touch takes it off.
+      pick(id) {
+        if (id === 'pot') return false;
+        for (const k of marks) if (!round.all) { drawMark(k, false); marks.delete(k); }
+        if (id === 'bed') return false;
+        const k = Number(id.slice(1));
+        const on = !marks.has(k);
+        if (on) marks.add(k);
+        else marks.delete(k);
+        drawMark(k, on);
+        table.sound('notch');
+        return Boolean(round.all);
+      },
+      press(id) {
+        if (id === 'bed') return sleep();
+        return round.all ? runAll(round) : runOne(round, id === 'pot' ? list[0] : Number(id.slice(1)));
+      },
+    });
+    Object.assign(table.step(), was);
+    if (was.fails) {
+      table.step().fails = was.fails - 1;
+      table.miss(0);
+    }
+  }
+  const askParams = (round) => (round.way ? { n: num(round.need[0] - Math.floor(run.pos)) } : round.ask.params ?? {});
+  const clearMarks = () => { dropAll('mark'); marks = new Set(); };
+  function runOne(round, k) {
+    const part = table.step();
+    const fit = fitOf(round, k, run.pos);
+    if (!marks.has(k)) drawMark(k, true);
+    marks.add(k);
+    if (fit === 'past') {
+      say(LINES.past);
+      later(0.8, () => clearMarks());
+      table.miss();
+      return;
+    }
+    table.skill(round.skill, fit === 'good', round.level);
+    const was = { fails: part.fails + 1, helped: part.helped };
+    const to = fit === 'late' ? Math.min(run.cards ? 3 : round.n, round.need[0] + (run.cards ? 0.3 : 1)) : k;
+    goTo(to, {
+      at: (n) => stops(round, n),
+      then() {
+        if (fit === 'early') {
+          clearMarks();
+          say(LINES.early[round.act], { n: num(round.need[0] - Math.floor(run.pos)) });
+          steam(3);
+          later(2.2, () => markPart(round, was));
+          return;
+        }
+        if (fit === 'late') hiss(() => { if (run.cards) burn(round.need[0]); say(LINES.late[round.act]); later(2.4, next); });
+        else sing(round, () => later(2.2, next));
+      },
+    });
+  }
+  // At the hours between, the world does what each hour needs (the wood of grade 4, the water of grade 5).
+  function stops(round, n) {
+    if (round.need.includes(n)) return 0;
+    let still = 0;
+    if (round.wood && n % round.wood === 0) { addWood(); still = 0.5; }
+    if (round.act !== 'water' || !Number.isInteger(round.water)) {
+      const k = (n - round.start) / round.water;
+      if (round.act === 'both' && Number.isInteger(k)) { addWater(); still = 0.5; }
+    }
+    if (!Number.isInteger(round.water) && n - run.last >= round.water - 1e-6) { addWater(); still = 0.5; }
+    return still;
+  }
+  // The mark was right: the pot sings, and the water comes in time.
+  function sing(round, then) {
+    table.sound('pot-song');
+    for (let i = 0; i < 3; i++) later(i * 0.25, () => steam(3));
+    if (round.act !== 'done') addWater();
+    if (round.act === 'both') addWood();
+    ctx.cheer(PERSON, table.at(...PLACES.pot, 6), false);
+    say(LINES.good[round.act]);
+    then();
+  }
+  // Nobody came: the water is low, the steam is thin, and the pot hisses. Bà adds water, and no cake is lost.
+  function hiss(then) {
+    run.water = 0;
+    pot();
+    table.sound('sizzle');
+    steam(1);
+    later(1.3, () => { addWater(); then(); });
+  }
+  function runAll(round) {
+    const set = new Set(marks);
+    let wrong = 0;
+    let early = false;
+    goTo(round.n, {
+      at(n) {
+        const needed = round.need.includes(n);
+        if (needed && set.has(n)) {
+          table.sound('notch-big');
+          addWater();
+          return 0.7;
+        }
+        if (needed) {
+          wrong += 1;
+          run.water = 0;
+          pot();
+          table.sound('sizzle');
+          if (wrong === 1) say(LINES.late.water);
+          later(0.5, addWater);
+          return 1.4;
+        }
+        if (set.has(n)) {
+          wrong += 1;
+          if (!early) say(LINES.early.water);
+          early = true;
+          return 1.2;
+        }
+        return 0;
+      },
+      then() {
+        table.skill(round.skill, !wrong, round.level);
+        clearMarks();
+        if (wrong) { later(1, next); return; }
+        table.sound('pot-song');
+        ctx.cheer(PERSON, table.at(...PLACES.pot, 6), false);
+        say(LINES.good.all);
+        later(2, next);
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- Between two needs: one small thing
+  function next() {
+    clearMarks();
+    run.i += 1;
+    const what = run.small.shift();
+    const go = () => (run.i < run.rounds.length ? roundPart() : morning());
+    if (!what) { go(); return; }
+    wait();
+    const t = smallThing(what);
+    later(t, () => {
+      if (run.i === 1 && run.rounds.length > 1) {
+        put('bed', BED, ...PLACES.bed, { turn: Math.PI / 4 });
+        say(LINES.sleep);
+        later(2.4, go);
+      } else go();
+    });
+  }
+  // Return its seconds.
+  function smallThing(what) {
+    run.seen.push(what);
+    if (what === 'fisher') {
+      if (table.walk(FISHER, [PLACES.fisher[0] + 5, PLACES.fisher[1] - 6], PLACES.fisher, 2.6, { to: PLACES.pot }, () => { if (run) { say(LINES.small.fisher[0], {}, FISHER); addWood(); } })) { run.guest = true; return 5.4; }
+      what = 'owl';
+    }
+    if (what === 'owl') { table.sound('hoot'); later(0.8, () => say(LINES.small.owl[0])); later(2.6, () => table.sound('hoot')); return 4; }
+    if (what === 'mother') { LINES.small.mother.forEach((key, i) => later(i * 3, () => say(key))); return 9.2; }
+    if (what === 'nghe') { table.seat(NGHE, ...PLACES.nghe, { sit: false, to: PLACES.child, act: 'sleep' }); say(LINES.small.nghe[0]); return 3.6; }
+    later(0.4, () => { run.fall = 0; });
+    later(1.2, () => say(LINES.small.star[0]));
+    return 4;
+  }
+
+  // ---------------------------------------------------------------- The sleep and the morning
+  function sleep() {
+    clearMarks();
+    run.asleep = { t: 0, from: run.minutes };
+    table.seat('hero', PLACES.bed[0] + 1.6, PLACES.bed[1], { sit: false, to: [PLACES.bed[0], PLACES.bed[1] + 8], lie: true, asleep: true });
+    if (run.seen.includes('nghe')) table.seat(NGHE, ...PLACES.child, { sit: false, to: PLACES.bed, act: 'sleep' });
+    say(LINES.sleeps);
+    wait();
+    for (const t of [1.8, 3.6]) later(t, () => { run.water = 2; pot(); addWater(); });
+  }
+  const SLEEP = 5.5; // seconds from the night to the morning
+  function morning() {
+    const wake = Boolean(run.asleep);
+    if (!wake) run.dawn = { t: 0, from: run.minutes };
+    wait();
+    later(wake ? 0 : 2.2, () => {
+      if (wake) table.seat('hero', ...PLACES.child, { to: PLACES.look });
+      if (run.seen.includes('nghe')) table.seat(NGHE, ...PLACES.nghe, { sit: false, to: PLACES.child });
+      run.asleep = null;
+      run.torch = null;
+      run.cards = false;
+      drop('torch', 'now', 'bed');
+      dropAll('card');
+      run.fire = 0;
+      pot();
+      table.sound('crow');
+      begin({
+        key: 'take', act: 'take', icon: 'hand-pick', ask: [LINES.morning], show: () => 'pot',
+        spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 3.4 }],
+        press() {
+          run.cakes -= 1;
+          pot();
+          put('cake', cakeKey(run.own[0]), ...PLACES.pot, { up: 6 });
+          fly('cake', ...PLACES.open, { t: 0.7, arc: 3 });
+          table.sound('scoop');
+          wait();
+          later(0.8, openPart);
+        },
+      });
+    });
+  }
+  function openPart() {
+    begin({
+      key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], show: () => 'cake',
+      spots: () => [{ id: 'cake', u: PLACES.open[0], v: PLACES.open[1], r: 3.4 }],
+      press() {
+        change('cake', openKey(run.own[0]));
+        table.sound('rustle');
+        for (let i = 0; i < 3; i++) later(i * 0.3, () => { const id = `puff${i}`; put(id, steamKey(2), PLACES.open[0] + (i - 1), PLACES.open[1], { up: 1.8 }); fly(id, PLACES.open[0] + (i - 1) * 1.4, PLACES.open[1], { t: 1.6, up: 5, arc: 0, then: () => drop(id) }); });
+        say(LINES.rice);
+        ctx.cheer(PERSON, table.at(...PLACES.open, 2), true);
+        ctx.keep(ID, { small: run.seen, sets: run.sets });
+        wait();
+        const smith = ctx.flag('trial.smith.done');
+        if (smith) later(3.4, () => say(LINES.iron));
+        later(smith ? 6.8 : 3.8, () => ctx.done(ID));
+      },
+    });
+  }
+  function tick(dt) {
+    table.tick(dt);
+    if (!run) return;
+    if (run.fall >= 0) run.fall += dt / 2.2;
+    flow(dt);
+    for (const k of ['asleep', 'dawn']) {
+      const s = run?.[k];
+      if (!s || s.t >= 1) continue;
+      s.t = Math.min(1, s.t + dt / (k === 'dawn' ? 2.2 : SLEEP));
+      clock(s.from + (DAWN - s.from) * s.t);
+      if (s.t >= 1 && k === 'asleep') morning();
+    }
+  }
+
+  return {
+    person: () => PERSON,
+    active: () => table.on(),
+    sits: () => table.sits(),
+    // o: { grade }
+    open({ grade = 1 } = {}) {
+      if (table.on()) return table.sit();
+      const kept = ctx.kept(ID);
+      const sets = (kept?.sets ?? 0) + 1;
+      const rng = ctx.rng(`${ID}:${sets}`);
+      const rounds = nightOf(grade, rng);
+      run = { grade: gradeOf(grade), sets, rounds, i: 0, pos: 0, last: 0, round: rounds[0], cakes: 0, water: 4, fire: 0, gone: new Set(), own: ctx.kept('goi-banh')?.cakes ?? [], small: smallOf(2, kept?.small ?? [], rng), seen: [], minutes: START };
+      table.open();
+      put('pot', potKey(0, 4, 0), ...PLACES.pot);
+      put('wood', WOOD, ...PLACES.wood);
+      clock(rounds[0].cards ? CARD_TIMES[0] : START);
+      loadPart();
+      return true;
+    },
+    act: (add, reach) => table.act(add, reach),
+    targets: () => table.targets(),
+    marks: () => table.marks(),
+    lights: () => table.lights(),
+    // The stars turn with the hours, the moon goes over the picture, and a star can fall (0 to 1).
+    sky() {
+      if (!run) return null;
+      const k = Math.max(0, Math.min(1, (run.minutes - START) / (DAWN - START)));
+      return { on: Math.max(0, Math.min(1, k * 6, (1 - k) * 8)), turn: k * 1.6, moon: k, fall: run.fall >= 0 && run.fall < 1 ? run.fall : null };
+    },
+    touch: (id) => table.touch(id),
+    help: () => table.wave(),
+    tick,
+    view: () => table.view(),
+    end(why) {
+      if (why === 'away') { table.stand(); return; }
+      table.close();
+      run = null;
+      ctx.clock(null);
+    },
+    state: () => (run ? { part: table.step()?.key ?? null, round: run.i, need: run.round.need, all: Boolean(run.round.all), pos: run.pos, water: run.water, marks: [...marks], small: run.seen, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen(), minutes: run.minutes, asleep: Boolean(run.asleep), task: run.round } : null),
+  };
+}

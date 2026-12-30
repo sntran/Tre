@@ -138,6 +138,8 @@ const SOUNDS = {
     noise(t + 0.03, 1.5, { volume: 0.3, filter: 7000, sweep: 2600, q: 0.35 });
     for (const k of [0.1, 0.22, 0.31, 0.47, 0.6, 0.82]) noise(t + k, 0.03, { volume: 0.12, filter: 4200, q: 2 });
   },
+  // The pot that sings when the water comes in time (#220): a soft bubble song in the five notes.
+  'pot-song': (t) => { for (const [i, n] of [0, 2, 1, 3].entries()) tone(PENTA[n], t + i * 0.16, 0.32, { type: 'sine', volume: 0.1, glide: PENTA[n] * 1.06 }); noise(t, 0.9, { volume: 0.05, filter: 420, q: 2 }); },
   crack: (t) => { noise(t, 0.12, { volume: 0.4, filter: 2500, q: 0.8 }); tone(160, t + 0.05, 0.3, { type: 'sawtooth', volume: 0.08, glide: 80 }); },
   // The raid (#86: the shot and the landing of a stone were silent). The band of the slingshot
   // twangs, the stone hisses through the air, and it lands with a dull knock.

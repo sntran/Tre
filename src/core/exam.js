@@ -39,8 +39,7 @@ export function examLadder(skills, ratingCfg, ratingOf = null) {
 export function examSkills(graph, examDef, titles) {
   const title = examDef.title ? titles.find((x) => x.id === examDef.title) : null;
   if (examDef.title && !title) throw new Error(`Unknown title ${examDef.title}`);
-  // A skill of a story that has no exam yet (chapter, #218) is in no exam: the child did not meet it.
-  return graph.filter((s) => s.subject === examDef.subject && !s.chapter && (!title || s.era === title.era));
+  return graph.filter((s) => s.subject === examDef.subject && (!title || s.era === title.era));
 }
 
 // The test at the end of an era, for the grade of the child (#198): the questions are of the grade of

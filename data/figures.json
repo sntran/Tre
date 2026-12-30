@@ -527,6 +527,7 @@
     "banh-tet": {"kind":"tet-thing","name":"banh-tet","args":[]},
     "tet-pot": {"kind":"tet-thing","name":"noi","args":["4","4","1"]},
     "tet-pot-low": {"kind":"tet-thing","name":"noi","args":["4","0","2"]},
+    "night-picture": {"kind":"tet-thing","name":"canh","args":["2"]},
     "torch-notches": {"kind":"tet-thing","name":"duoc","args":["8","2"]},
     "cake-piece": {"kind":"tet-thing","name":"mieng","args":[-12,-12,12,-12,12,12,-12,12]},
     "cake-eighth": {"kind":"tet-thing","name":"mieng","args":[0,0,24,0,24,24]},
