@@ -6201,7 +6201,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // back along its way (#95: a walk to the star of the teacher stopped in such a cell, and no tap
   // moved the hero).
   function stepBackIfShut() {
-    if (!lastWalk || hero().route || screen) return;
+    if (!lastWalk || hero().route || screen || after) return;
     if (!pathMap().shut) return;
     const h = heroFrom();
     const cells = [lastWalk.start, ...lastWalk.cells];
@@ -6233,8 +6233,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // people: false: only the walls and the solid things with a box (the mat, a heap), with no round
   // bodies of people and no narrow gaps next to them (findWay).
   const ESCAPE = 2; // cells around a hero with no way out where a plan does not count the people
-  function pathMap({ people = true } = {}) {
-    const solids = query(state, 'solid', 'position').filter((e) => !e.hidden && e.id !== 'hero');
+  // moved: { id, position }: the same with one person at another place, or with no such person (position null).
+  function pathMap({ people = true, moved = null } = {}) {
+    const solids = query(state, 'solid', 'position').map((e) => (e.id === moved?.id ? { ...e, position: moved.position } : e)).filter((e) => e.position && !e.hidden && e.id !== 'hero');
     const boxes = solids.filter((e) => e.solid.rect).map((e) => e.solid.rect);
     // A person or a solid thing near the hero (a person at work, a pot, a cart): its cells, so
     // that a walk goes around and never pushes into it (#44; a pot in a narrow way stopped a walk,
@@ -6341,6 +6342,57 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // Cells: a walk to a thing ends this near to it. A press from here to the thing walks to the stand point itself
   // (#215: at the desks a press of the walk ended at once, and the bundle never came to its desk).
   const THING_NEAR = 2.2;
+  // A person who stands in the only way out of a small place shuts the hero in (at grade 5 the teacher stood between
+  // the wall and a post, a pot stood on the other side, and each touch made the same plan): the person steps aside,
+  // to the nearest place that leaves the way open, and then the walk goes on.
+  const ASIDE = Object.freeze({ near: 12, most: 9 }); // half blocks
+  let after = null; // { tick, chosen, run }: the walk that goes on when the person is aside
+  function letOut(run) {
+    // The cells ahead are free: the person was in the way.
+    stuckCells.clear();
+    if (screen || faces || !pathMap().shut) return;
+    const h = hero();
+    const people = query(state, 'person', 'solid', 'position').filter((e) => !e.hidden && !e.lie && !e.sits && !e.follow && distHb(e.position, h.position) < ASIDE.near)
+      .sort((a, b) => distHb(a.position, h.position) - distHb(b.position, h.position));
+    for (const e of people) {
+      if (pathMap({ moved: { id: e.id, position: null } }).shut) continue;
+      const to = asideOf(e);
+      if (!to) continue;
+      const until = state.tick + Math.round(LINE_KEEP / STEP);
+      if (e.gathered) borrow(e, 'gather', { x: to.x, z: to.z });
+      else if (e.schedule) e.schedule.scene = { x: to.x, z: to.z, until };
+      const time = distHb(to, e.position) / FACES.speed;
+      endRooms();
+      rooms = [{ id: e.id, from: { ...e.position }, to, t: 0, time }];
+      after = { tick: state.tick + Math.ceil(time / STEP) + 1, chosen, run };
+      return;
+    }
+  }
+  function asideOf(e) {
+    const p = e.position;
+    const rects = workRects(state);
+    const h = hero().position;
+    // The person goes away from the hero, and does not come into the small place.
+    const free = (q) => (q.x - p.x) * (h.x - p.x) + (q.z - p.z) * (h.z - p.z) <= 0 && tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && Math.abs(env.groundY(q.x / 2, q.z / 2) - p.y) <= 1 && !inStairs(q)
+      && !rects.some((r) => q.x > r.x0 - 1 && q.x < r.x1 + 1 && q.z > r.z0 - 1 && q.z < r.z1 + 1) && !solidAt(q)
+      && !query(state, 'person', 'position').some((o) => o !== e && !o.hidden && distHb(o.position, q) < 2.5);
+    for (let r = 2; r <= ASIDE.most; r += 0.75) for (let i = 0; i < 16; i++) {
+      const at = (k) => ({ x: p.x + Math.sin((i * Math.PI) / 8) * k, z: p.z + Math.cos((i * Math.PI) / 8) * k });
+      const q = at(r);
+      // The person goes there in a line, and not through a wall.
+      let open = true;
+      for (let k = 1; open && k < r; k += 1) open = tileMap.walkable(Math.floor(at(k).x / 2), Math.floor(at(k).z / 2));
+      if (!open || !free(q) || pathMap({ moved: { id: e.id, position: { ...p, ...q } } }).shut) continue;
+      return { ...q, y: env.groundY(q.x / 2, q.z / 2) };
+    }
+    return null;
+  }
+  function stepAfter() {
+    if (!after || state.tick < after.tick) return;
+    const { run, chosen: c } = after;
+    after = null;
+    if (chosen === c && !screen && !hero().route) run();
+  }
   function walkToThing(target, onArrive) {
     const tile = { x: Math.floor(target.x), y: Math.floor(target.y) };
     // A large solid thing (the mat, a clump): the free cell nearest to it on the way (#44). With no
@@ -6349,7 +6401,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const from = heroFrom();
     const paths = pathMap();
     const way = pathToward(paths, from, tile) ?? pathToward(pathMap({ people: false }), from, tile);
-    if (way) return walkPath(way, null, onArrive, { x: target.x, y: target.y, d: THING_NEAR });
+    // A person who shuts the hero in steps aside, and the walk starts again.
+    if (way) return walkPath(way, null, onArrive, { x: target.x, y: target.y, d: THING_NEAR }, () => letOut(() => walkToThing(target, onArrive)));
     // The cell of the hero is already the open cell nearest to the point on the line to it.
     if (nearestOnLine(paths, from, tile)) return;
     const stop = edgeStop(from, tile);
@@ -10457,6 +10510,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepNearHeap();
     stepFaces();
     stepRooms();
+    stepAfter();
     stepCame();
     stepLater();
     stepStow();
