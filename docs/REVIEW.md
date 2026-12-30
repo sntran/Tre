@@ -1058,6 +1058,7 @@ These lines are new or changed since the section above. The key comes first, the
 - `star.thing.soldier`: lính quân Ân
 - `star.thing.scout`: lính trinh sát
 - `star.thing.serpent`: thuồng luồng
+- `star.thing.cakes`: chiếu bánh
 
 ### The small events and the ferry
 

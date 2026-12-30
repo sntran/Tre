@@ -39,6 +39,13 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
   const plot = session.farPlot?.();
   if (plot) return [{ x: plot.x, y: plot.y, h: groundY(plot.x, plot.y) + 3, who: null, thing: 'bundle-10', key: 'star.go.to', name: 'star.thing.plot', main: true }];
 
+  // The mat that the child left: its star leads back to it. In a practice it is the only star; in the village it shows
+  // while the child is not far (SIGN_FAR), and then the stars of the story come back.
+  const seat = session.seatLeft?.();
+  if (seat && (session.practice || Math.hypot(seat.x - hero().position.x / 2, seat.y - hero().position.z / 2) <= SIGN_FAR)) {
+    return [{ x: seat.x, y: seat.y, h: groundY(seat.x, seat.y) + 3, who: null, thing: 'banh-chung-cake', key: 'star.go.to', name: 'star.thing.cakes', main: true }];
+  }
+
   const stationIds = session.stations();
   if (stationIds.length) {
     return persons().filter((p) => p.kind === 'npc' && stationIds.includes(p.ref)).map((p) => ({ p, top: figureTop(p.entity) }))

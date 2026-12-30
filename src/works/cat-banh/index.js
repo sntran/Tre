@@ -474,6 +474,7 @@ export function createCat(ctx) {
     tick: (dt) => table.tick(dt),
     view: () => table.view(),
     covers: (p) => table.covers(p),
+    seatLeft: () => table.seatLeft(),
     end(why) {
       if (why === 'away') { table.stand(); return; }
       table.close();

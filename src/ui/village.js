@@ -274,7 +274,8 @@ export async function mountVillage(ctx, params = {}) {
   // The lines of the court of nhảy lò cò and the rope of nhảy dây (src/render/folk3d.js).
   const folkLayer = D.createFolkLayer(view.scene);
   const motes = D.createAmbient(view.scene, {
-    get kitchens() { return nearby().kitchens; },
+    // While the child sits at a mat, no smoke of a roof stands before the things of the mat.
+    get kitchens() { return session.workSits() ? [] : nearby().kitchens; },
     pots: places['giong-pot'] ? [{ x: places['giong-pot'].x / 2 + 0.5, y: places['giong-pot'].y / 2 + 1.1, z: places['giong-pot'].z / 2 + 0.6 }] : [],
     get incense() { return nearby().incense; },
     get flowers() { return nearby().flowers; },

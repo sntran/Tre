@@ -11050,6 +11050,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     waitingEvent,
     // The work leads the child to its place: after the talk of the staffs, the star of the clump
     // shows until the hero is at the clump (#187: "He said he would show me chop, but no chop.").
+    // Does the child sit at the mat of a work now (src/works)?
+    workSits: () => works.sits(),
+    // The place at the mat of a work of Tết that the child left (map cells), or null (src/works).
+    seatLeft: () => { const p = works.sits() ? null : works.seatLeft(); return p ? { x: p.x / 2, y: p.z / 2 } : null; },
     // The place of the plots of the planter now (map cells), when the child is so far away that the view
     // does not show them; or null. The second band of plots is behind the first one (#209: the child
     // heard "Cháu tìm ô ruộng", and saw no plot).

@@ -215,6 +215,7 @@ export function createTet(ctx) {
     },
     view: () => table.view(),
     covers: (p) => table.covers(p),
+    seatLeft: () => table.seatLeft(),
     end(why) {
       if (why === 'away') { table.stand(); return; }
       if (run && workOf(run.part)) ctx.end(workOf(run.part));

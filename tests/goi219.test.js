@@ -12,6 +12,7 @@ import { trayKey, fillKey, frameKey, cakeKey, roundKey, spillKey } from '../src/
 import { LINES } from '../src/works/goi-banh/data.js';
 import { tetLook, tetThing } from '../src/world/tetthings.js';
 import { workUnder } from '../src/world/hit.js';
+import { storyStars } from '../src/core/stars.js';
 
 const vi = JSON.parse(readFileSync(new URL('../i18n/vi.json', import.meta.url), 'utf8'));
 const en = JSON.parse(readFileSync(new URL('../i18n/en.json', import.meta.url), 'utf8'));
@@ -178,11 +179,25 @@ test('a finger on the ground: on the mat the child stays, beside it the child st
   const ground = (x, z) => { g.s.command({ type: 'tap', target: { ground: { x: x / 2, y: z / 2, h: 0, thing: false, object: null } } }); g.run(2); };
   ground(mid.x, mid.z);
   assert.ok(g.s.workState('goi-banh').sits, 'a finger that misses a thing of the mat changes nothing');
+  assert.equal(g.s.seatLeft(), null);
   assert.ok(g.s.placeAt(mid.x / 2, mid.z / 2).startsWith('work:'));
   const spot = [[24, 0], [0, 24], [-24, 0], [0, -24], [18, 18], [-18, 18]].map(([x, z]) => ({ x: mid.x + x, z: mid.z + z })).find((p) => g.s.tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)));
   ground(spot.x, spot.z);
   assert.ok(!g.s.workState('goi-banh').sits && !hero().sits, 'the child stands');
   assert.ok(Math.hypot(hero().position.x - at.x, hero().position.z - at.z) > 2, 'the child walks');
+  g.run(8);
+  // One star, over the place of the child at the mat. A touch on it and a press bring the child back.
+  const stars = () => storyStars({ data: g.s.data, profile: g.s.profile, state: g.s.state, session: g.s, mapData: g.s.map, groundY: () => 0, top: () => null });
+  const [star, ...more] = stars();
+  assert.deepEqual([star.name, more.length], ['star.thing.cakes', 0]);
+  assert.ok(vi[star.name] && Math.hypot(star.x * 2 - at.x, star.y * 2 - at.z) < 1);
+  g.s.command({ type: 'tap', target: { ground: { x: star.x, y: star.y, h: 0, thing: false, object: null, goal: true } } });
+  g.until(() => g.s.action()?.act === 'play');
+  g.press();
+  g.until(() => g.s.workState('goi-banh').sits);
+  assert.equal(stars().length, 0, 'no star at the mat');
+  // A touch on a thing of the mat from far away brings the child back too.
+  ground(spot.x, spot.z);
   g.run(8);
   g.tap(g.st().task.right);
   g.until(() => g.s.workState('goi-banh').sits);

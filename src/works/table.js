@@ -437,6 +437,8 @@ export function createTable(ctx, o) {
 
   return {
     put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view, covers,
+    // The place of the child at the mat while the child stands somewhere else (the star shows it), or null.
+    seatLeft: () => (on && !sits && step ? at(...o.child) : null),
     thing: (id) => things.get(id) ?? null,
     has: (id) => things.has(id),
     on: () => on,
