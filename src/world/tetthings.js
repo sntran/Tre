@@ -241,11 +241,11 @@ const THINGS = {
     for (const [i, [x, z]] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]].entries()) parts.push(box(`stone${i}`, x - 0.6, x + 0.6, 0, Y, z - 0.6, z + 0.6, i % 2 ? 'ashLight' : 'ash'));
     for (const [i, [x, z]] of [[-0.9, 1.6], [0.1, 1.9], [1.1, 1.5]].entries()) parts.push(box(`wood${i}`, x - 0.2, x + 0.2, 0, 0.35, z - 1.4, z + 1.9, i % 2 ? 'ochre' : 'wood'));
     // The fire: small (1) or high (2).
-const tall = Number(fire) > 1 ? 1 : 0.5;
-    if (Number(fire)) for (const [i, [x, h]] of [[-1.5, 1.5], [-0.8, 2.2], [-0.1, 1.7], [0.6, 2.4], [1.3, 1.6]].entries()) {
+    const tall = Number(fire) > 1 ? 1 : 0.5;
+    if (Number(fire)) for (const [i, [x, h]] of [[-1.4, 1.7], [-0.5, 2.4], [0.4, 1.8], [1.3, 2.2]].entries()) {
       // Each flame is a red block with a yellow heart, and it gets thin at its end.
       const z = 2.2 + (i % 2) * 0.35;
-      for (const [k, [r, from, to, c, out]] of [[0.32, 0.1, h * 0.65, 'vermilion', 0], [0.17, h * 0.65, h, 'vermilion', 0], [0.19, 0.1, h * 0.42, 'yellow', 0.08], [0.09, h * 0.42, h * 0.62, 'yellow', 0.08]].entries()) {
+      for (const [k, [r, from, to, c, out]] of [[0.36, 0.1, h * 0.65, 'vermilion', 0], [0.18, h * 0.65, h, 'vermilion', 0], [0.19, 0.1, h * 0.5, 'yellow', 0.08]].entries()) {
         const [a, b] = [Math.max(0.1, from * tall), 0.1 + to * tall];
         parts.push(box(`flame${i}${k}`, x - r, x + r, a, b, z, z + 0.6 + out, c), box(`flameE${i}${k}`, z, z + 0.6 + out, a, b, -x - r, -x + r, c));
       }
@@ -376,11 +376,12 @@ const cornersOf = (q) => Array.from({ length: q.length / 2 }, (_, i) => [q[i * 2
 // The boxes of a piece with convex corners [[x, z], …] (half blocks): rows along x, each with the five layers. A row
 // of a slanted side ends in a step, as all round things of the game.
 const ROW = 0.34;
+const ROWS = 8; // at most: a figure has at most 64 parts
 function pieceParts(points) {
   const zs = points.map((p) => p[1]);
   const z0 = Math.min(...zs);
   const z1 = Math.max(...zs);
-  const n = Math.max(1, Math.round((z1 - z0) / ROW));
+  const n = Math.max(1, Math.min(ROWS, Math.round((z1 - z0) / ROW)));
   const h = (z1 - z0) / n;
   const spans = [];
   for (let i = 0; i < n; i++) {
