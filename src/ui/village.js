@@ -14,6 +14,7 @@ import { levelOf } from '../core/growth.js';
 import { MINI, VILLAGE, toMini, miniKind, onMini, villageMapItems } from '../world/minimap.js';
 import { C } from '../render/palette.js';
 import { STEP } from '../core/world/step.js';
+import { nearGround } from '../core/soundplaces.js';
 import { gustsAt, windyOn, dayIndex, mealAt, isTet, rareOn, starOn, puddlesAt } from '../core/world/ambient.js';
 import { rainOf } from '../core/world/systems/sky.js';
 import { framePoints } from '../core/world/raids.js';
@@ -1234,9 +1235,7 @@ export async function mountVillage(ctx, params = {}) {
     // The sound of the place changes with the light and the rain.
     if (frames % 30 === 0) {
       const sk = state.sky ?? { night: 0, rain: 0 };
-      // The wind in the leaves: a soft hiss, louder while a gust goes over the paddies and the hedges.
-      const g = gustsAt(state.seed, state.tick * STEP, data.day?.ambient);
-      ctx.bus.emit('ambience', busy ? null : { day: 1 - sk.night, night: sk.night, rain: sk.rain, wind: Math.max(g.paddy, g.hedge) });
+      ctx.bus.emit('ambience', soundScene(sk));
     }
     if (meter && now - since > 1000) {
       const s = view.stats();
@@ -2128,7 +2127,6 @@ export async function mountVillage(ctx, params = {}) {
         }
         return;
       case 'raid':
-        ctx.bus.emit('raid', ev.on);
         raidView.event(ev);
         return;
       case 'lose':
@@ -2147,6 +2145,30 @@ export async function mountVillage(ctx, params = {}) {
         return;
       default: worldEvent(ev);
     }
+  }
+  // The moment for the ears (#222, src/ui/audio.js): the place of the hero with all that sounds near it, and what goes on.
+  function soundScene(sk) {
+    const hero = getEntity(state, 'hero').position;
+    const hour = (state.clock.minutes % 1440) / 60;
+    // The wind in the leaves: a soft hiss, louder while a gust goes over the paddies and the hedges.
+    const g = gustsAt(state.seed, state.tick * STEP, data.day?.ambient);
+    const pots = [];
+    const fires = [];
+    const children = [];
+    const roosters = [];
+    for (const e of state.entities) {
+      if (!e.position || e.hidden) continue;
+      if (/^life:.*:0$/.test(e.id) && e.look?.startsWith?.('chicken')) roosters.push(e.position);
+      else if (/child/.test(e.id)) children.push(e.position);
+    }
+    const work = session.workSounds();
+    if (work?.pot) pots.push(work.pot);
+    if (work?.fire) fires.push(work.fire);
+    if (mealAt(hour, data.day?.ambient)) for (const k of nearby().kitchens) fires.push({ x: k.x * 2, z: k.z * 2 });
+    return {
+      raid: session.raiding(), hush: session.hush(), pot: Boolean(work?.pot), tet: Boolean(work?.tet) || isTet(dayIndex(state.clock.minutes), data.day?.ambient), hour,
+      place: { hero, near: nearGround((x, z) => tileMap.groundAt(Math.floor(x / 2), Math.floor(z / 2)), hero), fires, pots, children, roosters, hour, night: sk.night, rain: sk.rain, wind: Math.max(g.paddy, g.hedge), az: view.angle },
+    };
   }
   // What the world did in a step: sounds, hearts, splashes, and dust.
   function worldEvent(ev) {

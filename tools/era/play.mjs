@@ -15,6 +15,8 @@
 // does nothing for so many seconds, one time at each tenth turn; the log says when.
 // --girl: the child touches "Bạn gái" and keeps the look that comes with it (#216). A frame also comes at each
 // card of a new print.
+// --sound: the log of the sounds goes to out/sound.json, with a voice that takes its time for each line (a browser in a
+// test has no voice); tools/sound-log.mjs --check makes the recording and checks it (#222).
 // --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
 // not come, when the game has an error, or when the diary shows a child who finds no way.
@@ -38,6 +40,7 @@ const sides = opt('--sides', '').split(',').filter(Boolean);
 const every = Number(opt('--every', 1));
 const days = Number(opt('--days', 4));
 const diary = args.includes('--diary');
+const sound = args.includes('--sound');
 const stops = opt('--stops', '').split(',').filter(Boolean).map(Number);
 const require = createRequire(import.meta.url);
 let playwright;
@@ -65,6 +68,19 @@ await page.addInitScript(() => {
   window.__spoken = [];
   const say = window.speechSynthesis?.speak?.bind(window.speechSynthesis);
   if (say) window.speechSynthesis.speak = (u) => { window.__spoken.push(u.text); say(u); };
+});
+// A voice for a browser with no voice: it says a line for as long as a person does (0.085 seconds for a letter).
+if (sound) await page.addInitScript(() => {
+  const line = [];
+  let timer = null;
+  const next = () => {
+    const u = line[0];
+    if (!u) return;
+    u.onstart?.({});
+    timer = setTimeout(() => { line.shift(); u.onend?.({}); u.dispatchEvent?.(new Event('end')); next(); }, 200 + u.text.trim().length * 85);
+  };
+  const voice = { speak: (u) => { window.__spoken.push(u.text); line.push(u); if (line.length === 1) next(); }, cancel: () => { clearTimeout(timer); line.length = 0; }, getVoices: () => [], pause() {}, resume() {}, addEventListener() {}, get speaking() { return line.length > 0; }, get pending() { return line.length > 1; } };
+  Object.defineProperty(window, 'speechSynthesis', { value: voice, configurable: true });
 });
 // The days that went by since the start of the play: the clock of the browser is so many days later.
 await page.addInitScript(() => {
@@ -162,6 +178,23 @@ await page.evaluate(() => {
     last = c ?? last;
   }).observe(document.body, { childList: true, subtree: true });
 });
+// The log of the sounds: written each 30 seconds, so that a play that stops has one too.
+let soundOut = 0;
+const listen = async () => {
+  if (!sound) return;
+  const n = (soundOut += 1);
+  await page.evaluate(async () => { const a = await import('/src/ui/audio.js'); window.__sound = a.recordSound(); window.__soundCost = a.soundCost; });
+  const write = async () => {
+    const x = await page.evaluate(() => ({ log: window.__sound?.log ?? [], cost: window.__soundCost?.() ?? null })).catch(() => null);
+    if (!x) return;
+    writeFileSync(`${out}/sound${n > 1 ? `-${n}` : ''}.json`, JSON.stringify(x.log));
+    writeFileSync(`${out}/sound-cost.json`, JSON.stringify(x.cost));
+  };
+  const timer = setInterval(() => (n === soundOut ? write() : clearInterval(timer)), 30000);
+  timer.unref();
+  return write;
+};
+let saveSound = await listen();
 let result = null;
 const sidesDone = []; // the side works that are done, also on an earlier day of the play
 try {
@@ -175,6 +208,7 @@ try {
     result.day = day;
     if (!result.rested) break;
     before = result;
+    await saveSound?.();
     log(`== the rest after ${result.turns} turns: day ${day + 1}`);
     await tap(page.locator('.btn.big.red:visible, .btn.red:visible').last());
     await page.waitForTimeout(1500);
@@ -187,11 +221,13 @@ try {
     await page.waitForFunction(() => window.tre.activeVillage, null, { timeout: 120000 });
     await page.waitForTimeout(2000);
     await shot(`day-${day + 1}`);
+    saveSound = await listen();
   }
 } catch (e) {
   problems.push(`the play stopped: ${e.message.slice(0, 600)}`);
   await shot('stopped');
 }
+await saveSound?.();
 if (!result?.ok) problems.push('the child did not come to the end');
 if (diary) {
   const list = await page.evaluate(() => window.tre.playDiary.list()).catch(() => []);

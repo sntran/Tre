@@ -367,6 +367,7 @@ export function createGoi(ctx) {
     act: (add, reach) => table.act(add, reach),
     targets: () => table.targets(),
     marks: () => table.marks(),
+    sounds: () => (run ? { tet: true } : null),
     lights: () => table.lights(),
     touch: (id) => table.touch(id),
     help: () => table.wave(),

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tre: the sounds</title>
+<style>
+  body { font: 17px/1.5 Georgia, serif; background: #f3e9d2; color: #2b2320; margin: 0 auto; padding: 20px; max-width: 860px; }
+  h1, h2 { font-weight: 700; margin: 1.2em 0 .3em; }
+  p { margin: .3em 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: .5em 0 1em; }
+  button { font: inherit; padding: 10px 14px; border: 2px solid #2b2320; border-radius: 6px; background: #fbf5e6; color: inherit; cursor: pointer; }
+  button.on { background: #c8452f; color: #fff8e8; }
+  button.stop { background: #2b2320; color: #fbf5e6; }
+  #now { min-height: 1.5em; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>The sounds of Tre</h1>
+<p>All sounds are made in code (<code>src/sound/</code>, <code>src/ui/audio.js</code>). Press a button to hear it alone.</p>
+<div class="row"><button class="stop" id="stop">Stop</button><button id="voice">A person speaks</button><span id="now"></span></div>
+<h2>The four instruments</h2>
+<p>Sáo trúc has breath and a soft start. Đàn bầu has one string that bends from note to note. Đàn tranh is plucked. Trống has a deep skin and a rim.</p>
+<div class="row" id="instruments"></div>
+<h2>The six tunes</h2>
+<p>Our own tunes, in the five notes of the north. Each one has four phrases. They come in a new order each time.</p>
+<div class="row" id="tunes"></div>
+<h2>The phrases</h2>
+<div class="row" id="phrases"></div>
+<h2>The place</h2>
+<div class="row" id="places"></div>
+<h2>The acts and the things</h2>
+<div class="row" id="acts"></div>
+<script type="module">
+import { TUNES, notesOf, pitch } from '../../src/core/music.js';
+import { PLACES } from '../../src/core/soundplaces.js';
+import { PLAY } from '../../src/sound/instruments.js';
+import { createMixer } from '../../src/sound/mixer.js';
+import { drawSound, SOUND_NAMES } from '../../src/ui/audio.js';
+
+let ac = null;
+let mixer = null;
+let timer = null;
+const now = document.getElementById('now');
+function stop() {
+  clearInterval(timer);
+  ac?.close();
+  ac = mixer = null;
+  now.textContent = '';
+  for (const b of document.querySelectorAll('button.on')) b.classList.remove('on');
+}
+function start(label, b) {
+  stop();
+  ac = new AudioContext();
+  mixer = createMixer(ac, { effects: drawSound, seed: Date.now() % 100000, start: 0.1 });
+  timer = setInterval(() => mixer.tick(ac.currentTime), 100);
+  now.textContent = label;
+  b.classList.add('on');
+}
+const add = (row, label, play) => {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.dataset.sound = `${row}:${label}`;
+  b.onclick = () => { if (b.classList.contains('on')) return stop(); start(label, b); play(); };
+  document.getElementById(row).append(b);
+};
+const line = (who, root, notes) => () => {
+  const out = ac.createGain();
+  out.gain.value = 0.6;
+  out.connect(ac.destination);
+  let t = ac.currentTime + 0.1;
+  for (const [n, len, to] of notes) { PLAY[who](ac, out, t, { f: pitch(root, n), to: to === undefined ? null : pitch(root, to), len, v: 0.9 }); t += len; }
+};
+add('instruments', 'Sáo trúc', line('sao', 392, [[0, 0.8], [2, 0.8], [3, 1.6], [4, 0.5], [3, 0.5], [2, 2]]));
+add('instruments', 'Đàn bầu', line('bau', 261.63, [[3, 2, 4], [2, 1.5], [5, 2.4, 4], [2, 2.5, 3]]));
+add('instruments', 'Đàn tranh', line('tranh', 293.66, [[-5, 0.4], [-2, 0.4], [0, 0.4], [2, 0.4], [3, 0.8], [5, 0.4], [4, 0.4], [3, 0.4], [2, 1.6]]));
+add('instruments', 'Trống', line('trong', 100, [[0, 0.5], [0, 0.5], [0, 0.25], [0, 0.25], [0, 1]]));
+add('instruments', 'Trống: the rim', line('rim', 100, [[0, 0.25], [0, 0.25], [0, 0.5], [0, 0.25], [0, 0.5]]));
+for (const name of Object.keys(TUNES)) {
+  add('tunes', name, () => mixer.music(name, ac.currentTime + 0.05));
+  TUNES[name].phrases.forEach((_, phrase) => add('phrases', `${name} ${phrase + 1}`, () => {
+    const out = ac.createGain();
+    out.gain.value = 0.6;
+    out.connect(ac.destination);
+    for (const n of notesOf(name, { phrase, lead: TUNES[name].leads[0], low: Boolean(TUNES[name].phrases[phrase].low) }).notes) PLAY[n.who](ac, out, ac.currentTime + 0.1 + n.t, n);
+  }));
+}
+for (const name of PLACES) add('places', name, () => mixer.place({ [name]: { v: 1, pan: 0 } }, ac.currentTime + 0.05));
+for (const name of SOUND_NAMES) add('acts', name, () => mixer.act(name, 1, ac.currentTime + 0.05));
+document.getElementById('stop').onclick = stop;
+document.getElementById('voice').onclick = (e) => { const on = e.target.classList.toggle('on'); mixer?.voice(on, ac.currentTime); };
+window.sounds = { stop, state: () => mixer?.state() ?? null };
+</script>
+</body>
+</html>

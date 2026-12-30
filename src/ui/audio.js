@@ -1,34 +1,30 @@
-import { unlockSpeech } from './speak.js';
+import { unlockSpeech, speaking } from './speak.js';
+import { createMixer } from '../sound/mixer.js';
+import { noiseSource } from '../sound/instruments.js';
+import { placeLevels } from '../core/soundplaces.js';
+import { tuneFor } from '../core/music.js';
 
-// Sound with the Web Audio API: short sound effects and simple music.
-// The sounds are made in code, so the game needs no sound files.
-// The music uses a five-note scale, like the sáo trúc (bamboo flute) and the trống (drum).
+// Sound with the Web Audio API. The sounds are made in code, so the game needs no sound files. Here are the short sounds
+// of the acts and of the things, and the wire between the game and the mixer (src/sound/mixer.js), which plays the
+// music, the place, and the acts, and which makes room for the voice (#222).
 
 let ac = null;
-let master = null;
-let musicGain = null;
-let soundOn = true;
-let musicOn = true;
-let musicTimer = null;
-let musicStep = 0;
-let musicMode = null;
-// The output of the sound that plays now: a gain for a soft sound of a far thing (#49), else null.
-let out = null;
+let mixer = null;
+let options = { sound: true, music: true };
+// Where a short sound goes while it is made: { ac, dest }.
+let pen = null;
 
 function audio() {
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ac = new AC();
-    master = ac.createGain();
-    master.gain.value = 0.5;
-    master.connect(ac.destination);
-    musicGain = ac.createGain();
-    musicGain.gain.value = 0.18;
-    musicGain.connect(master);
+    mixer = createMixer(ac, { effects: drawSound, seed: Math.floor(Math.random() * 1e9), start: ac.currentTime + 0.5 });
+    mixer.options(options, ac.currentTime);
   }
   return ac;
 }
+const running = () => ac?.state === 'running';
 
 // Browsers start sound only after a tap.
 export function unlockAudio() {
@@ -37,41 +33,41 @@ export function unlockAudio() {
   if (a && a.state !== 'running') a.resume().catch(() => {});
 }
 
-function tone(freq, start, length, { type = 'sine', volume = 0.3, glide = null, dest = null } = {}) {
-  const a = audio();
-  if (!a) return;
-  const osc = a.createOscillator();
-  const g = a.createGain();
+function tone(freq, start, length, { type = 'sine', volume = 0.3, glide = null } = {}) {
+  const osc = pen.ac.createOscillator();
+  const g = pen.ac.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, start);
   if (glide) osc.frequency.exponentialRampToValueAtTime(glide, start + length);
   g.gain.setValueAtTime(0.0001, start);
   g.gain.exponentialRampToValueAtTime(volume, start + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, start + length);
-  osc.connect(g).connect(dest ?? out ?? master);
+  // The edges of a saw and of a square are hard: a filter makes them round, as wood and throats do.
+  if (type === 'sawtooth' || type === 'square') {
+    const round = pen.ac.createBiquadFilter();
+    round.type = 'lowpass';
+    round.frequency.value = 2400;
+    osc.connect(round).connect(g).connect(pen.dest);
+  } else osc.connect(g).connect(pen.dest);
   osc.start(start);
   osc.stop(start + length + 0.05);
 }
 
-function noise(start, length, { volume = 0.3, filter = 1200, q = 1, sweep = null, dest = null } = {}) {
-  const a = audio();
-  if (!a) return;
-  const size = Math.floor(a.sampleRate * length);
-  const buffer = a.createBuffer(1, size, a.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
-  const src = a.createBufferSource();
-  src.buffer = buffer;
-  const f = a.createBiquadFilter();
+function noise(start, length, { volume = 0.3, filter = 1200, q = 1, sweep = null } = {}) {
+  const src = noiseSource(pen.ac, { loop: true });
+  const f = pen.ac.createBiquadFilter();
   f.type = 'bandpass';
   f.frequency.setValueAtTime(filter, start);
   if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, start + length);
   f.Q.value = q;
-  const g = a.createGain();
-  g.gain.setValueAtTime(volume, start);
+  // A start of 4 thousandths of a second: a noise that is there at once is a click.
+  const g = pen.ac.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(volume, start + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, start + length);
-  src.connect(f).connect(g).connect(dest ?? out ?? master);
-  src.start(start);
+  src.connect(f).connect(g).connect(pen.dest);
+  src.start(start, ((filter + length * 97) % 19) / 19);
+  src.stop(start + length + 0.01);
 }
 
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
@@ -167,165 +163,68 @@ const SOUNDS = {
 // The names of the sounds, for the test that each sound of the world plays (#86).
 export const SOUND_NAMES = Object.keys(SOUNDS);
 
-// The sound of the place: insects by day, frogs by night, the rain, and the wind. Quiet loops.
-let amb = null;
-function ambience() {
-  const a = audio();
-  if (!a) return null;
-  if (amb) return amb;
-  const loop = (filterType, freq, q) => {
-    const size = a.sampleRate * 2;
-    const buffer = a.createBuffer(1, size, a.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-    const f = a.createBiquadFilter();
-    f.type = filterType;
-    f.frequency.value = freq;
-    f.Q.value = q;
-    const g = a.createGain();
-    g.gain.value = 0;
-    src.connect(f).connect(g).connect(master);
-    src.start();
-    return g;
-  };
-  const insects = loop('bandpass', 4800, 6);
-  // Insects sing in pulses.
-  const lfo = a.createOscillator();
-  const depth = a.createGain();
-  lfo.frequency.value = 7;
-  depth.gain.value = 0.5;
-  const pulse = a.createGain();
-  pulse.gain.value = 0.5;
-  lfo.connect(depth).connect(pulse.gain);
-  lfo.start();
-  insects.disconnect();
-  insects.connect(pulse).connect(master);
-  amb = { insects, rain: loop('lowpass', 900, 0.5), wind: loop('bandpass', 420, 0.7), frogs: 0, timer: null, level: { day: 0, night: 0, rain: 0 } };
-  return amb;
-}
-
-// level: { day, night, rain, wind } from 0 to 1, or null for silence (away from the world).
-export function setAmbience(level) {
-  const a = audio();
-  if (!a || a.state !== 'running') return;
-  const x = ambience();
-  if (!x) return;
-  const on = soundOn && level;
-  const t = a.currentTime;
-  x.insects.gain.setTargetAtTime(on ? 0.03 * level.day : 0, t, 0.5);
-  x.rain.gain.setTargetAtTime(on ? 0.12 * level.rain : 0, t, 0.5);
-  x.wind.gain.setTargetAtTime(on ? 0.015 + 0.07 * (level.wind ?? 0) : 0, t, 0.8);
-  x.level = on ? level : { day: 0, night: 0, rain: 0 };
-  // Frogs croak now and then at night.
-  if (on && level.night > 0.5 && !x.timer) {
-    const croak = () => {
-      x.timer = null;
-      if (x.level.night <= 0.5) return;
-      const c = audio().currentTime + 0.02;
-      const n = 1 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < n; i++) tone(110 + Math.random() * 40, c + i * 0.18, 0.12, { type: 'square', volume: 0.04 * x.level.night, glide: 80 });
-      x.timer = setTimeout(croak, 700 + Math.random() * 1800);
-    };
-    x.timer = setTimeout(croak, 300);
+// Make one short sound: in the game, on the page of the sounds, or in a recording.
+export function drawSound(context, dest, name, volume = 1, t = context.currentTime + 0.01) {
+  if (!SOUNDS[name]) return;
+  let to = dest;
+  if (volume < 1) {
+    to = context.createGain();
+    to.gain.value = volume;
+    to.connect(dest);
   }
+  pen = { ac: context, dest: to };
+  try { SOUNDS[name](t); } finally { pen = null; }
 }
 
 // sound: a name, or { name, volume } for a sound of the world at a distance (src/core/hearing.js).
 export function play(sound) {
-  if (!soundOn) return;
-  const a = audio();
-  if (!a || a.state !== 'running') return;
+  if (!audio() || !running()) return;
   const name = typeof sound === 'string' ? sound : sound?.name;
-  const volume = typeof sound === 'string' ? 1 : (sound?.volume ?? 1);
-  if (volume < 1) {
-    out = a.createGain();
-    out.gain.value = volume;
-    out.connect(master);
-  }
-  try {
-    SOUNDS[name]?.(a.currentTime + 0.01);
-  } finally {
-    out = null;
-  }
-}
-
-// Simple music: a flute line and a drum. mode: 'village' or 'raid' (faster).
-const MELODY = {
-  village: [0, 2, 3, 2, 4, 3, 2, 0, 1, 2, 0, -1, 0, 2, 3, 4, 3, 2, 1, 0, -1, -1, 0, -1],
-  raid: [0, 0, 3, 3, 4, 3, 2, 0, 0, 0, 3, 4, 5, 4, 3, 2],
-};
-
-function musicTick() {
-  const a = audio();
-  if (!musicOn || !musicMode) return;
-  const beat = musicMode === 'raid' ? 0.22 : 0.42;
-  if (!a || a.state !== 'running') {
-    // Wait until a tap starts the sound.
-    clearTimeout(musicTimer);
-    musicTimer = setTimeout(musicTick, 500);
-    return;
-  }
-  const line = MELODY[musicMode];
-  const t = a.currentTime + 0.05;
-  const note = line[musicStep % line.length];
-  if (note >= 0) {
-    // A soft flute tone with a little vibrato.
-    const osc = a.createOscillator();
-    const lfo = a.createOscillator();
-    const lfoGain = a.createGain();
-    const g = a.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = PENTA[note];
-    lfo.frequency.value = 5;
-    lfoGain.gain.value = 6;
-    lfo.connect(lfoGain).connect(osc.frequency);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 1.8);
-    osc.connect(g).connect(musicGain);
-    osc.start(t);
-    lfo.start(t);
-    osc.stop(t + beat * 2);
-    lfo.stop(t + beat * 2);
-  }
-  if (musicStep % 4 === 0) tone(80, t, 0.3, { volume: 0.5, glide: 50, dest: musicGain });
-  musicStep += 1;
-  clearTimeout(musicTimer);
-  musicTimer = setTimeout(musicTick, beat * 1000);
-}
-
-export function setMusic(mode) {
-  if (mode === musicMode) return;
-  musicMode = mode;
-  musicStep = 0;
-  clearTimeout(musicTimer);
-  if (mode && musicOn) musicTimer = setTimeout(musicTick, 200);
+  mixer.act(name, sound?.volume ?? 1, ac.currentTime + 0.01);
 }
 
 export function setSoundOptions({ sound, music }) {
-  soundOn = sound;
-  musicOn = music;
-  if (!musicOn) clearTimeout(musicTimer);
-  else if (musicMode) {
-    clearTimeout(musicTimer);
-    musicTimer = setTimeout(musicTick, 200);
-  }
+  options = { sound, music };
+  mixer?.options(options, ac.currentTime);
+}
+
+// What the game says about this moment (src/ui/village.js, two times a second): { place (for placeLevels), raid, hush,
+// pot, tet, hour }, or null away from the world.
+let scene = null;
+let spent = { ms: 0, looks: 0 }; // the time of this work, for the check on a phone
+export const soundCost = () => ({ ...spent, ...(mixer?.state() ?? {}) });
+// The log of the sounds of a play, for tools/sound-log.mjs. The times are seconds of the sound clock.
+export function recordSound() {
+  audio();
+  return mixer ? { log: mixer.record(), now: () => ac.currentTime } : null;
+}
+
+const LOOK = 100; // milliseconds
+function look() {
+  if (!mixer || !running()) return;
+  const from = performance.now();
+  const t = ac.currentTime + 0.01;
+  mixer.voice(speaking(), t);
+  mixer.music(scene ? tuneFor(scene) : null, t, Boolean(scene?.hush));
+  mixer.tick(ac.currentTime);
+  spent.ms += performance.now() - from;
+  spent.looks += 1;
+}
+export function setScene(value) {
+  const from = performance.now();
+  // A small change of the place needs no word: the hero stands still most of the time.
+  scene = value;
+  if (mixer && running()) mixer.place(value?.place ? placeLevels(value.place) : null, ac.currentTime + 0.01);
+  spent.ms += performance.now() - from;
 }
 
 // Connect sounds to the event bus.
 export function connectAudio(bus) {
   bus.on('sound', play);
   bus.on('settings', (s) => setSoundOptions(s));
-  bus.on('scene', (name) => {
-    setMusic(name === 'village' ? 'village' : null);
-    if (name !== 'village') setAmbience(null);
-  });
-  bus.on('ambience', setAmbience);
-  // A raid in the village: the faster music while it goes on.
-  bus.on('raid', (on) => setMusic(on ? 'raid' : 'village'));
+  bus.on('scene', (name) => { if (name !== 'village') setScene(null); });
+  bus.on('ambience', setScene);
+  setInterval(look, LOOK);
   // iOS starts sound only in a tap that ends (touchend, pointerup, or click).
   const unlock = () => {
     unlockAudio();

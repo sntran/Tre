@@ -445,6 +445,11 @@ export function createNoi(ctx) {
       const k = Math.max(0, Math.min(1, (run.minutes - START) / (DAWN - START)));
       return { on: Math.max(0, Math.min(1, k * 6, (1 - k) * 8)), turn: k * 1.6, moon: k, fall: run.fall >= 0 && run.fall < 1 ? run.fall : null };
     },
+    // The fire and the song of the pot, from the first flame on.
+    sounds() {
+      const at = run ? table.at(...PLACES.fire) : null;
+      return at ? { pot: run.fire > 0 ? at : null, fire: run.fire > 0 ? at : null, tet: true } : null;
+    },
     touch: (id) => table.touch(id),
     help: () => table.wave(),
     tick,

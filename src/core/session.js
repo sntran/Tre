@@ -1564,6 +1564,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const at = dayDefs.jobs[id].kind === 'event' ? eventSpot(id, profile.days.day) : dayDefs.jobs[id].at?.map((v, i) => v + [map.spawn.x, map.spawn.y][i]);
     return at ? { x: at[0], y: at[1] } : null;
   }
+  const NO_MUSIC = new Set(['giong.speaks', 'giong.grown']); // the talks with no music (#222)
   const BAND_PEOPLE = ['grandma', 'elder', 'teacher', 'smith', 'fisher', 'healer', 'woodcutter'];
   const MAT_CLEAR = 9; // half blocks around the mat of the evening with no animal
   const DAY_CALL = 16; // half blocks: bà says who needs the child only when she is beside the child
@@ -10866,6 +10867,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     workState: (id) => works.state(id),
     workLights: () => works.lights(),
     workSky: () => works.sky(),
+    // What sounds at the open work (#222), and is this a great moment with no music: a scene of the legend, the growth
+    // of Gióng, and his first words.
+    workSounds: () => works.sounds(),
+    hush: () => Boolean(legend || growing || (screen?.screen === 'dialogue' && NO_MUSIC.has(screen.id))),
+    raiding: () => raidOn(),
     // The folk game that goes on: { kind, phase, rounds, skill, call, count, court, hops }, or null.
     folk: () => folk.stateOf(),
     // The events since the last call.

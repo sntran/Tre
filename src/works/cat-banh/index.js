@@ -445,6 +445,7 @@ export function createCat(ctx) {
     act: (add, reach) => table.act(add, reach),
     targets: () => table.targets(),
     marks: () => table.marks(),
+    sounds: () => (run ? { tet: true } : null),
     lights: () => table.lights(),
     // o.to: the peg where the finger went up after a pull from the first one.
     touch(id, { to } = {}) {
