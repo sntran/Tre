@@ -1038,7 +1038,7 @@
           "mood": "happy",
           "choices": [
             {
-              "textKey": "dlg.practice.end.stay",
+              "textKey": "dlg.grandma.practice.stay",
               "icon": "star",
               "effects": [
                 {
@@ -1047,7 +1047,7 @@
               ]
             },
             {
-              "textKey": "dlg.practice.end.back",
+              "textKey": "dlg.grandma.practice.back",
               "icon": "back",
               "effects": [
                 {

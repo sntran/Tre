@@ -2823,6 +2823,8 @@
   "rope.leave": "OK, we jump again later.",
   "dlg.loco-child.practice.end.n1": "That was fun! Now you choose: stay and play more, or go back.",
   "dlg.grandma.practice.end.n1": "You did that so well, {name}! Stay and play on, or go back. You choose.",
+  "dlg.grandma.practice.stay": "I will stay and play with you.",
+  "dlg.grandma.practice.back": "I will go back.",
   "dlg.rope-child.practice.end.n1": "That was fun! Now you choose: stay and jump more, or go back.",
   "practiceLink.nhay-lo-co.title": "Hopscotch",
   "practiceLink.nhay-lo-co.line": "Play hopscotch with the children of Phù Đổng, and count on from square to square.",

@@ -27,6 +27,8 @@ export const WORKS = {
   'goi-banh': visit('goi-banh'),
   'noi-banh': visit('noi-banh'),
   'cat-banh': visit('cat-banh'),
+  // The whole evening of Tết (#223). answer: bà asks after each part, and this child goes on.
+  tet: { practice: 'tet', answer: 0, done: (s) => Boolean(s.profile.tet?.tet?.done) },
   bridge: { at: ['phu-dong', 46, 61], clock: 540, flags: { 'trial.fisher.done': true }, done: (s, heard) => heard.some((e) => e.type === 'solid') },
   ferry: { at: ['phu-dong', 3, 62], clock: 13660, steps: [{ do: { type: 'puzzle', id: 'ferry' } }], done: (s) => Boolean(s.puzzles?.state().ferry?.solved) },
   pots: { at: ['phu-dong', 42, 28], clock: 13660, flags: { 'trial.healer.done': true }, steps: [{ do: { type: 'puzzle', id: 'pots' } }], done: (s) => Boolean(s.puzzles?.state().pots?.solved) },
@@ -147,7 +149,7 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     if (s.screen) {
       const last = heard.findLast((e) => e.type === 'open');
       const n = last?.choices?.length ?? 0;
-      if (s.screen === 'dialogue' && n) s.command({ type: 'choose', n: Math.floor(random.next() * n) });
+      if (s.screen === 'dialogue' && n) s.command({ type: 'choose', n: def.answer ?? Math.floor(random.next() * n) });
       else s.command({ type: s.screen === 'dialogue' || s.screen === 'say' ? 'next' : 'close' });
       run(0.5);
       continue;

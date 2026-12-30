@@ -28,7 +28,7 @@ export const MORNING = Object.freeze([
   { id: 'npc:smith', look: 'smith', at: [5.6, -16.5], from: [15, -19], gift: 'tet:kieng' },
   { id: FISHER, look: 'fisher', at: [8, -8.4], from: [16, -9], gift: 'fish' },
   { id: HEALER, look: 'healer', at: [-8, -8.4], from: [-16, -9], gift: 'herb-ngai' },
-  { id: 'npc:woodcutter', look: 'woodcutter', at: [2.8, -9], from: [13, -13], gift: 'tet:ong' },
+  { id: 'npc:woodcutter', look: 'woodcutter', at: [2.1, -9], from: [13, -13], gift: 'tet:ong' },
   { id: 'npc:duck-girl', look: 'duck-girl', at: [-2.8, -9], from: [-13, -13], gift: 'duckling-tet' },
   { id: 'npc:loco-child', look: 'loco-child', at: [7, 0.2], from: [15, 2], gift: 'stone' },
   { id: 'npc:loco-child-2', look: 'loco-child-2', at: [-7, -1], from: [-15, 1], gift: 'tet:hoa' },
