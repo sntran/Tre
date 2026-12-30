@@ -15,8 +15,8 @@ export const VIEW = Object.freeze([[-9.2, -17.5, 5], [9.2, -17.5, 5], [-9.2, 14]
 
 // The evening: the pot waits, and two neighbours come. from: where the person comes from.
 export const EVENING = Object.freeze([
-  { id: FISHER, look: 'fisher', at: [6, 7], from: [14, 9], gift: 'tet:cui', to: [2.2, 6] },
-  { id: HEALER, look: 'healer', at: [-6, 7], from: [-14, 9], gift: 'tet:la-pile:6', to: [-2.2, 6] },
+  { id: FISHER, look: 'fisher', at: [6, 9], from: [14, 11], gift: 'tet:cui', to: [2.2, 6] },
+  { id: HEALER, look: 'healer', at: [-6, 9], from: [-14, 11], gift: 'tet:la-pile:6', to: [-2.2, 6] },
 ]);
 export const POT = Object.freeze([0, -2]);
 export const BESIDE = Object.freeze({ child: [-5.6, -1.6], host: [5.6, -2.4] }); // the child and bà at the pot
