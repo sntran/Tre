@@ -36,6 +36,7 @@ export function createTable(ctx, o) {
   let homes = null; // where the persons stood before
   let seated = new Map(); // entity -> { u, v }
   let framed = null;
+  const guests = new Set(); // the persons who came only for this work
 
   const world = () => ctx.world();
   const ent = (id) => getEntity(world(), id);
@@ -49,6 +50,14 @@ export function createTable(ctx, o) {
     const x = mid.x + p.x * Math.cos(a) + p.z * Math.sin(a);
     const z = mid.z - p.x * Math.sin(a) + p.z * Math.cos(a);
     return { x, y: mid.y + up, z };
+  }
+
+  // The place of the mat under a point of the world: [u, v].
+  function place({ x, z }) {
+    const a = turnNow();
+    const [dx, dz] = [x - mid.x, z - mid.z];
+    const [px, pz] = [dx * Math.cos(a) - dz * Math.sin(a), dx * Math.sin(a) + dz * Math.cos(a)];
+    return [(px - pz) * HALF, (px + pz) * HALF];
   }
 
   // ---------------------------------------------------------------- The things
@@ -145,6 +154,14 @@ export function createTable(ctx, o) {
     if (s.act) e.act = s.act;
     if (s.pose) e.pose = s.pose;
     else delete e.pose;
+  }
+  // A person who is far from this place now comes as a guest of the mat, with the same look, and goes at the end.
+  function guest(who, look) {
+    if (ent(who)?.position) return who;
+    const id = name(who);
+    if (!ent(id)) ctx.add({ id, keep: false, look, position: { ...at(...o.host), facing: 0 } });
+    guests.add(id);
+    return id;
   }
   function rise(id) {
     const e = ent(id);
@@ -383,6 +400,8 @@ export function createTable(ctx, o) {
       const e = ent(id);
       if (e?.position && id !== 'hero' && !e.route) Object.assign(e.position, h.position);
     }
+    for (const id of guests) if (ent(id)) removeEntity(world(), id);
+    guests.clear();
     homes = null;
     seated = new Map();
     unclear();
@@ -406,7 +425,7 @@ export function createTable(ctx, o) {
   }
 
   return {
-    put, change, drop, dropAll, fly, at, seat, walk, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view,
+    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view,
     thing: (id) => things.get(id) ?? null,
     has: (id) => things.has(id),
     on: () => on,
@@ -416,6 +435,6 @@ export function createTable(ctx, o) {
     lights: () => (on && mid && dark() ? (typeof o.light === 'function' ? o.light() : o.light ?? []).map(([u, v, r, clear = 1, flat = 0.7]) => ({ ...at(u, v), r, clear, flat })) : []),
     // The place of the help, in the red circle of the game.
     marks: () => { const s = sits ? helpSpot() : null; return s && ent(name(s.id)) ? [name(s.id)] : []; },
-    targets: () => (on ? spotsNow().map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH })) : []),
+    targets: () => (on ? spotsNow().map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, ...(s.pull ? { pull: true } : {}) })) : []),
   };
 }

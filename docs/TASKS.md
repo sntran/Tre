@@ -1150,3 +1150,12 @@ A child who only pressed the big button was right at the first try in five works
 - **Between two needs** one small thing happens: the fisher sits down with wood, an owl calls, bà tells of her mother, Nghé lies down beside the child, or a star falls. Two in a night, and none of the last night (`profile.tet`).
 - **The sleep**: after the first need a mat lies beside the child. A touch on it and a press: the child sleeps, bà keeps the fire, and the morning comes.
 - **The sky** of a work (`sky` in `src/works/index.js`) gives the stars, the moon, and the star that falls. The hour of the game goes with the torch and comes back after the night.
+
+## Cắt bánh, the cut with strings (#221)
+
+- **The link**: `?practice=cat-banh`. The work is `src/works/cat-banh/`, at the same mat in the yard of bà. The child opens the leaves with one press. A child who is right needs 7 to 20 touches.
+- **The strings**: small pegs stand around the cake. A finger goes from one peg to another peg, or touches one and then the other, and a string lies there. A pull at the end of a string moves it. A touch on its end takes it up, and a second touch there takes it away. The button lays a string where the last one was turned to (a slanted one at the start), so the child turns it. The button pulls the strings when the child has touched them.
+- **The cut**: `rules.js` cuts the true shape of the cake along each string and measures the area of each piece. The world hands out the pieces, one by one, to the bowls, and it looks for the most equal way. It is fair when each person has the same area; the shapes can be different.
+- **The need of each grade**: K: one string for bà and the child, and then for two guests. Grade 1: two persons, and then four. Grade 2: three, four, and four in another way (a square and a triangle are both one fourth). Grade 3: eight pieces, one for bà and some for the fisher, and the voice says the part after the act. Grade 4: eight pieces that lie on a piece of bà: two of eight are one of four, and four of eight are one half. Grade 5: three cakes for four persons, and then for eight.
+- **The world answers**: with a big and a small piece the persons look at the two, and the next cake is there at once. With too few pieces a bowl stays empty, and the person holds it out. With too many a piece is left, and Nghé looks at it. Nobody says "wrong".
+- **The guests**: a person who is far away comes as a guest of the mat and goes at the end. Bà sits behind the cake, and no person sits in front of a face.

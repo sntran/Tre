@@ -56,6 +56,7 @@ export const TOUCH = {
   'tet.goi.cover.ask': 'world',
   'tet.goi.string.ask': 'world',
   'tet.goi.blocks.ask': 'world',
+  'tet.cat.give.grandma': 'world',
   'practice.read': 'page',
   'practice.mixed': 'page',
   'prob.cards': 'page',

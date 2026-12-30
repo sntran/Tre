@@ -10,14 +10,15 @@
 //                   as in a folk game
 //   act(add, reach) the acts of the big button: add({ act, icon, target, at, rank, run }, reach), as for the
 //                   other acts of the session
-//   targets()       the things that a finger can touch: [{ id, at: { x, y, z } (half blocks), r (half blocks) }]
+//   targets()       the things that a finger can touch: [{ id, at: { x, y, z } (half blocks), r (half blocks), pull (a
+//                   finger can pull from it to another target) }]
 //   touch(id, o)    the child touched a target (o.to: the target where a pull of the finger ended); true when
 //                   the work took it
 //   lights()        the light of the mat at night: [{ x, y, z, r (half blocks), clear (0 to 1), flat (0 to 1) }]
 //   sky()           the sky of the work: { on (the stars, 0 to 1), turn, moon (0 to 1, the way of the moon), fall (a
 //                   star that falls, 0 to 1, or null) }, or null
 //   marks()         the entities in the red circle of the help
-//   drag(from, to)  a pull of the finger from one target to a point: { x, z } (half blocks)
+//   drag(from, to)  the finger pulls from one target to a point now: { x, z } (half blocks), or null at the end
 //   commit()        the child says "enough": the act that asks the person to look, or null
 //   event(ev)       something happened in the world (a put, a take)
 //   person()        the entity of the person who sits with the child; a touch on that person asks for the line again
@@ -32,8 +33,9 @@
 import { createCart } from './cart/index.js';
 import { createGoi } from './goi-banh/index.js';
 import { createNoi } from './noi-banh/index.js';
+import { createCat } from './cat-banh/index.js';
 
-export const FOLDERS = Object.freeze({ cart: createCart, 'goi-banh': createGoi, 'noi-banh': createNoi });
+export const FOLDERS = Object.freeze({ cart: createCart, 'goi-banh': createGoi, 'noi-banh': createNoi, 'cat-banh': createCat });
 
 export function createWorks(ctx, folders = FOLDERS) {
   const works = new Map(Object.entries(folders).map(([id, create]) => [id, create(ctx)]));

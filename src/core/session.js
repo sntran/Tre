@@ -9031,7 +9031,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The mat of a work (src/works): a touch chooses its things. A touch on its person asks for the line again, and
     // a touch on another person ends the sitting: the child stands up and goes there.
     if (target.work && !holding()) {
-      works.touch(target.work);
+      works.touch(target.work, { to: target.to ?? null });
       return;
     }
     if (works.sits()) {
@@ -10860,6 +10860,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     step,
     // The places of the open work at a mat that a finger can touch: [{ id, at (half blocks), r }], and the state of a
     // work for the tests and the plays.
+    // The finger pulls from a thing of a work to a point of the ground (half blocks); null: the finger is up.
+    workPull: (from, to) => works.drag(from, to),
     workTargets: () => (screen || holding() ? [] : works.targets()),
     workState: (id) => works.state(id),
     workLights: () => works.lights(),

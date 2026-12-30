@@ -53,7 +53,7 @@ const THINGS = {
     const len = Number(n) * UNIT;
     return still([box('string', 0, len, 0, 0.14, -0.13, 0.13, 'yellowPale'), ...Array.from({ length: Number(n) + 1 }, (_, i) => box(`m${i}`, i * UNIT - 0.04, i * UNIT + 0.04, 0.13, 0.17, -0.2, 0.2, i % 5 ? 'ochre' : 'vermilion', { mark: true }))], 0.2);
   },
-  'lat-cut': (n = 64) => still([box('string', -num(n) / 2, num(n) / 2, 0, 0.13, -0.09, 0.09, 'yellowPale'), box('end0', -num(n) / 2 - 0.1, -num(n) / 2 + 0.3, -0.02, 0.17, -0.13, 0.13, 'ochre'), box('end1', num(n) / 2 - 0.3, num(n) / 2 + 0.1, -0.02, 0.17, -0.13, 0.13, 'ochre')], 0.2),
+  'lat-cut': (n = 64) => still([box('string', -num(n) / 2, num(n) / 2, 0, 0.16, -0.14, 0.14, 'paper'), box('end0', -num(n) / 2 - 0.1, -num(n) / 2 + 0.3, -0.02, 0.17, -0.13, 0.13, 'ochre'), box('end1', num(n) / 2 - 0.3, num(n) / 2 + 0.1, -0.02, 0.17, -0.13, 0.13, 'ochre')], 0.2),
   'rice-sack': () => still([box('sack', -0.85, 0.85, 0, 1.5, -0.7, 0.7, 'paperDeep'), box('belly', -1, 1, 0.15, 1, -0.82, 0.82, 'paperDeep'), box('roll', -0.92, 0.92, 1.4, 1.65, -0.78, 0.78, 'paper'), box('rice', -0.72, 0.72, 1.62, 1.78, -0.58, 0.58, 'diep')], 1.8),
   'tet-bowl': (kind = 'rice') => {
     const parts = [box('basket', -0.85, 0.85, 0, 0.7, -0.85, 0.85, 'ochre'), box('rim', -0.95, 0.95, 0.62, 0.82, -0.95, 0.95, 'wood'), box('in', -0.78, 0.78, 0.8, 0.98, -0.78, 0.78, RAW[kind] ?? 'diep'), box('top', -0.5, 0.5, 0.96, 1.16, -0.5, 0.5, RAW[kind] ?? 'diep')];
@@ -323,6 +323,30 @@ const tall = Number(fire) > 1 ? 1 : 0.5;
   },
   bowl: () => still([box('foot', -0.45, 0.45, 0, 0.2, -0.45, 0.45, 'indigoPale'), box('bowl', -0.8, 0.8, 0.15, 0.6, -0.8, 0.8, 'indigoPale'), box('in', -0.62, 0.62, 0.55, 0.64, -0.62, 0.62, 'diep')], 0.7, { hold: 'front' }),
   mieng: (...q) => still(pieceParts(cornersOf(q)), CUT_HIGH),
+  // The same piece in a bowl: scale is in hundredths.
+  phan: (scale, ...q) => {
+    const k = Number(scale) / 100;
+    return still(pieceParts(cornersOf(q)).map((p) => ({ ...p, size: p.size.map((x) => x * k), at: p.at.map((x) => x * k) })), CUT_HIGH * k);
+  },
+  // The leaf under a cake and its pegs: size (eighths of a half block) is the side of the cake, step the units of the
+  // cake (24 for one side) from one peg to the next.
+  thot: (size = 64, step = 6) => {
+    const s = num(size) / 2;
+    const n = 24 / Number(step);
+    const parts = [box('la', -s - 0.6, s + 0.6, 0, 0.06, -s - 0.6, s + 0.6, 'green'), box('laB', -s - 1.1, s + 1.1, 0, 0.05, -s * 0.6, s * 0.6, 'greenDeep'), box('laC', -s * 0.6, s * 0.6, 0, 0.05, -s - 1.1, s + 1.1, 'greenDeep')];
+    const e = s * 1.05 + 0.25;
+    const peg = (id, x, z) => parts.push(box(`p${id}`, x - 0.09, x + 0.09, 0, CUT_HIGH + 0.05, z - 0.09, z + 0.09, 'ochre'), box(`h${id}`, x - 0.15, x + 0.15, CUT_HIGH - 0.12, CUT_HIGH + 0.2, z - 0.15, z + 0.15, 'yellowPale'));
+    for (let i = 0; i < n; i++) {
+      const k = i ? (-1 + (2 * i) / n) * s * 1.05 : -e;
+      peg(`a${i}`, k, -e);
+      peg(`b${i}`, e, k);
+      peg(`c${i}`, -k, e);
+      peg(`d${i}`, -e, -k);
+    }
+    return still(parts, CUT_HIGH + 0.3);
+  },
+  // The knot on a peg: the end of a string that a hand holds.
+  nut: () => still([box('knot', -0.26, 0.26, 0, 0.42, -0.26, 0.26, 'vermilion'), box('tail', -0.08, 0.08, -0.7, 0, -0.08, 0.3, 'vermilion')], 0.5),
 };
 // The torch: the way from one notch to the next (half blocks), and how high it lies.
 export const torchStep = (n) => Math.min(1.5, 13 / Math.max(1, Number(n)));
@@ -332,7 +356,7 @@ const cornersOf = (q) => Array.from({ length: q.length / 2 }, (_, i) => [q[i * 2
 
 // The boxes of a piece with convex corners [[x, z], …] (half blocks): rows along x, each with the five layers. A row
 // of a slanted side ends in a step, as all round things of the game.
-const ROW = 0.5;
+const ROW = 0.34;
 function pieceParts(points) {
   const zs = points.map((p) => p[1]);
   const z0 = Math.min(...zs);
@@ -359,8 +383,20 @@ function pieceParts(points) {
   for (const [i, s] of spans.entries()) {
     let y = 0;
     for (const [k, [color, high]] of CUT.entries()) {
-      parts.push(box(`r${i}-${k}`, s.x0, s.x1, y, y + high, s.z0, s.z1, color));
+      parts.push(box(`r${i}-${k}`, s.x0, s.x1, y, y + high, s.z0, s.z1, color, { noInk: spans.length > 1 }));
       y += high;
+    }
+    // The ink of a slanted piece is on its top: without it nobody sees where the cut is.
+    if (spans.length > 1) {
+      const [a, b] = [spans[i - 1] ?? s, spans[i + 1] ?? s];
+      const w = 0.07;
+      const l = Math.max(w, a.x0 - s.x0 + w / 2, b.x0 - s.x0 + w / 2);
+      const r = Math.max(w, s.x1 - a.x1 + w / 2, s.x1 - b.x1 + w / 2);
+      const ink = (id, x0, x1, za, zb) => parts.push(box(`ink${i}${id}`, x0, x1, y - 0.01, y + 0.025, za, zb, 'greenDeep', { mark: true }));
+      ink('l', s.x0, Math.min(s.x1, s.x0 + l), s.z0, s.z1);
+      ink('r', Math.max(s.x0, s.x1 - r), s.x1, s.z0, s.z1);
+      if (!i) ink('a', s.x0, s.x1, s.z0, s.z0 + w);
+      if (i === spans.length - 1) ink('b', s.x0, s.x1, s.z1 - w, s.z1);
     }
   }
   return parts;

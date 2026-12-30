@@ -26,6 +26,7 @@ const small = (id, at) => ({ at, clock: 540, steps: [{ do: { type: 'event', id }
 export const WORKS = {
   'goi-banh': visit('goi-banh'),
   'noi-banh': visit('noi-banh'),
+  'cat-banh': visit('cat-banh'),
   bridge: { at: ['phu-dong', 46, 61], clock: 540, flags: { 'trial.fisher.done': true }, done: (s, heard) => heard.some((e) => e.type === 'solid') },
   ferry: { at: ['phu-dong', 3, 62], clock: 13660, steps: [{ do: { type: 'puzzle', id: 'ferry' } }], done: (s) => Boolean(s.puzzles?.state().ferry?.solved) },
   pots: { at: ['phu-dong', 42, 28], clock: 13660, flags: { 'trial.healer.done': true }, steps: [{ do: { type: 'puzzle', id: 'pots' } }], done: (s) => Boolean(s.puzzles?.state().pots?.solved) },
