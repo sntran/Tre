@@ -20,11 +20,11 @@ const en = load('i18n/en.json');
 const HELPED = Object.fromEntries(def.needs.map((f) => [f, true]));
 
 // The session of a visit, or of the village (practice: null).
-async function open({ grade = 1, tet = null, flags = {}, practice = 'tet', now = null, clock = null } = {}) {
+async function open({ grade = 1, tet = null, flags = {}, practice = 'tet', at = null, clock = null } = {}) {
   let s;
   const heard = [];
-  const profile = { name: 'An', lang: 'vi', seed: 7, grade, flags: { 'intro.seen': true, 'prologue.started': true, ...flags }, ...(tet ? { tet } : {}), ...(clock === null ? {} : { clock }) };
-  assert.deepEqual(await runHeadless({ name: 'tet', profile, ...(practice ? { practice } : {}), steps: [] }, { onSession: (x) => { s = x; }, ...(now ? { now } : {}) }), []);
+  const profile = { name: 'An', lang: 'vi', seed: 7, grade, flags: { 'intro.seen': true, 'prologue.started': true, ...flags }, ...(tet ? { tet } : {})};
+  assert.deepEqual(await runHeadless({ name: 'tet', profile, ...(practice ? { practice } : {}), ...(at ? { at } : {}), ...(clock === null ? {} : { clock }), steps: [] }, { onSession: (x) => { s = x; } }), []);
   const g = {
     s, heard, box: null, presses: 0,
     run(sec) {
@@ -127,6 +127,21 @@ test('the child stops after a part, and the next visit goes on there with the sa
   h.play(() => h.heard.some((e) => e.type === 'goBack'), { choose: { 'dlg.grandma.tet.next.2': 1 } });
   assert.equal(h.s.profile.tet.tet.part, 2);
   assert.deepEqual(h.s.profile.tet['goi-banh'].cakes, kept['goi-banh'].cakes);
+});
+
+test('a part that waits: bà asks in the morning, also when the child is far away; the fifth day waits until the child is near her', async () => {
+  const day5 = 5 * 1440 + 8 * 60;
+  const far = ['phu-dong', 57.5, 85.5];
+  const flags = { ...HELPED, 'calling.chosen': true };
+  const g = await open({ practice: null, at: far, clock: day5 + 1440, flags, tet: { tet: { part: 1, sets: 1 }, 'goi-banh': { sets: 1, cakes: [{ n: 4, crook: 0 }] } } });
+  g.run(12);
+  assert.equal(g.said('dlg.grandma.tet.call.1'), 1, JSON.stringify(g.heard.filter((e) => e.type === 'open').map((e) => e.textKey)));
+  const h = await open({ practice: null, at: far, clock: day5, flags });
+  h.run(12);
+  assert.equal(h.said('dlg.grandma.tet.call.0'), 0);
+  const near = await open({ practice: null, at: ['phu-dong', 10.5, 31], clock: day5, flags });
+  near.run(12);
+  assert.equal(near.said('dlg.grandma.tet.call.0'), 1);
 });
 
 test('only a touch says for whom the last cake is; a child who does not know gets a name after three presses', async () => {

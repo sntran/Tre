@@ -1831,7 +1831,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const why = tetOffer();
     if (!why) return;
     const grandma = getEntity(state, 'npc:grandma');
-    if (why !== 'season' && !(grandma && !grandma.hidden && distHb(grandma.position, hero().position) <= DAY_CALL)) return;
+    if (why === 'day' && !(grandma && !grandma.hidden && distHb(grandma.position, hero().position) <= DAY_CALL)) return;
     tetCall();
   }
   function tetCall() {

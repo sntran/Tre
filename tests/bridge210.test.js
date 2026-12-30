@@ -5,7 +5,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { playSigns, WORKS } from '../tools/robot/signs.mjs';
-import { playMasher } from '../tools/robot/masher.mjs';
 import { getEntity, query } from '../src/core/world/state.js';
 import { figureOf, thingLook } from '../src/world/figures.js';
 
@@ -153,15 +152,18 @@ test('at night the child mends the bridge too, and a press of the sleep during t
 });
 
 test('a child who lays planks with no guess: the view goes from the place of the pale rows back to the pile and the gap (#215)', async () => {
-  const r = await playMasher('bridge', 2, { seed: 1 });
-  const views = r.heard.filter((e) => e.type === 'workView' && e.key === 'bridge');
-  const rows = views.findIndex((e) => e.rows);
-  assert.ok(rows >= 0, 'the talk shows the rows');
-  const after = views.slice(rows + 1);
-  assert.ok(after.length, 'a new view after the rows');
-  const { rows: still, points } = after.at(-1);
-  assert.ok(!still);
-  // The pile and the two ends of the gap: 10 cells or less from one side to the other.
+  let s = null;
+  const views = [];
+  assert.deepEqual(await runHeadless({ name: 'rows', profile: { name: 'An', grade: 2, lang: 'vi', seed: 7, flags: { 'intro.seen': true, 'prologue.started': true, ...WORKS.bridge.flags } }, clock: 540, at: ['phu-dong', 46, 61], steps: [] }, { onSession: (x) => { s = x; x.listen((e) => { if (e.type === 'workView' && e.key === 'bridge') views.push(e); }); } }), []);
+  const run = (sec, until = () => false) => { for (let i = 0; i < sec * 20 && !until(); i += 1) { if (['say', 'dialogue'].includes(s.screen)) s.command({ type: 'next' }); s.step(); s.events(); } };
+  run(20, () => views.some((e) => e.rows));
+  assert.ok(views.some((e) => e.rows), 'the talk shows the rows');
+  run(3);
+  // The planks on the gap, with the big button only: no row was chosen.
+  for (let i = 0; i < 12 && views.at(-1).rows; i += 1) { if (s.action()) s.command({ type: 'hands' }); run(2.5); }
+  const { rows, points } = views.at(-1);
+  assert.ok(!rows, 'the view of the rows ends');
+  // The pile and the two ends of the gap: few cells from one side to the other.
   assert.equal(points.length, 3);
   assert.ok(Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x)) <= 20);
 });
