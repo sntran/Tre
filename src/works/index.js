@@ -31,6 +31,7 @@
 //   after(id)       another work is done, and this work opened it: true when this work goes on from there (#223)
 //   festive()       is it Tết in the village now?
 //   end(why)        the end: 'done', 'away', or 'stop'
+//   state()         where the work is now, for the tests and the robots; it changes nothing
 //   save()          what a save keeps of the open work, or null; load(saved) brings it back
 //
 // ctx is what a work can use of the game: { world, env, hero, data, profile, emit, say, queue, ... } (see worksContext

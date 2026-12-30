@@ -15,7 +15,7 @@ import { serialize, deserialize } from '../src/core/save.js';
 import { figureOf } from '../src/world/figures.js';
 import { worldOf } from './helpers.js';
 
-const METHODS = ['arrive', 'open', 'active', 'act', 'targets', 'touch', 'commit', 'event', 'help', 'tick', 'view', 'end', 'save', 'load', 'sits', 'drag', 'state', 'after', 'festive', 'person', 'marks', 'lights', 'sky', 'sounds'];
+const METHODS = ['arrive', 'open', 'active', 'act', 'targets', 'touch', 'commit', 'event', 'help', 'tick', 'view', 'end', 'save', 'load', 'sits', 'drag', 'state', 'after', 'festive', 'person', 'marks', 'lights', 'sky', 'sounds', 'covers', 'seatLeft'];
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('each folder of src/works is a work of the game, with its rules, its data, and its view, and only the methods of the interface', () => {
@@ -26,6 +26,9 @@ test('each folder of src/works is a work of the game, with its rules, its data, 
     assert.equal(typeof w.open, 'function', id);
     for (const [k, f] of Object.entries(w)) assert.ok(METHODS.includes(k) && typeof f === 'function', `${id}.${k}`);
   }
+  // The text of the interface has a line for each method, so a new method cannot come without words.
+  const text = read('src/works/index.js').split('\n').filter((l) => l.startsWith('//')).join('\n');
+  for (const m of METHODS) assert.match(text, new RegExp(`\\b${m}\\([a-z, ]*\\) `), `${m}: a line in the text of the interface`);
   for (const d of dirs) {
     const files = readdirSync(new URL(`../src/works/${d}`, import.meta.url));
     for (const f of ['index.js', 'rules.js', 'data.js', 'view.js']) assert.ok(files.includes(f), `${d}/${f}`);
