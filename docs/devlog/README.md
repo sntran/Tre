@@ -10,6 +10,7 @@ We write it for parents and for anyone who wants to know why the game is the way
 
 | Date | Entry |
 | --- | --- |
+| 30 Dec 2026 | [The cake that looked like a garden](2026-12-30-the-cake-that-looked-like-a-garden.md) |
 | 29 Dec 2026 | [The next page of the same book](2026-12-29-the-next-page-of-the-same-book.md) |
 | 28 Dec 2026 | [The red circle was wrong](2026-12-28-the-red-circle-was-wrong.md) |
 | 27 Dec 2026 | [After the cheering](2026-12-27-after-the-cheering.md) |

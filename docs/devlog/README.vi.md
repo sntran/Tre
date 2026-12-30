@@ -10,6 +10,7 @@ Chúng tôi viết cho các bậc cha mẹ và cho bất kỳ ai muốn biết v
 
 | Ngày | Bài viết |
 | --- | --- |
+| 30/12/2026 | [Cái bánh trông như mảnh vườn](2026-12-30-the-cake-that-looked-like-a-garden.vi.md) |
 | 29/12/2026 | [Trang tiếp theo của cùng một cuốn sách](2026-12-29-the-next-page-of-the-same-book.vi.md) |
 | 28/12/2026 | [Vòng tròn đỏ chỉ sai](2026-12-28-the-red-circle-was-wrong.vi.md) |
 | 27/12/2026 | [Sau tiếng reo mừng](2026-12-27-after-the-cheering.vi.md) |

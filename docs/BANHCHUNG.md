@@ -49,10 +49,12 @@ Fractions start with sharing, because young children already share fairly before
 
 1. In the morning bà has a mat with leaves, rice, beans, meat, and strings: "Sắp Tết rồi. Gói bánh với bà nhé."
 2. The child wraps. Bà does the first one on another frame, in view. The child does two or three, not more.
-3. In the evening the big pot is in the yard. "Đêm nay bà cháu mình canh nồi bánh." Two or three marks on the torch. Between them bà tells one short memory of her mother. The people of the village come by and sit for a moment: the fisher with wood, bà lang with a leaf for the water. The child can sleep beside the pot, and the pot still gets done.
-4. In the morning the cakes hang in a row. The people come to the mat, and the child cuts for them. Each person who gets a piece says one line of Tết.
+3. In the evening the big pot is in the yard. "Đêm nay bà cháu mình canh nồi bánh." Two or three marks on the torch. Between them bà tells one short memory of her mother. The people of the village come by and sit for a moment: the fisher with wood, bà lang with a leaf for the water. The child can sleep beside the pot, and the pot still gets done. This is the last night of the moon year, so the sky has stars and no moon (#228).
+4. In the morning the cakes hang in a row. The people come to the mat, and the child cuts for them. Each person who gets a piece says one line of Tết, and everybody eats, also the child (#229).
 5. One cake is left. Bà: "Cái này để phần ai?" The child chooses a person. This is the last picture.
 6. Three prints for the notebook: the bánh chưng, the bánh tét, the pot at night.
+
+How the cut must look is in [this picture](media/issue-228/look.jpg), number 1: a pale cake with its layers, on dark open leaves, on a mat with a red edge.
 
 Part 1 opens for each child who has done the five helpers, not only at the end of the story of Gióng. From 30 January to 9 February it is the first thing of the morning, and the title screen shows the pot in the yard. After that it stays in the notebook and as a practice link, so that nobody misses it.
 
