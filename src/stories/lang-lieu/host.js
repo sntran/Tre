@@ -1,0 +1,32 @@
+// Lang Liêu does the works of Tết with the child too (#225): the wrap, the night by the pot, and the cut. The works are
+// the same (src/works/), and he says the lines of bà in his own words. No DOM.
+import { CENTRE } from './chon-gao/data.js';
+
+export const LIEU = 'npc:lang-lieu';
+export const HILL_LIEU = 'npc:lang-lieu-hill';
+export const KING = 'npc:hung-king';
+export const COURT = Object.freeze({ frame: 'nghia-linh', at: [30, 34] }); // the mat in the yard of the king
+// The lines of the works that bà says with "bà" and "cháu", and a line of his own for each of them (i18n/).
+const OWN = new Set(['goi.start', 'goi.order.help', 'goi.wait', 'goi.crooked', 'goi.next', 'goi.square.miss', 'goi.parts.ask.0', 'goi.parts.ask.1', 'goi.rows.ask',
+  'noi.start', 'noi.fire', 'noi.ask.evening', 'noi.ask.night', 'noi.ask.morning', 'noi.ask.water', 'noi.ask.done', 'noi.ask.each', 'noi.ask.hour', 'noi.ask.ten', 'noi.ask.half', 'noi.good.all', 'noi.early.water', 'noi.early.both', 'noi.late.water', 'noi.late.done', 'noi.past', 'noi.help.card',
+  'noi.small.owl', 'noi.small.mother.s1', 'noi.small.mother.s2', 'noi.small.mother.s3', 'noi.small.nghe', 'noi.sleep', 'noi.sleeps', 'noi.open', 'noi.taste',
+  'cat.open', 'cat.ask.2', 'cat.ask.guests', 'cat.ask.4', 'cat.ask.other', 'cat.ask.eight', 'cat.ask.38', 'cat.help.give', 'cat.help.lay', 'cat.touch', 'cat.follow', 'cat.same', 'cat.over', 'cat.part', 'cat.lay', 'cat.lay.over'].map((k) => `tet.${k}`));
+export const words = (key) => (OWN.has(key) ? key.replace(/^tet\./, 'lang.') : key);
+export const ownWords = () => [...OWN];
+
+// The host at his house, and the host in the yard of the king. The cut there has its own people: the king, a brother,
+// and the others who came to see.
+export const HOUSE = Object.freeze({ id: 'lang', person: LIEU, centre: CENTRE, words });
+export const YARD = Object.freeze({
+  id: 'lang', person: HILL_LIEU, centre: COURT, words,
+  people: ['hero', HILL_LIEU, 'npc:hung-king', 'npc:brother-sea', 'npc:court-old', 'npc:brother-hill', 'npc:court-girl', 'npc:court-lady'],
+  give: { 'npc:hung-king': 'lang.cat.give.king', 'npc:brother-sea': 'lang.cat.give.brother' },
+  thanks: { 'npc:hung-king': 'lang.cat.thanks.king', 'npc:brother-sea': 'lang.cat.thanks.brother-sea', 'npc:brother-hill': 'lang.cat.thanks.brother-hill', 'npc:court-old': 'lang.cat.thanks.people' },
+});
+// A harder need than with bà: one grade more, and at the last grade the larger numbers of the second cake.
+export const harder = (grade) => ({ grade: Math.min(5, Number(grade ?? 1) + 1), hard: Number(grade ?? 1) >= 5 });
+// Where the people of the feast stand in the yard of the king, on the plane of the mat (u to the right, v down the picture).
+export const FEAST_PLACES = Object.freeze({
+  'hung-king': [0, -13], 'brother-sea': [-4.2, -13.4], 'brother-hill': [4, -13.4], 'brother-east': [7.6, -12.6],
+  'court-lady': [-8.8, -13], 'court-old': [-7, -16.4], 'court-man': [-2.4, -17], 'court-girl': [2.2, -17], 'court-boy': [6.8, -16.4],
+});

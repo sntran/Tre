@@ -289,6 +289,20 @@
    "met": "lang:rice"
   },
   {
+   "id": "lang:dream",
+   "kind": "lang",
+   "titleKey": "note.lang.dream",
+   "look": "person-of-light",
+   "met": "lang:dream"
+  },
+  {
+   "id": "lang:offer",
+   "kind": "lang",
+   "titleKey": "note.lang.offer",
+   "look": "offering-tray",
+   "met": "lang:offer"
+  },
+  {
    "id": "tet:banh-chung",
    "kind": "tet",
    "titleKey": "note.tet.banh-chung",

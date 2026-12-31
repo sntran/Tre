@@ -1,15 +1,32 @@
-// The second story: Lang Liêu and the bánh chưng (#224, docs/BANHCHUNG.md, "Part 2"). The interface is in
-// src/stories/index.js. The way: the drum and the word of the king, the guest of the evening, the boat, the house, and
-// the choice of the rice. The boat takes the child home at each time, and the days of the village go on there.
+// The second story: Lang Liêu and the bánh chưng (#224, #225; docs/BANHCHUNG.md, "Part 2"). The interface is in
+// src/stories/index.js. The way: the drum and the word of the king, the guest of the evening, the boat, the house, the
+// choice of the rice, the dream, the first cake, the wrap, the pot, the round cake, the monkeys, the way up the hill, the
+// day of the offering, and home for Tết. The save keeps each step, so that a child can stop after each one, and the boat
+// takes the child home at each time.
 import { isPresent } from '../../core/game.js';
-import { addEntity, getEntity } from '../../core/world/state.js';
-import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS } from './data.js';
+import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
+import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS, PADDY } from './data.js';
 import { createGuest, GUEST } from './guest.js';
 import { createChonGao } from './chon-gao/index.js';
+import { createDream, DREAM } from './dream.js';
+import { createFirst, FIRST } from './first.js';
+import { createPound, POUND } from './pound.js';
+import { createOffer, OFFER } from './offer.js';
+import { createHome, HOME } from './home.js';
+import { createCarry } from './carry.js';
 import { CENTRE } from './chon-gao/data.js';
+import { HOUSE, COURT, LIEU, HILL_LIEU, harder } from './host.js';
 
 const RICE = 'chon-gao';
-const FLOAT = 1.2; // half blocks over the bed of the river, as each ferry
+const WRAP = 'goi-banh';
+const POT = 'noi-banh';
+const RAID = 'monkeys';
+const DUSK = 17.6; // the hour when the monkeys come
+const DAWN = 30.3; // the morning after them
+const DARK = 21; // the sky at the middle of the short night
+const NOTES = Object.freeze({ 'lang.dream': 'lang:dream', 'lang.choice': 'lang:offer' }); // the prints of the notebook
+const SOW_NEAR = 5; // half blocks
+const SOW_RANK = -28; // the field around the place is never the act of the button before the seed
 
 export const langLieu = Object.freeze({
   id: 'lang-lieu',
@@ -18,54 +35,126 @@ export const langLieu = Object.freeze({
   places: PLACES,
   quests: QUESTS,
   dialogues: DIALOGUES,
-  mats: [CENTRE],
+  mats: [CENTRE, COURT],
   things: THINGS,
-  works: { [GUEST]: createGuest, [RICE]: createChonGao },
+  works: { [GUEST]: createGuest, [RICE]: createChonGao, [DREAM]: createDream, [FIRST]: createFirst, [POUND]: createPound, [OFFER]: createOffer, [HOME]: createHome },
   create(ctx) {
     const is = (flag) => ctx.flag(flag);
-    const set = (flag) => { ctx.profile.flags[flag] = true; ctx.save('story'); };
+    const set = (flag) => { ctx.profile.flags[flag] = true; ctx.save('story'); ctx.refresh(); ctx.hud(); };
+    const grade = () => ctx.profile.grade ?? 1;
     // The land where a boat brings the child.
     const landing = (to) => { const [frame, x, y] = to === 'home' ? LANDING.home : LANDING.there; return { map: ctx.data.world.regionOf(frame), ...ctx.at(frame, x, y) }; };
     let shown = 0;
-    // The boat at the landing.
+    // The things of the story that stand on the land now.
     function things() {
       const here = ctx.map()?.id;
       for (const t of THINGS) {
-        if (ctx.data.world.regionOf(t.map) !== here || getEntity(ctx.world(), t.id) || !isPresent(t, ctx.profile)) continue;
+        if (ctx.data.world.regionOf(t.map) !== here) continue;
+        const old = getEntity(ctx.world(), t.id);
+        if (!isPresent(t, ctx.profile)) { if (old) removeEntity(ctx.world(), t.id); continue; }
+        if (old) continue;
         const p = ctx.at(t.map, t.x, t.y);
-        addEntity(ctx.world(), { id: t.id, keep: false, look: t.look, position: { x: p.x * 2, y: ctx.env().groundY(p.x, p.y) + FLOAT, z: p.y * 2, facing: t.facing } });
+        addEntity(ctx.world(), { id: t.id, keep: false, look: t.look, position: { x: p.x * 2, y: ctx.env().groundY(p.x, p.y) + (t.up ?? 0), z: p.y * 2, facing: t.facing } });
       }
+      // The one whom the king chose wears the feathers of the kings.
+      const heir = is('lang.choice') || ctx.works.state(OFFER)?.crowned ? getEntity(ctx.world(), HILL_LIEU) : null;
+      if (heir) heir.look = 'lang-lieu-king';
     }
+    // The sun goes to another hour in some seconds, and then something happens.
+    let sweep = null; // { hours: [from, to], t, time, then }
+    const sun = (to, time, then) => { sweep = { from: (ctx.world().clock.minutes % 1440) / 60, to, t: 0, time, then }; };
+    function moveSun(dt) {
+      if (!sweep) return;
+      sweep.t = Math.min(sweep.time, sweep.t + dt);
+      ctx.clock((sweep.from + (sweep.to - sweep.from) * (sweep.t / sweep.time)) * 60);
+      if (sweep.t < sweep.time) return;
+      const { then } = sweep;
+      sweep = null;
+      ctx.clock(null);
+      then?.();
+    }
+    const carry = createCarry(ctx, () => set('lang.hill'));
+    // A work of the story, and its flag at the end.
+    const play = (id, flag, o = {}) => ctx.queue(() => ctx.works.open(id, { grade: grade(), ...o, done: () => { set(flag); if (NOTES[flag]) ctx.note(NOTES[flag]); } }));
+    const withLieu = () => ({ ...harder(grade()), host: HOUSE });
+    const ACTS = {
+      rice: () => ctx.queue(() => ctx.works.open(RICE, { grade: grade() })),
+      dream: () => play(DREAM, 'lang.dream'),
+      first: () => play(FIRST, 'lang.first'),
+      wrap: () => ctx.queue(() => ctx.works.open(WRAP, withLieu())),
+      pot: () => ctx.queue(() => ctx.works.open(POT, withLieu())),
+      pound: () => play(POUND, 'lang.round'),
+      monkeys: () => ctx.queue(() => sun(DUSK, 1.5, () => { if (!is('lang.monkeys')) ctx.raid(RAID); })),
+      night: () => ctx.queue(() => sun(DARK, 2, () => sun(DAWN, 3))),
+      carry: () => { set('lang.carry'); carry.start(); },
+      offer: () => play(OFFER, 'lang.choice'),
+      tet: () => play(HOME, 'lang.end'),
+    };
+    // The works of Tết at the house of Lang Liêu: what comes when one of them is done.
+    const AFTER = { [WRAP]: ['lang.wrap', 'pot'], [POT]: ['lang.pot', 'pound'] };
     return {
-      tick(dt) { shown -= dt; if (shown <= 0 && !ctx.practice()) { shown = 1; things(); } },
+      tick(dt) {
+        shown -= dt;
+        if (shown <= 0 && !ctx.practice()) { shown = 1; things(); }
+        moveSun(dt);
+        if (!ctx.practice()) carry.tick(dt);
+      },
       // Some days after the end of the first story, in the morning.
       drum: () => ((ctx.days()?.n ?? 0) >= WAIT_DAYS && !is('lang.drum') ? { flag: 'lang.drum', key: 'lang.drum', person: 'messenger' } : null),
+      // The rest of the day waits while the king decides.
+      ending: () => Boolean(ctx.works.state(OFFER)),
+      waits: () => Boolean(sweep),
+      tet: () => is('lang.back') && !is('lang.end'),
       supper(done) {
+        // The evening of Tết with bà is the end of the story, also for a child who comes to her for the supper.
+        if (is('lang.seed') && !is('lang.end')) return ctx.works.open(HOME, { grade: grade(), done: () => { set('lang.end'); done(); } });
         if (!is('lang.king') || is('lang.guest')) return false;
         return ctx.works.open(GUEST, { done: () => { set('lang.guest'); done(); } });
       },
       open(cmd) {
         if (cmd.open !== 'story') return false;
-        if (cmd.act === 'rice') ctx.queue(() => ctx.works.open(RICE, { grade: ctx.profile.grade ?? 1 }));
-        else if (cmd.act === 'boat') {
-          const way = cmd.to === 'home' ? 'home' : is('lang.way') ? 'again' : 'first';
-          if (cmd.to === 'home') { if (is('lang.rice')) set('lang.home'); } else set('lang.way');
+        if (cmd.act === 'boat') {
+          const way = cmd.to === 'tet' ? 'tet' : cmd.to === 'home' ? 'home' : is('lang.way') ? 'again' : 'first';
+          if (cmd.to === 'tet') set('lang.back');
+          else if (cmd.to !== 'home') set('lang.way');
           // The view shows the boat on the country map, and then the child gets off.
           ctx.show('voyage', { way: WAY[way] });
-          ctx.queue(() => ctx.goLand(landing(cmd.to)));
-        } else return false;
+          ctx.queue(() => ctx.goLand(landing(cmd.to === 'tet' ? 'home' : cmd.to)));
+        } else if (ACTS[cmd.act]) ACTS[cmd.act]();
+        else return false;
         return true;
       },
+      act(add) {
+        if (!is('lang.given') || is('lang.seed') || ctx.map()?.id !== ctx.data.world.regionOf('phu-dong')) return;
+        const e = getEntity(ctx.world(), 'lang:paddy');
+        if (e) add({ act: 'sow', icon: 'seedling', target: e.id, at: { ...e.position }, rank: SOW_RANK, run: () => sow(e) }, SOW_NEAR);
+      },
       event(ev) {
-        if (ev.type !== 'work' || ev.id !== RICE) return;
-        ctx.works.end(RICE);
-        if (is('lang.rice')) return;
-        set('lang.rice');
-        ctx.note('lang:rice');
-        ctx.hud();
-        ctx.talk('lieu.thanks');
+        if (ev.type !== 'work') return;
+        if (ev.id === RICE) {
+          ctx.works.end(RICE);
+          if (is('lang.rice')) return;
+          set('lang.rice');
+          ctx.note('lang:rice');
+          ctx.talk('lieu.night');
+        } else if (AFTER[ev.id] && is('lang.first')) {
+          ctx.works.end(ev.id);
+          const [flag, next] = AFTER[ev.id];
+          if (is(flag)) return;
+          set(flag);
+          ctx.talk(`lieu.${next}`);
+        }
       },
     };
+    // The seed rice goes into the paddy of bà.
+    function sow(e) {
+      const at = { x: e.position.x, y: e.position.y, z: e.position.z };
+      ctx.emit({ type: 'sound', sound: 'seed' });
+      set('lang.seed');
+      things();
+      ctx.cheer('hero', at, true);
+      ctx.sayAs('grandma', 'lang.seed.done');
+    }
   },
 });
-export { LAND };
+export { LAND, LIEU, PADDY };

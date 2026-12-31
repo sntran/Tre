@@ -1,0 +1,67 @@
+// The way up the hill (#225): the child has one end of the pole, and Lang Liêu has the other one. He walks behind the
+// child, where the child went, and the basket with the cakes hangs between the two. No DOM.
+import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
+import { COURT } from './host.js';
+
+const WALKER = 'lang:walker';
+const POLE = 'lang:pole';
+const LONG = 7; // half blocks between the two
+const STEP = 0.8; // half blocks between two points of the trail
+const SHOULDER = 2.9; // half blocks over the ground
+const THERE = 13; // half blocks from the mat in the yard of the king
+const LINES = Object.freeze([[0.05, 'lang.carry.0'], [0.4, 'lang.carry.1'], [0.82, 'lang.carry.2']]);
+
+// The point that is so far back on the trail (points from the oldest to the newest), and the way that it looks.
+export function behind(trail, long) {
+  let left = long;
+  for (let i = trail.length - 1; i > 0; i--) {
+    const [a, b] = [trail[i], trail[i - 1]];
+    const d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (d >= left) { const k = left / d; return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; }
+    left -= d;
+  }
+  return { ...trail[0] };
+}
+
+// there(): the two are in the yard of the king.
+export function createCarry(ctx, there) {
+  let trail = [];
+  let told = 0;
+  let from = 0;
+  const on = () => ctx.flag('lang.carry') && !ctx.flag('lang.hill') && ctx.map()?.id === ctx.data.world.regionOf(COURT.frame);
+  const goal = () => { const p = ctx.at(COURT.frame, ...COURT.at); return { x: p.x * 2, z: p.y * 2 }; };
+  const away = (p) => { const g = goal(); return Math.hypot(p.x - g.x, p.z - g.z); };
+  const ground = (p) => ctx.env().groundY(p.x / 2, p.z / 2);
+  function clear() {
+    trail = [];
+    for (const id of [WALKER, POLE]) if (getEntity(ctx.world(), id)) removeEntity(ctx.world(), id);
+  }
+  function start() { told = 0; from = 0; trail = []; }
+  function tick(dt) {
+    if (!on()) { if (trail.length) clear(); return; }
+    const h = ctx.hero()?.position;
+    if (!h) return;
+    if (!trail.length) trail = [{ x: h.x - Math.sin(h.facing ?? 0) * LONG, z: h.z - Math.cos(h.facing ?? 0) * LONG }, { x: h.x, z: h.z }];
+    const last = trail.at(-1);
+    const jump = Math.hypot(h.x - last.x, h.z - last.z);
+    if (jump > 20) { trail = []; return; }
+    if (jump > STEP) trail.push({ x: h.x, z: h.z });
+    if (trail.length > 40) trail.shift();
+    const p = behind([...trail, { x: h.x, z: h.z }], LONG);
+    const w = getEntity(ctx.world(), WALKER) ?? addEntity(ctx.world(), { id: WALKER, keep: false, look: 'lang-lieu', position: { ...p, y: ground(p), facing: 0 }, motion: { speed: 0, vx: 0, vz: 0 } });
+    const moved = Math.hypot(p.x - w.position.x, p.z - w.position.z);
+    const y = ground(p);
+    Object.assign(w.position, p, { y: w.position.y + (y - w.position.y) * Math.min(1, dt * 10), facing: Math.atan2(h.x - p.x, h.z - p.z) });
+    if (w.motion) Object.assign(w.motion, { speed: moved / dt, vx: 0, vz: 0 });
+    const pole = getEntity(ctx.world(), POLE) ?? addEntity(ctx.world(), { id: POLE, keep: false, look: 'tet:don', position: { ...p, y, facing: 0 } });
+    Object.assign(pole.position, { x: (h.x + p.x) / 2, z: (h.z + p.z) / 2, y: Math.max(ground({ x: (h.x + p.x) / 2, z: (h.z + p.z) / 2 }) + 2.2, (h.y + w.position.y) / 2 + SHOULDER), facing: Math.atan2(h.x - p.x, h.z - p.z) + Math.PI / 2 });
+    from ||= away(h);
+    const k = 1 - away(h) / from;
+    const line = LINES[told];
+    if (line && k >= line[0]) { told += 1; ctx.callout(WALKER, line[1]); if (told === LINES.length) ctx.emit({ type: 'sound', sound: 'drum' }); }
+    if (away(h) > THERE) return;
+    clear();
+    there();
+  }
+  return { start, tick };
+}

@@ -1,101 +1,24 @@
 // The second story (#224): from the drum to the chosen sack, with taps only, and home again.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSession } from '../src/core/session.js';
-import { createTerrain } from '../src/world/terrain.js';
 import { STORIES, storyTalks, joinStories } from '../src/stories/index.js';
 import { langLieu } from '../src/stories/lang-lieu/index.js';
 import { WAY, LAND } from '../src/stories/lang-lieu/data.js';
 import { createVoyage, pointOn, SAIL, HOLD } from '../src/core/voyage.js';
 import { roundOf, moreOf, piecesOf } from '../src/stories/lang-lieu/chon-gao/rules.js';
-import { storyProfile, storyOnPlane, STEP } from '../src/core/story.js';
+import { STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
 import { WAYS, playHand } from '../tools/robot/hand.mjs';
 import { runHeadless } from './story-run.js';
+import { village } from './lang-child.js';
 import { storyFlags } from './days.js';
 import { loadGameData, load } from './helpers.js';
+import { goalOfNow } from '../src/core/daywork.js';
 
 const data = await loadGameData();
 const vi = load('i18n/vi.json');
 const en = load('i18n/en.json');
-const terrainOf = (map, tiles) => createTerrain(map, data.tiles.types, tiles, data.blocks);
-
-// A tap on the ground, on the way to a person who is still far away.
-function ahead(s, id) {
-  const p = langLieu.places.find((q) => `npc:${q.id}` === id);
-  const [x, y] = data.world.at(p.map, p.x, p.y);
-  const h = getEntity(s.state, 'hero').position;
-  const [dx, dy] = [x - h.x / 2, y - h.z / 2];
-  const k = Math.min(1, 14 / Math.hypot(dx, dy));
-  return s.targetAt(h.x / 2 + dx * k, h.z / 2 + dy * k);
-}
-
-// A child in the days of the village, on the morning of day n. The boat starts a new session, as the view does.
-export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, at = ['phu-dong', 11.5, 28] } = {}) {
-  const days = { day: Math.floor(clock / 1440), n, jobs: ['fisher', 'ferry'], done: [], last: {}, count: {}, gifts: {} };
-  const profile = storyProfile(storyOnPlane({ name: 'lang', profile: { name: 'An', lang: 'vi', seed: 7, grade, calling: 'fisher', days, flags: { ...storyFlags(), 'calling.chosen': true, ...flags } }, at, clock, steps: [] }, data.world));
-  const g = {
-    s: null, heard: [], box: null, profile, lands: 0,
-    start(...where) {
-      g.s = createSession({ data, profile, terrainOf, save: () => g.s.syncSave(), now: () => 0 });
-      g.box = null;
-      g.s.start(...where);
-      g.run(0.5);
-    },
-    run(sec, until = () => false) {
-      for (let i = 0; i < sec / STEP && !until(); i++) {
-        g.s.step();
-        for (const e of g.s.events()) {
-          g.heard.push(e);
-          if (e.type === 'open' && e.screen !== 'callout') g.box = e;
-          if (e.type === 'close') g.box = null;
-          if (e.type === 'wakeHome') { g.start(null, {}); return until(); }
-          if (e.type === 'goLand') { g.lands += 1; g.start(e.to.map, { at: { x: e.to.x, y: e.to.y } }); return true; }
-        }
-      }
-      return until();
-    },
-    said: (key) => g.heard.filter((e) => (e.type === 'open' || e.type === 'callout') && e.textKey === key).length,
-    // Read what is open: the next line, or a choice.
-    read(choose = {}) {
-      const e = g.box;
-      g.run(0.3);
-      if (g.box !== e) return;
-      if (e.choices?.length) g.s.command({ type: 'choose', n: choose[e.textKey] ?? 0 });
-      else g.s.command({ type: ['say', 'dialogue'].includes(e.screen) ? 'next' : 'closed' });
-      g.run(0.3);
-    },
-    // A tap on a person: the hero walks there, and the button talks.
-    meet(id, stop, { choose = {}, sec = 120 } = {}) {
-      for (let t = 0; t < sec && !stop(); t += 0.5) {
-        if (g.box) { g.read(choose); continue; }
-        const a = g.s.action();
-        if ((a?.act === 'sleep' || (a?.act === 'talk' && a.target === id)) && !getEntity(g.s.state, 'hero').route) g.s.command({ type: 'hands' });
-        else if (!getEntity(g.s.state, 'hero').route) g.s.command({ type: 'tap', target: getEntity(g.s.state, id) ? { person: id } : ahead(g.s, id) });
-        g.run(0.5);
-      }
-      assert.ok(stop(), `${id} ${g.box?.textKey ?? ''} ${JSON.stringify(g.s.action())} ${JSON.stringify(getEntity(g.s.state, 'hero').position)} ${JSON.stringify(getEntity(g.s.state, id)?.position)}`);
-    },
-    // The hand of the work: a touch on the right thing, and then a touch on its place.
-    work(id, stop, { sec = 300 } = {}) {
-      for (let t = 0; t < sec && !stop(); t += 0.5) {
-        if (g.box) { g.read(); continue; }
-        const h = g.s.workState(id) && g.s.workHand();
-        if (h?.press) g.s.command({ type: 'hands' });
-        else if (h) {
-          g.s.command({ type: 'tap', target: { work: h.id } });
-          g.run(0.2);
-          if (h.drop && g.s.workHand()?.chosen) g.s.command({ type: 'hands' });
-        }
-        g.run(0.5);
-      }
-      assert.ok(stop(), `${id} ${JSON.stringify(g.s.workState(id))}`);
-    },
-  };
-  g.start(null, {});
-  return g;
-}
 
 // The visit of the practice link: { s, heard (the keys of the lines), run }.
 async function practice(grade) {
@@ -123,9 +46,10 @@ test('one play of grade 2 from the drum to the chosen sack, and home with the bo
   // His house, and the choice of the rice.
   g.meet('npc:lang-lieu', () => g.s.workState('chon-gao'), { sec: 200 });
   g.work('chon-gao', () => g.profile.flags['lang.rice']);
-  // The way home is open.
-  g.meet('npc:boatman-lieu', () => g.lands === 2, { sec: 200 });
-  assert.ok(!g.profile.away && g.profile.flags['lang.home']);
+  // He asks the child to stay for the night (#225), and the way home is open too.
+  assert.ok(g.said('dlg.lang.night.n1'), 'he asks the child to stay');
+  g.meet('npc:boatman-lieu', () => g.lands === 2, { sec: 200, choose: { 'dlg.lang.night.n1': 1 } });
+  assert.ok(!g.profile.away && !g.profile.flags['lang.back'], 'the story waits for the child');
 });
 
 test('the boat takes the child home at any time, and the days of the village go on there', () => {
@@ -144,7 +68,7 @@ test('the boat takes the child home at any time, and the days of the village go 
   g.run(5);
   assert.ok(!g.s.state.entities.some((e) => /^(gift|home):/.test(e.id)));
   g.meet('npc:boatman-lieu', () => g.lands === 2);
-  assert.ok(!g.profile.away && !g.profile.flags['lang.home'], 'the story waits for the rice');
+  assert.ok(!g.profile.away && !g.profile.flags['lang.rice'], 'the story waits for the rice');
   assert.deepEqual(g.profile.days.jobs, jobs);
   // The boat is there again, and his house waits.
   g.meet('npc:boatman', () => g.lands === 3, { sec: 90 });
@@ -256,8 +180,8 @@ test('each story has its parts, and a save of the first story goes on in the day
   const talks = new Set([...data.dialogues.keys()]);
   for (const s of STORIES) {
     for (const [id, p] of Object.entries(s.people ?? {})) for (const r of p.talk ?? []) assert.ok(talks.has(r.dialogue), `${id}: ${r.dialogue}`);
-    for (const d of s.dialogues ?? []) for (const n of Object.values(d.nodes)) for (const k of [n.textKey, `npc.${n.speaker}.name`, ...(n.choices ?? []).map((c) => c.textKey)]) assert.ok(vi[k] && en[k], `${d.id}: ${k}`);
-    for (const q of s.quests ?? []) for (const st of q.steps) assert.ok(vi[st.goalKey] && data.npcs.npcs[st.target], st.id);
+    for (const d of s.dialogues ?? []) for (const n of Object.values(d.nodes)) for (const k of [n.textKey, data.npcs.npcs[n.speaker]?.nameKey ?? `npc.${n.speaker}.name`, ...(n.choices ?? []).map((c) => c.textKey)]) assert.ok(vi[k] && en[k], `${d.id}: ${k}`);
+    for (const q of s.quests ?? []) for (const st of q.steps) assert.ok(vi[st.goalKey] && (st.targets ? st.targets.every((t) => (s.things ?? []).some((x) => x.id === t.entity)) : data.npcs.npcs[st.target]), st.id);
     for (const p of [...s.places ?? [], ...s.things ?? []]) assert.ok(data.world.at(p.map, p.x, p.y), p.id);
   }
   assert.equal(storyTalks().length, STORIES.flatMap((s) => s.dialogues ?? []).length);
@@ -266,4 +190,16 @@ test('each story has its parts, and a save of the first story goes on in the day
   joinStories({ npcs, maps: new Map(), quests: { quests: [] } });
   assert.deepEqual(npcs.npcs.messenger.when.any[0], { flags: ['a'] });
   assert.equal(npcs.npcs.messenger.talk.at(-1).dialogue, 'old');
+});
+
+test('while the boat of Lang Liêu waits, the jobs of the day keep their stars beside the star of the boat (#224)', () => {
+  const flags = { ...storyFlags(), 'calling.chosen': true };
+  for (const f of ['lang.drum', 'lang.king', 'lang.guest']) flags[f] = true;
+  const days = { day: 5, n: 4, jobs: ['fisher', 'ferry'], done: ['fisher'], last: {}, count: {}, gifts: {} };
+  const at = (more) => goalOfNow(data, { flags, grade: 2, inventory: {}, days, ...more });
+  const day = data.daywork.jobs.ferry;
+  assert.ok(day);
+  assert.deepEqual(at().step.targets[0], { npc: 'lang-lieu-boat' }, 'the boat is the first one');
+  assert.equal(at().step.targets.length, 2, 'and the open job is beside it');
+  assert.deepEqual(at({ days: { ...days, done: days.jobs } }).step.targets.map((t) => t.npc), ['lang-lieu-boat', 'grandma'], 'after the jobs, the way home');
 });

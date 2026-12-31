@@ -127,7 +127,7 @@ function mirror(world, raid, env) {
       look: e.look,
       act: e.state === 'walk' || e.state === 'back' ? 'walk' : e.state,
       // The lit torch before the throw, and the wet shield after fire.
-      carry: e.state === 'torch' ? 'torch' : e.shield > 0 ? 'shield' : e.took ? 'sack' : null,
+      carry: e.state === 'torch' ? 'torch' : e.shield > 0 ? 'shield' : e.took ? 'sack' : e.state === 'retreat' ? raid.kinds[e.kind].gift ?? null : null,
       raider: { kind: e.kind, hits: e.hits, max: e.max, shield: e.shield > 0, torch: e.state === 'torch' },
     });
   }
@@ -172,7 +172,7 @@ function mirror(world, raid, env) {
     put('helper:wall', { position: { ...at, y: gy(at), facing: Math.atan2(raid.dir.x, raid.dir.z) }, look: raid.helper, act: 'guard' });
   }
   const bar = getEntity(world, 'bar:raid');
-  if (bar) bar.look = raid.bar?.down > 0 ? 'bar-down' : 'bar-up';
+  if (bar) bar.look = bar.looks[raid.bar?.down > 0 ? 1 : 0];
   if (raid.bamboo) {
     put('bamboo:raid', { position: { x: raid.bamboo.x, y: gy(raid.bamboo), z: raid.bamboo.z, facing: 0 }, look: raid.bamboo.pulled ? 'bamboo-hole' : 'bamboo-clump', raidTap: { what: 'bamboo' } });
   }
@@ -278,7 +278,8 @@ export function setupRaid(world, raid, def, env, looks = {}) {
   if (has('sling')) raid.posts.forEach((p, i) => fixed(`post:${i + 1}`, { x: p.x + side.x * 2.6, z: p.z + side.z * 2.6 }, `post-${i + 1}`));
   // The line of each post across the road: an enemy who stands at the post stands on it (#151).
   if (has('sling')) raid.posts.forEach((p, i) => fixed(`postline:${i + 1}`, { x: p.x, z: p.z }, 'post-line', { facing: Math.atan2(raid.dir.x, raid.dir.z) }));
-  if (raid.bar) fixed('bar:raid', { x: raid.gate.x - raid.dir.x * 1.5, z: raid.gate.z - raid.dir.z * 1.5 }, 'bar-up', { facing: Math.atan2(side.x, side.z), raidTap: { what: 'gate' } });
+  const bars = def.barLooks ?? ['bar-up', 'bar-down'];
+  if (raid.bar) fixed('bar:raid', { x: raid.gate.x - raid.dir.x * 1.5, z: raid.gate.z - raid.dir.z * 1.5 }, bars[0], { facing: Math.atan2(side.x, side.z), raidTap: { what: 'gate' }, looks: bars });
   for (const s of raid.spots) {
     s.look = looks.helpers?.[raid.spots.indexOf(s) % looks.helpers.length];
     fixed(`spot-mark:${s.id}`, s, 'spot', { raidTap: { what: 'spot', id: s.id } });

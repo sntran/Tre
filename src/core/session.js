@@ -150,7 +150,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const taskViews = new Map(); // the view of the work of each trial, for a child who comes back to it (#203)
   // The person who talks now (#158): the speaker of the last line, for a few seconds.
   let talker = null;
-  const emit = (ev) => {
+  const emit = (event) => {
+    // A raid with its own coach has its own words for some lines (#225: Lang Liêu says "em").
+    const own = state && event.type === 'open' && event.textKey ? data.raids?.raids[raidEnt()?.raid.id]?.own?.[event.textKey] : null;
+    const ev = own ? { ...event, textKey: own } : event;
     if (ev.type === 'workView') lastWork = ev;
     if (ev.type === 'workView' && ev.key?.startsWith('trial-')) taskViews.set(ev.key, ev);
     if (ev.type === 'open' && (ev.speaker || ev.id)) {
@@ -352,7 +355,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     ...forWorks, works,
     // What a story can use more than a work: the map, the way to another land, a scene, and the farewell of the first story.
     map: () => map, farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
-    goLand: (to) => goLand(to), days: () => profile.days ?? null, practice: () => practice, refresh: () => refreshPeople(), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
+    raid: (id) => startStoryRaid(id), goLand: (to) => goLand(to), days: () => profile.days ?? null, practice: () => practice, refresh: () => refreshPeople(), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
   });
   let voiceNow = false;
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
@@ -1858,7 +1861,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // Tết in the yard of bà (#223; src/core/tet.js, data/world/tet.json). In the days of Tết the invitation is the first
   // thing of the morning; on the other days bà says it when the child comes near her. One time in a day; a talk with
   // her says it again. A child who plays for the first time hears it on the next day, or at the next start.
-  const tetOffer = () => (practice ? null : offerOf(data.tet, profile, { date: dateOf(now()), day: today() }));
+  // The story of Lang Liêu ends with its own evening of Tết at bà: she asks for no second one before it (#225).
+  const tetOffer = () => (practice || stories.tet() ? null : offerOf(data.tet, profile, { date: dateOf(now()), day: today() }));
   function stepTet() {
     if (state.tick % 15 || !data.tet || practice || !tetFrom || today() < tetFrom || profile.tet?.tet?.call === today()) return;
     if (screen || busy || legend || pending.length || raidOn() || taskOn() || holding() || rowStays || darkNow() || !profile.flags['intro.seen']) return;
@@ -5012,6 +5016,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return { who: { key: who }, ball: { key: ball }, wall: { key: w.wall ?? 'raid.wall.gate' } };
   }
   let raidEnc = null; // the encounter of the raid now (its figure hides while the raid goes on)
+  // A raid that a person of a story asks for (#225): its line, and then the raid.
+  function startStoryRaid(id) {
+    const def = data.raids?.raids[id];
+    if (!def || practice) return;
+    say(def.introKey, {}, null, def.coach);
+    queue(() => startRaid(id));
+  }
   // Start a raid on this map: the hero stands at the wall, and the enemies come.
   function startRaid(id, encId = null) {
     const def = data.raids?.raids[id];
@@ -5063,10 +5074,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // finger on you", and a drag only walked the hero).
     const drag = Number(profile.grade ?? 1) >= 3 && raid.tools.includes('sling') && !teach.includes('sling') && !profile.flags['raid.tool.drag'] && data.raids.toolLines?.drag;
     for (const tool of raid.tools) {
-      const line = data.raids.toolLines?.[tool];
+      const line = def.lines?.[tool] ? { speaker: def.coach, textKey: def.lines[tool] } : data.raids.toolLines?.[tool];
       // The flag of the tool comes when the child uses it, or with a win (#141: each lost try brought
       // a new tool): a lost try says the same line again at the next try.
-      if (!line || profile.flags[`raid.tool.${tool}`]) continue;
+      if (!line || (!def.lines?.[tool] && profile.flags[`raid.tool.${tool}`])) continue;
       const speaker = tool === 'sling' && def.coach ? def.coach : line.speaker;
       // Up to grade 2, a rule comes in short lines, one sentence for each line (#191: "I got lost in
       // the middle."); the first line of the traps makes the pile glow.
@@ -7647,6 +7658,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       mine.far = [];
       return mine;
     }
+    // The story shows something for a moment (the sun goes down): no talk and no bed starts in it (#225).
+    if (stories.waits()) return Object.assign([], { far: [] });
     const out = allCandidates();
     const to = onTheWay();
     if (to) {
@@ -9275,6 +9288,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A star, or the ground far from the mat: the child stands up and goes there.
       if (target.ground) works.end(works.active(), 'away');
     }
+    if (target.person && stories.waits()) return;
     // A sleeping animal flicks an ear, and sleeps on. Nothing more.
     if (target.sleeper) {
       const e = getEntity(state, target.sleeper);
@@ -11111,6 +11125,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // What sounds at the open work (#222), and is this a great moment with no music: a scene of the legend, the growth
     // of Gióng, and his first words.
     workSounds: () => works.sounds(),
+    // How much the world is a print on paper now, from 0 to 1 (the dream, #225).
+    workPrint: () => works.print(),
     festive: () => works.festive(),
     hush: () => Boolean(legend || growing || (screen?.screen === 'dialogue' && NO_MUSIC.has(screen.id))),
     raiding: () => raidOn(),
