@@ -21,7 +21,7 @@ test('the map data has Vietnam, the land around it, the main rivers, and the hei
   assert.ok(geo.land.VNM.length > 5);
   for (const code of ['CHN', 'LAO', 'KHM', 'THA']) assert.ok(geo.land[code]?.length, code);
   const ids = geo.rivers.map((r) => r.id).sort();
-  assert.deepEqual(ids, ['bach-dang', 'ca', 'dong-nai', 'duong', 'hong', 'huong', 'ma', 'mekong', 'thai-binh', 'thu-bon']);
+  assert.deepEqual(ids, ['bach-dang', 'ca', 'da', 'dong-nai', 'duong', 'hong', 'huong', 'lo', 'ma', 'mekong', 'thai-binh', 'thu-bon']);
   for (const r of geo.rivers) for (const l of r.lines) for (const p of l) assert.ok(inBox(p, geo.bbox), `${r.id} is in the box`);
   // The heights: the Hoàng Liên Sơn mountains are high, the delta near Hà Nội is low, the sea is 0.
   const e = geo.elevation;

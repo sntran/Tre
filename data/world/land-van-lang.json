@@ -1,0 +1,57 @@
+{
+ "_about": "The land of Lang Liêu on the plane (src/core/gen/tiles.js; the fields are in land-giong.json). edge: the land is a circle around a real place (at), r cells wide on each side; past it lies the mist. Made by tools/maps/langlieu.py; do not change it by hand.",
+ "id": "van-lang",
+ "plane": {
+  "origin": [102.0, 23.5],
+  "trueLat": 16,
+  "scale": 45
+ },
+ "tiles": [
+  "N21E105"
+ ],
+ "startTiles": [
+  "N21E105"
+ ],
+ "edge": {
+  "at": [105.356, 21.338],
+  "r": 190
+ },
+ "frames": [
+  {"id": "du-lau", "cell": [34, 50], "at": [105.388, 21.3065], "quiet": 24, "note": "the middle of the river at the landing"},
+  {"id": "nghia-linh", "cell": [28, 56], "at": [105.322, 21.3606], "lift": true, "quiet": 24, "note": "the foot of the hill, south of the hall: the hand-made hill stands on the land there"}
+ ],
+ "pins": [
+  {"river": "hong", "frame": "du-lau", "cell": [0, 56]},
+  {"river": "hong", "frame": "du-lau", "cell": [68, 56]}
+ ],
+ "base": 2,
+ "relief": {
+  "low": 16,
+  "k": 0.8
+ },
+ "rivers": [
+  {"id": "hong", "water": 20, "bank": 2, "bend": 2},
+  {"id": "lo", "water": 16, "bank": 2, "bend": 2},
+  {"id": "da", "water": 16, "bank": 2, "bend": 2}
+ ],
+ "roads": [
+  {"id": "hill", "width": 4, "bend": 2, "points": [["du-lau", 34, 0], ["nghia-linh", 28, 59]]}
+ ],
+ "road": {
+  "steep": 0.7,
+  "climb": 40,
+  "keep": 0.06
+ },
+ "wet": {
+  "scale": 22,
+  "near": 14,
+  "over": 0.15,
+  "terrace": 14
+ },
+ "blend": 10,
+ "dike": 5,
+ "mist": {
+  "fade": 12,
+  "walk": 4
+ }
+}

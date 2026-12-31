@@ -180,6 +180,22 @@
    "lines": [
     [[108.3,12.05],[107.9,11.7],[107.5,11.4],[107.2,11.15],[106.9,10.98],[106.82,10.85],[106.78,10.7],[106.85,10.55],[106.9,10.4]]
    ]
+  },
+  {
+   "id": "lo",
+   "name": "Lô",
+   "source": "hand-traced",
+   "lines": [
+    [[105.213,21.823],[105.185,21.63],[105.255,21.53],[105.34,21.47],[105.395,21.405],[105.425,21.35],[105.416,21.305]]
+   ]
+  },
+  {
+   "id": "da",
+   "name": "Đà",
+   "source": "hand-traced",
+   "lines": [
+    [[105.34,20.83],[105.33,20.95],[105.31,21.08],[105.335,21.18],[105.33,21.262]]
+   ]
   }
  ],
  "elevation": {
@@ -387,6 +403,13 @@
    "name": "Nghĩa Lĩnh",
    "at": [105.322,21.369],
    "note": "Đền Hùng on núi Nghĩa Lĩnh, Phú Thọ"
+  },
+  {
+   "id": "du-lau",
+   "name": "Dữu Lâu",
+   "at": [105.388,21.311],
+   "note": "Dữu Lâu in Việt Trì, near the place where three rivers meet: people show the field here on which Lang Liêu grew his rice",
+   "check": true
   },
   {
    "id": "tay-bac",

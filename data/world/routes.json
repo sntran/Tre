@@ -10,6 +10,8 @@
   { "from": "thang-long", "to": "co-loa", "mode": "road", "via": [[105.855, 21.08]] },
   { "from": "co-loa", "to": "me-linh", "mode": "road", "via": [[105.80, 21.15]] },
   { "from": "me-linh", "to": "nghia-linh", "mode": "river", "via": [[105.60, 21.22], [105.45, 21.30]] },
+  { "from": "du-lau", "to": "nghia-linh", "mode": "road", "via": [[105.370, 21.330], [105.345, 21.350]] },
+  { "from": "phu-dong", "to": "du-lau", "mode": "river", "via": [[105.920, 21.070], [105.880, 21.083], [105.834, 21.079], [105.670, 21.158], [105.494, 21.174], [105.456, 21.209], [105.420, 21.300]] },
   { "from": "nghia-linh", "to": "tay-bac", "mode": "river", "via": [[105.10, 21.10], [104.60, 21.05], [104.20, 21.20]] },
   { "from": "phu-dong", "to": "bach-dang", "mode": "river", "via": [[106.04, 21.07], [106.30, 21.115], [106.48, 20.93], [106.69, 21.00], [106.79, 20.95]] },
   { "from": "thang-long", "to": "thien-truong", "mode": "river", "via": [[105.95, 20.85], [106.05, 20.65]] },

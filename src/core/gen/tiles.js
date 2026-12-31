@@ -22,7 +22,7 @@ import { hashSeed } from '../rng.js';
 // (src/world/tilestore.js). Make it one more for each change of the land that the code or its data
 // (the geography, the height tiles) makes; a test (tests/tilestore.test.js) checks the fingerprint
 // of these files, and tells when to change it.
-export const LAND_VERSION = 4;
+export const LAND_VERSION = 5;
 export const TILE = 64;
 const PAD = 56;
 const CAP = 16; // distances are capped (cells): no rule reads farther
@@ -184,6 +184,10 @@ export function createLandPlane(def, places, geo, seed, rules = {}, parts = null
   // The rows of the band of the crests (with the cells before them), for the height tiles a tile
   // needs.
   const eraBand = era === undefined ? null : [plane.toCell([0, era + ERA.band])[1] - ERA.before - CAP, plane.toCell([0, era - ERA.band])[1] + CAP];
+  // A small region (edge: { at: [longitude, latitude], r: cells }) is land in a circle: past it lies the mist (#224).
+  // The circle wobbles by the seed, so that the mist has no round line.
+  const edge = def.edge ? { at: plane.toCell(def.edge.at), r: def.edge.r } : null;
+  const inEdge = (x, y) => !edge || Math.hypot(x - edge.at[0], y - edge.at[1]) < edge.r + 14 * fbm(sd('edge'), x, y, { scale: 40, octaves: 2 });
   const BORDER = 12; // cells: near a border, a ridge top of the land of the era is mist too
 
   // The segments of the lines (rivers, roads) by tile, so that a window finds its segments fast.
@@ -515,7 +519,7 @@ export function createLandPlane(def, places, geo, seed, rules = {}, parts = null
         if (top) ridge[i] = 1;
       }
     }
-    const toEra = distanceField(W, W, (i) => kindOf[i] !== FOREIGN && plz(i) < eraRowOf(plx(i)) && !(ridge && ridge[i]));
+    const toEra = distanceField(W, W, (i) => kindOf[i] !== FOREIGN && plz(i) < eraRowOf(plx(i)) && inEdge(plx(i), plz(i)) && !(ridge && ridge[i]));
     for (let i = 0; i < N; i++) {
       if (kindOf[i] !== SEA || fixed[i]) continue;
       const surf = toLand.dist[i] <= SURF;

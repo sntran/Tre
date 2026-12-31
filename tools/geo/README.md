@@ -37,6 +37,6 @@ A tile is 1 × 1 degree, with a value every 0.005 degree (about 550 m): 201 × 2
 | `download.sh` | Downloads the source data. |
 | `build.mjs` | Reads the source data and writes `data/geo/vietnam.json` and the fine height tiles in `data/geo/heights/`. |
 | `places.json` | The story places, with their real coordinates. A place with `"check": true` needs a check. |
-| `rivers-extra.json` | Rivers that Natural Earth does not have at this scale (Đuống, Thái Bình, Bạch Đằng, Mã, Hương, Thu Bồn, Đồng Nai). The lines are hand-traced approximations and need a check. |
+| `rivers-extra.json` | Rivers that Natural Earth does not have at this scale (Đuống, Thái Bình, Bạch Đằng, Mã, Hương, Thu Bồn, Đồng Nai, Lô, Đà). The lines are hand-traced approximations and need a check. |
 
 To change the map, change the settings at the top of `build.mjs` (the box, the tolerances, the grid), or the two JSON files, and build again.

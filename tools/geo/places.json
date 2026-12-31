@@ -7,6 +7,7 @@
   { "id": "van-mieu", "name": "Văn Miếu", "at": [105.836, 21.029], "note": "Văn Miếu – Quốc Tử Giám, Hà Nội", "chapter": 7 },
   { "id": "thang-long", "name": "Thăng Long", "at": [105.840, 21.035], "note": "Hoàng thành Thăng Long", "chapter": 7 },
   { "id": "nghia-linh", "name": "Nghĩa Lĩnh", "at": [105.322, 21.369], "note": "Đền Hùng on núi Nghĩa Lĩnh, Phú Thọ" },
+  { "id": "du-lau", "name": "Dữu Lâu", "at": [105.388, 21.311], "note": "Dữu Lâu in Việt Trì, near the place where three rivers meet: people show the field here on which Lang Liêu grew his rice", "check": true },
   { "id": "tay-bac", "name": "Tây Bắc", "at": [103.90, 21.33], "note": "The high mountains of the north-west (Sơn La)", "check": true },
   { "id": "co-loa", "name": "Cổ Loa", "at": [105.873, 21.116], "note": "The citadel of Cổ Loa, Đông Anh" },
   { "id": "me-linh", "name": "Mê Linh", "at": [105.72, 21.18], "note": "Đền Hai Bà Trưng at Hạ Lôi", "check": true },

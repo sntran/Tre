@@ -1,5 +1,5 @@
 {
   "_about": "The fingerprint of the files that make the land, and LAND_VERSION in src/core/gen/tiles.js (tests/tilestore.test.js). When the land code changes, make the version one more and write the new fingerprint here.",
-  "version": 4,
-  "fingerprint": "e98cb33f23fde9d1"
+  "version": 5,
+  "fingerprint": "650a4efb45f9467e"
 }

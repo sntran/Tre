@@ -13,10 +13,11 @@ test('the world has 13 regions, one for each story chapter, in history order', (
   assert.deepEqual(world.regions.map((r) => r.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   assert.equal(new Set(world.regions.map((r) => r.id)).size, 13);
   for (const r of world.regions) assert.ok(r.nameKey in vi && r.nameKey in en, `${r.id}: name`);
-  // Only the region of Thánh Gióng is built now. It has 3 to 6 maps.
+  // The land of Thánh Gióng has 3 to 6 maps. The land of Lang Liêu is small: his house, and the hill of the king (#224).
   const built = world.regions.filter((r) => r.maps.length);
-  assert.deepEqual(built.map((r) => r.id), ['giong']);
-  for (const r of built) assert.ok(r.maps.length >= 3 && r.maps.length <= 6, r.id);
+  assert.deepEqual(built.map((r) => r.id), ['giong', 'van-lang']);
+  assert.ok(built[0].maps.length >= 3 && built[0].maps.length <= 6);
+  assert.deepEqual(built[1].maps, ['du-lau', 'nghia-linh']);
 });
 
 test('the name of the era comes from the region of the map', () => {
@@ -31,10 +32,12 @@ test('each place belongs to its region, and each region with places is open; the
   for (const [id, m] of maps) {
     assert.equal(m.region, w.regionOf(id), id);
     assert.ok(m.nameKey in vi && m.nameKey in en, `${id}: name`);
-    assert.equal(w.map(id).id, 'giong', `${id}: a place of the map of its region`);
+    assert.equal(w.map(id).id, m.region, `${id}: a place of the map of its region`);
   }
   assert.equal(w.isOpen('giong', { flags: {} }), true);
   for (const r of world.regions.filter((x) => x.id !== 'giong')) assert.equal(w.isOpen(r.id, { flags: {} }), false, r.id);
+  // The way to Lang Liêu opens with the invitation, and not before (#224).
+  assert.equal(w.isOpen('van-lang', { flags: { 'lang.way': true } }), true);
   assert.equal(w.regionOf(w.start.map), w.start.region);
   // The entry after a travel is a cell of the plane in the frame of a place.
   const [ex, ey] = w.at(...w.region('giong').entry.at);
