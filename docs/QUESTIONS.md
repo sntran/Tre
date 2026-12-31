@@ -443,7 +443,13 @@ I made these choices alone, because the release did not wait. Each one says what
 
 199. **The help of the child in a story of a prince.** In the old text a god helps Lang Liêu, and he makes the cake alone. Now the child finds why the first cake opens, and shows the king how it was made. Lang Liêu says at the end: "Không có em, ta chẳng làm được đâu." Is this too much praise, or is it right for a child?
 200. **The brothers are kind.** No brother laughs at the small tray. The brother of the sea is proud of his fish, and all of them like the cake at the end. Do you miss somebody who does not believe in Lang Liêu?
-201. **The hat of the king.** The king takes his hat with the feathers and puts it on the head of Lang Liêu, so that a child of four sees who is chosen. The old text has no hat. Is it good?
+201. **The hat of the king.** The king gives Lang Liêu a hat with feathers like his own, so that a child of four sees who is chosen. The king keeps his own hat. The old text has no hat. Is it good?
 202. **The way up with the pole.** The child holds one end, and the two walk by themselves for sixteen seconds. There is nothing to do on this way but to look and to hear the drum. Do you want something for the hands here?
 203. **The order of Tết.** The story brings the child home "for Tết" on each day of the year. In the days of the real Tết, the evening of bà and the evening of the story could come together, so bà waits with hers until the story is over. Is it better in the other order in these days?
 204. **The seed rice.** The child sows it in a small paddy beside the dike, and young rice is there from then on. It does not grow more. Shall it grow with the days, and give rice for the next cake?
+
+## Choices for the check of the second story (#226)
+
+205. **A child who comes back.** After seven days of the device or more, the narrator says one time where the story was, and in the days after a story bà names new jobs. After a shorter time nobody says it, because the goal bar and the star show it. Is a week right?
+206. **What comes back first.** The jobs of a day take a skill that is due before the skill that the child knows least. The helper that the child chose stays the first job of each second day. Is it good that a known thing comes before a weak one after a long time?
+207. **The length of the story.** A test child who makes no mistake needs 31 to 47 minutes for the whole story of Lang Liêu (5 to 10 seconds for each act). I expect 45 to 60 minutes with a real child. When a real child needs less, I would not make it longer. Do you agree?
