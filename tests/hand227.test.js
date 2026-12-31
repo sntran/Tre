@@ -89,6 +89,26 @@ test('the place under a finger on the mat, and the touch that has it', () => {
   assert.ok(Number.isFinite(t.at.x) && Number.isFinite(t.at.z));
 });
 
+// #225: at the mat of the king the view has another angle, and a pull from the corner of the cake took no string.
+test('the circle of a thing has one size at each angle of the view: a finger at the corner of a cake has the cake', async () => {
+  const { VIEW } = await import('../src/world/view.js');
+  const { SIDE } = await import('../src/works/cat-banh/rules.js');
+  const e = VIEW.elevation;
+  const r = SIDE * 0.72; // as the spot of the cake in the work (unit 1)
+  const corner = (SIDE / 2) * Math.SQRT2;
+  for (let turn = 0; turn < 4; turn++) {
+    const az = Math.PI / 4 + (turn * Math.PI) / 2;
+    const turned = { project: (x, y, z) => ({ x: 200 + 12 * (x * Math.cos(az) - z * Math.sin(az)), y: 400 + 12 * ((x * Math.sin(az) + z * Math.cos(az)) * Math.sin(e) - y * Math.cos(e)) }) };
+    const spots = [{ id: 'cake0', at: { x: 0, y: 0, z: 0 }, r, floor: 0 }];
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      // The corners of the cake on the screen: left, right, up, and down.
+      const q = turned.project((corner / 2) * (x * Math.cos(az) + z * Math.sin(az)), 0, (corner / 2) * (z * Math.cos(az) - x * Math.sin(az)));
+      assert.deepEqual(matFinger(q, turned, spots, null), { pull: 'cake0' }, `angle ${turn}, corner ${x} ${z}`);
+    }
+    assert.equal(matFinger({ x: 200 + 6 * corner * 1.6, y: 400 }, turned, spots, null), 'still', `angle ${turn}: far outside`);
+  }
+});
+
 test('the pale ring lies outside the thing: it is larger than a frame', () => {
   for (const key of [frameKey(4, 4), frameKey(4, 6)]) {
     const [x, z] = extentOf(key);

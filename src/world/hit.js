@@ -352,13 +352,15 @@ function heapThingNear(things, hit, reach = 1) {
 export const askingChild = (e, session) => Boolean(e.folkChild && String(e.id).startsWith('npc:') && !session.inTask());
 
 // The place of the mat of a work under a finger (#219): the nearest one on the screen whose circle has the point, or
-// null. spots: [{ id, at (half blocks), r (half blocks) }].
+// null. spots: [{ id, at (half blocks), r (half blocks) }]. The circle has the same size at each angle of the view (#225:
+// at two of the four angles it was too small, and a pull from the corner of the cake before the king took no string).
+const WIDE = 1.4; // a finger is not exact: the circle is so much wider than the thing
 export function workUnder(p, cam, spots = []) {
   let best = null;
   for (const s of spots) {
     const q = cam.project(s.at.x / 2, s.at.y / 2, s.at.z / 2);
-    const side = cam.project(s.at.x / 2 + 0.5, s.at.y / 2 + 0.5, s.at.z / 2);
-    const px = Math.hypot(side.x - q.x, side.y - q.y) || 1; // pixels of about one half block
+    const [a, b] = [cam.project(s.at.x / 2 + 0.5, s.at.y / 2, s.at.z / 2), cam.project(s.at.x / 2, s.at.y / 2, s.at.z / 2 + 0.5)];
+    const px = Math.hypot(a.x - q.x, b.x - q.x) * WIDE || 1; // pixels: one half block across the screen, and the margin
     const d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d <= Math.max(28, s.r * px) && (!best || d < best.d)) best = { id: s.id, d };
   }
