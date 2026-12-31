@@ -1138,7 +1138,7 @@ A child who only pressed the big button was right at the first try in five works
 - **The world shows what does not fit**: the long frame does not close and rice runs out; a tray leaves a row open, or hangs over the side; blocks stand over the rim; a string ends before the knot, and red points show the part that is missing. Bà puts it back, and the child tries again. After two such tries bà points at the right one, and the red circle marks it. Then it is no first try.
 - **Bà shows it** at both cakes on her own small frame beside the child. It is open at the side of the child, so that one sees each layer.
 - **The look of a cake** stays: neat, or a little crooked after a slip (`profile.tet`). Bà likes the two.
-- **The lines** follow docs/BANHCHUNG.md. The only line with a question mark is "Cái nào vuông?" from the issue; the other lines ask the child to choose.
+- **The lines** follow docs/BANHCHUNG.md. Bà asks a real question where the act of the child is the answer ("Khay lá nào vừa khít cái khung?", #230); the other lines ask the child to choose.
 
 ## The hand decides at a mat (#227)
 
@@ -1190,3 +1190,18 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 - **The last cake.** Only a touch says for whom it is. The picture goes into the notebook with that person and the cake (`holder` in `data/notebook.json`).
 - **The parents** see one card after the morning, and the same two lines on the page of the week.
 - **Tools.** `node --test tests/tet223.test.js` plays the evening at K, grade 2, and grade 4.
+- **The guests stay** (#229). Each guest who comes in the morning stays to the end: they eat at the cut, sit or stand in the yard, and play in the free play. Each gift lies in the yard at its place, and a touch says what it is for. `holds(id)` of a work says which persons are its persons, so that two works do not pull one person.
+- **The free play** (#229) comes after the last cake: the child goes to the children of the lò cò, rides Nghé, touches the gifts, or wraps again. The view stays on the yard while the child is near it (`frames()` of a work).
+- **The parents** get a flag beside the lock and one card behind the lock (#229). The child hears "Tối nay cháu khoe với bố mẹ nhé!".
+
+## The small things of the evening (#230)
+
+- **The place of an event** (`src/core/eventground.js`). The work of an event, its person, and its heap look for open and level ground near the spot: the heap is as high as the feet of its person, on the side of the view, with nothing in front of it, and each tray gets its height from the ground below it (`ys` of a heap zone). An event with no such ground takes the next spot. `tests/ground230.test.js` looks at all spots of all events.
+- **A right work is the end** (`stepEnough` in `src/core/session.js`). When the helper says "Đủ rồi!", the person comes, looks, and the work is done, with no example after it.
+- **A put far from the hole** puts the tray back on its heap (`awayFromHole`).
+- **The hedge.** Each cell of a hedge that stops the hero has a bush or a bamboo beside it.
+- **The pale ghost** was the smoke of a kitchen with its roof hidden. The smoke goes with its roof.
+- **At a mat** the buttons for the jump and for the turn of the view go away.
+- **What happened comes first.** A step of a mat that follows a result waits until the voice is at the end of the line (`after` in `src/works/table.js`).
+- **A line of a place** (an event, a side work) ends when the child is more than 44 half blocks away (`placeLine`, `inEarshot` in `src/core/bubblevoice.js`).
+- **The other language.** After three lines with the EN button in one visit, two big buttons ask for the language of the game, one time for each child (`src/core/langask.js`).

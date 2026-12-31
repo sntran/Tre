@@ -1441,3 +1441,14 @@ These lines are new or changed since the section above. I have not checked them 
 - `tet.noi.star`: Đêm cuối năm không có trăng. Nhiều sao chưa kìa!
 - **For the person who knows the history: the night with no moon.** The last night of a moon year is the night before the new moon, so there is no moon in the sky: "tối như đêm ba mươi". Bà does not say "đêm ba mươi", because in some years (2027 too) the last night is the 29th.
 - **For the person who knows the food: the pot.** The pot is of dark bronze with two rings and stands on three stones. Is this right for a big pot of the time of the Hùng Kings?
+
+### The village that stays (#229)
+
+- The words of the gifts, when the child touches one: `tet.gift.teacher`: Bó que: để tập đếm. `tet.gift.smith`: Cái kiềng: để đặt nồi lên bếp. `tet.gift.fisher`: Con cá: để kho ăn Tết. `tet.gift.healer`: Nắm lá mùi: để tắm cho thơm. `tet.gift.woodcutter`: Ống tre: để đựng nước. `tet.gift.duck-girl`: Vịt con đeo nơ đấy. Nó thích cháu rồi! `tet.gift.loco-child`: Hòn cái: để chơi lò cò. `tet.gift.loco-child-2`: Hoa cải vàng: để cắm cho đẹp nhà.
+- The free play and the end: `tet.day.free`: Cháu cứ chơi đi. Bà ngồi đây với mọi người. `tet.day.play`: Ra chơi lò cò với tớ đi! `tet.last.nghe`: Ôi, Nghé vẫy đuôi kìa! Nó thích lắm. `tet.last.parents`: Tối nay cháu khoe với bố mẹ nhé! `tet.noi.taste`: Cháu nếm thử đi. Ngon không? `dlg.grandma.tet.end`: Tết nhà mình vui quá, {name}! Cháu muốn làm gì nào? `dlg.grandma.tet.again`: Gói nữa bà ơi!
+- **For the person who knows Vietnamese: "khoe với bố mẹ".** Bà sends the child to the parents with "khoe". Is this the word that she would use, or "kể cho bố mẹ nghe"?
+
+### The real questions of bà (#230)
+
+- `tet.goi.rows.ask`: Khay lá nào vừa khít cái khung? Cháu đếm hàng, đếm ô nhé. `tet.goi.cover.ask`: Khay nào vừa đủ ô lá để kín đáy khung? `tet.goi.blocks.ask`: Khung dài {n} gang, rộng {n} gang, cao {h} gang. Khay gạo nào vừa đầy khung? `tet.goi.string.ask`: Lạt đi một vòng quanh bánh, thêm hai gang để buộc nút. Sợi nào vừa đủ? `tet.noi.ask.ten`: Luộc từ sáu giờ tối, đủ mười giờ thì bánh chín. Chỗ nào trên đuốc hả cháu? `tet.noi.ask.both`: Cứ {a} thêm củi, cứ {b} thêm nước. Lần đầu cả hai cùng đến là lúc nào? `tet.cat.ask.3`: Lần này ba người ăn. Đặt lạt chỗ nào thì ai cũng bằng nhau? `tet.cat.ask.other`: Vẫn bốn người ăn, mà bà muốn miếng kiểu khác. Cắt thế nào hả cháu? `tet.cat.ask.34`: Ba cái bánh, bốn người ăn. Cắt thế nào cho ai cũng bằng nhau?
+- **For the person who knows Vietnamese: "hả cháu".** Bà ends two questions with "hả cháu?". Is this warm, or is it too strong for a child of eight?

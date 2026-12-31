@@ -104,6 +104,9 @@ test('the laws: a text of the world with a digit, an operator, or a question mar
   assert.equal(laws.text({ type: 'open', screen: 'say', textKey: 'd', params: { n: 3 } }).length, 2, 'a digit from a value, in each language');
   assert.equal(laws.text({ type: 'open', screen: 'dialogue', textKey: 'a', choices: ['b'] }).length, 1, 'the choices too');
   assert.deepEqual(laws.text({ type: 'hud' }), []);
+  // A real question of bà: the act of the child is the answer (#230, answer 165); it still has no digit.
+  const ask = createLaws({ texts: { vi: { 'tet.goi.square.ask': 'Cái nào vuông?', 'tet.cat.ask.3': 'Cắt 3 phần?', 'tet.goi.square.miss': 'Hở à?' }, en: { 'tet.goi.square.ask': 'Which one is a square?', 'tet.cat.ask.3': 'Cut?', 'tet.goi.square.miss': 'A gap' } }, limits });
+  assert.deepEqual(['tet.goi.square.ask', 'tet.cat.ask.3', 'tet.goi.square.miss'].map((textKey) => ask.text({ type: 'open', screen: 'callout', textKey }).length), [0, 1, 1]);
   // A fact of history keeps its year, and a place name is not checked.
   const more = createLaws({ texts: { vi: { 'history.x': 'Năm 2010', e: 'Ở {place}', 'place.km': 'Km 5' }, en: { 'history.x': 'In 2010', e: 'At {place}', 'place.km': 'Km 5' } }, limits });
   assert.deepEqual(more.text({ type: 'open', screen: 'say', textKey: 'history.x', mark: null }), []);

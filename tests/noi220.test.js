@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runHeadless } from './story-run.js';
-import { STEP } from '../src/core/story.js';
+import { STEP, REAL_ASK } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
 import { nightOf, fitOf, waterAt, smallOf, lcm, SMALL } from '../src/works/noi-banh/rules.js';
@@ -212,9 +212,10 @@ test('the fisher brings wood and sits down with them', async () => {
 
 test('the lines: warm and short, both languages, no digit, no operation', () => {
   for (const key of words(LINES)) {
-    // One real question of bà, with no right answer: "Ngon không?" (#229).
-    for (const t of [vi, en]) assert.ok(t[key] && !(key === LINES.taste ? /\d/ : /\d|[?]/).test(t[key]), key);
-    for (const sentence of vi[key].split(/[.!:]/)) assert.ok(sentence.trim().split(/\s+/).length <= 14, vi[key]);
+    // A real question of bà has the act of the child as its answer (#230, answer 165), in both languages.
+    for (const t of [vi, en]) assert.ok(t[key] && !(REAL_ASK.test(key) ? /\d/ : /\d|[?]/).test(t[key]), key);
+    assert.equal(vi[key].includes('?'), en[key].includes('?'), key);
+    for (const sentence of vi[key].split(/[.!:?]/)) assert.ok(sentence.trim().split(/\s+/).length <= 14, vi[key]);
   }
   for (const look of ['duoc:12:3', 'dau', 'dau-tranh', 'chieu', 'canh:0', 'canh:3', 'cui', 'gao', 'hoi:2', 'banh-mo:4', 'noi:4:1:2']) assert.ok(tetThing(tetLook(`tet:${look}`))?.parts.length, look);
 });

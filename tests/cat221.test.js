@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runHeadless } from './story-run.js';
-import { STEP } from '../src/core/story.js';
+import { STEP, REAL_ASK } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
 import { WHOLE, SIDE, HALVES, CORNERS, THIRDS, EIGHTHS, pegsOf, cuts, piecesOf, areaOf, shapeOf, shareOut, blockOf, roundsOf, waysOf, linesAt, lyingAt, pullLine, pointOf } from '../src/works/cat-banh/rules.js';
@@ -300,9 +300,10 @@ test('the looks: pieces, pegs, strings, and bowls, and no person sits in front o
   }
 });
 
-test('the lines: warm and short, both languages, no digit, no question', () => {
+test('the lines: warm and short, both languages, no digit, and a question only where the act of the child is the answer', () => {
   for (const key of [...words(LINES), ...Object.keys(vi).filter((k) => k.startsWith('tet.frac.'))]) {
-    for (const t of [vi, en]) assert.ok(t[key] && !/\d|[?]/.test(t[key].replace(/\{\w+\}/g, '')), key);
-    for (const sentence of vi[key].split(/[.!:]/)) assert.ok(sentence.trim().split(/\s+/).length <= 14, vi[key]);
+    for (const t of [vi, en]) assert.ok(t[key] && !(REAL_ASK.test(key) ? /\d/ : /\d|[?]/).test(t[key].replace(/\{\w+\}/g, '')), key);
+    assert.equal(vi[key].includes('?'), en[key].includes('?'), key);
+    for (const sentence of vi[key].split(/[.!:?]/)) assert.ok(sentence.trim().split(/\s+/).length <= 14, vi[key]);
   }
 });

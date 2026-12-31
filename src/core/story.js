@@ -68,8 +68,11 @@ const DAY = 1440;
 // No digit, no operator, and no question mark in a text of the village or a raid.
 const WORLD_TEXT = /[0-9+−×÷=?]/;
 const WORLD_MATH = /[0-9+−×÷=]/;
-// ("Cái này để phần ai?", #223, has no right answer: the child gives the last cake to a person.)
-const FOLK_TEXT = /^(riddle|trick)\.|^tet\.last\.ask$/;
+// ("Cái này để phần ai?", #223, has no right answer: the child gives the last cake to a person. So has "Cháu muốn làm gì nào?", #229.)
+const FOLK_TEXT = /^(riddle|trick)\.|^(tet\.last\.ask|dlg\.grandma\.tet\.end)$/;
+// A real question of bà at the mat (#230): the act of the child is the answer ("Cái nào vuông?"), and never a word or a
+// choice of a list. It has no digit and no operator.
+export const REAL_ASK = /^tet\.(goi|noi|cat)\.(.+\.)?(ask(\.|$)|taste$)/;
 
 // A story with its cells on the plane. world: the world of the regions (src/world/regions.js).
 export function storyOnPlane(story, world) {
@@ -555,7 +558,7 @@ export function createLaws({ texts, limits }) {
   }
 
   // The rule of the world: a text that the session shows in the village or a raid has no digit,
-  // no operator, and no question mark, in each language. The rule is about the math of the task,
+  // no operator, and no question mark, in each language (but for a riddle and a real question of bà). The rule is about the math of the task,
   // so a fact of history (a key history.*, which needs its year) and a place name (place.* and
   // region.*, as a text or as a value) are not checked.
   const exempt = (key) => /^(history|place|region)\./.test(key);
@@ -572,7 +575,7 @@ export function createLaws({ texts, limits }) {
         const shown = t.gloss(t.t(key, values));
         // A folk riddle and a trick question of a child are not quizzes (#103): they can end with a
         // question mark, and they have no digit and no operator.
-        if ((FOLK_TEXT.test(key) ? WORLD_MATH : WORLD_TEXT).test(shown)) problems.push(`${key} (${lang}): "${shown}"`);
+        if ((FOLK_TEXT.test(key) || REAL_ASK.test(key) ? WORLD_MATH : WORLD_TEXT).test(shown)) problems.push(`${key} (${lang}): "${shown}"`);
       }
     }
     return problems;
