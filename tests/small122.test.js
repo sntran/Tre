@@ -52,6 +52,7 @@ test('the line of a guess of the bridge says the count that the gap needed, and 
   const said = [];
   let s = null;
   let row = null;
+  const circles = [];
   const failures = await runHeadless({
     name: 'bridge-guess-122', profile: profile(open), clock: 540, at: ['phu-dong', 46, 61],
     steps: [
@@ -60,8 +61,8 @@ test('the line of a guess of the bridge says the count that the gap needed, and 
       ...[4, 4, 4].flatMap((n, i) => [{ press: { plank: n } }, { until: { event: 'pick', timeout: 20 } }, { press: { screenOf: 'bridge-gap' } }, { until: { event: 'put', timeout: 20 } }, { wait: i === 2 ? 1 : 1.5 }]),
       { press: { screenOf: 'bridge-gap' } },
       { until: { event: 'solid', timeout: 20 } },
-      // The count of the right row in gold comes first (#210).
-      { wait: 12 },
+      // The count of the right row in gold comes first (#210); then the row of the guess shows for eight seconds.
+      { wait: 24 },
     ],
   }, {
     onSession: (x) => {
@@ -69,6 +70,7 @@ test('the line of a guess of the bridge says the count that the gap needed, and 
       x.listen((e) => {
         if (e.type === 'open' && /guess(Right|Off|Far)$/.test(e.textKey ?? '')) said.push({ key: e.textKey, n: e.params.n.key, m: e.params.m.key });
         row ??= getEntity(x.state, 'guessback:zone:bridge-gap') ?? null;
+        if (e.type === 'cue') circles.push(e.ids);
       });
     },
   });
@@ -79,7 +81,11 @@ test('the line of a guess of the bridge says the count that the gap needed, and 
   // Beside the bridge, where the row of the guess lay: not under the deck.
   const gap = getEntity(s.state, 'zone:bridge-gap').zone;
   assert.ok(gap.lane - row.position.x >= 6, `the row is beside the bridge: ${gap.lane - row.position.x}`);
-  void s;
+  // The circle around the row and the planks ends with the row (#226: it stayed at the finished bridge, and a child
+  // who follows the circle went back to it again and again).
+  assert.ok(circles.some((ids) => ids.includes(row.id) && ids.some((id) => /^plank:/.test(id))), 'the row and the planks glow together');
+  assert.equal(getEntity(s.state, row.id) ?? null, null, 'the row is gone');
+  assert.deepEqual(circles.at(-1), [], 'no circle stays at a bridge that is done');
 });
 
 // The hopscotch on a court at the origin along +x, with a world of its own (as tests/loco114).

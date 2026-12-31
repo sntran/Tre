@@ -9032,6 +9032,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function updateCue() {
     // The glow of a riddle ends with the riddle, or when the hero goes away from it.
     if (glowing.some((id) => String(id).startsWith('pz:')) && !puzzles.here()) glowing = [];
+    // The glow of the guess and of the planks of the deck ends with the row of the guess (#226: the circle stayed at the
+    // finished bridge, and a child who follows the circle went back to it again and again).
+    if (String(glowing[0]).startsWith('guessback:') && !getEntity(state, glowing[0])) glowing = [];
     // The help of a work at a mat (src/works) shows its place in the red circle.
     if (works.sits() && !screen && !busy) {
       setCue(works.marks());
