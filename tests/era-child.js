@@ -49,6 +49,8 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
   };
   const flags = () => now().profile.flags;
   let mark = null;
+  let freeTurns = 0;
+  let goHome = false; // the child ends the free play of Tết
   const read = async () => {
     if (io.read) return io.read();
     for (let n = 0; n < 80 && now().screen; n++) {
@@ -64,7 +66,7 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
         await wait(0.2);
         continue;
       }
-      await io.send(last?.choices?.length && type === 'next' ? { type: 'choose', n: slips?.choose(last.textKey, last.choices.length) ?? 0 } : { type });
+      await io.send(last?.choices?.length && type === 'next' ? { type: 'choose', n: goHome ? last.choices.length - 1 : slips?.choose(last.textKey, last.choices.length) ?? 0 } : { type });
       await wait(0.2);
     }
   };
@@ -394,6 +396,16 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       if (E(`script:trial-${open}`)) await wait(3, () => !E(`script:trial-${open}`));
       // In the browser the time goes on in the wait: the task can end there.
       if (trial(open) && !(await slips?.act(open, trial(open))) && free() && trial(open) && !(await fast(open, trial(open)))) await works[open](trial(open));
+      continue;
+    }
+    // The free play of Tết (#229): the child stays a little, then a touch on bà, and at her second question the last choice: home (#226).
+    if (now().workState('tet') && !now().workSits() && ++freeTurns > 6) {
+      freeTurns = 0;
+      goHome = true;
+      await io.send({ type: 'tap', target: { person: 'npc:grandma' } });
+      await wait(1);
+      await read();
+      goHome = false;
       continue;
     }
     // At the mat of a story (#224: the evening of the guest) the child gives the thing that is next.

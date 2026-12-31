@@ -72,6 +72,13 @@ export const THINGS = {
   'tet.cat.left': one(like(/^cat-banh:piece/)),
   'tet.cat.lay.short': one(like(/^cat-banh:lay/)),
   'tet.day.morning': one(like(/./, (e) => Boolean(e.person) && e.id !== 'npc:grandma')),
+  // The story of Lang Liêu (#224, #225).
+  'lang.guest.taro': one(like(/^friend:nghe/)),
+  'lang.goi.square.miss': one(like(/^goi-banh:spill$/)),
+  'lang.noi.small.nghe': one(like(/nghe/)),
+  'lang.first.boil': ids('banh-dau:pot'),
+  'dlg.lang.court.lieu': ids('npc:hung-king'),
+  'lang.home.bamboo': ids('tet-ve:bamboo'),
   'share.start': ids('zone:loot'),
   'share.start.again': ids('zone:loot'),
   'share.mats': ids('mat:share-hero', 'mat:share-nghe', 'mat:share-giong'),
@@ -101,6 +108,9 @@ export const NONE = {
   'fisher.pile': 'the stake is in the hands of the hero',
   'vanmieu.hello': 'a screen with its own picture',
   'dlg.elder.trials.done.n5': 'a sound: "Nghe kìa!"',
+  'lang.carry.2': 'a sound: "Nghe trống kìa!"',
+  'lang.way.brother': 'the boat is on the map of the voyage (src/stories/lang-lieu/data.js)',
+  'quest.lang.monkeys': 'the goal bar: the child goes to look for the noise',
   'tet.noi.star': 'the stars are the whole sky (tests/look228.test.js)',
   'dlg.smith.forge.iron': 'a scene with its own frame (forgeScene, tests/enough200.test.js)',
 };

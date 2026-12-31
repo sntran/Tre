@@ -244,8 +244,10 @@ async function read(shot, slips) {
       if (choices.length) {
         // The child who makes mistakes takes the last choice the first time.
         const key = choices.map((b) => b.textContent).join('|');
-        const last = slips.choices && !slips.choices.has(key);
+        const last = (slips.choices && !slips.choices.has(key)) || (choices.length > 2 && slips.stays?.has(key));
         slips.choices?.add(key);
+        // A child who chose to stay goes home when the same three choices come again (#226).
+        (slips.stays ??= new Set()).add(key);
         await tapEl(last ? choices.at(-1) : choices[0], 'a choice');
       }
       else {
