@@ -359,9 +359,13 @@ export function createTable(ctx, o) {
     const g = goalOf(id);
     const d = (a) => Math.hypot(a[0] - g.u, (a[1] - g.v) * 0.6);
     if (step.any || (g && g.id !== id && start && d(end) <= Math.max(g.r, d(start) * 0.5))) {
+      const was = held && { ...held, at: [held.e.u, held.e.v] };
       letGo(false);
       chosen = id;
       press();
+      // A thing that the work leaves where the finger dropped it (a tray of rice) goes back to its place.
+      const left = was && things.get(was.id);
+      if (left && left === was.e && !left.fly && left.u === was.at[0] && left.v === was.at[1]) fly(was.id, was.u, was.v, { t: 0.3, up: was.up, arc: 0.6 });
       return true;
     }
     letGo();

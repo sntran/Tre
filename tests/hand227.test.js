@@ -97,3 +97,22 @@ test('the pale ring lies outside the thing: it is larger than a frame', () => {
   }
   assert.equal(extentOf('rice-bowl'), null);
 });
+
+test('a tray that a finger pulls to the frame goes back to its place, for the next layer', async () => {
+  const home = {};
+  let pulls = 0;
+  await playHand('goi-banh', 1, { way: 'pull', look: (s, e) => {
+    if (e || s.workState('goi-banh')?.part !== 'layers') return;
+    for (const k of ['rice', 'bean', 'meat']) {
+      const t = s.state.entities.find((x) => x.id === `goi-banh:${k}`);
+      if (!t || t.hidden) continue;
+      home[k] ??= { ...t.position };
+      if (Math.hypot(t.position.x - home[k].x, t.position.z - home[k].z) < 0.3) { pulls += 1; home[k].now = 0; } else {
+        home[k].now = (home[k].now ?? 0) + 1; // seconds away from its place in one go
+        home[k].away = Math.max(home[k].away ?? 0, home[k].now);
+      }
+    }
+  } });
+  assert.ok(pulls > 6);
+  assert.ok(Object.values(home).every((h) => (h.away ?? 0) <= 2), JSON.stringify(home));
+});
