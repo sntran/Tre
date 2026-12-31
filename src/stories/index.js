@@ -11,6 +11,8 @@
 //   places          [{ map, id, x, y, face }]: where the people of the story stand (cells of the frame of a place)
 //   quests          the steps, as in data/quests.json
 //   dialogues       the talks, as in data/dialogue/
+//   parent          { practice, quests }: the story as one line of the parent page (src/core/storylines.js): the ids of
+//                   its works in data/world/practice.json, and of its steps when they are in data/quests.json
 //   mats            [{ frame, at }]: the places of the mats, where no grass grows
 //   works           { <id>: create }: the works of the story, as in src/works/index.js
 //   create(ctx)     the story while the game goes on. ctx is what a work can use, and more (storyContext in

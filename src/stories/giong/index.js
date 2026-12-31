@@ -3,6 +3,8 @@
 export const giong = Object.freeze({
   id: 'giong',
   over: (flags) => Boolean(flags['chapter1.end'] && flags['calling.chosen']),
+  // For the parent page (src/core/storylines.js): the steps in data/quests.json, and the works with the skills.
+  parent: { quests: ['trials', 'giong', 'horse', 'defend', 'farewell', 'exam', 'home'], practice: ['bo-que', 'ren-sat', 'cam-coc', 'hai-thuoc', 'chat-tre'] },
   // A save from before the scene of the end (#198): a story that is over stays over.
   mend(profile) {
     if (profile.flags?.['exam.era1.passed'] && (profile.flags['chapter1.home'] || profile.calling)) profile.flags['chapter1.end'] = true;

@@ -23,6 +23,9 @@ import { portraitCanvas, heroLookOf } from './portraits.js';
 import { t, lang, setFigures, setNumbers, shownNumber } from './i18n.js';
 import { NUMBER_STYLES, numberStyle } from '../core/numberstyle.js';
 import { practiceLinks } from '../core/practice.js';
+import { storyLines, mathGroup, MATH_GROUPS } from '../core/storylines.js';
+import { conditionState } from '../core/game.js';
+import { STORIES } from '../stories/index.js';
 import { C } from '../render/palette.js';
 import { setVoiceEnabled, speak } from './speak.js';
 
@@ -370,6 +373,19 @@ async function parentArea(ctx, opts = {}) {
         // Element.append writes null as the text "null": no line when there is no time limit (#52).
         ...(p.settings.timeLimit ? [h('p', { text: t('parent.time.left', { minutes: Math.max(0, Math.round(left / 60000)) }) })] : []),
       );
+      // Each story in one line: what the child did, what is strong, what is next (#226).
+      const stories = storyLines({ stories: STORIES, quests: data.quests.quests, state: conditionState(p), profile: p, summary: learner.summary(), activities: data.practice.activities });
+      if (stories.length) {
+        const names = (ids) => ids.map((id) => t(`skill.${id}`)).join(t('ui.list.sep'));
+        body.append(h('h3', { text: t('parent.story.title') }), ...stories.map((s) => h('p', { class: 'story-line' }, [
+          h('b', { text: t(s.titleKey) }),
+          ` ${[
+            t(s.did, { name: p.hero.name, ...(s.goalKey ? { goal: { key: s.goalKey } } : {}) }),
+            ...(s.strong.length ? [t('parent.story.strong', { list: names(s.strong) })] : []),
+            ...(s.next ? [t('parent.story.next', { skill: { key: `skill.${s.next.skill}` }, work: { key: `practiceLink.${s.next.practice}.title` } })] : []),
+          ].join(' ')}`,
+        ])));
+      }
       const practice = learner.toPractice();
       body.append(h('h3', { text: t('parent.practice') }), h('p', { text: practice.length ? practice.map((id) => t(`skill.${id}`)).join(t('ui.list.sep')) : t('parent.practice.none') }));
       drawFacts(p);
@@ -393,10 +409,14 @@ async function parentArea(ctx, opts = {}) {
         }
         body.append(table);
       }
-      for (const subject of ctx.graph.subjects) {
-        const rows = learner.summary((s) => s.subject === subject && (s.grade <= Math.max(2, p.grade + 1)));
+      // Math has a table for each group: numbers, shapes and measures, time, fractions (#226).
+      const seen = (s) => s.grade <= Math.max(2, p.grade + 1);
+      const groups = ctx.graph.subjects.flatMap((subject) => (subject === 'math'
+        ? MATH_GROUPS.map((g) => ({ titleKey: `subject.math.${g}`, rows: learner.summary((s) => s.subject === 'math' && mathGroup(s) === g && seen(s)) }))
+        : [{ titleKey: `subject.${subject}`, rows: learner.summary((s) => s.subject === subject && seen(s)) }]));
+      for (const { titleKey, rows } of groups) {
         if (!rows.length) continue;
-        body.append(h('h3', { text: t(`subject.${subject}`) }));
+        body.append(h('h3', { text: t(titleKey) }));
         const table = h('table', { class: 'table' });
         table.append(h('tr', {}, [h('th', { text: t('parent.col.skill') }), h('th', { text: t('parent.col.grade') }), h('th', { text: t('parent.col.state') }), h('th', { text: t('parent.col.answers') })]));
         for (const r of rows) {
