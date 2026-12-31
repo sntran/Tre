@@ -123,8 +123,9 @@ export function createDream(ctx) {
       if (id !== right) {
         fly('cake', at(id)[0], at(id)[1], { t: 0.5, up: 0.15, arc: 1.4, then: () => later(1, () => fly('cake', ...CAKE, { t: 0.5, arc: 1 })) });
         table.reply();
-        say(LINES.shapes.miss, {}, run.light);
-        table.miss(2);
+        // The second time the help comes at once, and not the same line again (#226: a child who only presses was faster).
+        if (!table.step().fails) say(LINES.shapes.miss, {}, run.light);
+        table.miss(0);
         return;
       }
       table.skill('math.shapes', true, 1);
