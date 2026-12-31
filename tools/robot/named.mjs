@@ -67,6 +67,7 @@ export const THINGS = {
   'tet.goi.string.short': ids('goi-banh:cake'),
   'tet.noi.good.water': ids('noi-banh:pot'),
   'tet.noi.small.nghe': one(like(/nghe/)),
+  'tet.last.nghe': one(like(/nghe/)),
   'tet.cat.ask.guests': one(like(/./, (e) => Boolean(e.person) && e.id !== 'npc:grandma')),
   'tet.cat.left': one(like(/^cat-banh:piece/)),
   'tet.cat.lay.short': one(like(/^cat-banh:lay/)),
