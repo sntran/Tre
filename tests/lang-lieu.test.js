@@ -214,4 +214,17 @@ test('the button sows the rice of the king from each side of the field', () => {
     g.run(0.3);
     assert.equal(g.s.action()?.act, 'sow', `${dx} ${dz}`);
   }
+  // A touch on the star over the field, or on the field itself, keeps the seed (#226: it chose the look of the field, and
+  // a child who followed the star saw only the eye).
+  for (const goal of [true, false]) {
+    const at = { x: field.position.x / 2, y: field.position.z / 2, h: field.position.y / 2, thing: false, object: null, goal };
+    for (let i = 0; i < 2; i++) {
+      g.s.command({ type: 'tap', target: { ground: at } });
+      g.run(3);
+      assert.equal(g.s.action()?.act, 'sow', `a touch on the ${goal ? 'star' : 'field'}`);
+    }
+  }
+  g.s.command({ type: 'hands', id: g.s.action().id });
+  g.run(1);
+  assert.ok(g.done('seed'), 'the seed is in the field');
 });

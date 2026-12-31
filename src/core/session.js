@@ -7892,7 +7892,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       folk.candidates(add, REACH);
       // The works in their own folders (src/works, #218).
       works.act(add, REACH);
-      stories.act(add, REACH);
+      // The act of a story on a thing of the map (the seed on the field): a touch on this thing, or on the star over it,
+      // is a touch for the act, and not for the look of the thing (#226: the button showed only the eye).
+      stories.act((c, reach) => add({ ...c, keys: [c.target, ...lookOver(c.at)] }, reach), REACH);
       // The puzzles of the day: the boat of the ferry, the pots at the well (#104).
       puzzles.candidates(add, REACH);
       // The acts of things: the glowing iron (quench), the bellows on the lumps (blow), a bronze
@@ -9023,6 +9025,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     });
     emit({ type: 'cue', ids, spots: [...spots, ...long], rings, bobs });
   }
+  // The things of the map with a text that lie under a point (half blocks), as a touch chooses them.
+  const lookOver = (p) => triggers.list.filter((z) => z.on === 'tap' && p.x / 2 >= z.x && p.x / 2 < z.x + z.w && p.z / 2 >= z.y && p.z / 2 < z.y + z.h).map((z) => `look:${z.id}`);
   function acted() {
     idleT = 0;
     setCue([]);
