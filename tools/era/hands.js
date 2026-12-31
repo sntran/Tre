@@ -116,6 +116,11 @@ async function tapTarget(target, point) {
     const star = starAt(target.ground, true);
     if (star) return void await finger(star);
   }
+  // A thing on the mat of a work: the finger goes to its middle.
+  if (target.work) {
+    const spot = village().screenOfWork().find((q) => q.id === target.work);
+    return void (spot ? await finger({ x: spot.x, y: spot.y }) : note(`no thing ${target.work} on the mat`));
+  }
   let covered = 0;
   for (let k = 0; k < 24; k++) {
     if (loading()) return;
