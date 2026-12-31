@@ -163,7 +163,7 @@ The runner checks the laws on every step of every story (`createLaws` in `src/co
 | `practice-hai-thuoc` | The practice link of the herbs: two rounds; the child stays, and a new round starts there. |
 | `practice-chat-tre` | The practice link of the bamboo: two rounds of equal sticks; go back. |
 | `mentor-bridge` | A missing plank: the fisher counts the planks aloud and marks the empty part; the next try is right, and the help level goes down to only watching. |
-| `mentor-cart` | All the nets of stones in the mud, as if each net is one stone; the carter shows it on another cart, counting on, stone by stone; then the cart rolls on. |
+| `mentor-cart` | Three nets of five in the mud, one net rolls out, and the child calls the carter while some stones are missing; the carter shows it on another cart, counting on, stone by stone; two nets of two more, and the cart rolls on. |
 | `mentor-bored` | Three bundles in a row, fast and right (the last two with one press each, #206); the teacher says that next time there is a bigger task, and the heap of this time stays the same. |
 | `mentor-share` | Three misses in a row at the cart; the carter shares the task and puts about half of what is missing. |
 | `jump-puddles` | On a day of rain at the ford of Phù Đổng: a jump on the path, then from stone to stone across the ford; when the river rises, the ford closes, and a jump at its edge is only a hop. |

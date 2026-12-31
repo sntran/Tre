@@ -124,3 +124,11 @@ export function bush(ctx, o) {
   ctx.set(x, g, z, 'greenDeep');
   ctx.smooth({ kind: 'bush', x: (x + 0.5) / 2, y: g / 2, z: (z + 0.5) / 2, r: 1 + r.next() * 0.25 }, [1.8, 0, 1.4]);
 }
+
+// A shrub between the clumps at the edge of a hedge (#230).
+export function shrub(ctx, o) {
+  const { x, z } = center(o);
+  const g = ctx.ground(x, z);
+  ctx.set(x, g, z, 'greenDeep');
+  ctx.smooth({ kind: 'shrub', x: (x + 0.5) / 2, y: g / 2, z: (z + 0.5) / 2, r: 0.75 + ctx.rng.next() * 0.2 }, [1.4, 0, 1.2]);
+}

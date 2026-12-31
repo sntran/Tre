@@ -98,8 +98,10 @@ const ICO1 = (() => {
   return faces;
 })();
 
-// A blob: a low ball (80 faces) of radii (rx, ry, rz) at a center, a little uneven by its seed.
-function blob(B, center, [rx, ry, rz], color, rng) {
+const ICO0 = ICO_F.map((f) => f.map((i) => ICO_V[i]));
+
+// A blob: a low ball (80 faces; the small one has 20) of radii (rx, ry, rz) at a center, a little uneven by its seed.
+function blob(B, center, [rx, ry, rz], color, rng, faces = ICO1) {
   const bump = new Map();
   const key = (v) => v.map((x) => x.toFixed(3)).join(',');
   const at = (v) => {
@@ -108,7 +110,7 @@ function blob(B, center, [rx, ry, rz], color, rng) {
     const s = bump.get(k);
     return [center[0] + v[0] * rx * s, center[1] + v[1] * ry * s, center[2] + v[2] * rz * s];
   };
-  for (const [a, b, c] of ICO1) B.tri(at(a), at(b), at(c), center, color);
+  for (const [a, b, c] of faces) B.tri(at(a), at(b), at(c), center, color);
 }
 
 // A ring of `sides` points around an axis point, at a radius.
@@ -239,6 +241,12 @@ const BUILD = {
     B.swayAt = (p) => [0.3 * clamp01((p[1] - s.y) / (s.r * 1.4)), SWAY_LAYERS.hedge];
     blob(B, [s.x, s.y + s.r * 0.6, s.z], [s.r, s.r * 0.7, s.r], leafy('green'), rng);
     blob(B, [s.x + s.r * 0.4, s.y + s.r * 0.5, s.z - s.r * 0.3], [s.r * 0.7, s.r * 0.6, s.r * 0.7], leafy('green'), rng);
+  },
+  // A shrub at the edge of a hedge: one small ball of 20 faces. A village has some hundreds of them, so each one is
+  // cheap (tests/chunks.test.js counts the triangles). { x, y (the ground), z, r }
+  shrub(B, s, rng) {
+    B.swayAt = (p) => [0.3 * clamp01((p[1] - s.y) / (s.r * 1.4)), SWAY_LAYERS.hedge];
+    blob(B, [s.x, s.y + s.r * 0.5, s.z], [s.r, s.r * 0.75, s.r], leafy('green'), rng, ICO0);
   },
   // A bamboo culm: a thin segmented cylinder with a dark ring at each joint, a little lean, and
   // fans of narrow leaves in its top third. { x, y (the ground), z, h, lean: [dx, dz], leaf }

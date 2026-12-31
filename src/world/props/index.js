@@ -2,12 +2,12 @@
 // buildProp() runs one of them with a seed, and returns its box and its roofs.
 import { propContext } from './context.js';
 import { house, giongHouse, dinh, hut, school, forge } from './houses.js';
-import { tree, banyan, bamboo, banana, herbs, bush, areca } from './plants.js';
+import { tree, banyan, bamboo, banana, herbs, bush, shrub, areca } from './plants.js';
 import { well, haystack, coop, jar, drum, log, rock, ore, boat, signpost, gate, fence, riceStack, vanmieuGate, stele, gateBoard } from './things.js';
 
 export const PROPS = Object.freeze({
   house, 'giong-house': giongHouse, dinh, hut, school, forge,
-  tree, banyan, bamboo, banana, herbs, bush, areca,
+  tree, banyan, bamboo, banana, herbs, bush, shrub, areca,
   well, haystack, coop, jar, drum, log, rock, ore, boat, signpost, gate, fence, 'rice-stack': riceStack,
   'vanmieu-gate': vanmieuGate, stele, 'gate-board': gateBoard,
 });

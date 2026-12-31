@@ -116,7 +116,7 @@ test('each meal has its figure and its words, and rice is always there', () => {
   }
   for (const f of ['r', 'f', 'e', 'g', 'feg']) for (const b of [0, 1, 2, 3]) {
     const names = figureOf(lookOfKey(`meal-${f}-${b}`)).parts.map((p) => p.name);
-    assert.ok(names.includes('riceTop') && names.includes('puff0') && names.includes('flame'), 'the pot of rice, its steam, and the lamp');
+    assert.ok(names.includes('potTop') && names.includes('puff0') && names.includes('flame'), 'the pot of rice, its steam, and the lamp');
     assert.equal(names.includes('fish'), f.includes('f'));
     assert.equal(names.includes('eggA'), f.includes('e'));
     assert.equal(names.includes('greens'), f.includes('g'));

@@ -19,9 +19,20 @@ test('every move is logged with the outcome of the next commit', async () => {
   const failures = await runHeadless(story('mentor-cart'), { log: true, onEnd: (x) => { end = x; } });
   assert.deepEqual(failures, []);
   const helps = end.profile.log.events.filter((e) => e.type === 'help');
-  assert.ok(helps.some((e) => e.task === 'event-cart' && e.diagnosis === 'units' && e.move === 'demo' && e.success === true), JSON.stringify(helps));
+  assert.ok(helps.some((e) => e.task === 'event-cart' && e.diagnosis === 'stuck' && e.move === 'demo' && e.success === true), JSON.stringify(helps));
   // The memory of the mentor: the demonstration helped this child.
-  assert.equal(end.profile.mentors['event-cart'].worked.units.demo, 1);
+  assert.equal(end.profile.mentors['event-cart'].worked.stuck.demo, 1);
+});
+
+test('a hole that is right after the stones over the need rolled back gets no example (#230)', async () => {
+  const seen = [];
+  const all = { ...story('mentor-cart') };
+  const from = all.steps.findIndex((s) => s.repeat);
+  const every = { repeat: 7, steps: all.steps[from].steps.map((s) => (s.press?.item ? { press: { item: 'stones' } } : s)) };
+  all.steps = [...all.steps.slice(0, from), every, { press: { entity: 'event:cart' } }, { until: { event: 'open', with: { screen: 'say' }, timeout: 30 } }, { read: true }, { wait: 12 },
+    { press: { entity: 'event:cart' } }, { until: { event: 'open', with: { screen: 'say' }, timeout: 30 } }, { expect: [{ text: { shown: 'event.cart.over' } }, { text: { shown: 'event.cart.done' } }] }];
+  assert.deepEqual(await runHeadless(all, { onSession: (s) => s.listen((ev) => { if (ev.type === 'open') seen.push(ev.textKey); }) }), []);
+  assert.ok(!seen.includes('mentor.demo'), 'no second cart after a work that is right');
 });
 
 test('a wave before any try gets "try first" and no hint; the ask is logged', async () => {

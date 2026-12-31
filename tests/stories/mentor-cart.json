@@ -1,8 +1,8 @@
 {
   "name": "mentor-cart",
   "about": {
-    "vi": "Người giao việc ở xe bò: An chèn hết các bao đá như đếm từng bao, không đếm từng hòn; bác đánh xe làm mẫu ở một chiếc xe khác, đếm tiếp từng hòn; rồi xe lên.",
-    "en": "The mentor at the cart: An puts in all the nets of stones, as if each net is one stone; the carter shows it on another cart and counts on, stone by stone; then the cart rolls on."
+    "vi": "Người giao việc ở xe bò: An chèn ba bao năm hòn, một bao lăn ra, rồi An gọi bác khi vẫn còn thiếu; bác đánh xe làm mẫu ở một chiếc xe khác, đếm tiếp từng hòn; An chèn thêm hai bao hai hòn và xe lăn bánh.",
+    "en": "The mentor at the cart: An puts in three nets of five, one net rolls out, and An calls the carter while some stones are missing; the carter shows it on another cart and counts on, stone by stone; An adds two nets of two, and the cart rolls on."
   },
   "profile": {
     "name": "An",
@@ -50,11 +50,12 @@
       "read": true
     },
     {
-      "repeat": 7,
+      "repeat": 3,
       "steps": [
         {
           "press": {
-            "item": "stones"
+            "item": "stones",
+            "size": 5
           }
         },
         {
@@ -76,7 +77,11 @@
         }
       ]
     },
-    { "press": { "entity": "event:cart" } },
+    {
+      "press": {
+        "entity": "event:cart"
+      }
+    },
     {
       "until": {
         "event": "open",
@@ -107,7 +112,40 @@
           "event": "mentor",
           "with": {
             "key": "event-cart",
-            "diagnosis": "units",
+            "move": "mark"
+          }
+        }
+      ]
+    },
+    {
+      "read": true
+    },
+    {
+      "press": {
+        "entity": "event:cart"
+      }
+    },
+    {
+      "until": {
+        "event": "open",
+        "with": {
+          "screen": "say"
+        },
+        "timeout": 30
+      }
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "event.cart.short"
+          }
+        },
+        {
+          "event": "mentor",
+          "with": {
+            "key": "event-cart",
+            "diagnosis": "stuck",
             "move": "demo"
           }
         }
@@ -188,7 +226,39 @@
         }
       ]
     },
-    { "press": { "entity": "event:cart" } },
+    {
+      "repeat": 2,
+      "steps": [
+        {
+          "press": {
+            "item": "stones",
+            "size": 2
+          }
+        },
+        {
+          "until": {
+            "event": "pick",
+            "timeout": 30
+          }
+        },
+        {
+          "press": {
+            "screenOf": "event-cart-place"
+          }
+        },
+        {
+          "until": {
+            "event": "put",
+            "timeout": 30
+          }
+        }
+      ]
+    },
+    {
+      "press": {
+        "entity": "event:cart"
+      }
+    },
     {
       "until": {
         "event": "open",
