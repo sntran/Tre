@@ -177,6 +177,8 @@ export function createCat(ctx) {
       show: () => { paleHelp(); return run.pale && !run.pale.at ? 'way' : `cake${run.pale?.c ?? 0}`; },
       pick(id, again, at) {
         if (id === 'way') { lay(run.pale.c, paleNow()); return true; }
+        // The help is there and each string is right: the circle says "cut", and the touch cuts.
+        if (table.step().helped && !run.pale && !helpString()) { pull(round); return true; }
         const c = Number(id.slice(4));
         // The finger is on the top of the cake: the same point of the screen is nearer on the ground.
         touchCake(c, at ? onCake(run.set.at[c], run.set.unit, [at[0], at[1] + TOP * table.LOW]) : [0, 0]);

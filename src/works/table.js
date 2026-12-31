@@ -572,7 +572,7 @@ export function createTable(ctx, o) {
     const s = spotNow();
     if (!s) return;
     const icon = typeof step.icon === 'function' ? step.icon(s.id) : step.icon;
-    add({ act: step.act ?? 'put', icon, ...(s.look ? { thing: s.look } : {}), target: name(s.id), at: { ...h.position }, rank: -20, run: press }, reach + 4);
+    add({ act: step.act ?? 'put', icon, ...(s.look ? { thing: s.look } : {}), target: thingOf(s)?.id ?? name(sits && ent(name('here')) ? 'here' : s.id), at: { ...h.position }, rank: -20, run: press }, reach + 4);
   }
 
   return {
