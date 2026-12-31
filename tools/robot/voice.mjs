@@ -28,7 +28,7 @@ export function createVoice(s) {
       } else if (e.type === 'open' && (e.screen === 'dialogue' || e.screen === 'say')) {
         queue.forget((l) => l.talk);
         if (spoken?.talk) cut();
-        const items = [{ key: e.textKey }, ...(e.choices ?? []).map((c, i) => ({ key: c.textKey, choice: i }))];
+        const items = [{ key: e.textKey }, ...(e.choices ?? []).map((key, choice) => ({ key, choice }))];
         for (const x of items) queue.offer({ id: 'talk', talk: true, params: e.params ?? {}, kind: 'world', at: now, choice: null, ...x }, Boolean(spoken), now);
       } else if (e.type === 'close' && (e.screen === 'dialogue' || e.screen === 'say')) {
         queue.forget((l) => l.talk);

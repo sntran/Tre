@@ -100,18 +100,31 @@ test('a child who presses as fast as a finger can: no line starts more than half
 });
 
 test('after a choice the voice is silent about the choices', async () => {
-  const g = await visit({ part: 0, tet: undefined });
-  const choices = [];
-  let last = null;
-  g.play(() => {
-    if (last && !g.box) choices.push(g.voice.now());
-    last = g.box;
-    return g.st()?.free;
-  }, { seconds: 700 });
-  assert.ok(choices.length >= 3, 'two talks between the parts, and the last one');
-  for (const l of g.voice.said.filter((x) => x.talk)) {
-    const after = choices.find((t) => t >= l.at);
-    assert.ok(l.start <= after && (l.end <= after + STEP || !after), `${l.key} at ${l.start.toFixed(1)}, the choice at ${after?.toFixed(1)}`);
+  // The child presses at once, or while the voice says the first of the choices.
+  for (const waits of [false, true]) {
+    const g = await visit({ part: 0, tet: undefined });
+    const choices = [];
+    let [last, opened] = [null, 0];
+    g.each = () => {
+      if (last && last !== g.box) choices.push({ from: opened - 2 * STEP, t: g.voice.now(), keys: last.choices ?? [] });
+      if (g.box !== last) opened = g.voice.now();
+      last = g.box;
+    };
+    const first = () => g.voice.said.some((l) => l.choice === 0 && l.start >= opened);
+    for (let n = 0; n < 3000 && !g.st()?.free; n++) {
+      if (waits && g.box?.choices?.length && !first()) g.step();
+      else {
+        let k = 0;
+        g.play(() => k++ > 0, { seconds: 1 });
+      }
+    }
+    assert.ok(g.st().free);
+    assert.ok(choices.filter((c) => c.keys.length).length >= 3, 'two talks between the parts, and the last one');
+    if (waits) assert.ok(g.voice.said.filter((l) => l.choice === 0).length >= 3, 'the voice said a choice of each talk');
+    for (const l of g.voice.said.filter((x) => x.talk)) {
+      const after = choices.filter((c) => c.from <= l.at).at(-1)?.t;
+      assert.ok(l.start <= after && l.end <= after + STEP, `${l.key} at ${l.start.toFixed(1)}, the choice at ${after?.toFixed(1)}`);
+    }
   }
 });
 
