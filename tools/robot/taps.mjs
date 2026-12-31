@@ -110,6 +110,8 @@ export function wrongTaps(session) {
         // A work, a raid, and the guess at the bridge come before an animal and before Nghé: the broken span,
         // and a post of the road for the trap in the hands.
         if (landAnimal(e) && (t?.guess || t?.raid)) continue;
+        // So do the things on the mat of a work (#224): Nghé and the chickens sit beside it.
+        if ((landAnimal(e) || e.follow) && t?.work && session.workOpen()) continue;
         if (e.follow && t?.ground && session.openSpanAt(t.ground.x, t.ground.y)) continue;
         if (/^post:/.test(t?.thing ?? '') && getEntity(session.state, hero.hands?.holds ?? '')?.item?.kind === 'trap') continue;
         // A thing of the raid or of the work that stands in front of its middle covers it too (a stem of the

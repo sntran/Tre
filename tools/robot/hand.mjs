@@ -15,10 +15,10 @@ import { onMat, TOP } from '../../src/works/cat-banh/view.js';
 import { ONE, THREE } from '../../src/works/cat-banh/data.js';
 
 const vi = JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8'));
-export const CAKES = ['goi-banh', 'noi-banh', 'cat-banh', 'tet'];
+export const CAKES = ['goi-banh', 'noi-banh', 'cat-banh', 'tet', 'chon-gao', 'lang-khach'];
 export const WAYS = ['press', 'touch', 'place', 'pull'];
 // A line that points at a thing or a place: "chỗ này", "khay này".
-export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|chiếu|bát|cái nút) này/i;
+export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|chiếu|bát|cái nút|hạt|hàng|bao|bao gạo) này/i;
 
 export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null, az = null, look = null } = {}) {
   let s = null;
@@ -92,6 +92,24 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
       const need = `n${st.need[0]}`;
       const late = [...ids].reverse().find((id) => /^n\d/.test(id) && id !== need);
       return late ? go(late) : false;
+    }
+    // The choice of the rice (#224): a grain on the wrong row, "enough" too early, and a poor sack.
+    if (st.w === 'chon-gao') {
+      const more = () => { slips[key] = (slips[key] ?? 0) + 1; };
+      const row = st.rows.length === 4 ? st.rows[1] : 0;
+      if (st.key === 'sort') {
+        const looks = ids.filter((id) => /^h\d/.test(id)).map((id) => ({ id, good: getEntity(s.state, `chon-gao:${id}`)?.look === 'tet:hat:1' }));
+        const q = looks.find((x) => !x.good) ?? null;
+        if (!q || row === null) return false;
+        more();
+        tap({ work: q.id });
+        tap({ work: 'row-good' });
+        return true;
+      }
+      if (st.key === 'lay') { if (h.id === 'host') return false; more(); tap({ work: 'host' }); return true; }
+      if (st.key === 'more') { if (h.id === 'host') return false; more(); if (!st.taken) { tap({ work: 'long' }); press(); } tap({ work: 'host' }); return true; }
+      if (st.key === 'choose') { const bad = ids.find((id) => /^sack/.test(id) && id !== `sack${st.best}`); if (!bad) return false; more(); tap({ work: bad }); press(); run(3); return true; }
+      return false;
     }
     if (st.part === 'strings') {
       const a = s.workTargets().find((q) => q.id === 'cake0');

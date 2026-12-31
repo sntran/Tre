@@ -27,6 +27,7 @@ export const WORKS = {
   'goi-banh': visit('goi-banh'),
   'noi-banh': visit('noi-banh'),
   'cat-banh': visit('cat-banh'),
+  'chon-gao': visit('chon-gao'),
   // The whole evening of Tết (#223). answer: bà asks after each part, and this child goes on.
   tet: { practice: 'tet', answer: 0, done: (s) => Boolean(s.profile.tet?.tet?.done) },
   bridge: { at: ['phu-dong', 46, 61], clock: 540, flags: { 'trial.fisher.done': true }, done: (s, heard) => heard.some((e) => e.type === 'solid') },
@@ -131,7 +132,7 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     if (!e || e.hidden) return null;
     // A thing on the mat of a work (#219).
     const spots = s.workTargets();
-    const mat = /^(goi-banh|noi-banh|cat-banh|tet):/.test(id) || e.mark ? spots.find((q) => id.endsWith(`:${q.id}`)) ?? spots.map((q) => ({ id: q.id, d: Math.hypot(q.at.x - e.position.x, q.at.z - e.position.z) })).sort((a, b) => a.d - b.d)[0] : null;
+    const mat = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao):/.test(id) || e.mark ? spots.find((q) => id.endsWith(`:${q.id}`)) ?? spots.map((q) => ({ id: q.id, d: Math.hypot(q.at.x - e.position.x, q.at.z - e.position.z) })).sort((a, b) => a.d - b.d)[0] : null;
     if (mat) return { work: mat.id, at: { x: e.position.x, z: e.position.z } };
     if (e.item) return e.item.held ? null : { thing: id };
     if (e.person) return { person: id };

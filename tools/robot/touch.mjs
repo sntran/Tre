@@ -93,7 +93,7 @@ export function touchOf(session, ids, { marks = false, az = Math.PI / 4 } = {}) 
 // stairs, a paddy, a yard), and between two people; on foot and on Nghé.
 const AROUND = 34; // cells around the work
 const WALK_MOST = 60; // seconds
-const MAT = /^(goi-banh|noi-banh|cat-banh|tet):/; // the things of the works at a mat
+const MAT = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao):/; // the things of the works at a mat
 export function strangePlaces(s) {
   const h = getEntity(s.state, 'hero').position;
   const map = s.tileMap;
@@ -175,7 +175,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         if (!target || !canTouch(id)) return true;
         // The second touch on the chosen thing: its act comes, so something happens in the world or in the voice.
         const second = Boolean(spotAt(id)) && stateOf(id)?.chosen === spotAt(id).id;
-        const before = second ? JSON.stringify(stateOf(id)) : '';
+        const before = spotAt(id) ? JSON.stringify(stateOf(id)) : '';
         s.command(target.pet ? { type: 'pet', id } : { type: 'tap', target });
         run(1.2);
         // The end of the walk: the hero stands still for a moment (he goes around a table in two ways), and then the
@@ -198,7 +198,10 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         // The teacher of grade 3 says "take a band first" (#209): with no band in the row and nothing in the hands, the
         // touch on the mat ends at the basket of the bands.
         const band = id === 'zone:mat' && !h.hands?.holds && a?.target === 'zone:bandrow' && !getEntity(s.state, 'zone:bandrow').zone.items.length;
-        const did = second && (heard.length > lines || JSON.stringify(stateOf(id)) !== before);
+        const answered = before && (heard.length > lines || JSON.stringify(stateOf(id)) !== before);
+        // A touch that is an act by itself (a grain that lies in its row, the bowl, #224) chooses nothing: it must answer. A
+        // touch on a grain of a row chooses the sack of the row.
+        const did = answered && (second || !stateOf(id)?.chosen || stateOf(id).chosen === spotAt(id)?.id);
         if (here && !place && !game && !dip && !band && !did && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
         if (h.riding) delete h.riding;
         if (heard.length === lines && !went && here && !a) say('   nothing at all');

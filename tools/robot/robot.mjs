@@ -508,7 +508,14 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     const dark = min >= 19 * 60 || min < 5 * 60;
     // Only out of a work and a raid: in a work the child finishes it first (the work goes on at
     // night), and the robot is a clumsy worker.
-    const busyWork = query(st(), 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done) || Boolean(getEntity(st(), 'raid'));
+    // The mat of a work (src/works, #224) is a work too: a part of it that never ends is a finding.
+    const mat = session.workOpen();
+    if (mat) {
+      const part = `${mat}:${session.workState(mat)?.key}`;
+      openFor.set(part, (openFor.get(part) ?? 0) + 1);
+      if (openFor.get(part) >= 120) find('longWork', part);
+    }
+    const busyWork = query(st(), 'zone').some((z) => z.zone.rule === 'trial' && !z.zone.done) || Boolean(getEntity(st(), 'raid')) || Boolean(mat);
     if (dark && !morning && !busyWork) nightFor += 1;
     else nightFor = 0;
     if (morning) morning = false;
