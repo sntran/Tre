@@ -1038,6 +1038,8 @@
   "day.who.cart": "the carter",
   "day.who.loco": "Tí",
   "day.who.ferry": "the traveler at the river",
+  "back.story": "Welcome back, {name}! This is what you were doing: {goal}",
+  "back.days": "Welcome back, {name}! The whole village missed you.",
   "day.morning.2": "{name}, today {a} needs you. {b} is looking for you too.",
   "day.morning.3": "{name}, today {a} needs you. {b} and {c} are looking for you too.",
   "day.today.2": "Today {a} needs you. {b} is looking for you too.",

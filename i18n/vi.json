@@ -1038,6 +1038,8 @@
   "day.who.cart": "bác đánh xe",
   "day.who.loco": "Tí",
   "day.who.ferry": "chú qua sông",
+  "back.story": "Mừng {name} trở lại! Lần trước em đang làm việc này: {goal}",
+  "back.days": "Mừng {name} trở lại! Cả làng nhớ em đấy.",
   "day.morning.2": "{name} ơi, hôm nay {a} cần cháu. {b} cũng tìm cháu đấy.",
   "day.morning.3": "{name} ơi, hôm nay {a} cần cháu. {b} và {c} cũng tìm cháu đấy.",
   "day.today.2": "Hôm nay {a} cần em. {b} cũng tìm em đấy.",

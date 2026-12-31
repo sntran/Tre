@@ -22,15 +22,16 @@ function ahead(s, id) {
   return s.targetAt(h.x / 2 + dx * k, h.z / 2 + dy * k);
 }
 
-// A child in the days of the village, on the morning of day n. The boat starts a new session, as the view does.
-export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, at = ['phu-dong', 11.5, 28], tet = null } = {}) {
+// A child in the days of the village, on the morning of day n. gone: days of the device since the last play. The boat starts a new session, as the view does.
+export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, at = ['phu-dong', 11.5, 28], tet = null, gone = 0, learner = () => null } = {}) {
   const days = { day: Math.floor(clock / 1440), n, jobs: ['fisher', 'ferry'], done: [], last: {}, count: {}, gifts: {} };
   const profile = storyProfile(storyOnPlane({ name: 'lang', profile: { name: 'An', lang: 'vi', seed: 7, grade, calling: 'fisher', days, flags: { ...storyFlags(), 'calling.chosen': true, ...flags } }, at, clock, steps: [] }, data.world));
   if (tet) profile.tet = structuredClone(tet);
+  profile.updatedAt = -gone * 24 * 3600 * 1000; // the child was away for so many days of the device
   const g = {
     s: null, heard: [], box: null, profile, lands: 0,
     start(...where) {
-      g.s = createSession({ data, profile, terrainOf, save: () => g.s.syncSave(), now: () => 0 });
+      g.s = createSession({ data, profile, terrainOf, save: () => g.s.syncSave(), now: () => 0, learner });
       g.box = null;
       g.s.start(...where);
       g.run(0.5);

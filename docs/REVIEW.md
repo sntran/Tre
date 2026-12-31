@@ -1556,3 +1556,12 @@ A parent reads these lines, so they can be a little longer than the lines for a 
 | `parent.story.lang-lieu.done` | {name} đã chọn gạo, gói bánh, gánh bánh lên dâng vua Hùng, rồi về dạy bà. | {name} chose the rice, wrapped the cakes, carried them up to King Hùng, and taught bà at home. |
 | `parent.story.strong` | Vững: {list}. | Strong: {list}. |
 | `parent.story.next` | Tiếp theo: {skill} (trong "{work}"). | Next: {skill} (in "{work}"). |
+
+## A child who comes back after a week or more (#226)
+
+The narrator says the first line in a story, and the second line in the days after a story. The place {goal} is the text of the goal bar, for example "Đến gặp vua Hùng".
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `back.story` | Mừng {name} trở lại! Lần trước em đang làm việc này: {goal} | Welcome back, {name}! This is what you were doing: {goal} |
+| `back.days` | Mừng {name} trở lại! Cả làng nhớ em đấy. | Welcome back, {name}! The whole village missed you. |

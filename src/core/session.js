@@ -39,7 +39,8 @@ import { findPath, pathNextTo, createPlaneTileMap, footprint } from './tilemap.j
 import { check } from './conditions.js';
 import { createTriggers } from './triggers.js';
 import { doneSteps, restOf } from './quests.js';
-import { goalOfNow, planDay, doneJob, openJobs, daysOpen, mealOf } from './daywork.js';
+import { goalOfNow, planDay, doneJob, openJobs, daysOpen, mealOf, longAway } from './daywork.js';
+import { isDue } from './review.js';
 import { storyStars } from './stars.js';
 import { timeOfDay, DAY_MINUTES } from './world/clock.js';
 import { addXp, questSteps } from './growth.js';
@@ -1568,12 +1569,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!(profile.days.more ?? []).includes(act)) profile.days = { ...profile.days, more: [...(profile.days.more ?? []), act] };
     return false;
   }
-  // P(L) of the skill of a job, from the learner; null with no evidence.
-  function dayMastery(id) {
+  // What the learner knows of the skill of a job; null with no evidence.
+  function dayEntry(id) {
     const def = trialDef(id);
     const e = entryOf(def && dayDefs.jobs[id].kind === 'trial' ? taskOf(def, trialLevelOf(def)).skill : dayDefs.jobs[id].skill);
-    return e?.n ? e.p : null;
+    return e?.n ? e : null;
   }
+  const dayMastery = (id) => dayEntry(id)?.p ?? null;
+  const dayDue = (id) => isDue(dayEntry(id), now()); // the time to do it again has come (#226)
   // A job that the child did already today, before the plan (the ducks, the ferry), does not come.
   const dayGone = (id) => {
     const j = dayDefs.jobs[id];
@@ -1581,7 +1584,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return j.kind === 'puzzle' && profile.puzzles?.[id]?.solved === today();
   };
   function startDay({ first = false } = {}) {
-    profile.days = planDay(dayDefs, { seed: state.seed, day: today(), grade: profile.grade, calling: profile.calling, days: profile.days ?? null, p: dayMastery, off: Object.keys(dayDefs.jobs).filter(dayGone) });
+    profile.days = planDay(dayDefs, { seed: state.seed, day: today(), grade: profile.grade, calling: profile.calling, days: profile.days ?? null, p: dayMastery, due: dayDue, off: Object.keys(dayDefs.jobs).filter(dayGone) });
     dayThings();
     placeEvents();
     emit({ type: 'hud' });
@@ -1877,8 +1880,26 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     save('tet');
     talk(callOf(profile), 'grandma');
   }
+  // A child who comes back after a week or more (#226): the narrator says where the story was. In the days after a
+  // story, the jobs of the day come new, with the works that are due, when the child did none of the old ones.
+  let away = longAway(profile.updatedAt, now()) && Boolean(profile.flags['intro.seen']);
+  const BACK_WAIT = 1.5; // seconds
+  let backT = 0;
+  function stepBack() {
+    if (!away || practice) return;
+    if (screen || pending.length || busy || legend || raidOn() || walking()) return;
+    backT += STEP;
+    if (backT < BACK_WAIT) return;
+    away = false;
+    profile.updatedAt = now(); // a landing starts a new session, and the line comes one time
+    const goal = goalOfNow(data, cond());
+    const story = goal && goal.quest.id !== 'day';
+    queue(() => openScreen({ screen: 'say' }, { speaker: 'narrator', textKey: story ? 'back.story' : 'back.days', params: story ? { goal: { key: goal.step.goalKey } } : {} }));
+    if (inDays() && !profile.days.eve && !profile.days.done.length && !dayJobs().some(jobOpen) && !darkNow() && !taskOn() && !holding()) startDay();
+  }
   // A new day starts when the child is awake and at no work (after a night with no sleep too).
   function stepDay() {
+    if (away && !practice) return;
     if (state.tick % 15 || !data.daywork || practice || !atHome() || !daysOpen(profile.flags) || rowStays) return;
     if (screen || busy || legend || pending.length || raidOn()) return;
     if (profile.days?.eve) return supper();
@@ -10624,6 +10645,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     checkSteps();
     checkNotebook();
     stepRiceView();
+    stepBack();
     stepDay();
     stepTet();
     stepGifts();

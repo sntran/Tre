@@ -14,8 +14,9 @@ export { daysOpen };
 
 // The jobs of a day. days: profile.days (or null); calling: the helper that the child chose; p(id): P(L)
 // of the skill of a job (0 to 1), or null with no evidence: the job that the child knows least comes
-// first, and the seed chooses between equal ones. off: the jobs that cannot come today.
-export function planDay(defs, { seed, day, grade, calling, days = null, p = () => null, off = [] }) {
+// first, and the seed chooses between equal ones. due(id): the child knew the skill of the job, and the time to do it
+// again has come (#226): such a job comes before the others. off: the jobs that cannot come today.
+export function planDay(defs, { seed, day, grade, calling, days = null, p = () => null, due = () => false, off = [] }) {
   const n = (days?.n ?? 0) + 1;
   const rng = createRng(hashSeed(`${seed}:daywork:${n}`));
   const last = days?.last ?? {};
@@ -24,9 +25,9 @@ export function planDay(defs, { seed, day, grade, calling, days = null, p = () =
   const pick = (where) => {
     const free = Object.keys(defs.jobs).filter((id) => defs.jobs[id].where === where && id !== calling && !off.includes(id) && !jobs.includes(id));
     const all = free.some((id) => !before.includes(id)) ? free.filter((id) => !before.includes(id)) : free;
-    const rested = all.filter((id) => last[id] === undefined || n - last[id] > defs.rest[where]);
-    const list = rng.shuffle(rested.length ? rested : all).map((id) => ({ id, p: p(id) ?? 0.5 }));
-    return list.sort((a, b) => a.p - b.p)[0].id;
+    const rested = all.filter((id) => last[id] === undefined || n - last[id] > defs.rest[where] || due(id));
+    const list = rng.shuffle(rested.length ? rested : all).map((id) => ({ id, due: Number(Boolean(due(id))), p: p(id) ?? 0.5 }));
+    return list.sort((a, b) => b.due - a.due || a.p - b.p)[0].id;
   };
   // The chosen helper: each second day (#213: a girl of grade 1 saw the smith two days one after the other).
   jobs.push(defs.jobs[calling] && !before.includes(calling) ? calling : pick('village'));
@@ -34,6 +35,10 @@ export function planDay(defs, { seed, day, grade, calling, days = null, p = () =
   if (Number(grade ?? 0) >= defs.hamletGrade) jobs.push(pick('hamlet'));
   return { day, n, jobs, done: [], last: { ...last, ...Object.fromEntries(jobs.map((id) => [id, n])) }, count: { ...days?.count }, gifts: { ...days?.gifts } };
 }
+
+// A child who comes back after a week or more hears where the story was (#226). last, now: milliseconds.
+export const AWAY_DAYS = 7;
+export const longAway = (last, now) => Number.isFinite(last) && now - last >= AWAY_DAYS * 24 * 60 * 60 * 1000;
 
 export const openJobs = (days) => (days?.jobs ?? []).filter((id) => !days.done.includes(id));
 

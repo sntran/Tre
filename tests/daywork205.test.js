@@ -50,6 +50,15 @@ test('the job that the child knows least comes first, and a job that cannot come
   assert.notEqual(planDay(defs, { seed: 3, day: 1, grade: 1, calling: 'fisher', p, off: ['cart'] }).jobs[1], 'cart');
 });
 
+test('a job whose skill is due comes before the job that the child knows least, and still not two days one after the other (#226)', () => {
+  const p = (id) => (id === 'cart' ? 0.1 : 0.9);
+  const due = (id) => id === 'duck' || id === 'traps';
+  const days = planDay(defs, { seed: 3, day: 1, grade: 3, calling: 'fisher', p, due });
+  assert.deepEqual(days.jobs, ['fisher', 'duck', 'traps']);
+  assert.ok(!planDay(defs, { seed: 3, day: 2, grade: 3, calling: 'fisher', p, due, days }).jobs.some(due));
+  assert.deepEqual(planDay(defs, { seed: 3, day: 3, grade: 3, calling: 'fisher', p, due, days: { ...days, jobs: ['cart', 'loco', 'drum'] } }).jobs.filter(due), ['duck', 'traps'], 'the rest of some days does not stop it');
+});
+
 test('the goal of a day names a person or a place, points at each open job, and ends with the way home to bà', () => {
   let days = planDay(defs, { seed: 7, day: 1, grade: 3, calling: 'fisher' });
   const goal = () => dayGoal(defs, { days, flags: open });
