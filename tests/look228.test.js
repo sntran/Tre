@@ -179,17 +179,23 @@ test('the pot is round with eight sides, dark bronze, with soot, a rim, and two 
   assert.ok(Math.hypot(x, z) >= 0.35, 'a child sees it');
 });
 
-test('a person of the village who is not part of the work goes around the mat', async () => {
-  let start = null;
-  const far = [];
-  await playHand('noi-banh', 1, { look: (s, e) => {
-    const boy = getEntity(s.state, 'npc:giong-boy');
-    if (e || !s.matView() || !boy) return;
-    const mid = middle(s);
-    start ??= s.state.tick;
-    const d = Math.hypot(boy.position.x - mid.x, boy.position.z - mid.z);
-    if (s.state.tick === start) Object.assign(boy.position, { x: mid.x + 1, z: mid.z });
-    else if (s.state.tick > start + 40) far.push(d);
-  } });
-  assert.ok(far.length > 20 && Math.min(...far) > 9, `${far.length} ${Math.min(...far)}`);
+test('a person of the village who is not part of the work goes around the mat, and never stands before the things', async () => {
+  for (const turn of [0, 1, 2, 3]) {
+    const az = Math.PI / 4 + turn * QUARTER;
+    const near = [];
+    await playHand('noi-banh', 1, { az, look: (s, e) => {
+      if (e || !s.matView()) return;
+      const boy = getEntity(s.state, 'npc:giong-boy');
+      const mid = middle(s);
+      // The boy wants to stand in front of the mat, near its lower edge.
+      const front = [Math.sin(az), Math.cos(az)].map((k) => k * 17);
+      const d = Math.hypot(boy.position.x - mid.x - front[0], boy.position.z - mid.z - front[1]);
+      near.push(near.length ? d : 9);
+      Object.assign(boy.position, { x: mid.x + front[0], z: mid.z + front[1] });
+      delete boy.hidden;
+      s.step();
+      near.push(Math.hypot(boy.position.x - mid.x - front[0], boy.position.z - mid.z - front[1]));
+    } });
+    assert.ok(near.length > 20 && Math.min(...near) > 4, `${turn}: ${near.length} ${Math.min(...near)}`);
+  }
 });

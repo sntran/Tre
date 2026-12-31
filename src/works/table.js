@@ -14,8 +14,7 @@ import { extentOf, tetKey } from '../world/tetthings.js';
 const SEAT = -0.55; // how low a person sits
 const FAILS = 2; // so many tries that do not fit bring the help (#215)
 const PRESSES = 12; // so many presses with nothing new bring the help too
-const CLEAR = 13; // half blocks around the middle of the work where no other person stands
-const CLEAR_SPEED = 9; // half blocks in a second
+const FRONT = 6; // half blocks more before the mat, where a person would stand before the things
 const LEAVE = 0.45; // seconds of the stick: the child stands up
 const HALF = Math.SQRT1_2;
 export const REACH = 2.4; // half blocks around a thing that a finger can touch
@@ -164,18 +163,6 @@ export function createTable(ctx, o) {
     if (s.pose) e.pose = s.pose;
     else delete e.pose;
   }
-  // The persons and the animals of the village who are not part of the work go around the mat (#228: a boy with a
-  // lantern stood on it, in front of the child). The friend of the child may be near.
-  function keepOff(dt) {
-    for (const e of world().entities) {
-      if (!e.steer || !e.position || e.hidden || seated.has(e.id) || e.id === 'hero' || e.id.startsWith('friend:')) continue;
-      const [x, z] = [e.position.x - mid.x, e.position.z - mid.z];
-      const d = Math.hypot(x, z);
-      if (d >= CLEAR) continue;
-      const k = Math.min(CLEAR, d + CLEAR_SPEED * dt) / (d || 1);
-      Object.assign(e.position, { x: mid.x + (d ? x * k : CLEAR_SPEED * dt), z: mid.z + z * k });
-    }
-  }
   // A person who is far from this place now comes as a guest of the mat, with the same look, and goes at the end.
   function guest(who, look) {
     if (ent(who)?.position) return who;
@@ -223,7 +210,7 @@ export function createTable(ctx, o) {
       const z = dx * Math.sin(a) + dz * Math.cos(a);
       const u = (x - z) * HALF;
       const v = (x + z) * HALF;
-      if (u <= u0 || u >= u1 || v <= v0 || v >= v1) continue;
+      if (u <= u0 || u >= u1 || v <= v0 || v >= v1 + (e.person ? FRONT : 0)) continue;
       if (!e.steer && !e.follow && !e.person) {
         e.hidden = true;
         cleared.add(e.id);
@@ -469,7 +456,6 @@ export function createTable(ctx, o) {
     if (ctx.hero()?.riding) delete ctx.hero().riding;
     walkOn(dt);
     for (const id of seated.keys()) seatNow(id);
-    keepOff(dt);
     const h = ctx.hero();
     pushed = h?.intent && Math.hypot(h.intent.dx ?? 0, h.intent.dz ?? 0) > 0.3 ? pushed + dt : 0;
     if (pushed > LEAVE) stand();
