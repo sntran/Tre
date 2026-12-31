@@ -3,7 +3,7 @@ export const PERSON = 'npc:grandma';
 export const FISHER = 'npc:fisher';
 export const HEALER = 'npc:healer';
 export const NGHE = 'friend:nghe';
-export const CENTRE = Object.freeze({ frame: 'phu-dong', at: [10.5, 29] });
+export { CENTRE } from '../place.js';
 // The works of the evening, of the night, and of the morning, in this order.
 export const PARTS = Object.freeze(['goi-banh', 'noi-banh', 'cat-banh']);
 export const LAST = PARTS.length; // the last cake
@@ -11,15 +11,16 @@ export const LAST = PARTS.length; // the last cake
 export const CHILD = Object.freeze([-6.6, 6.6]);
 export const HOST = Object.freeze([0, -13.6]);
 export const LOOK = Object.freeze([0, 9]); // where the persons look, so that the child sees the faces
-export const VIEW = Object.freeze([[-9.2, -14.6, 5], [9.2, -14.6, 5], [-9.2, 14], [9.2, 14]]);
+export const VIEW = Object.freeze([[-9.2, 0], [9.2, 0], [0, -14, 6.2], [0, 14.6]]);
+export const MAT = Object.freeze({ at: [0, 6.9], size: [18.2, 15.4] }); // the mat of the morning
 
 // The evening: the pot waits, and two neighbours come. from: where the person comes from.
 export const EVENING = Object.freeze([
   { id: FISHER, look: 'fisher', at: [6, 9], from: [14, 11], gift: 'tet:cui', to: [2.2, 6] },
   { id: HEALER, look: 'healer', at: [-6, 9], from: [-14, 11], gift: 'tet:la-pile:6', to: [-2.2, 6] },
 ]);
-export const POT = Object.freeze([0, -2]);
-export const BESIDE = Object.freeze({ child: [-5.6, -1.6], host: [5.6, -2.4] }); // the child and bà at the pot
+export const POT = Object.freeze([0, -3]);
+export const BESIDE = Object.freeze({ child: [-5.6, 3.9], host: [5.6, 3.6] }); // the child and bà at the pot
 
 // The morning: the five helpers, chị Hến, and two children of the lò cò. Each one brings a small thing of their own.
 // They sit in a half circle on the open ground of the yard, so that no face is behind another.

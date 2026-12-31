@@ -82,6 +82,7 @@ import { createPuzzles, STAR_WAIT } from './puzzles.js';
 import { nearHero as talksNear } from './lines.js';
 import { createPlanting } from './planting-session.js';
 import { createHamlet } from './hamlet-session.js';
+import { CENTRE, BARE } from '../works/place.js';
 import { createWorks } from '../works/index.js';
 import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
@@ -447,7 +448,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     tileMap = createPlaneTileMap(map, data.tiles.types, { gone: (o) => Boolean(terrain?.isFelled?.(o)) });
     triggers = createTriggers(map.layers.triggers);
     // Near the road of a raid, plants that stand tall grow low (#121, raidClear).
-    terrain = terrainOf({ ...map, clear: raidClear(data.raids, map.id) }, tileMap) ?? { homes: {} };
+    // No grass grows at the mat of the works of Tết (#228).
+    const yard = map.id === 'phu-dong' || map.plane ? data.world?.at?.(CENTRE.frame, ...CENTRE.at) : null;
+    terrain = terrainOf({ ...map, clear: raidClear(data.raids, map.id), bare: yard ? [{ x: yard[0], y: yard[1], r: BARE }] : [] }, tileMap) ?? { homes: {} };
     // The state of this map in the save, and the changes of the player to its land.
     profile.maps ??= {};
     const onThisMap = profile.world.map === map.id;
@@ -10487,6 +10490,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     if (state.tick % 15 === 0) friendAtAnvil();
     matesAtAnvil();
+    // At Tết no rain falls (#228: a child saw rain in the first minute of the evening).
+    if (state.tick % 10 === 0 || works.sits()) state.dry = Boolean(works.sits() || works.festive());
     worldStep(state, STEP, env);
     // The picture of the button, as the child sees it (about each 0.1 seconds).
     if (state.tick % 3 === 0 && !screen) button();
@@ -11056,6 +11061,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // shows until the hero is at the clump (#187: "He said he would show me chop, but no chop.").
     // Does the child sit at the mat of a work now (src/works)?
     workSits: () => works.sits(),
+    // The points that the camera shows of the mat where the child sits (half blocks), and the things on it (#228).
+    matView: () => (works.sits() ? works.view() : null),
+    matHas: (id) => String(id).startsWith(`${works.active()}:`),
     // The place at the mat of a work of Tết that the child left (map cells), or null (src/works).
     seatLeft: () => { const p = works.sits() ? null : works.seatLeft(); return p ? { x: p.x / 2, y: p.z / 2 } : null; },
     // The place of the plots of the planter now (map cells), when the child is so far away that the view

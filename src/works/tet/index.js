@@ -4,7 +4,10 @@
 import { getEntity, removeEntity } from '../../core/world/state.js';
 import { dateOf, seasonOf } from '../../core/tet.js';
 import { createTable } from '../table.js';
-import { PERSON, CENTRE, LAST, CHILD, HOST, LOOK, VIEW, EVENING, MORNING, POT, BESIDE, giftAt, RACK, CAKE, PAIR, BROOM as BROOM_AT, LAMPS, NIGHT_LAMPS, LINES } from './data.js';
+import { PERSON, CENTRE, LAST, CHILD, HOST, LOOK, VIEW, MAT, EVENING, MORNING, POT, BESIDE, giftAt, RACK, CAKE, PAIR, BROOM as BROOM_AT, LAMPS, NIGHT_LAMPS, LINES } from './data.js';
+import { MAT as NIGHT_MAT, VIEW as NIGHT_VIEW } from '../noi-banh/data.js';
+import { gradeOf } from '../noi-banh/rules.js';
+import { tetKey } from '../../world/tetthings.js';
 import { potKey, cakeKey, rackKey, ribbon, LONG, BROOM } from './view.js';
 import { partOf, nextOf, workOf, TAKERS, adviceOf } from './rules.js';
 
@@ -15,7 +18,7 @@ const ASKS = 3; // so many presses with no touch on a person bring the help
 export function createTet(ctx) {
   let run = null;
   let clock = 0;
-  const table = createTable(ctx, { id: ID, person: PERSON, child: CHILD, host: HOST, look: LOOK, centre: CENTRE, view: VIEW, lamps: LAMPS,
+  const table = createTable(ctx, { id: ID, person: PERSON, child: CHILD, host: HOST, look: LOOK, centre: CENTRE, view: () => (run?.part === 1 ? NIGHT_VIEW : VIEW), lamps: LAMPS,
     room: { u: [-11, 11], v: [-20, 18] },
     light: () => (run ? [[0, 0, 12, 0.95, 0.6], [0, -10, 10, 0.9, 0.5], [0, 8, 9, 0.85, 0.5]] : []) });
   const { put, fly, say, begin, later } = table;
@@ -63,9 +66,10 @@ export function createTet(ctx) {
     else ctx.talk(`grandma.tet.next.${run.part}`);
     return true;
   }
-  function yard(hour) {
+  function yard(hour, mat = MAT) {
     ctx.clock(hour * 60);
     table.open();
+    put('mat', tetKey('chieu-lon', ...mat.size), ...mat.at, { turn: Math.PI / 4 });
     put('broom', BROOM, ...BROOM_AT);
   }
 
@@ -102,7 +106,8 @@ export function createTet(ctx) {
     });
   }
   function evening() {
-    yard(ctx.data.tet.hours[1]);
+    // The first picture of the youngest is the pot at three in the afternoon: their guests come before it (#228).
+    yard(ctx.data.tet.hours[gradeOf(run.grade) === 0 ? 3 : 1], NIGHT_MAT);
     put('pot', potKey(0), ...POT);
     table.seat(PERSON, ...BESIDE.host, { to: LOOK });
     table.seat('hero', ...BESIDE.child, { to: LOOK });

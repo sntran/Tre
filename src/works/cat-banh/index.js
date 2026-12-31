@@ -4,9 +4,9 @@
 // small piece, and everybody sees it. The next cake is there at once.
 import { createTable } from '../table.js';
 import { tetKey } from '../../world/tetthings.js';
-import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, BOWL, VIEW, FACE, LINES } from './data.js';
+import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
 import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, linesAt, lyingAt, atMiddle, pullLine, farFrom } from './rules.js';
-import { TOP, BOARD, pegAt, pieceOf, bowlKey, stringOf, onMat, onCake } from './view.js';
+import { TOP, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, stringOf, onMat, onCake } from './view.js';
 
 const ID = 'cat-banh';
 const TOO_MANY = 3; // so many pieces more than the person asked for: the person stops the child
@@ -14,14 +14,14 @@ const UPPER = { 34: 'tet.frac.3.4', 38: 'tet.frac.3.8' };
 
 export function createCat(ctx) {
   let run = null;
-  const table = createTable(ctx, { id: ID, person: PERSON, child: SEATS[0].at, host: SEATS[1].at, look: FACE, centre: CENTRE, view: VIEW,
+  const table = createTable(ctx, { id: ID, person: PERSON, child: SEATS[0].at, host: SEATS[1].at, look: FACE, centre: CENTRE, view: () => viewOf(run?.set === HIGH ? VIEW.high : run?.set === THREE ? VIEW.many : VIEW.one),
     light: () => (run ? [[run.set.at[0][0], run.set === THREE ? -1.5 : run.set.at[0][1] - 2.5, 9.2, 0.98, 0.6], ...run.people.map((p, i) => [run.seats[i].at[0], run.seats[i].at[1] - 2.5, 3.6, 0.85, 0.45]), [0, 8.5, 6, 0.8, 0.6]] : []) });
   const { put, change, drop, dropAll, fly, say, begin, later } = table;
   const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: run.set.at[0][0], v: run.set.at[0][1] }], press: () => {} });
 
   // ---------------------------------------------------------------- The people and the cakes
   // A person looks at the cake, but the child always sees the face.
-  const faceOf = (i) => (run.seats[i].at[1] > 5 ? [0, 9.4] : FACE);
+  const faceOf = (i) => (run.seats[i].at[1] > 4 ? [0, 9.4] : FACE);
   // The persons sit down, for so many bowls.
   function sitDown(round) {
     const many = round.guests || round.kind === 'eight' ? 4 : Math.max(2, round.people);
@@ -33,6 +33,8 @@ export function createCat(ctx) {
     for (const [i, id] of run.people.entries()) table.seat(id, ...run.seats[i].at, { to: faceOf(i) });
   }
   const bowls = () => { for (const i of run.eaters) put(`bowl${i}`, 'tet:bowl', ...run.seats[i].bowl); };
+  // The mat under the cakes of this round.
+  const spread = () => put('mat', MAT(run.set), 0, run.set.mat[0]);
   // A new cake (or three) with no string.
   function newCakes(round) {
     for (const start of ['board', 'cake', 's', 'piece', 'in', 'bowl', 'nut', 'lay']) dropAll(start);
@@ -42,8 +44,9 @@ export function createCat(ctx) {
     run.lead = null;
     run.touched = new Set();
     run.pieces = [];
+    spread();
     for (let c = 0; c < round.cakes; c++) {
-      put(`board${c}`, BOARD(run.set, round.step), ...run.set.at[c]);
+      put(`board${c}`, BOARD(run.set, round.step), ...run.set.at[c], { up: 0.02 });
       const whole = pieceOf(piecesOf([])[0], run.set.at[c], run.set.unit);
       put(`cake${c}`, whole.look, ...whole.at, { up: 0.06 });
     }
@@ -454,7 +457,7 @@ export function createCat(ctx) {
       key: 'lay', need, who: PERSON, level: 1 + k, ask: [LINES.lay, { p: fraction(need / 2, 4) }], told: [LINES.help.lay], short: LINES.layShort, over: LINES.layOver, goal,
       // The pieces that are too many lie beside it.
       move(i, n) {
-        const [u, v] = n < need ? spot(run.pieces[block.set[n]].poly) : [LAY[0] + 5.6, LAY[1] - (n - need) * 1.2];
+        const [u, v] = n < need ? spot(run.pieces[block.set[n]].poly) : [LAY[0] + 4.8, LAY[1] - (n - need) * 1.2];
         fly(`piece${i}`, u, v, { t: 0.45, up: n < need ? TOP : 0.06, arc: 3, then: () => { if (n < need && run) change(`piece${i}`, run.pieces[block.set[n]].look); table.sound('plank-down'); } });
       },
       done() {
@@ -492,8 +495,9 @@ export function createCat(ctx) {
     cakePart(round, null);
   }
   function openPart() {
+    spread();
     const own = run.own[0];
-    put('leaf', tetKey('goi', own?.n ?? 4, 4, own?.crook ?? 0), ...run.set.at[0]);
+    put('leaf', WRAPPED(run.set, own?.crook ?? 0), ...run.set.at[0]);
     begin({
       key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], any: true, show: () => 'leaf',
       spots: () => [{ id: 'leaf', u: run.set.at[0][0], v: run.set.at[0][1], r: 4, fixed: true }],

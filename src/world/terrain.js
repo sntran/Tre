@@ -162,6 +162,8 @@ export function createTerrain(map, tileTypes, tileMap, blocks = null) {
   // Near the road of a raid (map.clear, raidClear in src/core/world/raids.js), a plant that stands
   // tall grows low (#121): only the posts with their red bands look like posts there.
   const clear = map.clear ?? [];
+  // Where no grass and no flower grows (map.bare: [{ x, y, r }] in cells): the place of a mat (#228).
+  const bare = (x, z) => (map.bare ?? []).some((b) => Math.hypot(x - b.x, z - b.y) < b.r);
   const inClear = (x, z, w, h) => clear.some((r) => x + w > r.x0 && x <= r.x1 && z + h > r.z0 && z <= r.z1);
   const lowNear = (kind, x, z, w, h) => (TALL_PLANTS.has(kind) && inClear(x, z, w, h) ? 'bush' : kind);
   // A bush there has no young culm (a thin green culm by the road was a post to a child).
@@ -365,7 +367,7 @@ export function createTerrain(map, tileTypes, tileMap, blocks = null) {
       for (const [x, z, seed] of spots) {
         const tx = Math.floor(x);
         const tz = Math.floor(z);
-        if (!inChunk(tx, tz) || !grassy(tx, tz) || writer.get(Math.floor(x * 2), world.groundTop(x * 2, z * 2), Math.floor(z * 2))) continue;
+        if (!inChunk(tx, tz) || !grassy(tx, tz) || bare(x, z) || writer.get(Math.floor(x * 2), world.groundTop(x * 2, z * 2), Math.floor(z * 2))) continue;
         const y = baseTop(tx, tz);
         page.smooth.push({ kind: 'flower', x, y, z, color, seed, who: 0, owner: [tx, y - 1, tz], ownerGrid: 'ground' });
         page.flowers.push({ x, y: y + 0.2, z });
@@ -410,7 +412,7 @@ export function createTerrain(map, tileTypes, tileMap, blocks = null) {
           tz = z + 0.5 + dx * move + dz * (lean - 0.5) * 0.6;
           if (Math.floor(tx) !== x || Math.floor(tz) !== z) continue;
         }
-        if (writer.get(Math.floor(tx * 2), world.groundTop(tx * 2, tz * 2), Math.floor(tz * 2)) || roadAt(tx, tz)) continue;
+        if (writer.get(Math.floor(tx * 2), world.groundTop(tx * 2, tz * 2), Math.floor(tz * 2)) || roadAt(tx, tz) || bare(tx, tz)) continue;
         const y = baseTop(x, z);
         page.smooth.push({ kind: 'tuft', x: tx, y, z: tz, reed, side, seed, who: 0, owner: [x, y - 1, z], ownerGrid: 'ground' });
       }

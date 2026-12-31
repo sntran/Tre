@@ -14,7 +14,7 @@ import { pickGround } from '../world/terrain.js';
 import { C } from './palette.js';
 import { night } from './figure3d.js';
 import { rendererFor } from './gl.js';
-import { inFront, hidesHero, stepFade, stippleOf, fadeFor, toCamera, BUILDINGS, FADE_HOLES, FADE_OUTLINE, SIGHT_R, SIGHT_MAX } from '../world/fade.js';
+import { inFront, hidesHero, beforeMat, stepFade, stippleOf, fadeFor, toCamera, BUILDINGS, FADE_HOLES, FADE_OUTLINE, SIGHT_R, SIGHT_MAX } from '../world/fade.js';
 import { VIEW, viewSize, followFocus } from '../world/view.js';
 
 export function hasWebGL() {
@@ -1020,7 +1020,7 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
   // seen: the hero, or a list of points that the child must see (the hero first; in a raid also
   // the posts and the enemies, #55; at a task the points of the work and its person, with work:
   // true, #87). A thing in front of a point of the work fades fully.
-  function updateFades(seen, dt) {
+  function updateFades(seen, dt, mat = null) {
     const points = Array.isArray(seen) ? seen : [seen];
     const hero = points[0];
     const covers = (o, p) => inFront(o.b, p, state.az, VIEW.elevation) && (!o.building || hidesHero(o.b, p, state.az, VIEW.elevation, (x, y, z) => terrain.hits(o.who, x, y, z)));
@@ -1040,7 +1040,8 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       const was = fades.get(o.who) ?? 0;
       // A building fades only when its blocks or its roof hide a point of the work, and only there;
       // a tree, a bush, or a haystack (a smooth look) when the line crosses its box (#53).
-      const { hit, full, local } = fadeFor(o.building, points, (p) => covers(o, p));
+      // What stands before the mat of a work goes, building or not (#228).
+      const { hit, full, local } = mat && beforeMat(o.b, o.building, mat, state.az, VIEW.elevation) ? { hit: true, full: true, local: false } : fadeFor(o.building, points, (p) => covers(o, p));
       const next = stepFade(was, hit, dt);
       const value = Math.round(stippleOf(next) * 255);
       const more = full ? Math.round(stippleOf(next) * FULL_G) : 0;
@@ -1099,6 +1100,8 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
     // A closer view for a small work (scale under 1: the mat of the teacher, #69); it comes in a
     // short time, not at once.
     setScale(scale) { state.scaleTarget = scale; },
+    // How much a thing of the terrain is pale now (0 to 1): the blossoms go with their tree (#228).
+    fadeOf: (who) => fades.get(who) ?? 0,
     // The angle of the camera now (for the stick and the keys).
     get angle() { return state.az; },
     // Put the camera at a point, and build the near chunks around it now (the start, a jump); the
@@ -1174,7 +1177,7 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       focus.z = next.z;
       place();
       update(hero.x, hero.z);
-      updateFades(seen, dt);
+      updateFades(seen, dt, seen.mat ?? null);
       waveOffset.value.y = (t * 0.04) % 1;
       // In the rain the river rises one block; after a rain the earth roads have puddles.
       for (const r of rivers) r.position.y = sky?.flood ?? 0;

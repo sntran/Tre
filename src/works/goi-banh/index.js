@@ -2,7 +2,7 @@
 // lays the five layers, and ties the strings. The world shows what does not fit: a frame with a gap lets the rice run
 // out, a string that is too short does not meet. No cake is wrong, and each cake keeps its look.
 import { createTable } from '../table.js';
-import { PERSON, CENTRE, CAKES, PLACES, VIEW, LINES } from './data.js';
+import { PERSON, CENTRE, CAKES, PLACES, MAT, VIEW, LINES } from './data.js';
 import { taskOf, offOf, covers, placeOf, openOf, nextPart, PLACES_OF, nextLayer, LAYERS } from './rules.js';
 import { frameKey, cakeKey, partKey, bowlKey, spillKey, handfulKey, trayKey, fillKey, fillSteps, roundKey, wideAt } from './view.js';
 
@@ -10,7 +10,7 @@ const ID = 'goi-banh';
 const num = (n) => ({ key: `num.${n}` });
 
 export function createGoi(ctx) {
-  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW, lamps: PLACES.lamps, light: PLACES.light });
+  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW, mat: MAT, lamps: PLACES.lamps, light: PLACES.light });
   const { put, change, drop, dropAll, fly, say, begin, later } = table;
   let run = null; // { grade, n (the cake now), task, layers, ties, slips, cakes }
 

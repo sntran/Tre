@@ -73,7 +73,7 @@ export function waterAt(round, pos, last) {
   return Math.max(0, Math.min(4, Math.round(4 - 3 * k)));
 }
 
-export const SMALL = Object.freeze(['fisher', 'owl', 'mother', 'nghe', 'star']);
+export const SMALL = Object.freeze(['fisher', 'owl', 'mother', 'nghe']);
 // The small things of this night: none of the last night comes again.
 export function smallOf(count, last, rng) {
   return rng.shuffle(SMALL.filter((x) => !last.includes(x))).slice(0, count);

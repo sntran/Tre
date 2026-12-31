@@ -15,7 +15,7 @@
 //                   where the finger let go after a pull ({ x, z }, half blocks)
 //   hand()          what the hand of a child who knows does now, for the robots: { press } or { id, at, drop, chosen }
 //   lights()        the light of the mat at night: [{ x, y, z, r (half blocks), clear (0 to 1), flat (0 to 1) }]
-//   sky()           the sky of the work: { on (the stars, 0 to 1), turn, moon (0 to 1, the way of the moon), fall (a
+//   sky()           the sky of the work: { on (the stars, 0 to 1), turn, fall (a
 //                   star that falls, 0 to 1, or null) }, or null
 //   sounds()        what sounds at the work (#222): { pot, fire (points, half blocks), tet (the music of Tết) }, or null
 //   marks()         the entities in the red circle of the help
@@ -29,7 +29,7 @@
 //   covers(p)       is the point p (half blocks) on the mat? A touch on the ground beside it ends the sitting
 //   seatLeft()      the place of the child at the mat while the child stands away from it (its star is there), or null
 //   after(id)       another work is done, and this work opened it: true when this work goes on from there (#223)
-//   festive()       is it Tết in the village now?
+//   festive()       is it Tết in the village now? Then no rain falls (#228)
 //   end(why)        the end: 'done', 'away', or 'stop'
 //   state()         where the work is now, for the tests and the robots; it changes nothing
 //   save()          what a save keeps of the open work, or null; load(saved) brings it back

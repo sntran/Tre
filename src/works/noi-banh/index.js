@@ -1,8 +1,8 @@
 // Nồi bánh: the night by the pot (#220). The child puts the cakes in the pot and lights the fire. A torch with notches
 // burns one notch in one hour; bà says what she needs, and the child marks the notch. Then the time runs to it, with
-// the moon and the stars. A mark that is too late makes the pot hiss, and no cake is ever lost. The child can sleep.
+// the stars, for the last night of the moon year has no moon. A mark that is too late makes the pot hiss, and no cake is ever lost. The child can sleep.
 import { createTable } from '../table.js';
-import { PERSON, FISHER, NGHE, CENTRE, CAKES, PLACES, VIEW, HOURS_A_SECOND, START, DAWN, CARD_TIMES, LINES } from './data.js';
+import { PERSON, FISHER, NGHE, CENTRE, CAKES, PLACES, MAT, VIEW, HOURS_A_SECOND, START, DAWN, CARD_TIMES, LINES } from './data.js';
 import { potKey, torchKey, cakeKey, openKey, pictureKey, steamKey, notchAt, lampAt, MARK, FRAME, BED, WOOD, SHELL } from './view.js';
 import { gradeOf, nightOf, fitOf, waterAt, smallOf } from './rules.js';
 
@@ -11,9 +11,9 @@ const num = (n) => ({ key: `num.${n}` });
 
 export function createNoi(ctx) {
   let run = null;
-  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW,
-    // Only the fire, the torch, and the faces are in the light.
-    light: () => (run ? [[PLACES.fire[0], PLACES.fire[1] - 1, run.fire > 1 ? 7 : 5.5, 0.95, 0.35], [PLACES.child[0], PLACES.child[1] - 2, 4.2, 0.85, 0.4], [PLACES.host[0], PLACES.host[1] - 3, 4.6, 0.85, 0.4], [...PLACES.top, 4.5, 0.6, 0.6],
+  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW, mat: MAT, lamps: [[-7.4, 13.2], [7.4, 13.2]],
+    // The fire, the torch, the lamps of the mat, and the faces are in the light.
+    light: () => (run ? [[0, MAT.at[1], 9.5, 0.75, 0.6], [PLACES.fire[0], PLACES.fire[1] - 1, run.fire > 1 ? 7 : 5.5, 0.95, 0.35], [PLACES.child[0], PLACES.child[1] - 2, 4.2, 0.85, 0.4], [PLACES.host[0], PLACES.host[1] - 3, 4.6, 0.85, 0.4], [...PLACES.top, 4.5, 0.6, 0.6],
       ...(run.torch ? [[flameAt(run.torch.pos)[0], PLACES.torch[1], 5.5, 0.9, 0.35], [0, PLACES.torch[1], 8.5, 0.75, 0.6]] : []), ...(run.cards ? [[0, PLACES.torch[1], 9, 0.9, 0.6]] : []),
       ...(run.guest ? [[PLACES.fisher[0], PLACES.fisher[1] - 3, 4, 0.8, 0.4]] : []), ...(run.asleep ? [[PLACES.bed[0], PLACES.bed[1] - 1, 4, 0.7, 0.4]] : [])] : []) });
   const { put, change, drop, dropAll, fly, say, begin, later } = table;
@@ -364,10 +364,11 @@ export function createNoi(ctx) {
     run.i += 1;
     const what = run.small.shift();
     const go = () => (run.i < run.rounds.length ? roundPart() : morning());
-    if (!what) { go(); return; }
+    const things = [run.i === 2 ? starFalls : null, what ? () => smallThing(what) : null].filter(Boolean);
+    if (!things.length) { go(); return; }
     wait();
-    const t = smallThing(what);
-    later(t, () => {
+    const each = (then) => { const thing = things.shift(); if (thing) later(thing(), () => each(then)); else then(); };
+    each(() => {
       if (run.i === 1 && run.rounds.length > 1) {
         put('bed', BED, ...PLACES.bed, { turn: Math.PI / 4 });
         table.tell(LINES.sleep, 'bed');
@@ -384,10 +385,16 @@ export function createNoi(ctx) {
     }
     if (what === 'owl') { table.sound('hoot'); later(0.8, () => say(LINES.small.owl[0])); later(2.6, () => table.sound('hoot')); return 4; }
     if (what === 'mother') { LINES.small.mother.forEach((key, i) => later(i * 3, () => say(key))); return 9.2; }
-    if (what === 'nghe') { table.seat(NGHE, ...PLACES.nghe, { sit: false, to: PLACES.child, act: 'sleep' }); say(LINES.small.nghe[0]); return 3.6; }
+    table.seat(NGHE, ...PLACES.nghe, { sit: false, to: PLACES.child, act: 'sleep' });
+    say(LINES.small.nghe[0]);
+    return 3.6;
+  }
+  // Deep in the night a star falls through the picture. It is the last night of the moon year, so there is no moon, and
+  // bà says so (#228).
+  function starFalls() {
     later(0.4, () => { run.fall = 0; });
-    later(1.2, () => say(LINES.small.star[0]));
-    return 4;
+    later(0.8, () => say(LINES.star));
+    return 4.8;
   }
 
   // ---------------------------------------------------------------- The sleep and the morning
@@ -487,11 +494,11 @@ export function createNoi(ctx) {
     targets: () => table.targets(),
     marks: () => table.marks(),
     lights: () => table.lights(),
-    // The stars turn with the hours, the moon goes over the picture, and a star can fall (0 to 1).
+    // The last night of the moon year has no moon (#228): many stars that turn with the hours, and one can fall (0 to 1).
     sky() {
       if (!run) return null;
       const k = Math.max(0, Math.min(1, (run.minutes - START) / (DAWN - START)));
-      return { on: Math.max(0, Math.min(1, k * 6, (1 - k) * 8)), turn: k * 1.6, moon: k, fall: run.fall >= 0 && run.fall < 1 ? run.fall : null };
+      return { on: Math.max(0, Math.min(1, k * 6, (1 - k) * 8)), turn: k * 1.6, fall: run.fall >= 0 && run.fall < 1 ? run.fall : null };
     },
     // The fire and the song of the pot, from the first flame on.
     sounds() {

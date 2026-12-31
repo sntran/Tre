@@ -119,14 +119,14 @@ export const figureBox = (p) => ({ x0: p.x - 0.5, x1: p.x + 0.5, y0: p.y, y1: p.
 // middle of the screen is this far over the focus (the renderer looks at the hero 1.5 over the
 // ground). When the points do not fit at max, the hero stays fully on the screen and the focus goes
 // toward the work.
-export function frameWork(points, { az = Math.PI / 4, width, height, safe = SAFE, min = MIN_VIEW, max = 60, lift = 0 }) {
+export function frameWork(points, { az = Math.PI / 4, width, height, safe = SAFE, min = MIN_VIEW, max = 60, lift = 0, room = ROOM, box = figureBox }) {
   const e = VIEW.elevation;
   const right = [Math.cos(az), 0, -Math.sin(az)];
   // The rect of the points on the screen (world units from the first point): x to the right, y up.
   const base = points[0];
   const t = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
   for (const p of points) {
-    const q = screenRect(figureBox(p), base, az);
+    const q = screenRect(box(p), base, az);
     t.x0 = Math.min(t.x0, q.x0);
     t.x1 = Math.max(t.x1, q.x1);
     t.y0 = Math.min(t.y0, q.y0);
@@ -134,7 +134,7 @@ export function frameWork(points, { az = Math.PI / 4, width, height, safe = SAFE
   }
   const aspect = width / height;
   // A little room around the work (ROOM), so that it does not touch the HUD.
-  const need = ROOM * Math.max((t.y1 - t.y0) / (1 - safe.top - safe.bottom), (t.x1 - t.x0) / (aspect * (1 - 2 * safe.side)));
+  const need = room * Math.max((t.y1 - t.y0) / (1 - safe.top - safe.bottom), (t.x1 - t.x0) / (aspect * (1 - 2 * safe.side)));
   const h = Math.min(max, Math.max(min, need));
   const fits = need <= max;
   // The middle of the screen: the points in the middle of the safe part.
@@ -156,3 +156,11 @@ export function frameWork(points, { az = Math.PI / 4, width, height, safe = SAFE
   const focus = { x: base.x + right[0] * cx + away[0] * k, y: base.y, z: base.z + right[2] * cx + away[2] * k };
   return { focus, h, fits };
 }
+
+// The frame of a work at a mat (#228): the points of the work (src/works/<id>/data.js, VIEW) fill the picture, as near as
+// they can, so that the work takes 60 % of the short side of a phone and of a tablet. The bars of the screen need the
+// place over it, and the button and the stick the place under it on a screen held upright; on a wide screen they lie
+// beside the mat.
+const BAR = 72; // points: the bars at the top of a wide screen
+export const matSafe = (width, height) => (height > width ? { top: 0.25, bottom: SAFE.bottom, side: 0.01 } : { top: Math.min(0.2, BAR / height), bottom: 0.04, side: 0.02 });
+export const matFrame = (points, { az, width, height }) => frameWork(points, { az, width, height, safe: matSafe(width, height), min: 0, max: Infinity, lift: 1.5, room: 1, box: (p) => ({ x0: p.x, x1: p.x, y0: p.y, y1: p.y, z0: p.z, z1: p.z }) });

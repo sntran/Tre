@@ -8,11 +8,14 @@
 // The places are in half blocks from the middle of the mat, as the child sees them: u to the right, v down the
 // screen, up over the ground. When the child turns the view, the mat turns with it: nothing hides behind a person.
 import { getEntity, removeEntity } from '../core/world/state.js';
+import { ON_MAT } from './place.js';
 import { extentOf, tetKey } from '../world/tetthings.js';
 
 const SEAT = -0.55; // how low a person sits
 const FAILS = 2; // so many tries that do not fit bring the help (#215)
 const PRESSES = 12; // so many presses with nothing new bring the help too
+const CLEAR = 13; // half blocks around the middle of the work where no other person stands
+const CLEAR_SPEED = 9; // half blocks in a second
 const LEAVE = 0.45; // seconds of the stick: the child stands up
 const HALF = Math.SQRT1_2;
 export const REACH = 2.4; // half blocks around a thing that a finger can touch
@@ -23,9 +26,9 @@ export const flat = (u, v) => ({ x: (v + u) * HALF, z: (v - u) * HALF });
 
 // ctx: what a work can use of the game (src/works/index.js). o: { id, person (the entity of the person who sits
 // with the child), child, host (places [u, v]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
-// lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat],
-// or a function that gives them) }.
-const VIEW_OF = (o) => o.view ?? [[-6, -5], [6, -5], [-6, 9], [6, 9]];
+// lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat], or a function that gives them), mat (the
+// woven mat under the work, straight to the picture: { at, size }), view (what the camera shows: [u, v, up], or a function) }.
+const VIEW_OF = (o) => (typeof o.view === 'function' ? o.view() : o.view) ?? [[-6, -5], [6, -5], [-6, 9], [6, 9]];
 export function createTable(ctx, o) {
   const things = new Map(); // id -> { u, v, up, turn, look, fly, ... }
   let timers = [];
@@ -160,6 +163,18 @@ export function createTable(ctx, o) {
     if (s.act) e.act = s.act;
     if (s.pose) e.pose = s.pose;
     else delete e.pose;
+  }
+  // The persons and the animals of the village who are not part of the work go around the mat (#228: a boy with a
+  // lantern stood on it, in front of the child). The friend of the child may be near.
+  function keepOff(dt) {
+    for (const e of world().entities) {
+      if (!e.steer || !e.position || e.hidden || seated.has(e.id) || e.id === 'hero' || e.id.startsWith('friend:')) continue;
+      const [x, z] = [e.position.x - mid.x, e.position.z - mid.z];
+      const d = Math.hypot(x, z);
+      if (d >= CLEAR) continue;
+      const k = Math.min(CLEAR, d + CLEAR_SPEED * dt) / (d || 1);
+      Object.assign(e.position, { x: mid.x + (d ? x * k : CLEAR_SPEED * dt), z: mid.z + z * k });
+    }
   }
   // A person who is far from this place now comes as a guest of the mat, with the same look, and goes at the end.
   function guest(who, look) {
@@ -450,6 +465,7 @@ export function createTable(ctx, o) {
     if (ctx.hero()?.riding) delete ctx.hero().riding;
     walkOn(dt);
     for (const id of seated.keys()) seatNow(id);
+    keepOff(dt);
     const h = ctx.hero();
     pushed = h?.intent && Math.hypot(h.intent.dx ?? 0, h.intent.dz ?? 0) > 0.3 ? pushed + dt : 0;
     if (pushed > LEAVE) stand();
@@ -485,7 +501,7 @@ export function createTable(ctx, o) {
   }
   // The camera shows the whole mat with the persons.
   function frame() {
-    const key = `${turnNow()}`;
+    const key = `${turnNow()}:${VIEW_OF(o)}`;
     if (framed === key) return;
     framed = key;
     ctx.emit({ type: 'workView', key: o.id, points: view(), sight: [at(0, 0)], turn: false });
@@ -506,11 +522,12 @@ export function createTable(ctx, o) {
   // ---------------------------------------------------------------- The start and the end
   function open() {
     const c = ctx.at(o.centre.frame, ...o.centre.at);
-    mid = { x: c.x * 2, y: ctx.env().groundY(c.x, c.y), z: c.y * 2 };
+    mid = { x: c.x * 2, y: ctx.env().groundY(c.x, c.y) + ON_MAT, z: c.y * 2 };
     on = true;
     told = null;
     now = 0;
     timers = [];
+    if (o.mat) put('mat', tetKey('chieu-lon', ...o.mat.size), ...o.mat.at, { turn: Math.PI / 4 });
     sit();
   }
   function sit() {

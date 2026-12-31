@@ -1,6 +1,7 @@
 // The hand at the mat (#227): a child who knows the answer, in four ways. 'press': a touch on the right thing and then
 // the big button. 'touch': a second touch in place of the button. 'place': a touch on the thing and a touch on its
 // place. 'pull': a finger pulls the thing to its place. The work says what the right hand does now (s.workHand()).
+//   az: the angle of the view (radians); look(s, event): a watcher that sees each line and each second of the play.
 //   wrong: a child who does it wrong so many times in each part before the right way (0).
 // Return the skill events, the touches, the lines, and the lines that point at a place with no red circle.
 //   node tools/robot/hand.mjs [--works goi-banh,noi-banh] [--grades 0,1] [--ways press,pull] [--wrong 2] [--log]
@@ -19,7 +20,7 @@ export const WAYS = ['press', 'touch', 'place', 'pull'];
 // A line that points at a thing or a place: "chỗ này", "khay này".
 export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|chiếu|bát|cái nút) này/i;
 
-export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null } = {}) {
+export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null, az = null, look = null } = {}) {
   let s = null;
   const heard = [];
   await runHeadless({ name: `hand-${work}`, profile: { name: 'An', grade, lang: 'vi', seed, flags: { 'intro.seen': true, 'prologue.started': true } }, practice: work, steps: [] }, { onSession: (x) => { s = x; } });
@@ -27,13 +28,16 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
   let circle = [];
   let box = null;
   let asked = []; // the lines that point, and when
+  if (az !== null) s.command({ type: 'view', az });
   const now = () => s.state.tick * STEP;
   const t0 = now();
   const seen = () => circle.some((id) => { const e = getEntity(s.state, id); return e?.position && !e.hidden && (e.mark || e.look); });
   function step() {
     s.step();
+    if (s.state.tick % 20 === 0) look?.(s, null);
     for (const e of s.events()) {
       heard.push(e);
+      if (e.type === 'open') look?.(s, e);
       if (e.type === 'cue') circle = [...e.ids];
       if (e.type === 'skill') out.skills.push(e);
       if (e.type === 'open') {

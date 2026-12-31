@@ -1,20 +1,21 @@
 // The wrap of the cakes (#219): the places on the mat, the sizes, and the lines. No DOM.
 export const PERSON = 'npc:grandma';
-// The middle of the mat: a cell of the yard of bà.
-export const CENTRE = Object.freeze({ frame: 'phu-dong', at: [10.5, 29] });
+export { CENTRE } from '../place.js';
 export const CAKES = 2; // two cakes, each with other numbers
 
 // The places (u to the right, v down the screen; half blocks).
 export const PLACES = Object.freeze({
-  child: [-5.6, -5.5], host: [4.4, -8.6], cake: [0, 0], model: [6, -1.2], look: [0, 0],
+  child: [-5.8, -4.2], host: [2.3, -6.4], cake: [0, 0], model: [6, -1.2], look: [0, 0],
   rice: [-4.6, 11], bean: [0, 11], meat: [4.6, 11], strings: [-5.6, 5.5],
   left: [-4.6, 13], middle: [0, 13], right: [4.6, 13],
   lamps: [[-7.8, 7.6], [7.8, 6.4]],
   light: [[0, 1, 13]],
   wide: 7.4, // the wide trays and the long strings lie under each other from here (see wideAt)
-  done: [-0.6, -10],
+  done: [-1.9, -7],
 });
-export const VIEW = Object.freeze([[-7, -9, 3], [7, -9, 3], [-7, 16], [7, 16]]);
+// The woven mat under all of it, straight to the picture: { at (its middle), size }.
+export const MAT = Object.freeze({ at: [0, 3.2], size: [16.6, 24] });
+export const VIEW = Object.freeze([[-8.2, 2.4], [8.2, 2.4], [0, -6.4, 6], [0, 15]]);
 
 export const RICE = Object.freeze(['rice', 'bean', 'meat', 'bean', 'rice']);
 export const LETTER = Object.freeze({ rice: 'r', bean: 'b', meat: 'm' });

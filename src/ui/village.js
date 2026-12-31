@@ -28,8 +28,9 @@ import { WATER_KINDS } from '../world/chunks.js';
 import { workBoxes, workTurn, stillTurn, BUILDINGS, heroCovered, coveredPart, heroWindow, WINDOW_WAIT } from '../world/fade.js';
 import { createTurns, createStill, stickAngle } from '../world/turns.js';
 import { taskPools } from '../world/light.js';
-import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, leadHolds, mmOf } from '../world/view.js';
+import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, matFrame, leadHolds, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
+import { extentOf, heightOf } from '../world/tetthings.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
 import { tapTarget, matFinger, matPoint, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button, putText, shownText } from './dom.js';
@@ -266,7 +267,7 @@ export async function mountVillage(ctx, params = {}) {
         paddies: nearHero(terrain.paddies),
         fords: nearHero(terrain.water.filter((w) => w.ford)),
         buds: nearHero(terrain.smooth.filter((c) => c.kind === 'banana').map((c) => ({ x: c.x + 0.4, y: c.y - 1, z: c.z + 0.4 }))),
-        crowns: nearHero(terrain.smooth.filter((c) => c.kind === 'crown').map((c) => ({ x: c.x, y: c.y, z: c.z, r: c.r }))),
+        crowns: nearHero(terrain.smooth.filter((c) => c.kind === 'crown').map((c) => ({ x: c.x, y: c.y, z: c.z, r: c.r, who: c.who }))),
       };
     }
     return near;
@@ -1406,6 +1407,12 @@ export async function mountVillage(ctx, params = {}) {
     const scene = session.legend();
     if (scene?.view?.length) return legendFrame(scene);
     if (view.state.level !== 0) return null;
+    const mat = session.matView();
+    if (mat) {
+      const m = matFrame(mat.map(wu), { az: view.angle, width: size.width, height: size.height });
+      view.setScale(m.h / viewSize(size.width, size.height, 0).h);
+      return { ...heroAt, x: m.focus.x, z: m.focus.z };
+    }
     let pts = null;
     let safe = SAFE;
     let close = FRAME_CLOSE;
@@ -1677,6 +1684,7 @@ export async function mountVillage(ctx, params = {}) {
       otherOnce(ctx, textEl, line.key, line.params, line.voice);
     });
     const el = icon ? h('div', { class: 'world-bubble icon' }, [img(`ui/${icon}`, 'bubble-icon')]) : h('div', { class: 'world-bubble' }, [textEl, other]);
+    if (session.matView()) el.classList.add('at-mat'); // narrow, so that it has room beside the faces (#228)
     if (line) {
       el.classList.add('spoken');
       el.addEventListener('click', (e) => {
@@ -2685,7 +2693,7 @@ export async function mountVillage(ctx, params = {}) {
       session.command({ type: 'view', az: view.angle });
     }
     const workAt = bubbles.length ? workMarks() : [];
-    const raidKeep = bubbles.length ? raidBoxes() : null; // the road of a raid (#194)
+    const raidKeep = bubbles.length ? raidBoxes() ?? matBoxes() : null; // the road of a raid (#194), or the mat of a work (#228)
     const corner = bubbles.length ? miniBox(canvasRect) : null;
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
@@ -2738,6 +2746,35 @@ export async function mountVillage(ctx, params = {}) {
       stickEl.style.transform = `translate(${s.x - STICK_R}px, ${s.y - STICK_R}px)`;
       stickEl.firstChild.style.transform = `translate(${s.kx}px, ${s.ky}px)`;
     }
+  }
+
+  // The mat of a work that the child sits at (#228): its middle, and the points that nothing may cover (its things and the
+  // bodies around it); or null. Blocks.
+  function matSeen() {
+    const mat = session.matView();
+    if (!mat) return null;
+    const mid = mat.reduce((a, p) => ({ x: a.x + p.x / 2 / mat.length, z: a.z + p.z / 2 / mat.length }), { x: 0, z: 0 });
+    const points = mat.map(wu);
+    for (const e of matThings()) {
+      const p = figures.placeOf(e.id);
+      if (!p) continue;
+      const high = e.sits || e.visits || !e.look?.startsWith('tet:') ? [0.4, 1.4, 2.2] : [0.2];
+      for (const h of high) points.push({ x: p.x, y: p.y + h, z: p.z });
+    }
+    return { mid, points };
+  }
+  const matThings = () => state.entities.filter((e) => e.position && !e.hidden && (e.id === 'hero' || e.sits || session.matHas(e.id)));
+  // The boxes of the mat that no bubble covers (#228): the persons, and the things of the work.
+  function matBoxes() {
+    if (!session.matView()) return null;
+    return matThings().map((e) => (session.matHas(e.id) && !e.sits ? thingBox(e) : figureBox(e.id))).filter(Boolean);
+  }
+  function thingBox(e) {
+    const size = e.id.endsWith(':mat') ? null : extentOf(e.look);
+    if (!size) return null;
+    const p = { x: e.position.x / 2, y: e.position.y / 2, z: e.position.z / 2 };
+    const at = [-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [0, heightOf(e.look) / 2].map((y) => view.project(p.x + (x * size[0]) / 2, p.y + y, p.z + (z * size[1]) / 2))));
+    return { x0: Math.min(...at.map((q) => q.x)), x1: Math.max(...at.map((q) => q.x)), y0: Math.min(...at.map((q) => q.y)), y1: Math.max(...at.map((q) => q.y)) };
   }
 
   // The boxes on the screen of the work of each open task near the hero (#64): the things of the
@@ -2875,34 +2912,30 @@ export async function mountVillage(ctx, params = {}) {
 
   // The stars of the night at the mat of bà (#213): they turn slowly around a point over the picture, so that the
   // child sees the night go by.
-  const NIGHT_STARS = Array.from({ length: 170 }, (_, i) => ({ a: i * 2.399963, r: 0.16 + 1.05 * Math.sqrt((i + 0.5) / 170), size: 1.3 + (i % 4) * 0.8 }));
-  // The sky over the pot (#220): the stars, the moon that goes over the picture from the left to the right, and one star
-  // that falls.
-  function drawMoon(sky, w, hh) {
-    drawStars({ on: sky.on * 0.8, turn: sky.turn }, w, hh);
-    const x = w * (0.1 + 0.62 * sky.moon);
-    const y = hh * (0.33 - 0.12 * Math.sin(Math.PI * sky.moon));
-    const r = Math.min(w, hh) * 0.055;
-    const halo = glow.createRadialGradient(x, y, r * 0.6, x, y, r * 3.2);
-    halo.addColorStop(0, `rgba(236, 226, 190, ${0.35 * sky.on})`);
-    halo.addColorStop(1, 'rgba(236, 226, 190, 0)');
-    glow.fillStyle = halo;
-    glow.fillRect(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
-    glow.fillStyle = `rgba(247, 238, 208, ${sky.on})`;
-    glow.beginPath();
-    glow.arc(x, y, r, 0, Math.PI * 2);
-    glow.fill();
+  const NIGHT_STAR_COUNT = 520;
+  const NIGHT_STARS = Array.from({ length: NIGHT_STAR_COUNT }, (_, i) => ({ a: i * 2.399963, r: 0.16 + 1.05 * Math.sqrt((i + 0.5) / NIGHT_STAR_COUNT), size: 0.8 + ((i * 7) % 5) * 0.5 }));
+  // The sky over the pot (#220, #228): the last night of the moon year has no moon, so there are many stars, and one of
+  // them falls through the middle of the picture.
+  function drawNightSky(sky, w, hh) {
+    drawStars({ on: sky.on * 0.9, turn: sky.turn }, w, hh);
     if (sky.fall === null) return;
-    const [fx, fy] = [w * (0.72 - 0.34 * sky.fall), hh * (0.16 + 0.12 * sky.fall)];
-    const tail = glow.createLinearGradient(fx, fy, fx + w * 0.16, fy - hh * 0.05);
-    tail.addColorStop(0, `rgba(255, 250, 230, ${1 - sky.fall})`);
+    const [fx, fy] = [w * (0.9 - 0.72 * sky.fall), hh * (0.17 + 0.2 * sky.fall)];
+    const [tx, ty] = [w * 0.3, -hh * 0.083];
+    const on = Math.min(1, (1 - sky.fall) * 3);
+    const tail = glow.createLinearGradient(fx, fy, fx + tx, fy + ty);
+    tail.addColorStop(0, `rgba(255, 250, 230, ${on})`);
     tail.addColorStop(1, 'rgba(255, 250, 230, 0)');
     glow.strokeStyle = tail;
-    glow.lineWidth = 3;
+    glow.lineWidth = 4;
+    glow.lineCap = 'round';
     glow.beginPath();
     glow.moveTo(fx, fy);
-    glow.lineTo(fx + w * 0.16, fy - hh * 0.05);
+    glow.lineTo(fx + tx, fy + ty);
     glow.stroke();
+    glow.fillStyle = `rgba(255, 252, 236, ${on})`;
+    glow.beginPath();
+    glow.arc(fx, fy, 5, 0, Math.PI * 2);
+    glow.fill();
   }
   function drawStars({ on, turn }, w, hh) {
     const top = { x: w * 0.5, y: -hh * 0.06 };
@@ -3013,7 +3046,7 @@ export async function mountVillage(ctx, params = {}) {
     }
     if (legendNow?.stars?.on > 0) drawStars(legendNow.stars, w, hh);
     const sky = session.workSky();
-    if (sky?.on > 0) drawMoon(sky, w, hh);
+    if (sky?.on > 0) drawNightSky(sky, w, hh);
     // A shooting star on one night in five: a streak over the top of the frame, in steps.
     const starHour = night > 0.6 ? starOn(state.seed, dayIndex(state.clock.minutes - (state.clock.minutes % 1440 < 360 ? 1440 : 0)), data.day?.ambient) : null;
     if (starHour !== null) {
@@ -3076,6 +3109,7 @@ export async function mountVillage(ctx, params = {}) {
       wind: state.wind,
       meal: mealAt(hour, amb),
       tet: session.festive() || isTet(today, amb),
+      fadeOf: view.fadeOf,
       horn: ngheAt ? { x: ngheAt.x, y: ngheAt.y + ngheAt.height, z: ngheAt.z } : null,
     });
     const rope = getEntity(state, 'folk:rope');
@@ -3085,7 +3119,7 @@ export async function mountVillage(ctx, params = {}) {
     const speed = Math.hypot(hm?.vx ?? 0, hm?.vz ?? 0) || 1;
     stream.update(hp.x / 2, hp.z / 2, { x: (hm?.vx ?? 0) / speed, y: (hm?.vz ?? 0) / speed });
     // The puddles on the earth roads after a rain (drawn by the ground of the view).
-    const puddles = puddlesAt((d) => rainOf(state.seed, d, data.day ?? undefined), state.clock.minutes);
+    const puddles = !state.dry && puddlesAt((d) => rainOf(state.seed, d, data.day ?? undefined), state.clock.minutes);
     const heroAt = figures.placeOf('hero');
     if (!heroAt) return;
     // In a raid the frame shows the posts, the enemies, and the sources (#83); else the focus of
@@ -3094,7 +3128,9 @@ export async function mountVillage(ctx, params = {}) {
     const lead = workFrame(heroAt, dt);
     if (!lead) view.setScale(1);
     stepHeroWindow(heroAt, dt);
-    view.render(dt, lead ?? raidView.focus(heroAt), time, { ...state.sky, puddles }, ambient, seenPoints(heroAt), !lead);
+    const seen = [seenPoints(heroAt)].flat();
+    seen.mat = matSeen();
+    view.render(dt, lead ?? raidView.focus(heroAt), time, { ...state.sky, puddles }, ambient, seen, !lead);
     drawSky();
     raidView.draw(dt, w, hh);
     drawMarks(dt);

@@ -48,7 +48,9 @@ export function sky(world, dt, rng, env) {
   s.night = nightAt(hour, day);
   if (was < 0.5 && s.night >= 0.5) world.events.push({ type: 'dusk', id: 'sky' });
   if (was >= 0.5 && s.night < 0.5) world.events.push({ type: 'dawn', id: 'sky' });
-  const rain = rainOf(world.seed, Math.floor(minutes / DAY_MINUTES), day);
+  // A dry time (Tết, #228): no rain falls, and the ford is open. The rain of the day does not come back as a wet land.
+  const rain = world.dry ? null : rainOf(world.seed, Math.floor(minutes / DAY_MINUTES), day);
+  if (world.dry) Object.assign(s, { rain: 0, flood: 0, raining: 0 });
   const raining = rain && hour >= rain.start && hour < rain.end ? 1 : 0;
   // The end of a rain: the land is wet (the session can bring a flood).
   if (s.raining && !raining) world.events.push({ type: 'dry', id: 'sky' });

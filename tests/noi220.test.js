@@ -80,7 +80,7 @@ test('a mark is early, late, or right; the water goes to the red line at the nee
   assert.deepEqual([2, 5, 6, 7].map((k) => fitOf(r, k, 2)), ['past', 'early', 'good', 'late']);
   assert.deepEqual([3, 4, 5, 6, 7].map((p) => waterAt(r, p, 3)), [4, 3, 2, 1, 0]);
   for (let seed = 0; seed < 20; seed++) {
-    const last = ['owl', 'star'];
+    const last = ['owl', 'fisher'];
     const now = smallOf(2, last, createRng(seed));
     assert.ok(now.length === 2 && now.every((x) => SMALL.includes(x) && !last.includes(x)), 'none of the last night');
   }
@@ -101,6 +101,7 @@ test('each grade: right marks with fingers only, first tries, and less than thre
     assert.equal(g.said(LINES.rice), 1);
     assert.equal(g.said(LINES.iron), 0, 'the child did not do the smith');
     assert.equal(g.s.profile.tet['noi-banh'].small.length, 2);
+    assert.equal(g.said(LINES.star), 1, 'each night bà shows the stars (#228)');
   }
 });
 
@@ -175,13 +176,14 @@ test('the child lies down beside the pot: bà keeps the fire, the morning comes,
   assert.equal(g.said(LINES.iron), 1);
 });
 
-test('the sky: the moon goes on with the torch, only fire and faces have light, and the clock comes back after the night', async () => {
+test('the sky: no moon in the last night of the year (#228), the stars turn with the torch, only fire and faces have light, and the clock comes back after the night', async () => {
   const g = await open(3);
   start(g);
-  const before = g.s.workSky().moon;
+  const before = g.s.workSky().turn;
   mark(g);
   g.until(() => g.st().round === 1 && g.st().part === 'mark', 30);
-  assert.ok(g.s.workSky().moon > before && g.s.workSky().on > 0.5);
+  assert.ok(g.s.workSky().turn > before && g.s.workSky().on > 0.5);
+  assert.ok(!('moon' in g.s.workSky()));
   assert.ok(g.s.workLights().length >= 4);
   // The faces of the child and of bà are not behind the pot: they sit left and right of it.
   const half = 2.9 * Math.SQRT2;
@@ -192,7 +194,7 @@ test('the sky: the moon goes on with the torch, only fire and faces have light, 
 test('the fisher brings wood and sits down with them', async () => {
   // Look for a night with the fisher.
   for (let seed = 1; seed < 12; seed++) {
-    const g = await open(1, { seed, tet: { 'noi-banh': { small: ['owl', 'mother', 'star'], sets: 1 } } });
+    const g = await open(1, { seed, tet: { 'noi-banh': { small: ['owl', 'mother'], sets: 1 } } });
     start(g);
     mark(g);
     g.until(() => g.st().small.length === 1);

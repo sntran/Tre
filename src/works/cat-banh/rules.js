@@ -42,7 +42,8 @@ export function linesAt([px, pz], step, lying = [], last = null) {
   const [xs, zs] = [notch(x), notch(z)];
   const middle = xs === 0 && zs === 0;
   const near = [along(xs), across(zs)];
-  if (Math.abs(x) > Math.abs(z)) near.reverse();
+  // A finger on the diagonal line means the first way (a very small difference is no choice).
+  if (Math.abs(x) - Math.abs(z) > 0.01) near.reverse();
   let list = near;
   if (middle) {
     list = [...near, ...CORNERS];

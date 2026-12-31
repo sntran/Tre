@@ -1184,6 +1184,8 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
   pointer-events: none;
 }
 .dialogue .speech-gloss { margin: 2px 0 0; font-size: 0.8em; color: var(--ink); opacity: 0.75; white-space: pre-line; }
+/* At a mat a bubble is narrow, so that it has a place beside the faces and the minimap (#228). */
+.world-bubble.at-mat { max-width: min(280px, calc(100vw - 110px)); text-wrap: balance; }
 .world-bubble.icon { padding: 2px 6px; line-height: 0; }
 /* A bubble with a spoken line: a tap on it says the line again (#60). */
 .world-bubble.spoken { pointer-events: auto; cursor: pointer; }

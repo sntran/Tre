@@ -1,18 +1,21 @@
 // The looks of the cut (#221): the cake and its pieces, the pegs, the strings, and their places on the mat. The top of
 // a cake is a square with its corner to the child, so all its sides are in view. No WebGL, no state.
-import { tetKey, pieceKey, CUT_HIGH } from '../../world/tetthings.js';
+import { tetKey, pieceKey, CUT_HIGH, LEAF, UNIT } from '../../world/tetthings.js';
 import { pointOf, middleOf, SIDE } from './rules.js';
 
 const HALF = Math.SQRT1_2;
-const OUT = 1.05; // the pegs stand a little outside of the cake
-export const TOP = CUT_HIGH + 0.04;
+export const TOP = CUT_HIGH + 0.1;
+const NOTCH = LEAF * 0.55; // the notches are on the edge of the leaf, outside of the cake
+export const MAT = ({ mat: [, half] }) => tetKey('chieu-lon', half * Math.SQRT2, half * Math.SQRT2);
+// The cake in its leaves is as big as the open one, so that nothing grows when the leaves come off (#228).
+export const WRAPPED = (set, crook) => tetKey('goi', Math.round((SIDE * set.unit * 10) / UNIT) / 10, 4, crook);
 export const BOARD = (set, step) => tetKey('thot', Math.round(SIDE * set.unit * 8), step);
 
 // A point of the cake (its own units) on the mat: [u, v].
 export const onMat = (centre, unit, [x, z]) => [centre[0] + (x - z) * HALF * unit, centre[1] + (x + z) * HALF * unit];
 // The other way: a place of the mat in the units of the cake.
 export const onCake = (centre, unit, [u, v]) => { const [a, b] = [(u - centre[0]) / unit, (v - centre[1]) / unit]; return [(a + b) * HALF, (b - a) * HALF]; };
-export const pegAt = (centre, unit, peg) => onMat(centre, unit, pointOf(peg).map((k) => k * OUT + Math.sign(k) * (Math.abs(k) === SIDE / 2 ? 0.25 / unit : 0)));
+export const pegAt = (centre, unit, peg) => onMat(centre, unit, pointOf(peg).map((k) => k + Math.sign(k) * (Math.abs(k) === SIDE / 2 ? NOTCH / unit : 0)));
 // A piece: its look (its corners from its own middle) and its place.
 export function pieceOf(poly, centre, unit) {
   const m = middleOf(poly);

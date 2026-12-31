@@ -105,6 +105,15 @@ export function fadeFor(building, points, covers) {
   if (building) return { hit: full, full, local: full };
   return { hit: full || points.some((p) => !p.work && covers(p)), full, local: false };
 }
+// Is a thing in front of the mat of a work (#228: a roof took the lowest quarter of the picture, and the steps of a house
+// covered bà)? mat: { mid, points } (world units: the middle of the mat, its things, and the bodies around it). A
+// building nearer to the camera than the mat goes, and so does each thing that covers a point. It goes fully.
+const MAT_NEAR = 3; // world units toward the camera from the middle of the mat
+export function beforeMat(b, building, mat, az, elevation) {
+  const d = toCamera(az, elevation);
+  if (building && ((b.x0 + b.x1) / 2 - mat.mid.x) * Math.sin(az) + ((b.z0 + b.z1) / 2 - mat.mid.z) * Math.cos(az) > MAT_NEAR) return true;
+  return mat.points.some((p) => rayHits(b, p, d));
+}
 // World units from the line of sight of a point of the work: in this tube a building fades (local).
 export const SIGHT_R = 2.2;
 // The most points of the work that a local fade keeps (the shader has room for this many).

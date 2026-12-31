@@ -1,30 +1,36 @@
 // The cut of the cake (#221): the places, the people, and the lines. No DOM.
 export const PERSON = 'npc:grandma';
 export const NGHE = 'friend:nghe';
-export const CENTRE = Object.freeze({ frame: 'phu-dong', at: [10.5, 29] });
+export { CENTRE } from '../place.js';
 // Who comes for a piece, in this order. The child is always one of them.
 export const PEOPLE = Object.freeze(['hero', PERSON, 'npc:fisher', 'npc:healer', 'npc:smith', 'npc:woodcutter', 'npc:teacher', 'npc:elder']);
 
-// The seats, each with the place of its bowl. Bà sits at the back, so that her words are over her head and not over the
-// cake. SEATS: up to four persons; MANY: eight persons; EIGHT: a cake is cut in eight, and the pieces go to the persons who ask.
+// The seats, each with the place of its bowl (#228): the mat lies with a corner to the child, as the cake does, the
+// persons sit around it, and the bowls stand on it, outside of the leaves. Bà sits at the back, so that her words are
+// over her head and not over the cake. SEATS: up to four persons; MANY: eight persons; EIGHT: a cake is cut in eight, and the pieces go to the persons who ask.
 export const SEATS = Object.freeze([
-  { at: [-6, 7.6], bowl: [-3.6, 9.6] }, { at: [1.6, -7.6], bowl: [0, -5.4] }, { at: [-5.8, -3.6], bowl: [-5.6, -1.2] }, { at: [6.2, -3], bowl: [5.8, -0.6] },
+  { at: [-6.4, 5.6], bowl: [-4.2, 4.1] }, { at: [2.2, -8.4], bowl: [1.9, -6.4] }, { at: [-5.2, -6.4], bowl: [-4.4, -3.9] }, { at: [6.9, -4.6], bowl: [5.2, -3.1] },
 ]);
 export const MANY = Object.freeze([
-  { at: [-6, 7.6], bowl: [-3.6, 9.4] }, { at: [0, -11.8], bowl: [0, -8.8] }, { at: [-5.9, -3.8], bowl: [-5.8, -1.6] }, { at: [6.1, -3.8], bowl: [6, -1.6] },
-  { at: [6, 7.6], bowl: [3.8, 9.4] }, { at: [-2.3, -7.4], bowl: [-1.8, -5] }, { at: [2.1, -7.4], bowl: [1.8, -5] }, { at: [-5.6, -10.6], bowl: [-4.2, -8] },
+  { at: [-7.6, 6.6], bowl: [-5, 4.6] }, { at: [1.6, -10], bowl: [1.5, -6.6] }, { at: [-8, -5.4], bowl: [-7.4, -3.2] }, { at: [8, -5.4], bowl: [7.4, -3.2] },
+  { at: [7.6, 6.6], bowl: [5, 4.6] }, { at: [-1.6, -10], bowl: [-1.5, -6.6] }, { at: [4.9, -8.6], bowl: [4.5, -6.3] }, { at: [-4.9, -8.6], bowl: [-4.5, -6.3] },
 ]);
 export const EIGHT = Object.freeze([
-  { at: [-6.4, 4], bowl: [-5, 6.2] }, { at: [2, -11], bowl: [1.4, -8.6] }, { at: [-5.4, -7], bowl: [-4.6, -4.6] }, { at: [6, -6.4], bowl: [5, -4] },
+  { at: [-7, 4.4], bowl: [-5.4, 2.6] }, { at: [2.4, -10.8], bowl: [1.9, -8.2] }, { at: [-5.2, -8.8], bowl: [-4.2, -6.2] }, { at: [6.8, -7], bowl: [5.2, -5.2] },
 ]);
-export const ONE = Object.freeze({ unit: 0.35, at: [[0, 2.5]] });
-export const THREE = Object.freeze({ unit: 0.18, at: [[-3.6, -0.4], [3.6, -0.4], [0, 3.4]] });
-export const HIGH = Object.freeze({ unit: 0.35, at: [[0, -1]] });
+// The cakes of a round and the mat under them ([its middle, half of its way from corner to corner]). One cake takes
+// 60 % of the width of a phone.
+const UNIT = 8.5 / 24;
+export const ONE = Object.freeze({ unit: UNIT, at: [[0, 0]], mat: [0, 9.6] });
+export const THREE = Object.freeze({ unit: 0.18, at: [[-4.2, -1.2], [4.2, -1.2], [0, 3]], mat: [0, 12.4] });
+export const HIGH = Object.freeze({ unit: UNIT, at: [[0, -2]], mat: [1.6, 12.6] });
 export const LAY = Object.freeze([0, 8.4]); // the piece of bà, where the others lie over it
-export const LEFT = Object.freeze([-7, 3]); // Nghé, who looks at the piece that is left
+export const LEFT = Object.freeze([-8.2, 0.8]); // Nghé, who looks at the piece that is left
 export const BOWL = 0.42; // how much smaller a piece is in a bowl
-export const VIEW = Object.freeze([[-7.4, -11, 4], [7.4, -11, 4], [-7.4, 12], [7.4, 12]]);
-export const FACE = Object.freeze([0, 7]); // where the persons look, so that the child sees the faces
+// What the camera shows: [the highest head at the back, the front of the mat].
+export const VIEW = Object.freeze({ one: [-8.4, 9.6], many: [-10, 11], high: [-10.8, 13.4] });
+export const viewOf = ([back, front]) => [[-9.7, 0], [9.7, 0], [0, back, 6.3], [0, front]];
+export const FACE = Object.freeze([0, 5]); // where the persons look, so that the child sees the faces
 
 export const LINES = Object.freeze({
   open: 'tet.cat.open',

@@ -7,6 +7,7 @@
 // print (docs/ART.md, "The world breathes").
 import * as THREE from 'three';
 import { C } from './palette.js';
+import { FADE_MIN } from '../world/fade.js';
 
 const MAX = 640;
 const JOY_TIME = 1; // seconds: the answer to a touch
@@ -51,7 +52,7 @@ export function createAmbient(scene, emit) {
   return {
     // One frame. now: { t (seconds), night, wind: { x, z }, meal (a meal time), tet (a day of Tết),
     // horn: the top of the head of Nghé { x, y, z } on a night of the firefly, or null }.
-    draw({ t, night = 0, wind = null, meal = false, tet = false, horn = null }) {
+    draw({ t, night = 0, wind = null, meal = false, tet = false, horn = null, fadeOf = () => 0 }) {
       n = 0;
       clock = t;
       const wx = wind?.x ?? 0.8;
@@ -80,6 +81,8 @@ export function createAmbient(scene, emit) {
       if (tet) {
         column(emit.tetPots ?? [], 0.5, 1.8, 0.8, 0.3, () => 'diep');
         (emit.crowns ?? []).forEach((c, j) => {
+          // The flowers of a tree that is pale before the hero go with it (#228: they hung alone in the air).
+          if (fadeOf(c.who) >= FADE_MIN) return;
           for (let i = 0; i < 7; i++) {
             const a = hash(j * 7 + i) * Math.PI * 2;
             const up = 0.3 + hash(j * 13 + i) * 0.55;
