@@ -505,7 +505,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       was.position.z = at.y * 2;
       was.position.y = env.groundY(at.x, at.y);
     } else {
-      if (was) state.entities.splice(state.entities.indexOf(was), 1);
+      if (was) removeEntity(state, was.id);
       const h = addHero(state, env, { x: at.x, y: at.y, facing: params.facing ?? 0 });
       // A thing that travels (the rest of the loot) stays in the hands at the arrival.
       if (was?.hands?.holds && getEntity(state, was.hands.holds)) {
@@ -2745,7 +2745,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     updateStays();
     // The friend walks behind the hero.
     const friendId = profile.party[0];
-    for (const f of query(state, 'follow')) if (f.id !== `friend:${friendId}`) state.entities.splice(state.entities.indexOf(f), 1);
+    for (const f of query(state, 'follow')) if (f.id !== `friend:${friendId}`) removeEntity(state, f.id);
     if (friendId && data.figures.figures[friendId] && !getEntity(state, `friend:${friendId}`)) addFriend(state, env, friendId);
     emit({ type: 'hud' });
   }

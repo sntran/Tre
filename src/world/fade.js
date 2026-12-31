@@ -18,20 +18,23 @@ const SNAP = 0.02;
 export const toCamera = (az, elevation) => ({ x: Math.cos(elevation) * Math.sin(az), y: Math.sin(elevation), z: Math.cos(elevation) * Math.cos(az) });
 
 // Does the ray from o in the direction d cross the box b (world units)? From 0.3 to 80 units, so
-// that a thing at the feet of the hero does not count.
+// that a thing at the feet of the hero does not count. It makes no lists: each frame asks it hundreds of times (#226).
 export function rayHits(b, o, d) {
   let t0 = 0.3;
   let t1 = 80;
-  for (const [lo, hi, oo, dd] of [[b.x0, b.x1, o.x, d.x], [b.y0, b.y1, o.y, d.y], [b.z0, b.z1, o.z, d.z]]) {
+  for (let k = 0; k < 3; k++) {
+    const lo = k === 0 ? b.x0 : k === 1 ? b.y0 : b.z0;
+    const hi = k === 0 ? b.x1 : k === 1 ? b.y1 : b.z1;
+    const oo = k === 0 ? o.x : k === 1 ? o.y : o.z;
+    const dd = k === 0 ? d.x : k === 1 ? d.y : d.z;
     if (Math.abs(dd) < 1e-9) {
       if (oo < lo || oo > hi) return false;
       continue;
     }
-    let a = (lo - oo) / dd;
-    let c = (hi - oo) / dd;
-    if (a > c) [a, c] = [c, a];
-    t0 = Math.max(t0, a);
-    t1 = Math.min(t1, c);
+    const a = (lo - oo) / dd;
+    const c = (hi - oo) / dd;
+    t0 = Math.max(t0, Math.min(a, c));
+    t1 = Math.min(t1, Math.max(a, c));
     if (t0 > t1) return false;
   }
   return true;

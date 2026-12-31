@@ -29,29 +29,51 @@ export function createWorldState({ seed = 1, map = null, clock = { minutes: 0 } 
   };
 }
 
+// The entities by their id (#226: four times slower, one frame of the yard at Tết took 40 ms, and most of the time went
+// into the search for one entity in the list). The index is not a part of the world: it belongs to the list, and a list
+// that somebody changed directly gets a new index.
+const INDEX = new WeakMap(); // the list of entities → { ids, n, last }
+function idsOf(list) {
+  let ix = INDEX.get(list);
+  if (ix && ix.n === list.length && ix.last === list[list.length - 1]) return ix.ids;
+  ix = { ids: new Map(), n: list.length, last: list[list.length - 1] };
+  for (const e of list) if (!ix.ids.has(e.id)) ix.ids.set(e.id, e);
+  INDEX.set(list, ix);
+  return ix.ids;
+}
+
 // Add an entity. Give an id (a string) or get the next number. Return the entity.
 export function addEntity(world, components = {}) {
   const id = components.id ?? world.nextId++;
-  if (world.entities.some((e) => e.id === id)) throw new Error(`The entity ${id} is already in the world`);
+  const ids = idsOf(world.entities);
+  if (ids.has(id)) throw new Error(`The entity ${id} is already in the world`);
   const entity = { ...structuredClone(components), id };
   world.entities.push(entity);
+  ids.set(id, entity);
+  Object.assign(INDEX.get(world.entities), { n: world.entities.length, last: entity });
   return entity;
 }
 
 export function removeEntity(world, id) {
-  const i = world.entities.findIndex((e) => e.id === id);
-  if (i < 0) return null;
-  return world.entities.splice(i, 1)[0];
+  const e = getEntity(world, id);
+  if (!e) return null;
+  world.entities.splice(world.entities.indexOf(e), 1);
+  INDEX.delete(world.entities);
+  return e;
 }
 
 export function getEntity(world, id) {
-  return world.entities.find((e) => e.id === id) ?? null;
+  return idsOf(world.entities).get(id) ?? null;
 }
 
 // All entities that have each of the named components, in the order they were added.
-// A few hundred entities do not need an index.
 export function query(world, ...names) {
-  return world.entities.filter((e) => names.every((n) => e[n] !== undefined));
+  const out = [];
+  each: for (const e of world.entities) {
+    for (const n of names) if (e[n] === undefined) continue each;
+    out.push(e);
+  }
+  return out;
 }
 
 // Input for the next step. The step reads the commands and then clears them.
