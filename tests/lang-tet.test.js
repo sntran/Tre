@@ -65,6 +65,16 @@ test('the monkeys: their own words, no lost raid, and a potato for the way home'
   assert.ok(g.said('raid.monkeys.note'), 'the narrator says that the monkeys are ours');
 });
 
+test('the monkeys: a child who knows the slingshot hears of the flag from Lang Liêu, and no line of the village gate', () => {
+  const g = childAfter('round');
+  g.s.profile.flags['raid.tool.sling'] = true;
+  delete g.s.profile.flags['raid.tool.gate'];
+  g.meet('npc:lang-lieu', () => g.s.raiding(), { sec: 120 });
+  g.run(45, () => (g.box ? (g.read(), false) : false));
+  assert.ok(g.said('raid.monkeys.flag'), 'Lang Liêu tells of the flag');
+  assert.deepEqual(keysOf(g).filter((k) => k.startsWith('raid.tool.')), []);
+});
+
 test('while the sun goes down, no talk starts again', () => {
   const g = childAfter('round');
   g.meet('npc:lang-lieu', () => g.said('dlg.lang.monkey.n2') > 0);

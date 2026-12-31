@@ -93,7 +93,7 @@ import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
 import { blow, whipScene, bambooScene, farewellScene, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
-import { createRaid, raidLevel, raidTools, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
+import { createRaid, raidLevel, raidTools, toolLine, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
 import { loadWorld, saveWorld, heroPlace, setHeroPlace } from './world/save.js';
@@ -5098,7 +5098,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // finger on you", and a drag only walked the hero).
     const drag = Number(profile.grade ?? 1) >= 3 && raid.tools.includes('sling') && !teach.includes('sling') && !profile.flags['raid.tool.drag'] && data.raids.toolLines?.drag;
     for (const tool of raid.tools) {
-      const line = def.lines?.[tool] ? { speaker: def.coach, textKey: def.lines[tool] } : data.raids.toolLines?.[tool];
+      const line = toolLine(data.raids, raid.id, tool);
       // The flag of the tool comes when the child uses it, or with a win (#141: each lost try brought
       // a new tool): a lost try says the same line again at the next try.
       if (!line || (!def.lines?.[tool] && profile.flags[`raid.tool.${tool}`])) continue;
@@ -6188,7 +6188,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     toolHold.t += STEP;
     if (!toolHold.told && toolHold.t >= HOLD_AGAIN) {
       toolHold.told = true;
-      const line = data.raids.toolLines?.[tool];
+      const line = toolLine(data.raids, r.id, tool);
       const who = raidSpeaker();
       if (line && who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: line.textKey, params: raidWords() });
       const what = { helpers: ['spot'], water: ['water'], fire: ['fire', 'forge'], lightning: ['lightning'], bamboo: ['bamboo'], gate: ['gate'] }[tool] ?? [];

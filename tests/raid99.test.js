@@ -9,6 +9,7 @@ import { STEP } from './restless.js';
 import { load } from './helpers.js';
 import { createI18n } from '../src/core/i18n.js';
 import { getEntity } from '../src/core/world/state.js';
+import { toolLine } from '../src/core/world/raids.js';
 import { createRaidView } from '../src/ui/raid.js';
 
 const raids = load('data/raids.json');
@@ -19,6 +20,7 @@ const story = (name) => load(`tests/stories/${name}.json`);
 const THINGS = {
   'raid.who.soldier': /\blính\b/i, 'raid.who.serpent': /thuồng luồng/i,
   'raid.ball.stone': /hòn đá/i, 'raid.ball.rice': /nắm cơm/i,
+  'raid.who.monkey': /\bkhỉ\b/i, 'raid.ball.fruit': /quả chín/i,
   'raid.wall.gate': /cổng/i, 'raid.wall.ford': /chỗ lội/i, 'raid.wall.cross': /ngã tư/i,
 };
 const paramsOf = (w) => ({ who: { key: w.who }, ball: { key: w.ball }, wall: { key: w.wall } });
@@ -27,9 +29,11 @@ test('every line that a raid says names only the things of that raid: who comes,
   for (const [id, def] of Object.entries(raids.raids)) {
     const w = def.words;
     assert.ok(w?.who && w.ball && w.wall, `${id}: its words`);
-    const keys = [...(def.tools ?? ['sling']).map((t) => raids.toolLines[t]?.textKey).filter(Boolean), 'raid.away', 'raid.miss.short', 'raid.miss.long', 'raid.help.nghe', def.lookKey ?? 'raid.demo.look', 'raid.demo.back'];
+    const keys = [...(def.tools ?? ['sling']).map((t) => toolLine(raids, id, t)?.textKey).filter(Boolean), 'raid.away', 'raid.miss.short', 'raid.miss.long', 'raid.help.nghe', def.lookKey ?? 'raid.demo.look', 'raid.demo.back'];
     if ((def.tools ?? ['sling']).includes('sling')) keys.push(raids.toolLines.drag.textKey);
-    for (const key of keys) {
+    for (const said of keys) {
+      // A raid with its own coach says its own words for some lines (#225).
+      const key = def.own?.[said] ?? said;
       const text = i18n.t(key, paramsOf(w));
       assert.ok(!/\{/.test(text), `${id}: ${key} has all its words: ${text}`);
       for (const [thing, re] of Object.entries(THINGS)) {

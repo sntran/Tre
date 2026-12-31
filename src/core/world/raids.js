@@ -122,6 +122,12 @@ export function raidTools(raids, id, flags = {}, grade = 1) {
   return { tools: all.filter((tool) => !unused.includes(tool)), teach, unused, lesson: teach[0] ?? null, slingAfter: null };
 }
 
+// The line of a tool in a raid: the raid's own line of its coach, else the line of all raids.
+export function toolLine(raids, id, tool) {
+  const def = raids.raids[id];
+  return def?.lines?.[tool] ? { speaker: def.coach, textKey: def.lines[tool] } : raids.toolLines?.[tool] ?? null;
+}
+
 export function raidLevel(raids, grade) {
   const level = byGrade(raids.grades ?? {}, grade) ?? 1;
   return Math.max(0, Math.min(2, level - 1));
