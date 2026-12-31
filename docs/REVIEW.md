@@ -1565,3 +1565,5 @@ The narrator says the first line in a story, and the second line in the days aft
 | --- | --- | --- |
 | `back.story` | Mừng {name} trở lại! Lần trước em đang làm việc này: {goal} | Welcome back, {name}! This is what you were doing: {goal} |
 | `back.days` | Mừng {name} trở lại! Cả làng nhớ em đấy. | Welcome back, {name}! The whole village missed you. |
+
+The notebook has a print for the monkeys: `print.from.raid-monkeys`, "Quả chín ném khỉ" ("Ripe fruit for the monkeys").

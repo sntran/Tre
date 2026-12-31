@@ -85,6 +85,7 @@
   "raid-scouts": { "titleKey": "print.from.raid-sling", "look": "stones-2" },
   "raid-patrol": { "titleKey": "print.from.raid-sling", "look": "stones-2" },
   "raid-river": { "titleKey": "print.from.raid-river", "look": "riceball" },
+  "raid-monkeys": { "titleKey": "print.from.raid-monkeys", "look": "soft-fruit" },
   "raid-boss": { "titleKey": "print.from.raid-sling", "look": "stones-2" },
   "raid-soldier1": { "titleKey": "print.from.raid-traps", "look": "trap" },
   "raid-soldier2": { "titleKey": "print.from.raid-traps", "look": "trap" },
