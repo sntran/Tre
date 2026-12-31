@@ -130,8 +130,9 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     const e = getEntity(s.state, id);
     if (!e || e.hidden) return null;
     // A thing on the mat of a work (#219).
-    const mat = s.workTargets().find((q) => id.endsWith(`:${q.id}`) && id.startsWith(`${work}:`));
-    if (mat) return { work: mat.id };
+    const spots = s.workTargets();
+    const mat = /^(goi-banh|noi-banh|cat-banh|tet):/.test(id) || e.mark ? spots.find((q) => id.endsWith(`:${q.id}`)) ?? spots.map((q) => ({ id: q.id, d: Math.hypot(q.at.x - e.position.x, q.at.z - e.position.z) })).sort((a, b) => a.d - b.d)[0] : null;
+    if (mat) return { work: mat.id, at: { x: e.position.x, z: e.position.z } };
     if (e.item) return e.item.held ? null : { thing: id };
     if (e.person) return { person: id };
     if (e.guess) return { guess: { zone: e.guess.zone, n: e.guess.n } };
