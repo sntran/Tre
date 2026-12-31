@@ -5,7 +5,7 @@
 import { playStory } from '../src/core/story.js';
 import { getEntity, query } from '../src/core/world/state.js';
 import { storyStars } from '../src/core/stars.js';
-import { goalOfNow } from '../src/core/daywork.js';
+import { goalOfNow, openJobs } from '../src/core/daywork.js';
 import { conditionState } from '../src/core/game.js';
 import { serialize, deserialize } from '../src/core/save.js';
 import { giveTitle } from '../src/core/profile.js';
@@ -335,7 +335,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
   };
   const goalOf = () => {
     const g = goalOfNow(data, conditionState(now().profile));
-    return g ? `${g.quest?.id ?? ''}/${g.step.id}` : 'free';
+    // While the boat of the second story waits, each job of the day is a part of its own (#224).
+    const job = g?.quest?.beside ? openJobs(now().profile.days)[0] : null;
+    return g ? `${g.quest?.id ?? ''}/${job ?? g.step.id}` : 'free';
   };
   // The works of the days after the story (#205; tests/day-works.js).
   const daily = dayWorks({ io, wait, press, play, zone, holds, things, trial, data, log });
@@ -394,6 +396,19 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
       if (trial(open) && !(await slips?.act(open, trial(open))) && free() && trial(open) && !(await fast(open, trial(open)))) await works[open](trial(open));
       continue;
     }
+    // At the mat of a story (#224: the evening of the guest) the child gives the thing that is next.
+    if (now().workSits()) {
+      const hand = now().workHand();
+      const press = async () => { const a = now().action(); if (a) await io.send({ type: 'hands', id: a.id }); };
+      if (hand?.press) await press();
+      else if (hand) {
+        await io.send({ type: 'tap', target: { work: hand.id } });
+        await wait(0.3);
+        if (hand.drop && now().workHand()?.chosen) await press();
+      }
+      await wait(1);
+      continue;
+    }
     if (goal !== 'home/calling' && (await side?.act())) continue;
     if (days && (await daily.act())) continue;
     // The row of the five helpers (#198): a tap on one of them, and the big button chooses.
@@ -408,7 +423,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     }
     // The star of the next step, and the button there.
     if (await slips?.star(turn)) continue;
-    const list = storyStars({ data, profile: now().profile, state: S(), session: now(), mapData: now().map, groundY: () => 0, top: (id) => (E(id) ? 3 : null) });
+    const list = storyStars({ data, profile: now().profile, state: S(), session: now(), mapData: now().map, groundY: () => 0, top: (id) => (E(id) ? 3 : null) })
+      // This child stays in the village: the boat of the second story waits (tests/lang-lieu.test.js goes with it).
+      .filter((m) => !days || m.who !== 'lang-lieu-boat');
     if (!list.length) {
       await wait(3);
       continue;

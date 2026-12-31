@@ -37,7 +37,7 @@ export const THINGS = Object.freeze([
 
 export const QUESTS = Object.freeze([
   { id: 'lang-call', titleKey: 'quest.lang.title', when: { flags: ['lang.drum'], away: false }, steps: [{ id: 'king', goalKey: 'quest.lang.king', done: { flags: ['lang.king'] }, target: 'messenger' }] },
-  { id: 'lang-boat', titleKey: 'quest.lang.title', when: { flags: ['lang.guest'], away: false }, steps: [{ id: 'boat', goalKey: 'quest.lang.boat', done: { flags: ['lang.way'] }, target: 'lang-lieu-boat' }] },
+  { id: 'lang-boat', titleKey: 'quest.lang.title', beside: true, when: { flags: ['lang.guest'], away: false }, steps: [{ id: 'boat', goalKey: 'quest.lang.boat', done: { flags: ['lang.way'] }, target: 'lang-lieu-boat' }] },
   { id: 'lang-rice', titleKey: 'quest.lang.title', when: { flags: ['lang.way'], away: LAND }, steps: [
     { id: 'house', goalKey: 'quest.lang.house', done: { flags: ['lang.house'] }, target: 'lang-lieu' },
     { id: 'rice', goalKey: 'quest.lang.rice', done: { flags: ['lang.rice'] }, target: 'lang-lieu' },

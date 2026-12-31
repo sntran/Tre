@@ -46,6 +46,9 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
     return [{ x: seat.x, y: seat.y, h: groundY(seat.x, seat.y) + 3, who: null, thing: 'banh-chung-cake', key: 'star.go.to', name: 'star.thing.cakes', main: true }];
   }
 
+  // While the child sits at a mat, the mat is the step: a star over a person would call the child away from it (#224).
+  if (!session.practice && session.workSits?.()) return [];
+
   const stationIds = session.stations();
   if (stationIds.length) {
     return persons().filter((p) => p.kind === 'npc' && stationIds.includes(p.ref)).map((p) => ({ p, top: figureTop(p.entity) }))

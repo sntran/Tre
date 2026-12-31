@@ -61,7 +61,15 @@ export function dayGoal(defs, state) {
 }
 
 // The goal now: the story, and after it the day.
-export const goalOfNow = (data, state) => currentGoal(data.quests.quests, state) ?? dayGoal(data.daywork, state);
+// A quest with `beside` waits for the child as long as the child wants (the boat of Lang Liêu, #224): the jobs
+// of the day keep their stars beside its star.
+export function goalOfNow(data, state) {
+  const story = currentGoal(data.quests.quests, state);
+  const day = story && !story.quest.beside ? null : dayGoal(data.daywork, state);
+  if (!story || !day) return story ?? day;
+  const own = story.step.targets ?? (story.step.target ? [{ npc: story.step.target }] : []);
+  return { ...story, step: { ...story.step, target: undefined, targets: [...own, ...day.step.targets] } };
+}
 
 // The evening at the mat of bà (#213): the food is what the child brought home today. done: the jobs of the
 // day; fish: a fish from the trap of the yard. Rice is always there; bà names one thing, the first of the day.
