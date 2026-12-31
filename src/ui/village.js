@@ -261,7 +261,7 @@ export async function mountVillage(ctx, params = {}) {
         // The smoke comes out at the ridge of the roof, a little off its middle (fine units in the roof).
         kitchens: nearHero(terrain.roofs
           .filter((r) => terrain.objects.some((o) => o.who === r.who && ['house', 'giong-house', 'hut'].includes(o.kind)))
-          .map((r) => ({ x: (r.x0 + r.x1) / 4 + 0.8, y: (r.y + r.ridgeH) / 2 + 0.2, z: (r.z0 + r.z1) / 4 }))),
+          .map((r) => ({ x: (r.x0 + r.x1) / 4 + 0.8, y: (r.y + r.ridgeH) / 2 + 0.2, z: (r.z0 + r.z1) / 4, who: r.who }))),
         incense: objWorld(['dinh']).map((b) => ({ x: (b.x0 + b.x1) / 2, y: b.y0 + 4.3, z: b.z1 - 3 })),
         flowers: nearHero(terrain.flowers),
         paddies: nearHero(terrain.paddies),
@@ -275,8 +275,8 @@ export async function mountVillage(ctx, params = {}) {
   // The lines of the court of nhảy lò cò and the rope of nhảy dây (src/render/folk3d.js).
   const folkLayer = D.createFolkLayer(view.scene);
   const motes = D.createAmbient(view.scene, {
-    // While the child sits at a mat, no smoke of a roof stands before the things of the mat.
-    get kitchens() { return session.workSits() ? [] : nearby().kitchens; },
+    // While the view is on a mat, no smoke of a roof stands before the things of the mat.
+    get kitchens() { return session.matView() ? [] : nearby().kitchens; },
     pots: places['giong-pot'] ? [{ x: places['giong-pot'].x / 2 + 0.5, y: places['giong-pot'].y / 2 + 1.1, z: places['giong-pot'].z / 2 + 0.6 }] : [],
     get incense() { return nearby().incense; },
     get flowers() { return nearby().flowers; },

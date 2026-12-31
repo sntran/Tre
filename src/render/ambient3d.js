@@ -72,7 +72,9 @@ export function createAmbient(scene, emit) {
         });
       };
       if (meal) {
-        column(emit.kitchens ?? [], 0.6, 3.2, 0.8, 0.45, (k) => (k < 0.4 ? 'ash' : 'ashLight'));
+        // The smoke of a roof that is pale before the hero goes with it (#230: it stood there alone, gray, and the
+        // children saw a ghost).
+        column((emit.kitchens ?? []).filter((k) => fadeOf(k.who) < FADE_MIN), 0.6, 3.2, 0.8, 0.45, (k) => (k < 0.4 ? 'ash' : 'ashLight'));
         column(emit.pots ?? [], 0.5, 1.8, 0.8, 0.25, () => 'diep');
       }
       column(emit.incense ?? [], 1.4, 4, 0.5, 0.12, () => 'paperDeep');

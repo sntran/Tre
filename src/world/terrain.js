@@ -334,17 +334,24 @@ export function createTerrain(map, tileTypes, tileMap, blocks = null) {
       const foot = low ? { fx: Math.floor(o.x + o.w / 2) * 2, fz: Math.floor(o.y + o.h / 2) * 2, fw: 2, fd: 2 } : { fx: o.x * 2, fz: o.y * 2, fw: o.w * 2, fd: o.h * 2 };
       add({ ...o, kind, ...foot, ...noCulm(kind, o.x, o.y, o.w, o.h), seed: o.seed ?? hashSeed(o.id) }, `o:${o.id}`, mine ? { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, solid: o.solid !== false, gen: Boolean(o.gen) } : null);
     }
+    // Low bushes stand along the edge of a hedge, one on every second cell, so that a child sees each hedge that stops
+    // the hero (#230: a hedge of two cells had a clump on every sixth cell only, and "a wall that nobody sees").
+    const grown = (x, z) => Boolean(tileTypes[typeAt(x, z)]?.grows);
+    const odd = (n) => Boolean(n & 1);
+    const onEdge = (x, z) => (!odd(z) && !grown(x - 1, z)) || (odd(z) && !grown(x + 1, z)) || (!odd(x) && !grown(x, z - 1)) || (odd(x) && !grown(x, z + 1));
     // Plants that grow on the ground: bamboo on the hedge, low bushes on the low hedge. A clump
     // stands on every fourth cell of every third row (the rows move by two in turn), so that the
     // ground shows between the clumps.
     for (let z = z0 - 2; z < z0 + CHUNK + 2; z++) {
       for (let x = x0 - 2; x < x0 + CHUNK + 2; x++) {
         const grows = tileTypes[typeAt(x, z)]?.grows;
-        if (!grows || ((z % 3) + 3) % 3 || (((x + (((z % 6) + 6) % 6 ? 2 : 0)) % 4) + 4) % 4) continue;
+        if (!grows) continue;
+        const clump = !(((z % 3) + 3) % 3 || (((x + (((z % 6) + 6) % 6 ? 2 : 0)) % 4) + 4) % 4);
+        if (!clump && !onEdge(x, z)) continue;
         const o = { x, y: z };
         if (isFelled(o)) continue;
-        const kind = lowNear(grows, x, z, 1, 1);
-        add({ kind, fx: x * 2, fz: z * 2, fw: 2, fd: 2, ...noCulm(kind, x, z, 1, 1), seed: hashSeed(`${id}:${x}:${z}`) }, `g:${x}:${z}`, inChunk(x, z) ? { id: null, x, y: z, w: 1, h: 1, solid: true, grow: true } : null);
+        const kind = clump ? lowNear(grows, x, z, 1, 1) : 'bush';
+        add({ kind, fx: x * 2, fz: z * 2, fw: 2, fd: 2, ...(clump ? noCulm(kind, x, z, 1, 1) : { noCulm: true }), seed: hashSeed(`${id}:${x}:${z}`) }, `g:${x}:${z}`, inChunk(x, z) ? { id: null, x, y: z, w: 1, h: 1, solid: true, grow: true } : null);
       }
     }
     // Flowers on open grass: small patches of three to seven of one color, where a noise lets them

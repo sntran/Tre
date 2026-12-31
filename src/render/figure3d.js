@@ -12,7 +12,7 @@ import { figureOf, drawable } from '../world/figures.js';
 import { createAnimator, animate } from '../world/animate.js';
 import { trackCarries, flightAt } from '../world/carry.js';
 import { asleepScale } from '../world/fine.js';
-import { detailFor, inView, lodFor } from '../world/lod.js';
+import { detailFor, inView, lodFor, reachOf } from '../world/lod.js';
 import { createSway, swayStep } from '../world/sway.js';
 import { C } from './palette.js';
 import { edgeOf } from '../world/light.js';
@@ -420,7 +420,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
     // The parts that hang: the node, its kind, and its side (an ear on the left turns the other way).
     const hangs = figure.parts.filter((p) => p.hang && nodes[p.name]).map((p) => ({ name: p.name, node: nodes[p.name], kind: p.hang, up: p.pivotBottom, side: p.at[0] < 0 ? -1 : 1 }));
     const unit = figure.scale * grid;
-    return { figure, root, body, nodes, parts: list, hangs, unit, hull: HULL / unit, height: figure.height * unit };
+    return { figure, root, body, nodes, parts: list, hangs, unit, hull: HULL / unit, height: figure.height * unit, reach: reachOf(figure.parts) * unit };
   }
   const tmpDir = new THREE.Vector3();
   const frustum = new THREE.Frustum();
@@ -588,7 +588,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         const L = (f.levels[f.detail] ??= build(f.lookData, f.detail));
         f.height = L.height;
         // A figure out of the view draws nothing (and casts no shadow).
-        if (planes && !inView(planes, { x: f.at.x, y: f.at.y + L.height / 2, z: f.at.z }, Math.max(1, L.height))) continue;
+        if (planes && !inView(planes, { x: f.at.x, y: f.at.y + L.height / 2, z: f.at.z }, Math.max(1, L.height, L.reach))) continue;
         L.root.position.set(f.at.x, f.at.y, f.at.z);
         if (bobbing.has(f.id)) L.root.position.y += 0.1 + 0.2 * breath;
         L.root.rotation.y = lerpAngle(a.facing, b.facing, t);

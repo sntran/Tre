@@ -21,6 +21,10 @@ export function detailFor(prev, dist, lod = LOD) {
   return prev ?? 'fine';
 }
 
+// How far the parts of a figure go to the side (its own units): a mat is flat and wide, so its height says nothing
+// about the picture (#230: the mat went away at the edge of the screen, and its leaves stayed on the grass).
+export const reachOf = (parts) => parts.reduce((r, { size: [w, , d] = [0, 0, 0], pos: [x, , z] = [0, 0, 0] }) => Math.max(r, Math.hypot(x, z) + Math.hypot(w, d) / 2), 0);
+
 // Is a ball (center c, radius r, in blocks) in the view? planes: the six planes of the view, each
 // { nx, ny, nz, d } with the normal to the inside (a point p is inside when n·p + d >= 0).
 export function inView(planes, c, r) {
