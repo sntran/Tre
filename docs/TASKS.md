@@ -1200,7 +1200,7 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 - **A right work is the end** (`stepEnough` in `src/core/session.js`). When the helper says "Đủ rồi!", the person comes, looks, and the work is done, with no example after it.
 - **A put far from the hole** puts the tray back on its heap (`awayFromHole`).
 - **The hedge.** Each cell of a hedge that stops the hero has a bush or a bamboo beside it.
-- **The pale ghost** was the smoke of a kitchen with its roof hidden. The smoke goes with its roof.
+- **The pale ghost** was the smoke of a kitchen with its roof hidden. The smoke goes with its roof, and it is thin: when its puffs touched, they were one gray body with a head.
 - **At a mat** the buttons for the jump and for the turn of the view go away.
 - **What happened comes first.** A step of a mat that follows a result waits until the voice is at the end of the line (`after` in `src/works/table.js`).
 - **A line of a place** (an event, a side work) ends when the child is more than 44 half blocks away (`placeLine`, `inEarshot` in `src/core/bubblevoice.js`).

@@ -127,13 +127,14 @@ export const otherLineOn = (ctx) => ctx.profile?.settings?.otherLine !== false;
 // device with no voice ends the voice at once).
 const OTHER_SHOW_MS = 3500;
 const OTHER_CHAR_MS = 60;
-export function otherOnce(ctx, el, key, params, voice) {
+export function otherOnce(ctx, el, key, params, voice, fit = null) {
   // A second tap while the other line shows does nothing.
   if (el.dataset.other) return;
   el.dataset.other = '1';
   const original = shownText(el);
   putText(el, tOther(key, params));
   el.lang = otherLang();
+  fit?.(); // the two lines do not have the same length
   ctx.log?.('lang', { what: 'line', to: otherLang() });
   const ask = Boolean(ctx.langAsk?.line());
   let spoken = false;
@@ -146,6 +147,7 @@ export function otherOnce(ctx, el, key, params, voice) {
     if (!el.isConnected) return;
     putText(el, original);
     el.removeAttribute('lang');
+    fit?.();
     if (!ask) speak(key, params, { force: true, voice });
   };
   setTimeout(() => {

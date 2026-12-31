@@ -20,6 +20,22 @@ const hash = (n) => {
   return s - Math.floor(s);
 };
 
+// The smoke of a kitchen: small puffs with air between them. When they touched, they were one gray body with a head, and
+// a child saw a ghost above the roof (#230).
+export const KITCHEN = Object.freeze({ every: 0.8, life: 4, rise: 0.9, base: 0.22 });
+
+// The puffs of column j at the time t: { up, off (seconds of wind), size, k (0 to 1 of its life) }, a function of the time
+// only (the same at any frame rate). Each one rises, drifts with the wind, grows, and goes, in steps.
+export function puffsOf({ every, life, rise, base }, t, j = 0) {
+  const out = [];
+  for (let i = 0; i * every < life; i++) {
+    const a = Math.floor(((t + i * every + j * 0.37) % life) / STEP) * STEP;
+    const k = a / life;
+    out.push({ up: a * rise, off: a * 0.35, size: base * (0.6 + k * 1.2) * (k > 0.8 ? (1 - k) * 5 : 1), k });
+  }
+  return out;
+}
+
 // scene: the scene of the world. emit: { kitchens, pots, incense, tetPots, doors: [{ x, y, z }],
 // crowns: [{ x, y, z, r }], flowers, paddies, fords, buds: the red flowers of the banana plants } in world
 // units (paddies and fords: the cells of src/world/terrain.js).
@@ -57,31 +73,22 @@ export function createAmbient(scene, emit) {
       clock = t;
       const wx = wind?.x ?? 0.8;
       const wz = wind?.z ?? 0.6;
-      // The puffs of a column are a function of the time only (the same at any frame rate): each one
-      // rises, drifts with the wind, grows, and goes, in steps. The kitchens and the rice pot smoke at
-      // the meals, the incense all the time.
-      const column = (list, every, life, rise, base, colorOf) => {
+      // The kitchens and the rice pot smoke at the meals, the incense all the time.
+      const column = (list, spec, colorOf) => {
         list.forEach((at, j) => {
-          for (let i = 0; i * every < life; i++) {
-            const age = (t + i * every + j * 0.37) % life;
-            const a = Math.floor(age / STEP) * STEP;
-            const k = a / life;
-            const size = base * (0.6 + k * 1.2) * (k > 0.8 ? (1 - k) * 5 : 1);
-            put(at.x + wx * a * 0.35, at.y + a * rise, at.z + wz * a * 0.35, size, size, size, colorOf(k));
-          }
+          for (const p of puffsOf(spec, t, j)) put(at.x + wx * p.off, at.y + p.up, at.z + wz * p.off, p.size, p.size, p.size, colorOf(p.k));
         });
       };
       if (meal) {
-        // The smoke of a roof that is pale before the hero goes with it (#230: it stood there alone, gray, and the
-        // children saw a ghost).
-        column((emit.kitchens ?? []).filter((k) => fadeOf(k.who) < FADE_MIN), 0.6, 3.2, 0.8, 0.45, (k) => (k < 0.4 ? 'ash' : 'ashLight'));
-        column(emit.pots ?? [], 0.5, 1.8, 0.8, 0.25, () => 'diep');
+        // The smoke of a roof that is pale before the hero goes with it (#230: it stood there alone).
+        column((emit.kitchens ?? []).filter((k) => fadeOf(k.who) < FADE_MIN), KITCHEN, (k) => (k < 0.4 ? 'ashLight' : 'diep'));
+        column(emit.pots ?? [], { every: 0.5, life: 1.8, rise: 0.8, base: 0.25 }, () => 'diep');
       }
-      column(emit.incense ?? [], 1.4, 4, 0.5, 0.12, () => 'paperDeep');
+      column(emit.incense ?? [], { every: 1.4, life: 4, rise: 0.5, base: 0.12 }, () => 'paperDeep');
       // Tết: the pot of bánh chưng steams all day, the trees have peach blossoms, and each door
       // has a green leaf (lá dong) on each post: no paper with writing in the time of the Hùng Kings (#223).
       if (tet) {
-        column(emit.tetPots ?? [], 0.5, 1.8, 0.8, 0.3, () => 'diep');
+        column(emit.tetPots ?? [], { every: 0.5, life: 1.8, rise: 0.8, base: 0.3 }, () => 'diep');
         (emit.crowns ?? []).forEach((c, j) => {
           // The flowers of a tree that is pale before the hero go with it (#228: they hung alone in the air).
           if (fadeOf(c.who) >= FADE_MIN) return;

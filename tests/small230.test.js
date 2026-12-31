@@ -11,7 +11,7 @@ import { tetKey, tetLook } from '../src/world/tetthings.js';
 import { loadGameData } from './helpers.js';
 
 register('./three-hooks.js', import.meta.url);
-const { createAmbient } = await import('../src/render/ambient3d.js');
+const { createAmbient, puffsOf, KITCHEN } = await import('../src/render/ambient3d.js');
 const { figureOf } = await import('../src/world/figures.js');
 const data = await loadGameData();
 
@@ -39,6 +39,14 @@ test('the smoke of a roof goes with its roof: no gray shape stands alone in the 
   assert.ok(both > 4);
   assert.equal(puffs((who) => (who === 4 ? FADE_MIN : 0)), both / 2, 'one roof is hidden');
   assert.equal(puffs(() => 1), 0);
+});
+
+test('the smoke of a kitchen is thin: there is air between its puffs, so it is never a body with a head', () => {
+  for (let t = 0; t < 12; t += 0.25) {
+    const puffs = puffsOf(KITCHEN, t).filter((p) => p.size > 0).sort((p, q) => p.up - q.up);
+    assert.ok(puffs.length >= 4 && puffs.every((p) => p.size < 0.5), 'some small puffs');
+    for (let i = 1; i < puffs.length; i++) assert.ok(puffs[i].up - puffs[i - 1].up > (puffs[i].size + puffs[i - 1].size) / 2 + 0.05, `puffs touch at ${t}`);
+  }
 });
 
 test('a mat at the edge of the screen stays in the picture as long as a part of it is there', () => {

@@ -1699,7 +1699,8 @@ export async function mountVillage(ctx, params = {}) {
     const other = !icon && line && line.kind !== 'count' && otherLineOn(ctx) ? h('button', { class: 'other-lang', type: 'button', text: otherLang().toUpperCase(), 'aria-label': t('ui.otherLine') }) : null;
     other?.addEventListener('click', (e) => {
       e.stopPropagation();
-      otherOnce(ctx, textEl, line.key, line.params, line.voice);
+      // The longer line has room on the screen too (#230: its end was outside of a phone).
+      otherOnce(ctx, textEl, line.key, line.params, line.voice, () => { const b = bubbles.find((q) => q.el === el); if (b) Object.assign(b, { width: el.offsetWidth, height: el.offsetHeight }); });
     });
     const el = icon ? h('div', { class: 'world-bubble icon' }, [img(`ui/${icon}`, 'bubble-icon')]) : h('div', { class: 'world-bubble' }, [textEl, other]);
     if (session.matView()) el.classList.add('at-mat'); // narrow, so that it has room beside the faces (#228)
