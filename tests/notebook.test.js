@@ -14,6 +14,7 @@ const figures = load('data/figures.json').figures;
 const vi = load('i18n/vi.json');
 const en = load('i18n/en.json');
 const tetWork = readFileSync(new URL('../src/works/tet/index.js', import.meta.url), 'utf8');
+const langStory = readFileSync(new URL('../src/stories/lang-lieu/index.js', import.meta.url), 'utf8');
 const dialogues = ['prologue', 'village', 'giong'].flatMap((f) => load(`data/dialogue/${f}.json`).dialogues.map((d) => d.id));
 
 test('each print has a title in both languages, a print that the game can draw, and a rule that the game can meet', () => {
@@ -23,9 +24,11 @@ test('each print has a title in both languages, a print that the game can draw, 
     assert.ok(vi[e.titleKey] && en[e.titleKey], `${e.id}: title`);
     if (e.look) assert.ok(figures[e.look], `${e.id}: the look ${e.look}`);
     const [kind, what] = e.met.split(/:(.*)/);
-    assert.ok(['talk', 'creature', 'map', 'flag', 'tet'].includes(kind), e.id);
+    assert.ok(['talk', 'creature', 'map', 'flag', 'tet', 'lang'].includes(kind), e.id);
     // A print of Tết (#223): the work of the evening writes this key.
     if (kind === 'tet') assert.ok(tetWork.includes(`'${e.met}'`), `${e.id}: no work writes it`);
+    // A print of the second story (#224): the story writes this key.
+    if (kind === 'lang') assert.ok(langStory.includes(`'${e.met}'`), `${e.id}: no story writes it`);
     if (kind === 'talk') assert.ok(dialogues.includes(what), `${e.id}: the talk ${what}`);
     if (kind === 'map') assert.ok(load(`data/maps/${what}.json`), e.id);
   }
@@ -61,7 +64,7 @@ test('a skill fills in at its first skill event, and gets the red seal when it i
   assert.deepEqual([at('math.add.20').met, at('math.add.20').sealed], [true, true]);
   // The pages with a print first (the skills and the creatures: Nghé), then the pages of gaps.
   const kinds = list.map((e) => e.kind);
-  assert.deepEqual([...new Set(kinds)], ['skill', 'creature', 'legend', 'place', 'tet']);
+  assert.deepEqual([...new Set(kinds)], ['skill', 'creature', 'legend', 'place', 'tet', 'lang']);
   // No skill of a later era; a skill over the grade of the child only when the child met it.
   assert.ok(list.every((e) => e.kind !== 'skill' || skills.find((s) => s.id === e.skill).grade <= 1 || e.met));
   assert.ok(list.some((e) => e.id === 'skill:math.add.20'), 'a skill of grade 2 that the child met');

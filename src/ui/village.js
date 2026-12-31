@@ -2186,6 +2186,11 @@ export async function mountVillage(ctx, params = {}) {
         fade.classList.add('on');
         setTimeout(() => { if (alive) ctx.go('village', { practice: activityOf(data.practice, ev.id), arrive: true }); }, 400);
         return;
+      case 'goLand':
+        // A boat of a story takes the child to another land, or home (#224).
+        fade.classList.add('on');
+        setTimeout(() => { if (alive) ctx.go('village', { map: ev.to.map, at: { x: ev.to.x, y: ev.to.y }, arrive: true }); }, 400);
+        return;
       case 'goBack':
         // "Go back" at the end of a practice: a short change to the place before the visit (or
         // to the start of the game, when the profile had no place).

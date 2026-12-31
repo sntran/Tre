@@ -559,6 +559,7 @@ export function createTable(ctx, o) {
     if (o.mat) put('mat', tetKey('chieu-lon', ...o.mat.size), ...o.mat.at, { turn: Math.PI / 4 });
     sit();
   }
+  const left = new Map(); // the seats of the guests while the child stands
   function sit() {
     const h = ctx.hero();
     if (!h || !on) return false;
@@ -572,6 +573,8 @@ export function createTable(ctx, o) {
     framed = null;
     seat(h.id, ...o.child, { to: o.look ?? [0, 0] });
     if (ent(o.person)) seat(o.person, ...o.host, { to: o.look ?? [0, 0] });
+    for (const [id, s] of left) if (ent(id) && !seated.has(id) && (HOLDS.get(ent(id)) ?? o.id) === o.id) { seated.set(id, s); seatNow(id); }
+    left.clear();
     ctx.emit({ type: 'workStart', key: o.id });
     ctx.emit({ type: 'hud' });
     return true;
@@ -622,12 +625,16 @@ export function createTable(ctx, o) {
     freed = false;
     letGo();
     if (ent(name('here'))) removeEntity(world(), name('here'));
+    // The guests keep their places for the child who comes back, and a guest who was on the way goes on (#224: a child
+    // stood up while the guest came, and the evening never went on).
+    for (const [id, s] of seated) if (id !== ctx.hero()?.id && id !== o.person) left.set(id, s);
     for (const id of [...seated.keys()]) rise(id);
     chosen = null;
     ctx.emit({ type: 'hud' });
   }
   function close() {
     stand();
+    left.clear();
     for (const [id, h] of homes ?? []) {
       const e = ent(id);
       if (e?.position && id !== 'hero' && !e.route) Object.assign(e.position, h.position);
@@ -653,7 +660,7 @@ export function createTable(ctx, o) {
     const s = spotNow();
     if (!s) return;
     const icon = typeof step.icon === 'function' ? step.icon(s.id) : step.icon;
-    add({ act: step.act ?? 'put', icon, ...(s.look ? { thing: s.look } : {}), target: thingOf(s)?.id ?? name(sits && ent(name('here')) ? 'here' : s.id), at: { ...h.position }, rank: -20, run: press }, reach + 4);
+    add({ act: step.act ?? 'put', icon, ...(s.look ? { thing: s.look } : {}), target: thingOf(s)?.id ?? name(sits && ent(name('here')) ? 'here' : s.id), ...(step.of ? { keys: [name(s.id), name(step.of)] } : {}), at: { ...h.position }, rank: -20, run: press }, reach + 4);
   }
 
   return {

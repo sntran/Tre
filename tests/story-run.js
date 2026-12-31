@@ -103,7 +103,7 @@ export async function runHeadless(raw, { onSession = null, log: keepLog = false,
       for (const p of laws.text(ev, textParams())) breakLaw(`a text of the world: ${p}`);
     });
     session.listen((ev) => {
-      if (ev.type === 'goBack') back = ev;
+      if (ev.type === 'goBack' || ev.type === 'goLand') back = ev; // goLand: the boat of a story (#224)
     });
     session.start(map, params);
     logger.startSession({ practice: sent ? params.practice?.id ?? null : null });

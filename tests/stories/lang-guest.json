@@ -1,0 +1,70 @@
+{
+  "name": "lang-guest",
+  "about": {
+    "vi": "Người khách của buổi tối: chàng Liêu gánh đôi quang đi ngang nhà bà, xin ngụm nước. An mời chàng ngồi, đưa bát cho từng người, và cho Nghé củ khoai.",
+    "en": "The guest of the evening: Lang Liêu comes by the house of bà with his carrying pole and asks for water. An gives a bowl to each person, and a taro to Nghé."
+  },
+  "profile": {
+    "name": "An",
+    "gender": "boy",
+    "grade": 2,
+    "lang": "vi",
+    "seed": 7,
+    "calling": "fisher",
+    "days": {
+      "day": 4,
+      "n": 4,
+      "jobs": [
+        "fisher",
+        "ferry"
+      ],
+      "done": [],
+      "last": {},
+      "count": {},
+      "gifts": {}
+    },
+    "flags": {
+      "chapter1.end": true,
+      "intro.seen": true,
+      "prologue.started": true,
+      "trial.scholar.done": true,
+      "trial.smith.done": true,
+      "trial.fisher.done": true,
+      "trial.healer.done": true,
+      "trial.woodcutter.done": true,
+      "prologue.done": true,
+      "giong.messenger": true,
+      "giong.spoke": true,
+      "horse.forged": true,
+      "giong.grown": true,
+      "soldier1.won": true,
+      "soldier2.won": true,
+      "boss.staffs": true,
+      "era1.boss.won": true,
+      "giong.farewell": true,
+      "exam.era1.passed": true,
+      "calling.chosen": true,
+      "lang.drum": true,
+      "lang.king": true
+    }
+  },
+  "clock": 6870,
+  "at": [
+    "phu-dong",
+    11.5,
+    28
+  ],
+  "steps": [
+    {
+      "wait": 1
+    },
+    {
+      "press": {
+        "entity": "npc:grandma"
+      }
+    },
+    {
+      "wait": 6
+    }
+  ]
+}

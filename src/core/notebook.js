@@ -66,7 +66,7 @@ export function notebookOf(def, skills, profile, sent = new Set()) {
   for (const e of def.entries) out.push({ id: e.id, kind: e.kind, titleKey: e.titleKey, look: e.look ?? null, ...(e.holder ? { holder: holderOf(profile) } : {}), met: isMet(e.met, profile), sealed: false });
   // The pages with the most met prints first, then in their order; on a page, the met prints come
   // first. So the child sees the prints before the gaps.
-  const kinds = def.kinds ?? ['skill', 'legend', 'creature', 'place', 'tet'];
+  const kinds = def.kinds ?? ['skill', 'legend', 'creature', 'place', 'tet', 'lang'];
   const have = {};
   for (const e of out) if (e.met) have[e.kind] = (have[e.kind] ?? 0) + 1;
   const rank = (a, b) => (have[b] ?? 0) - (have[a] ?? 0) || kinds.indexOf(a) - kinds.indexOf(b);

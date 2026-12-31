@@ -85,7 +85,8 @@ import { placeLine, inEarshot } from './bubblevoice.js';
 import { createPlanting } from './planting-session.js';
 import { createHamlet } from './hamlet-session.js';
 import { CENTRE, BARE } from '../works/place.js';
-import { createWorks } from '../works/index.js';
+import { createWorks, FOLDERS } from '../works/index.js';
+import { STORIES, createStories, storyWorks, storyMats } from '../stories/index.js';
 import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
@@ -141,8 +142,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const out = [];
   const listeners = new Set();
   let opening = []; // the events of the last start
-  // A save from before the scene of the end (#198): a story that is over stays over.
-  if (profile.flags?.['exam.era1.passed'] && (profile.flags['chapter1.home'] || profile.calling)) profile.flags['chapter1.end'] = true;
+  for (const story of STORIES) story.mend?.(profile);
   let starting = false;
   // Every event goes to the queue of the view and to the listeners (the runner of a story).
   // The last work in view (the event workView): the camera of a story tap leads toward it.
@@ -322,7 +322,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     },
   });
   // The works that live in their own folders (#218): src/works/<id>. This is all that they can use of the game.
-  const works = createWorks({
+  const forWorks = {
     data, profile, emit, say, queue: (fn) => queue(fn), world: () => state, env: () => env, hero: () => hero(), busy: () => busy || Boolean(screen),
     add: (e) => addEntity(state, e), chunkOf: (x, y) => chunkOf(x, y), walkable: (x, y) => tileMap.walkable(x, y),
     callout: (id, textKey, params = {}, extra = {}) => emit({ type: 'open', screen: 'callout', id, textKey, params, ...extra }),
@@ -337,7 +337,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     voice: () => voiceNow,
     kept: (id) => profile.tet?.[id] ?? null, keep: (id, v) => { (profile.tet ??= {})[id] = { ...profile.tet[id], ...structuredClone(v) }; save('tet'); },
     cheer: (by, at, end) => { grow('round'); emit({ type: 'cheer', by, at, end, trial: 'tet' }); },
-    done: (id, o) => { if (practice?.task === id) practiceEnd(practice.person, o); },
+    done: (id, o) => { if (practice?.task === id) practiceEnd(practice.person, o); else stories.event({ type: 'work', id }); },
     // The hour of the sky for a work of a whole night: minutes from the midnight before this day.
     clock: (() => { let day = null; return (minutes) => { day ??= Math.floor(state.clock.minutes / DAY_MINUTES) * DAY_MINUTES; if (minutes === null) day = null; else setClock(day + minutes); }; })(),
     flag: (key) => Boolean(profile.flags?.[key]),
@@ -345,6 +345,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // back, and a card.
     now, day: () => today(), note: (key) => noteKey(key), talk: (id) => talk(id), leave: () => practiceChoice(false),
     show: (name, params = {}) => queue(() => openScreen({ screen: name }, { cmd: { open: name, ...params } })),
+  };
+  // The works of the stories are works as the others (#224).
+  const works = createWorks(forWorks, { ...FOLDERS, ...storyWorks() });
+  const stories = createStories({
+    ...forWorks, works,
+    // What a story can use more than a work: the map, the way to another land, a scene, and the farewell of the first story.
+    map: () => map, farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
+    goLand: (to) => goLand(to), days: () => profile.days ?? null, practice: () => practice, refresh: () => refreshPeople(), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
   });
   let voiceNow = false;
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
@@ -419,6 +427,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The state of the conditions of the story: the profile, and the dark (dusk and night, #181: the
   // line of rest came at 9 in the morning).
   const cond = () => ({ ...conditionState(profile), dark: isDark() });
+  // The land of the village: the days, bà, and the first story are there (#224).
+  const atHome = () => !map || map.id === data.world.start.region;
   function isDark() {
     return Boolean(state?.clock) && ['dusk', 'night'].includes(timeOfDay(state.clock).part);
   }
@@ -458,10 +468,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     triggers = createTriggers(map.layers.triggers);
     // Near the road of a raid, plants that stand tall grow low (#121, raidClear).
     // No grass grows at the mat of the works of Tết (#228).
-    const yard = map.id === 'phu-dong' || map.plane ? data.world?.at?.(CENTRE.frame, ...CENTRE.at) : null;
-    terrain = terrainOf({ ...map, clear: raidClear(data.raids, map.id), bare: yard ? [{ x: yard[0], y: yard[1], r: BARE }] : [] }, tileMap) ?? { homes: {} };
+    const mats = map.id === 'phu-dong' || map.plane ? [CENTRE, ...storyMats()].map((c) => data.world?.at?.(c.frame, ...c.at)).filter(Boolean) : [];
+    terrain = terrainOf({ ...map, clear: raidClear(data.raids, map.id), bare: mats.map(([x, y]) => ({ x, y, r: BARE })) }, tileMap) ?? { homes: {} };
     // The state of this map in the save, and the changes of the player to its land.
     profile.maps ??= {};
+    if (atHome()) delete profile.away;
+    else profile.away = map.id;
     const onThisMap = profile.world.map === map.id;
     visit = (profile.maps[map.id] ??= { first: Math.round(profile.world.clock.minutes), things: {} });
     terrain.loadEdits?.(visit.chunks ?? {});
@@ -1334,8 +1346,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return best?.mid ?? { x: near.x, z: near.z };
   }
   function stepTitle() {
-    const f = profile.flags;
-    if (!f['exam.era1.passed'] || f['chapter1.end'] || practice || screen || busy || legend || pending.length || raidOn()) return;
+    const flag = stories.title();
+    if (!flag || practice || screen || busy || legend || pending.length || raidOn()) return;
     const messenger = getEntity(state, 'npc:messenger');
     const near = messenger && !messenger.hidden ? messenger.position : hero().position;
     const spots = (mid) => {
@@ -1374,7 +1386,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         for (const k of ['cheer', 'arm', 'carry', 'act', 'hop', 'riding', 'lie']) delete e[k];
       }
       wearBand();
-      profile.flags['chapter1.end'] = true;
+      profile.flags[flag] = true;
       save('title');
       openScreen({ screen: 'chapter' }, { cmd: { open: 'chapter' } });
       queue(goHome);
@@ -1439,6 +1451,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!e || e.hidden || distHb(e.position, hero().position) > CALL_NEAR) return null;
     return { act: 'calling', icon: 'heart', target: e.id, run: () => chooseCalling(ref) };
   }
+  // The way to another land (#224): the view makes it there. to: { map, x, y } (cells of the plane).
+  function goLand(to) {
+    syncSave();
+    // The save goes to the other land too, so that a child who closes the game there wakes up there.
+    setHeroPlace(profile.world, to.map, to.x, to.y);
+    save('land');
+    emit({ type: 'goLand', to });
+  }
   // The view of the row: all five helpers and the hero, while the hero is near them.
   function callingView() {
     if (!callingOpen()) return null;
@@ -1501,7 +1521,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The days after the story (#205; src/core/daywork.js, data/world/daywork.json). Each morning bà says
   // who needs the child today; the jobs are works that the game has already.
   const dayDefs = data.daywork ?? { jobs: {}, gifts: {} };
-  const inDays = () => Boolean(data.daywork && profile.days && !practice && daysOpen(profile.flags));
+  const inDays = () => Boolean(data.daywork && profile.days && !practice && atHome() && daysOpen(profile.flags));
   const dayJobs = () => (inDays() ? openJobs(profile.days) : []);
   // The rounds of a set of Xóm Ruộng in a job of the day: two, and one more each time when the child asks for it
   // after the job (#214, answer 148). Null: a set as long as the data say.
@@ -1809,6 +1829,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'wakeHome', name: false });
       return;
     }
+    // A guest of a story has this evening at the mat of bà (#224).
+    if (stories.supper(() => { delete profile.days?.eve; goHome(); })) return;
     dusk = null;
     delete hero().riding;
     const midnight = Math.floor(from / DAY_MINUTES) * DAY_MINUTES + (from % DAY_MINUTES < day.dawn[1] * 60 ? 0 : DAY_MINUTES);
@@ -1853,30 +1875,33 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // A new day starts when the child is awake and at no work (after a night with no sleep too).
   function stepDay() {
-    if (state.tick % 15 || !data.daywork || practice || !daysOpen(profile.flags) || rowStays) return;
+    if (state.tick % 15 || !data.daywork || practice || !atHome() || !daysOpen(profile.flags) || rowStays) return;
     if (screen || busy || legend || pending.length || raidOn()) return;
     if (profile.days?.eve) return supper();
     if (!profile.days || (profile.days.day !== today() && !darkNow() && !taskOn() && !holding())) return startDay();
     // The land of a job of the day came back into the view: its person comes with it.
     if (state.tick % 60 === 0 && dayJobs().some((id) => dayDefs.jobs[id].kind === 'event' && !getEntity(state, dayDefs.jobs[id].entity))) placeEvents();
   }
-  // The drum of the village hall: the messenger of the king is back, for the test of the era (#134).
-  // It comes one time, in the village, after the farewell, at a calm moment.
+  // The drum of the village hall: somebody came with news for a story (the messenger of the king, for the test of the
+  // era, #134, or for the word of the king, #224). It comes one time, in the village, at a calm moment.
   const DRUM_WAIT = 2; // seconds
   const DRUM_NEAR = 24; // half blocks
   let drumT = 0;
   function stepDrum() {
-    if (!profile.flags['giong.farewell'] || profile.flags['farewell.drum'] || profile.flags['exam.era1.passed'] || practice) return;
-    if (screen || busy || legend || raidOn() || taskOn() || holding() || walking()) return;
+    const news = practice || !atHome() ? null : stories.drum();
+    if (!news) return;
+    if (screen || pending.length || busy || legend || raidOn() || taskOn() || holding() || walking()) return;
     drumT += STEP;
     if (drumT < DRUM_WAIT) return;
-    profile.flags['farewell.drum'] = true;
-    // A child who is with the messenger already needs no drum.
-    const messenger = getEntity(state, 'npc:messenger');
+    profile.flags[news.flag] = true;
+    drumT = 0;
+    refreshPeople();
+    // A child who is with this person already needs no drum.
+    const messenger = getEntity(state, `npc:${news.person}`);
     if (messenger && !messenger.hidden && distHb(messenger.position, hero().position) < DRUM_NEAR) return;
     save('drum');
     emit({ type: 'sound', sound: 'drum' });
-    say('dlg.giong.farewell.drum');
+    say(news.key);
   }
   // The light goes to dusk with the line "Trời tối dần" (#203: the line came in full daylight). The clock
   // goes on in a few seconds, also while the talk box is open.
@@ -2679,7 +2704,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The next group of the enemy waits out of the view while a raid or its share goes on (#197: "a
     // soldier stays on the road" after the raid of the soldiers).
     const later = (kind, item) => kind === 'encounter' && calmRoad() && item.raid !== getEntity(state, 'raid')?.raid?.id;
-    const present = (kind, item) => !later(kind, item) && (inLive(item.x, item.y) || rides(kind, item)) && (kind === 'npc' ? Boolean(npcs[item.id]) && isPresent(npcs[item.id], profile) : isPresent(item, profile) && !(back(item) > state.clock.minutes));
+    const present = (kind, item) => !later(kind, item) && (inLive(item.x, item.y) || rides(kind, item)) && (kind === 'npc' ? Boolean(npcs[item.id]) && (isPresent(npcs[item.id], profile) || practice?.person === item.id) : isPresent(item, profile) && !(back(item) > state.clock.minutes));
     const before = new Set(state.entities.map((e) => e.id));
     syncPeople(state, map, env, present, data.life.people, data.people);
     wayPeople();
@@ -3302,11 +3327,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // A screen of a story effect ({ open: 'worldmap' }, Văn Miếu, a trial).
   function openCommand(c) {
-    // The farewell of Gióng: a short scene in the world, and no screen opens (#51).
-    if (c.open === 'farewell') {
-      startFarewell();
-      return;
-    }
+    // A choice of a story (#224): the farewell of Gióng, or the boat to another land.
+    if (stories.open(c)) return;
     // The smith shows what the fire does to iron (#200), and then he says the work.
     if (c.open === 'forge-show') {
       queue(() => startForgeShow(() => talk(c.id, 'smith')));
@@ -4741,6 +4763,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         puzzles.talk(offer);
         return;
       }
+      if (works.back(at.entity ?? `npc:${who.id}`)) return;
       // The person of a job of today, and bà at the end of the day (#205).
       const job = dayJobOf(who.id);
       if (job) {
@@ -7835,6 +7858,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       folk.candidates(add, REACH);
       // The works in their own folders (src/works, #218).
       works.act(add, REACH);
+      stories.act(add, REACH);
       // The puzzles of the day: the boat of the ferry, the pots at the well (#104).
       puzzles.candidates(add, REACH);
       // The acts of things: the glowing iron (quench), the bellows on the lumps (blow), a bronze
@@ -10850,6 +10874,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     hamlet.tick(STEP);
     folk.tick(STEP);
     works.tick(STEP);
+    stories.tick(STEP);
     riddles.tick(STEP);
     puzzles.tick(STEP);
     checkFound();
@@ -10881,13 +10906,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // empty, the hero is not on or next to a bridge that is not solid, and no task of a person goes
   // on, for at most taskGraceMin minutes after the end of the time (#57: the rest came in the
   // middle of the trial of the healer). A raid waits for its end (docs/RAIDS.md). The end of the story
-  // is such a work too: from the farewell to its last card, the rest waits for at most storyGraceMin
+  // is such a work too: from the farewell to its last card (ending of the story), the rest waits for at most storyGraceMin
   // minutes (#198, #203, #209: it came three questions before the title).
-  const endingNow = () => Boolean(profile.flags['giong.farewell'] && !profile.flags['chapter1.end']);
   function calm() {
     if (screen || busy || holding() || hero().fall || raidOn()) return false;
     const over = -remainingMs(profile.time, profile.settings?.timeLimit, now()) / 60000;
-    if (endingNow() && over < data.game.time.storyGraceMin) return false;
+    if (stories.ending() && over < data.game.time.storyGraceMin) return false;
     if (workKey() && over < data.game.time.taskGraceMin) return false;
     const c = heroCell();
     return !spans().some(({ zone: z }) => !z.set && c.x >= z.x0 - CALM_CELLS && c.x <= z.x1 + CALM_CELLS && c.y >= z.start / 2 - CALM_CELLS && c.y < z.end / 2 + CALM_CELLS);
@@ -11143,6 +11167,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Does the child sit at the mat of a work now (src/works)?
     hears,
     workSits: () => works.sits(),
+    workOpen: () => works.active(), // the id of the work at a mat, also when the child stands beside it
     // The points that the camera shows of the mat where the child sits (half blocks), and the things on it (#228).
     matView: () => (works.frames() ? works.view() : null),
     matHas: (id) => works.owns(id),

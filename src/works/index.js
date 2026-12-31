@@ -70,6 +70,8 @@ export function createWorks(ctx, folders = FOLDERS) {
     frames: () => list.some((w) => w.sits?.() || w.frames?.()),
     state: (id) => works.get(id)?.state?.() ?? null,
     open: (id, o) => Boolean(works.get(id)?.open(o)),
+    // The child stood up from a mat, and talks to the person who sits there: the child sits down again (#224).
+    back: (person) => { const w = list.find((x) => x.seatLeft?.() && x.person?.() === person); if (!w || w.open() === false) return false; w.help?.(); return true; },
     arrive: (id, o) => works.get(id)?.arrive?.(o),
     act: (add, reach) => { for (const w of list) if (w.active?.()) w.act?.(add, reach); },
     targets: () => list.flatMap((w) => (w.active?.() ? w.targets?.() ?? [] : [])),

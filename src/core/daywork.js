@@ -7,9 +7,10 @@
 // last: { id: n }, count: { id: the times that the child did it }, gifts: { id: true } }.
 import { createRng, hashSeed } from './rng.js';
 import { currentGoal } from './quests.js';
+import { daysOpen } from '../stories/index.js';
 
-// The days come after the choice of a helper.
-export const daysOpen = (flags = {}) => Boolean(flags['chapter1.end'] && flags['calling.chosen']);
+// The days come after the first story, with the choice of a helper.
+export { daysOpen };
 
 // The jobs of a day. days: profile.days (or null); calling: the helper that the child chose; p(id): P(L)
 // of the skill of a job (0 to 1), or null with no evidence: the job that the child knows least comes
@@ -46,7 +47,8 @@ export function doneJob(days, id) {
 // stars, and the rest at night are the same as in the story: the open jobs, then the way home to bà.
 export function dayGoal(defs, state) {
   const { days, flags } = state;
-  if (!defs || !days || !daysOpen(flags)) return null;
+  // The jobs are in the village: a child who is in another land has none (#224).
+  if (!defs || !days || !daysOpen(flags) || state.away) return null;
   const open = openJobs(days);
   const targets = open.map((id) => {
     const j = defs.jobs[id];

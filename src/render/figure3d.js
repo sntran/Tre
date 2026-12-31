@@ -504,6 +504,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         // A rider sits on the back of Nghé (riding: true), or at a seat of its own (riding: the height
         // in world units, as Gióng on his iron horse); a swimmer at the ford is a little lower in the water;
         // in the surf the feet sink into the sand, so that the water comes to the knee.
+        f.sits = Boolean(e.sits); // the feet are in the mat then: the line of a covered hero would draw them on it
         f.offset = (e.sits ? e.sits.seat : e.riding ? (typeof e.riding === 'number' ? e.riding : RIDER) : 0) - (e.motion?.wade ? WADE : e.motion?.shallow && !e.control ? 0.3 : 0);
         // A dancer of the drum dance hops on its beat, and Nghé hops with the child on her back: up and down in a short
         // arc. The picture follows it at once (#230: the hop of Nghé was so soft that a child only heard her).
@@ -667,7 +668,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
           hulls.setColorAt(n, hullColor);
           plain.array[n] = (p.mark ? 1 : 0) + (see ? 2 : 0);
           n += 1;
-          if ((f.control || through.has(f.id)) && xn < MAX_HERO_PARTS && camera) {
+          if ((f.control || through.has(f.id)) && !f.sits && xn < MAX_HERO_PARTS && camera) {
             xSelf.setMatrixAt(xn, tmp.multiplyMatrices(m4, local.makeScale(w, h, d)));
             nearM.makeTranslation(near.x, near.y, near.z).multiply(m4);
             xMask.setMatrixAt(xn, tmp.multiplyMatrices(nearM, local.makeScale(w, h, d)));

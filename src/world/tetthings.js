@@ -2,8 +2,9 @@
 // open frame with its layers, the wrapped cakes, the big pot, the torch with notches, and the cut cake. Pure data, no
 // WebGL. Units: half blocks. Each thing has a key with its numbers (tetLook), so that a work can ask for any size. data/figures.json has one of each, for the prints and the board of the figures.
 import { P } from './parts.js';
+import { still, box, bar, slab, rim, LINE } from './thingparts.js';
+import { LIEU_THINGS } from './lieuthings.js';
 
-const still = (parts, height, extra = {}) => ({ kind: 'still', parts, scale: 1, height, shadow: 0, ...extra });
 // One small square of the bottom of a frame: the unit of all lengths of the wrap.
 export const UNIT = 0.8;
 // The layers of a cake from below: rice, beans, meat, beans, rice.
@@ -31,25 +32,6 @@ export function tetLook(key) {
 export const tetKey = (name, ...args) => `tet:${[name, ...args].join(':')}`;
 export const pieceKey = (points) => `mieng_${points.flat().map((v) => Math.round(v * 8)).join('_')}`;
 
-const box = (name, x0, x1, y0, y1, z0, z1, color, extra) => P(name, [x1 - x0, y1 - y0, z1 - z0], color, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], extra);
-
-// A straight bar from one point of the ground to another ([x, z]), y0 to y1 high and w wide.
-function bar(name, [x0, z0], [x1, z1], y0, y1, w, color, extra = {}) {
-  return P(name, [Math.hypot(x1 - x0, z1 - z0), y1 - y0, w], color, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], { ...extra, turn: Math.atan2(-(z1 - z0), x1 - x0) });
-}
-// A flat body with straight sides and any corners (convex, [[x, z], ...]): slices with three corners.
-function slab(name, points, y0, y1, color, extra = {}) {
-  const [a, ...rest] = points;
-  return rest.slice(1).map((c, i) => {
-    const tri = [a, rest[i], c];
-    const at = [0, 1].map((k) => (Math.min(...tri.map((p) => p[k])) + Math.max(...tri.map((p) => p[k]))) / 2);
-    const size = [0, 1].map((k) => Math.max(...tri.map((p) => p[k])) - Math.min(...tri.map((p) => p[k])));
-    return P(`${name}${i}`, [size[0], y1 - y0, size[1]], color, [at[0], (y0 + y1) / 2, at[1]], { ...extra, tri: tri.map((p) => [p[0] - at[0], p[1] - at[1]]) });
-  });
-}
-// The ink lines along the sides of such a body at a height.
-const LINE = 0.09;
-const rim = (name, points, y, color = 'ink', w = LINE) => points.map((p, i) => bar(`${name}${i}`, p, points[(i + 1) % points.length], y - w / 2, y + w / 2, w, color, { mark: true }));
 // The corners of a body with eight sides; r: from the middle to a side.
 const EIGHT = Math.tan(Math.PI / 8);
 const eightOf = (r) => Array.from({ length: 8 }, (_, i) => { const a = (Math.PI / 4) * i + Math.PI / 8; const k = r / Math.cos(Math.PI / 8); return [Math.cos(a) * k, Math.sin(a) * k]; });
@@ -84,6 +66,7 @@ export function extentOf(key) {
 export const heightOf = (key) => (key && tetLook(key) ? tetThing(tetLook(key)).height : null);
 
 const THINGS = {
+  ...LIEU_THINGS,
   // The pale ring around a thing that the child chose: x and z are half of its size in eighths of a half block.
   vanh: (x = 8, z = 8) => {
     const [X, Z] = [num(x), num(z)];

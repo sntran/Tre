@@ -1,6 +1,7 @@
 // Load all JSON data files at the start. The reader is fetch in the browser; the tests give a
 // reader of the files (tests/helpers.js).
 import { createWorld } from '../world/regions.js';
+import { joinStories, storyTalks } from '../stories/index.js';
 import { createHeights, parseHeightTile } from '../core/gen/heights.js';
 
 export const FILES = {
@@ -80,6 +81,8 @@ export async function loadData(onProgress = () => {}, read = fetchJson, readByte
     const map = await read(`data/maps/${id}.json`);
     if (map) out.maps.set(id, map);
   }));
+  // The people, the steps, and the talks of the stories in src/stories/ (#224).
+  joinStories(out);
   // The land of each region that has one (data/world/land-<region>.json).
   const lands = new Map();
   await Promise.all(out.regions.regions.filter((r) => r.land).map(async (r) => {
@@ -123,6 +126,7 @@ export async function loadData(onProgress = () => {}, read = fetchJson, readByte
   for (const name of ['dialoguePrologue', 'dialogueVillage', 'dialogueGiong']) {
     for (const d of out[name]?.dialogues ?? []) out.dialogues.set(d.id, d);
   }
+  for (const d of storyTalks()) out.dialogues.set(d.id, d);
   return out;
 }
 

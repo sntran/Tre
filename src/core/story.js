@@ -72,7 +72,7 @@ const WORLD_MATH = /[0-9+−×÷=]/;
 const FOLK_TEXT = /^(riddle|trick)\.|^(tet\.last\.ask|dlg\.grandma\.tet\.end)$/;
 // A real question of bà at the mat (#230): the act of the child is the answer ("Cái nào vuông?"), and never a word or a
 // choice of a list. It has no digit and no operator.
-export const REAL_ASK = /^tet\.(goi|noi|cat)\.(.+\.)?(ask(\.|$)|taste$)/;
+export const REAL_ASK = /^(tet\.(goi|noi|cat)|lang\.(rice|guest))\.(.+\.)?(ask(\.|$)|taste$)/;
 
 // A story with its cells on the plane. world: the world of the regions (src/world/regions.js).
 export function storyOnPlane(story, world) {

@@ -938,6 +938,18 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .loading-step { animation: loading-hop 0.5s steps(2, jump-none) infinite; }
 @keyframes loading-hop { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 
+/* The boat of a story on the country map (#224): the map, one line with its face, and the button that goes on. */
+.voyage { gap: 8px; }
+.voyage .loading-sheet { max-height: none; width: 100%; }
+.voyage-line { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 76px; width: min(620px, 100%); font-family: var(--display); font-size: var(--text-big); font-weight: 700; text-align: center; }
+.voyage-face canvas { display: block; width: 64px; height: 64px; }
+.voyage-bob { animation: voyage-bob 2.4s ease-in-out infinite; }
+.voyage-bob.slow { animation-duration: 3.4s; }
+@keyframes voyage-bob { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg) translateY(-2px); } }
+.voyage-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: voyage-wave 0.7s ease-in-out infinite alternate; }
+.voyage-wave.late { animation-delay: 0.35s; }
+@keyframes voyage-wave { from { transform: rotate(-28deg); } to { transform: rotate(30deg); } }
+
 .menu-list { display: flex; flex-direction: column; gap: 12px; min-width: min(360px, 100%); }
 .menu-list .btn { width: 100%; }
 .reward { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }

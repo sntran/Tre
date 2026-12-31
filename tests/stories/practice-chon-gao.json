@@ -1,0 +1,383 @@
+{
+  "name": "practice-chon-gao",
+  "about": {
+    "vi": "Luyện tập chọn gạo: đường link đưa An đến nhà chàng Lang Liêu ở Dữu Lâu. An xếp mười hạt, hạt gãy để lại, xếp thêm hàng của một bao nữa, nhặt phần hơn ra bát, rồi chọn bao có hàng dài nhất. Bánh dẻo và chắc. Chàng cảm ơn, An về chỗ cũ.",
+    "en": "Practice of the rice: the link takes An to the house of Lang Liêu in Dữu Lâu. An sorts ten grains and leaves the broken ones, lays the row of one more sack, puts what the longest row has more into the bowl, and chooses the sack with the longest row. The cake holds. Lang Liêu says thank you, and An goes back."
+  },
+  "profile": {
+    "name": "An",
+    "grade": 2,
+    "lang": "vi",
+    "seed": 7,
+    "flags": {
+      "intro.seen": true,
+      "prologue.started": true
+    }
+  },
+  "practice": "chon-gao",
+  "steps": [
+    {
+      "wait": 0.5
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "lang.rice.start"
+          }
+        }
+      ]
+    },
+    {
+      "wait": 2.5
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "lang.rice.sort.one"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "h2"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "row-good"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "h3"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "row-good"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "h4"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "row-good"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "h8"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "row-good"
+        }
+      }
+    },
+    {
+      "wait": 3.4
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "lang.rice.sort.good"
+          }
+        },
+        {
+          "text": {
+            "shown": "lang.rice.mine"
+          }
+        },
+        {
+          "text": {
+            "shown": "lang.rice.lay.ask"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "heap"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "host"
+        }
+      }
+    },
+    {
+      "wait": 1.9
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "lang.rice.name.good"
+          }
+        },
+        {
+          "text": {
+            "shown": "lang.rice.lay.good"
+          }
+        },
+        {
+          "text": {
+            "shown": "lang.rice.more.ask"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "long"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "long"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "long"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "long"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "host"
+        }
+      }
+    },
+    {
+      "wait": 3.4
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "lang.rice.more.good"
+          }
+        },
+        {
+          "text": {
+            "shown": "lang.rice.choose.ask"
+          }
+        }
+      ]
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "sack2"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 6
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "lang.rice.choose.good"
+          }
+        },
+        {
+          "text": {
+            "shown": "lang.rice.end"
+          }
+        }
+      ]
+    },
+    {
+      "wait": 6
+    },
+    {
+      "expect": [
+        {
+          "text": {
+            "shown": "dlg.lang-lieu.practice.end.n1"
+          }
+        }
+      ]
+    }
+  ]
+}

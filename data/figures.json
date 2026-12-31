@@ -259,6 +259,12 @@
       "item": "staff",
       "face": 1
     },
+    "lang-lieu": { "skin": "skin2", "top": "ochre", "bottom": "wood", "sash": "vermilion", "topKind": "shirt", "bottomKind": "shorts", "hair": "topknot", "hat": "band", "band": "yellow", "face": 4 },
+    "lang-lieu-boat": { "skin": "skin2", "top": "ochre", "bottom": "wood", "sash": "vermilion", "topKind": "shirt", "bottomKind": "shorts", "hair": "topknot", "hat": "band", "band": "yellow", "face": 4 },
+    "boatman": { "skin": "skin4", "top": "indigo", "bottom": "wood", "sash": "ochre", "topKind": "shirt", "bottomKind": "shorts", "hair": "grey", "hairStyle": "short", "beard": true, "hat": "non", "item": "staff", "face": 1 },
+    "boatman-lieu": { "skin": "skin4", "top": "indigo", "bottom": "wood", "sash": "ochre", "topKind": "shirt", "bottomKind": "shorts", "hair": "grey", "hairStyle": "short", "beard": true, "hat": "non", "item": "staff", "face": 1 },
+    "king-guard": { "skin": "skin3", "top": "vermilion", "bottom": "indigo", "sash": "yellow", "topKind": "shirt", "bottomKind": "trousers", "hair": "short", "hat": "plume", "item": "staff", "face": 2 },
+    "bao-gao": {"kind":"tet-thing","name":"bao-gao","args":[]},
     "messenger": {
       "skin": "skin3",
       "top": "vermilion",
