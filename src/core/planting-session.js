@@ -5,6 +5,7 @@
 // src/core/world/systems/plant.js.
 import { getEntity, query, addEntity, removeEntity } from './world/state.js';
 import { nextOffers, recordFact, seedbedFor, eventOf, stageOf, snapFacts } from './planting.js';
+import { closedInPause } from './hamlet.js';
 import { setupPlant, plotsOf } from './world/systems/plant.js';
 
 const NEXT = 2.5; // seconds from the end of a planting to the next round
@@ -250,6 +251,7 @@ export function createPlanting(deps) {
 
   // Each step: the next round after the line of the last planting.
   function tick(dt) {
+    if (wait === null && closedInPause(profile.planting, tz(), getEntity(deps.world(), 'hero'))) wait = NEXT;
     if (wait === null) return;
     if (deps.busy?.()) return;
     wait -= dt;

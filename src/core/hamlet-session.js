@@ -5,7 +5,7 @@
 // is in src/core/world/systems/hamlet.js.
 import { getEntity, addEntity, removeEntity } from './world/state.js';
 import { recordFact, factPool, chooseForm, snapFacts } from './planting.js';
-import { nextTask, duckTask, trapTask, trapPool, drumTask, activityRng, hamletEvent, newTable, feedDucks, dawnTable, feastNow, serveFeast, pointTo } from './hamlet.js';
+import { nextTask, duckTask, trapTask, trapPool, drumTask, activityRng, hamletEvent, newTable, feedDucks, dawnTable, feastNow, serveFeast, pointTo, closedInPause } from './hamlet.js';
 import { setupDucks, setupTraps, setupDrum, clearActivity, tzOf, ACTIVITIES } from './world/systems/hamlet.js';
 
 const NEXT = 2.5; // seconds from the end of a commit to the next round
@@ -313,6 +313,7 @@ export function createHamlet(deps) {
     if (deps.busy?.()) return;
     feastTick(dt);
     for (const act of ACTIVITIES) {
+      if (waits[act] === undefined && closedInPause(profile.hamlet?.acts?.[act], tzOf(deps.world(), act), getEntity(deps.world(), 'hero'))) waits[act] = NEXT;
       if (waits[act] === undefined) continue;
       waits[act] -= dt;
       if (waits[act] > 0) continue;

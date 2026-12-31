@@ -289,3 +289,11 @@ export function hamletEvent(seed, activity, set, last, data) {
   if (!kinds.length || !rng.chance(data.chance)) return null;
   return rng.pick(kinds);
 }
+
+// The game was closed in the pause after a round (#226: the drummer said the same line without end): the round of the
+// world is older than the state of the set. The set goes on when the child is near its place. tz: the zone of the round.
+export const RESUME_NEAR = 40; // half blocks
+export function closedInPause(state, tz, hero) {
+  if (!state?.active || !tz?.position || !hero?.position) return false;
+  return (tz.zone.round?.index ?? state.index) < state.index && Math.hypot(tz.position.x - hero.position.x, tz.position.z - hero.position.z) <= RESUME_NEAR;
+}
