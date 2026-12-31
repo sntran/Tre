@@ -5,6 +5,7 @@ import { checkDialogue } from '../src/core/dialogue.js';
 import { createSkillGraph } from '../src/core/skills.js';
 import { load, skillsData, mapOf } from './helpers.js';
 import { createProfile } from '../src/core/profile.js';
+import { STORIES } from '../src/stories/index.js';
 
 const vi = load('i18n/vi.json');
 const graph = createSkillGraph(skillsData);
@@ -57,8 +58,10 @@ test('dialogue effects open only known screens', () => {
   for (const f of readdirSync(new URL('../src/ui/', import.meta.url))) {
     for (const m of src(`ui/${f}`).matchAll(/register(?:Modal|Scene)\('([\w-]+)'/g)) screens.add(m[1]);
   }
+  // A story in its own folder opens its own things (#224): the farewell of Gióng, the boat, the rice.
+  for (const { id } of STORIES) for (const m of src(`stories/${id}/index.js`).matchAll(/cmd\.open [!=]== '([\w-]+)'/g)) screens.add(m[1]);
   assert.ok(screens.has('trial') && screens.has('nameFriend') && screens.has('vanmieu'), [...screens].join(' '));
-  for (const d of dialogues) {
+  for (const d of [...dialogues, ...STORIES.flatMap((s) => s.dialogues ?? [])]) {
     for (const n of Object.values(d.nodes)) {
       const effects = [...(n.effects ?? []), ...(n.choices ?? []).flatMap((c) => c.effects ?? [])];
       for (const e of effects) if (e.open) assert.ok(screens.has(e.open), `${d.id}: ${e.open}`);
