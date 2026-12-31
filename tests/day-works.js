@@ -162,6 +162,8 @@ export function dayWorks({ io, wait, press, play, zone, holds, things, trial, da
     const next = r.shares.findIndex((s, i) => i > k && s !== r.shares[k]);
     const left = known && !got ? (next < 0 ? r.shares.length : next) - k : r.shares[k] - got;
     if (now().action()?.act !== 'pour') await play({ tap: { entity: 'hamlet:jar' } }), await wait(2);
+    // On a long way back to the jar (from the messenger of the king, #224) the child waits, and counts at the jar.
+    await wait(40, () => !E('hero').route);
     // The child looks at the new picture on the button before the count (a press in its first second is too early, #60).
     await wait(1);
     for (let i = 0; i < left; i++) {
