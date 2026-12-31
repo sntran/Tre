@@ -1224,3 +1224,15 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 
 - **The world answers.** Lang Liêu makes a small cake from the chosen sack. The cake from a poor sack falls apart, nobody says "wrong", and the child chooses again. The button never chooses a sack.
 - **Tools.** `node --test tests/lang-lieu.test.js` plays the story at grade 2 from the drum to the chosen sack and home again. `tools/robot/hand.mjs`, `signs.mjs`, and `touch.mjs` know the work `chon-gao`.
+
+## The second story: the dream and the day of the offering (#225)
+
+- **The steps** (flags): `lang.dream`, `lang.first`, `lang.wrap`, `lang.pot`, `lang.round`, `lang.monkeys`, `lang.carry`, `lang.hill`, `lang.choice` (in the land of the king), then `lang.back`, `lang.given`, `lang.seed`, and `lang.end` (in the village).
+- **The files** are in `src/stories/lang-lieu/`: `dream.js`, `first.js`, `pound.js`, `carry.js`, `offer.js`, and `home.js`. `host.js` has the people and the places at the mat for the works of part 1.
+- **A work of part 1 has a host.** `goi-banh`, `noi-banh`, and `cat-banh` take `host` when they open: the person beside the child, the words of that person, the place, and the guests. The work itself is the same code. With Lang Liêu the need is one step harder than with bà (`harder` in `host.js`), and no higher than the grade of the child.
+- **The test of the king** is four short looks at what the child can do: the grains, the leaves in the frame, the marks on the torch, and the cut for the whole hall. They are the works themselves with one round. A child who does not know gets the same help as before, so the test opens the door and does not close it.
+- **The raid of the monkeys** is a raid with its own words (`lines` in `data/raids.json`): the ball is soft fruit, the shield is a flag of straw, and a monkey that comes through takes one handful of rice.
+- **The day goes on beside the boat.** While the boat waits at the landing, the jobs of the day keep their stars (`beside` of a quest, `goalOfNow` in `src/core/daywork.js`).
+- **The evening of Tết belongs to one story at a time.** Bà does not offer her own evening while the story has one (`tet()` of a story).
+- **Good stops.** The save keeps each step, and the offering also keeps its part. A child can stop after the dream (the morning), after the pot (the morning), after the monkeys (the night), and after the choice.
+- **Tools.** The tests `lang-tet*.test.js` play this half at each grade with taps, `robots225*.test.js` let the robots play it, and the scenes `lang-dream`, `lang-first`, `lang-pound`, `lang-monkeys`, `lang-carry`, `lang-offer`, `lang-seed`, and `lang-tet` start at each step.

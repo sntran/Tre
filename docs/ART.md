@@ -379,3 +379,13 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - **A grain** lies across its cell, long away from the eye, because the eye is low over a mat. A whole grain has two points and a bright side; a broken one is two bits with a gap, in a darker paper. A grain has six parts at most, so that a mat with thirty of them stays cheap.
 - **The boat on the map** (`src/ui/voyage.js`) goes along the real river of `data/world/routes.json`. The big boat of a brother has two white tusks and a heap of shells, and its people wave.
 - **The hill of the kings** is hand-made on the real land, because the height tiles have one value each 550 m and make a low back of it. The road turns three times, and each step up is one that a child can walk.
+
+## The dream and the day of the offering (#225)
+
+- **The dream is a print** (`src/works/mat.js`, `.world-print` in `styles/main.css`). The land stays where it is, and a layer of old gold paper comes over it with the lines of a wood print. It rises slowly and goes away in the morning. No flash, and with "less motion" it is there at once.
+- **The person of light** has a halo behind the head and a pale robe (`halo` in `data/figures.json`), and no feathers, so that nobody takes this person for the king.
+- **The things** are in `src/world/kingthings.js`: the first cake (closed, open, its leaf, its short string), the mortar and the pestles, the round cakes, the dishes of the brothers (the large fish, the peacock of rice in five colors, the lobster), the hat of the king, the seed rice, the flag of straw, the small paddy, the bamboo, and the bronze drum. The drum has a sun with eight rays, because a star with four rays looked like a cross.
+- **The monkeys** are light brown with a pale face, small, and round. They hop, they never bite, and each one goes away with one potato in its arms.
+- **The hall is full.** The feast has a place for each guest, and at the choice of the king everybody goes back to it, so that nobody stands in front of the king. While the king tastes and while he chooses, the view is close, and the music stops for the moment in which nobody speaks.
+- **The bamboo** at the end is large and stands in front of the house: the new section grows while the child looks. The bamboo of the title screen has the same number of sections (`src/core/bamboo.js`).
+- **The boat home** has a heap of green leaves.
