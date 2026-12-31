@@ -79,9 +79,9 @@ export function createTet(ctx) {
     run.greeted = new Set();
     run.talks = 1.8; // the first guest is at the mat before the first greeting
     for (const [i, g] of run.guests.entries()) {
-      table.walk(g.who, g.from, g.at, 1.4 + i * 0.35, { to: LOOK });
+      table.walk(g.who, g.from, g.at, 1.4 + i * 0.35, { to: g.face ?? LOOK });
       put(`gift${i}`, g.gift, ...g.from, { up: 2.2 });
-      fly(`gift${i}`, g.at[0] * 0.86, g.at[1] + 2, { t: 1.4 + i * 0.35, up: 0.1, arc: 0 });
+      fly(`gift${i}`, g.at[0] * 0.86, g.at[1] + 1.2, { t: 1.4 + i * 0.35, up: 0.1, arc: 0 });
     }
     const left = () => run.guests.map((g, i) => ({ ...g, i })).filter((g) => !run.greeted.has(g.i));
     begin({

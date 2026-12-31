@@ -14,10 +14,11 @@ export const LOOK = Object.freeze([0, 9]); // where the persons look, so that th
 export const VIEW = Object.freeze([[-9.2, 0], [9.2, 0], [0, -14, 6.2], [0, 14.6]]);
 export const MAT = Object.freeze({ at: [0, 6.9], size: [18.2, 15.4] }); // the mat of the morning
 
-// The evening: the pot waits, and two neighbours come. from: where the person comes from.
+// The evening: the pot waits, and two neighbours come. from: where the person comes from. They stand between the child
+// and bà, and look to the front, so that nobody hides a face (#228).
 export const EVENING = Object.freeze([
-  { id: FISHER, look: 'fisher', at: [6, 9], from: [14, 11], gift: 'tet:cui', to: [2.2, 6] },
-  { id: HEALER, look: 'healer', at: [-6, 9], from: [-14, 11], gift: 'tet:la-pile:6', to: [-2.2, 6] },
+  { id: FISHER, look: 'fisher', at: [2.3, 10.4], face: [3, 18], from: [14, 11], gift: 'tet:cui', to: [6.3, 10.6] },
+  { id: HEALER, look: 'healer', at: [-2.3, 10.4], face: [-3, 18], from: [-14, 11], gift: 'tet:la-pile:6', to: [-6, 10.6] },
 ]);
 export const POT = Object.freeze([0, -3]);
 export const BESIDE = Object.freeze({ child: [-5.6, 3.9], host: [5.6, 3.6] }); // the child and bà at the pot

@@ -38,6 +38,7 @@ function thingBox(e, screen) {
     return screen(e.position.x + x * c + z * d, e.position.y + q.at[1] + (h * q.size[1]) / 2, e.position.z - x * d + z * c);
   })))));
 }
+const middle = (s) => { const v = s.matView(); return { x: v.reduce((a, p) => a + p.x, 0) / v.length, z: v.reduce((a, p) => a + p.z, 0) / v.length }; };
 const things = (s) => s.state.entities.filter((e) => s.matHas(e.id) && !e.hidden && extentOf(e.look) && !/:(mat|here|puff\d|loose)$/.test(e.id));
 
 // The parts in which the child decides.
@@ -62,7 +63,7 @@ function watcher(az) {
     const grandma = getEntity(s.state, 'npc:grandma');
     assert.ok(grandma && !grandma.hidden, `${part}: bà is there`);
     const { x, y, z } = grandma.position;
-    const mid = s.matView().reduce((a, p) => ({ x: a.x + p.x / 8, z: a.z + p.z / 8 }), { x: 0, z: 0 });
+    const mid = middle(s);
     // The things of the terrain that stay in the picture do not cover her.
     const mat = { mid, points: [...s.matView().map((p) => ({ x: p.x / 2, y: p.y / 2, z: p.z / 2 })), ...[0.4, 1.4, 2.2].map((h) => ({ x: x / 2, y: y / 2 + h, z: z / 2 }))] };
     for (const o of s.terrain.objects) {
@@ -84,8 +85,21 @@ function watcher(az) {
         if (Math.hypot(p.x - t.position.x / 2, p.z - t.position.z / 2) < r * 0.8 && p.y > t.position.y / 2 && p.y < t.position.y / 2 + high) before.add(t.id);
       }
     }
+    // No person before the face of bà or of the child.
+    const people = s.state.entities.filter((q) => q.position && !q.hidden && /(^|:)npc:|^hero$/.test(q.id) && Math.hypot(q.position.x - mid.x, q.position.z - mid.z) < 20);
+    for (const q of people.filter((p) => p.id === 'hero' || p === grandma)) {
+      const [w, h] = SCREENS[0];
+      const screen = screenOf(s, az, [w, h]);
+      const near = (p) => p.x * Math.sin(az) + p.z * Math.cos(az);
+      const face = screen(q.position.x, q.position.y + (q.sits ? 1.4 : 2.2), q.position.z); // the mouth
+      for (const p of people) {
+        if (p === q || near(p.position) <= near(q.position)) continue;
+        const [foot, top] = [screen(p.position.x, p.position.y, p.position.z), screen(p.position.x, p.position.y + 4.4, p.position.z)];
+        if (Math.abs(face.x - foot.x) < (foot.y - top.y) * 0.35 && face.y > top.y && face.y < foot.y) before.add(`${p.id} (${q.id})`);
+      }
+    }
     // A piece that flies past her face is there for less than a second.
-    for (const id of before) if (covered.has(id)) say(`${id} covers the face of bà`);
+    for (const id of before) if (covered.has(id)) say(`${id} covers a face`);
     if (!e) covered = before;
     for (const size of SCREENS) {
       const [w, h] = size;
@@ -171,7 +185,7 @@ test('a person of the village who is not part of the work goes around the mat', 
   await playHand('noi-banh', 1, { look: (s, e) => {
     const boy = getEntity(s.state, 'npc:giong-boy');
     if (e || !s.matView() || !boy) return;
-    const mid = s.matView().reduce((a, p) => ({ x: a.x + p.x / 4, z: a.z + p.z / 4 }), { x: 0, z: 0 });
+    const mid = middle(s);
     start ??= s.state.tick;
     const d = Math.hypot(boy.position.x - mid.x, boy.position.z - mid.z);
     if (s.state.tick === start) Object.assign(boy.position, { x: mid.x + 1, z: mid.z });
