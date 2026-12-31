@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cardStep, PRINT_STAY, PRINT_LEAST, FIRST_LEAST } from '../src/core/printcard.js';
+import { ofCard } from '../src/core/bubblevoice.js';
 
 // Play a card: say(t) → is its line waiting or spoken at t. Returns the time when it goes.
 function play({ first = false, waits = 0, says = 2000, line = null }) {
@@ -40,7 +41,9 @@ test('a line of a person never leaves the voice of a card with no card', () => {
 test('each way to close the card takes its lines out of the voice', () => {
   const src = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
   const drop = src.slice(src.indexOf('const dropPrint'), src.indexOf('function stepPrint'));
-  assert.match(drop, /voiceQueue\.forget\(isPrintLine\)/);
+  assert.match(drop, /voiceQueue\.forget\(ofCard\)/);
+  // The function has a name that both the card and the queue use (#229), and it knows the lines of a card only.
+  assert.ok(ofCard({ id: 'print' }) && ofCard({ id: 'print-first' }) && !ofCard({ id: 'npc:grandma' }) && !ofCard(null));
   assert.match(drop, /stopVoice\(\)/);
   assert.equal([...src.matchAll(/printCard\??\.remove\(\)/g)].length, 1, 'one place takes the card away');
   assert.match(src, /if \(!icon && printCard\) stepPrint\(\{ line: true \}\)/);
