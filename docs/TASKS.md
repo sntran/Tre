@@ -1205,3 +1205,22 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 - **What happened comes first.** A step of a mat that follows a result waits until the voice is at the end of the line (`after` in `src/works/table.js`).
 - **A line of a place** (an event, a side work) ends when the child is more than 44 half blocks away (`placeLine`, `inEarshot` in `src/core/bubblevoice.js`).
 - **The other language.** After three lines with the EN button in one visit, two big buttons ask for the language of the game, one time for each child (`src/core/langask.js`).
+
+## The second story: the way to Lang Liêu (#224)
+
+- **A story lives in its own folder** (`src/stories/<id>/`), as a work does. `src/stories/index.js` has the interface: `over`, `mend`, `people`, `places`, `quests`, `dialogues`, `mats`, `works`, and `create(ctx)`. The session asks the stories and knows none of their names. The story of Gióng is behind the same interface (`src/stories/giong/`), and its data stays where it was. The days of the village start when the first story is over.
+- **The land** `van-lang` has two maps: `du-lau` (the landing, the field, the small house, and three rivers that meet) and `nghia-linh` (the hill with the hall of the king, and a path that turns up to it). `tools/maps/langlieu.py` makes them, with the real heights and the real rivers of `data/geo`. The land fades into the mist at its edges, as the first one.
+- **The steps** (flags): `lang.drum` (the messenger, on the third morning of the days), `lang.king` (the word of the king), `lang.guest` (the evening at the mat), `lang.way` (the boat), `lang.house`, `lang.rice` (the chosen sack), `lang.home`.
+- **The guest** (`guest.js`) is a work at the mat of bà with no score: the child gives water and a bowl to each person, and one bowl to Nghé. A story takes the evening with `supper(done)`.
+- **The boat** (`src/core/voyage.js` and `src/ui/voyage.js`): a small boat goes along the river of the country map. It stops at an event until the voice is at the end of the line, and a touch goes on. The way home is open at each time, with the boatman at the landing. The save goes to the other land at once.
+- **Chọn gạo** (`?practice=chon-gao`, `src/stories/lang-lieu/chon-gao/`), at the mat in front of the house:
+
+| Grade | What the child does |
+| --- | --- |
+| K | Puts ten grains of each of two sacks in two rows (whole and broken), counts them, and chooses |
+| 1 | The same with one row for each sack, and puts the grains that the longer row has more into a bowl |
+| 2 | Three sacks side by side, and the difference of the longest and the shortest row |
+| 3 to 5 | One grain in the row is five, ten, or twenty grains of the sack; from grade 4 also half a grain |
+
+- **The world answers.** Lang Liêu makes a small cake from the chosen sack. The cake from a poor sack falls apart, nobody says "wrong", and the child chooses again. The button never chooses a sack.
+- **Tools.** `node --test tests/lang-lieu.test.js` plays the story at grade 2 from the drum to the chosen sack and home again. `tools/robot/hand.mjs`, `signs.mjs`, and `touch.mjs` know the work `chon-gao`.
