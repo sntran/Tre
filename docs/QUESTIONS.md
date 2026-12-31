@@ -408,3 +408,11 @@ I made these choices alone, because the release did not wait. Each one says what
 178. **The part that waits.** A child who stops after the wrap or after the pot hears bà each morning until the evening is done, also after the days of Tết. A child can always say "Để lúc khác bà nhé." Is one time in a day too much?
 179. **The last cake has no best answer.** After three presses with no touch, bà names one person, and it is another person each time. Each person has one line of thanks. Nghé cannot get the cake. Do you want Nghé, or the family of the child?
 180. **The other villages.** Only the people of the yard of bà have Tết things: the ribbons, the lamps, and the clean yard are in Phù Đổng. Xóm Ruộng and the road have the green leaves and the blossoms only. Is this enough for 2027?
+
+## Choices for the hand at the mat (#227)
+
+181. **A second touch turns the string and does not lay it.** The rule is "a second touch does it", and for the cut the issue says "a touch on the same place turns it". So on the cake the second touch turns the pale string, and only the button lays it. A pull lays a string at once. Is this clear for a child?
+182. **A string at the middle.** All strings cross at the middle, so a touch there cannot say which one must come up. It shows the ways that are free, one after the other, and after the last way it takes the string up. A touch on a string beside the middle takes it up at once. Is this good?
+183. **The help of the button.** With no mark, and with no pale string, the button only asks again. After four such presses the help shows the place, and then the button does it. This is no first try. Do you want more presses before the help?
+184. **A leaf that does not fit.** "Hết chỗ rồi." is right when the frame is covered. When a gap is open and the leaf is too large for it, bà says "Lá này không vừa chỗ còn hở đâu." A touch on the frame takes the last leaf out. Is this line good?
+185. **What bà says at a touch.** A string of the cut, a notch of the torch, and the pictures that the child compares by number have no name, or only a short one ("Khay lá."), because a name must not say the answer. The pictures of K say what they show ("Mặt trời lặn."). Is this too much help at K?
