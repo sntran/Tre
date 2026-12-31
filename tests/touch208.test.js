@@ -7,13 +7,14 @@ import { STEP } from './restless.js';
 import { load } from './helpers.js';
 import { getEntity } from '../src/core/world/state.js';
 import { ANIMAL_SOUNDS, animalOf } from '../src/world/hit.js';
+import { storyTalks } from '../src/stories/index.js';
 import { ASKS, LATER, PRAISE, TOUCH } from '../tools/robot/touch.mjs';
 
 const vi = load('i18n/vi.json');
 const en = load('i18n/en.json');
 const PAGES = /^(parent|playdiary|practiceLink|research|home|create|quest)\./; // pages for the parent, and signs
 const asks = (key) => !PRAISE.includes(key) && (ASKS.vi.test(vi[key] ?? '') || ASKS.en.test(en[key] ?? ''));
-const dialogues = ['prologue', 'village', 'giong'].flatMap((f) => load(`data/dialogue/${f}.json`).dialogues);
+const dialogues = ['prologue', 'village', 'giong'].flatMap((f) => load(`data/dialogue/${f}.json`).dialogues).concat(storyTalks());
 
 test('each line of a talk that asks for a touch names its things, and it is the last line of its talk', () => {
   const wrong = [];

@@ -13,8 +13,8 @@ import { runHeadless } from '../../tests/story-run.js';
 const vi = JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8'));
 // The words that ask for a touch, in the two languages.
 export const ASKS = { vi: /chạm vào|\bchọn\b/i, en: /\b(tap|touch)\b/i };
-// Lines with "chọn" that praise, and ask for nothing.
-export const PRAISE = ['dlg.healer.trial.done.n1', 'dlg.healer.trial.done.doses', 'dlg.healer.trial.done.fraction'];
+// Lines with "chọn" that praise or tell, and ask for nothing (the king chooses a son, #224).
+export const PRAISE = ['dlg.healer.trial.done.n1', 'dlg.healer.trial.done.doses', 'dlg.healer.trial.done.fraction', 'dlg.lang.king.n2', 'dlg.lang.king.n4', 'dlg.lang.house.n3', 'note.lang.rice'];
 // A line about a later touch ("Xong thì cháu chạm vào bà", "Khi lính giơ đuốc, cháu chạm vào cổng").
 export const LATER = /^(Xong|Đủ|Khi) |\. (Xong|Đủ|Khi) /;
 
@@ -23,6 +23,12 @@ export const LATER = /^(Xong|Đủ|Khi) |\. (Xong|Đủ|Khi) /;
 // src/core/session.js). page: a line on a page or a sheet of its own, where the things to touch are.
 export const TOUCH = {
   'calling.row': 'box',
+  'lang.rice.sort.help': 'world',
+  'lang.rice.count.ask': 'world',
+  'lang.rice.enough': 'world',
+  'lang.rice.choose.ask': 'world',
+  'lang.rice.choose.touch': 'world',
+  'lang.rice.choose.again': 'world',
   'raid.tool.gate': 'box',
   'raid.tool.gate.s1': 'box',
   'raid.tool.helpers': 'box',
