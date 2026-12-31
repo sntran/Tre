@@ -21,6 +21,8 @@ export const C = Object.freeze({
   skin2: '#deb68a',
   skin3: '#b98859',
   skin4: '#8a5f3d',
+  riceGreen: '#cfdca6', // the rice of a cooked bánh chưng: the leaf made it green (#228)
+  bronze: '#6e6138', // the big pot of Tết: dark bronze (#228)
 });
 
 // The side faces of raised ground: [lit, dark] tones of a top color (see art/palette.json).

@@ -22,6 +22,7 @@ import { edgeOf } from '../world/light.js';
 export const FIGURE_UNIT = 0.25;
 const HULL = 0.046; // the ink outline around each part, in blocks (the same for both levels)
 const MAX_PARTS = 4096;
+const MAX_SLICES = 1024;
 const MAX_FIGURES = 512;
 const MAX_PUFFS = 64;
 const MAX_HERO_PARTS = 256;
@@ -49,20 +50,58 @@ function unitBox() {
   return g;
 }
 
+// A slice of size 1 with three corners (0, 0), (1, 0), and (0, 1), one high (#228: the cut of a cake is a straight line,
+// also from corner to corner). The matrix of an instance gives it any three corners. edge: 0 for the top and the
+// bottom, 1 to 3 for its sides; the tone of a side comes from where it looks (the attribute tones of the instance).
+function unitSlice() {
+  const g = new THREE.BufferGeometry();
+  const [a, b, c] = [[0, 0], [1, 0], [0, 1]];
+  const pos = [];
+  const tones = [];
+  const edges = [];
+  const add = (points, tone, edge) => { for (const p of points) { pos.push(...p); tones.push(tone); edges.push(edge); } };
+  const at = ([x, z], y) => [x, y, z];
+  add([at(a, 0.5), at(c, 0.5), at(b, 0.5)], FACE_TONES.py, 0);
+  add([at(a, -0.5), at(b, -0.5), at(c, -0.5)], FACE_TONES.ny, 0);
+  for (const [i, [p, q]] of [[a, b], [b, c], [c, a]].entries()) add([at(p, -0.5), at(p, 0.5), at(q, 0.5), at(p, -0.5), at(q, 0.5), at(q, -0.5)], 1, i + 1);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('faceTone', new THREE.Float32BufferAttribute(tones, 1));
+  g.setAttribute('edge', new THREE.Float32BufferAttribute(edges, 1));
+  return g;
+}
+// The corners of a slice in the order that the unit slice needs, and the tone of each side: a mix of the tones of the
+// two flat sides that it is between.
+function sliceOf(tri) {
+  const [a, b, c] = tri;
+  const turned = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0 ? [a, c, b] : [a, b, c];
+  const tones = [0, 1, 2].map((i) => {
+    const [p, q] = [turned[i], turned[(i + 1) % 3]];
+    const [nx, nz] = [q[1] - p[1], p[0] - q[0]];
+    const l = nx * nx + nz * nz || 1;
+    return ((nx > 0 ? FACE_TONES.px : FACE_TONES.nx) * nx * nx + (nz > 0 ? FACE_TONES.pz : FACE_TONES.nz) * nz * nz) / l;
+  });
+  return { corners: turned, tones };
+}
+const sliceMatrix = (out, { corners: [a, b, c] }, h) => out.set(b[0] - a[0], 0, c[0] - a[0], a[0], 0, h, 0, 0, b[1] - a[1], 0, c[1] - a[1], a[1], 0, 0, 0, 1);
+// A figure that leans (skew: how far its top goes to the side, for each unit of its height).
+const leanMatrix = (out, [x, z]) => out.set(1, x, 0, 0, 0, 1, 0, 0, 0, z, 1, 0, 0, 0, 0, 1);
+
 // The tone of a face is the color mixed with ink, as in src/world/voxel.js (toneRgb).
-function partsMaterial() {
+function partsMaterial(slices = false) {
   const ink = new THREE.Color(C.ink);
   return new THREE.ShaderMaterial({
     uniforms: { uInk: { value: new THREE.Vector3(ink.r, ink.g, ink.b) } },
     vertexShader: `
       attribute float faceTone; attribute float plain;
+      ${slices ? 'attribute float edge; attribute vec3 tones;' : ''}
       uniform vec3 uInk;
       varying vec3 vColor;
       varying float vSee;
       void main() {
         float mark = mod(plain, 2.0);
         vSee = plain > 1.5 ? 1.0 : 0.0;
-        float tone = mark > 0.5 ? 1.0 : faceTone;
+        float side = ${slices ? 'edge < 0.5 ? faceTone : edge < 1.5 ? tones.x : edge < 2.5 ? tones.y : tones.z' : 'faceTone'};
+        float tone = mark > 0.5 ? 1.0 : side;
         vColor = instanceColor * tone + uInk * (1.0 - tone);
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
       }`,
@@ -125,6 +164,7 @@ export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
   for (const p of figure.parts) {
     const node = new THREE.Group();
     node.position.set(p.at[0], p.at[1], p.at[2]);
+    if (p.turn) node.rotation.y = p.turn;
     (nodes[p.parent] ?? body).add(node);
     nodes[p.name] = node;
     if (p.color) list.push({ node, p, rgb: toneRgb(colorIndex(p.color), 1) });
@@ -133,6 +173,7 @@ export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
   root.updateMatrixWorld(true);
   const box = unitBox();
   const n = list.length;
+  const slices = createSlices(Math.max(1, list.filter((x) => x.p.tri).length));
   const plain = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n)), 1);
   box.setAttribute('plain', plain);
   const parts = new THREE.InstancedMesh(box, partsMaterial(), Math.max(1, n));
@@ -146,6 +187,11 @@ export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
   let i = 0;
   for (const { node, p, rgb } of list) {
     const [w, h, d] = p.size;
+    if (figure.skew) node.matrixWorld.copy(body.matrixWorld).multiply(leanMatrix(tmp, figure.skew)).multiply(node.matrix);
+    if (p.tri) {
+      slices.add(node.matrixWorld, sliceOf(p.tri), h, color.setRGB(rgb[0], rgb[1], rgb[2]), p.mark ? 1 : 0);
+      continue;
+    }
     m4.multiplyMatrices(node.matrixWorld, local.makeTranslation(0, p.pivotTop ? -h / 2 : p.pivotBottom ? h / 2 : 0, 0));
     parts.setMatrixAt(i, tmp.multiplyMatrices(m4, local.makeScale(w, h, d)));
     // A mark and a part with noInk (a nose) have no ink outline.
@@ -156,8 +202,9 @@ export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
   }
   parts.count = i;
   hulls.count = i;
+  slices.done();
   const group = new THREE.Group();
-  for (const m of [parts, hulls]) {
+  for (const m of [parts, hulls, slices.mesh]) {
     m.frustumCulled = false;
     if (m.count) group.add(m);
   }
@@ -170,6 +217,50 @@ export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
     dispose() {
       for (const m of [parts, hulls]) m.material.dispose();
       box.dispose();
+      slices.dispose();
+    },
+  };
+}
+
+// The slices with three corners of all figures: one more instanced mesh, that draws nothing when no figure has one.
+function createSlices(max) {
+  const g = unitSlice();
+  const plain = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
+  const tones = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+  g.setAttribute('plain', plain);
+  g.setAttribute('tones', tones);
+  const mesh = new THREE.InstancedMesh(g, partsMaterial(true), max);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  const m = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  // The true box of the slices, for the frame of a portrait: the box of three.js takes the whole square of each one.
+  const bounds = new THREE.Box3();
+  let n = 0;
+  return {
+    mesh,
+    add(at, slice, h, color, kind) {
+      if (n >= max) return;
+      if (!n) bounds.makeEmpty();
+      for (const [x, z] of slice.corners) for (const y of [-h / 2, h / 2]) bounds.expandByPoint(v.set(x, y, z).applyMatrix4(at));
+      mesh.setMatrixAt(n, sliceMatrix(m, slice, h).premultiply(at));
+      mesh.setColorAt(n, color);
+      plain.array[n] = kind;
+      tones.array.set(slice.tones, n * 3);
+      n += 1;
+    },
+    done() {
+      if (n || mesh.count) for (const a of [mesh.instanceMatrix, mesh.instanceColor, plain, tones]) a.needsUpdate = true;
+      mesh.count = n;
+      mesh.boundingBox = bounds;
+      mesh.visible = n > 0;
+      n = 0;
+    },
+    dispose() {
+      mesh.material.dispose();
+      mesh.dispose();
+      g.dispose();
     },
   };
 }
@@ -204,6 +295,8 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
   box.setAttribute('plain', plain);
   const parts = new THREE.InstancedMesh(box, partsMaterial(), MAX_PARTS);
   parts.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PARTS * 3), 3);
+  const slices = createSlices(MAX_SLICES);
+  scene.add(slices.mesh);
   // The ink outlines have a color for each part: ink, or the light edge of the hero at night (#65).
   const hulls = new THREE.InstancedMesh(box, hullsMaterial(), MAX_PARTS);
   hulls.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PARTS * 3), 3);
@@ -318,10 +411,11 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
     for (const p of figure.parts) {
       const node = new THREE.Group();
       node.position.set(p.at[0], p.at[1], p.at[2]);
+      if (p.turn) node.rotation.y = p.turn;
       (nodes[p.parent] ?? body).add(node);
       nodes[p.name] = node;
       if (!p.color) continue;
-      list.push({ name: p.name, node, size: p.size, pivotTop: p.pivotTop, pivotBottom: p.pivotBottom, mark: p.mark, noInk: p.noInk, rgb: toneRgb(colorIndex(p.color), 1) });
+      list.push({ name: p.name, node, size: p.size, pivotTop: p.pivotTop, pivotBottom: p.pivotBottom, mark: p.mark, noInk: p.noInk, rgb: toneRgb(colorIndex(p.color), 1), slice: p.tri ? sliceOf(p.tri) : null });
     }
     // The parts that hang: the node, its kind, and its side (an ear on the left turns the other way).
     const hangs = figure.parts.filter((p) => p.hang && nodes[p.name]).map((p) => ({ name: p.name, node: nodes[p.name], kind: p.hang, up: p.pivotBottom, side: p.at[0] < 0 ? -1 : 1 }));
@@ -560,6 +654,11 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
           const w = p.size[0] * (lid?.w ?? 1);
           const h = p.size[1] * (lid?.h ?? 1);
           const d = p.size[2];
+          if (L.figure.skew) p.node.matrixWorld.copy(L.body.matrixWorld).multiply(leanMatrix(tmp, L.figure.skew)).multiply(p.node.matrix);
+          if (p.slice) {
+            slices.add(p.node.matrixWorld, p.slice, h, tint(p.rgb), (p.mark ? 1 : 0) + (see ? 2 : 0));
+            continue;
+          }
           m4.multiplyMatrices(p.node.matrixWorld, local.makeTranslation(0, p.pivotTop ? -h / 2 : p.pivotBottom ? h / 2 : 0, 0));
           parts.setMatrixAt(n, tmp.multiplyMatrices(m4, local.makeScale(w, h, d)));
           hulls.setMatrixAt(n, p.mark || p.noInk || f.ghost ? tmp.makeScale(0, 0, 0) : tmp.multiplyMatrices(m4, local.makeScale(w + hull, h + hull, d + hull)));
@@ -649,6 +748,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
       light.count = lit ? 1 : 0;
       light.instanceMatrix.needsUpdate = true;
       parts.count = n;
+      slices.done();
       hulls.count = n;
       shadows.count = s;
       xSelf.count = xn;
@@ -717,6 +817,8 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         m.material.dispose();
         m.dispose();
       }
+      scene.remove(slices.mesh);
+      slices.dispose();
       box.dispose();
       disc.dispose();
       figures.clear();

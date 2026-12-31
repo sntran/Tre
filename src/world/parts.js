@@ -6,7 +6,10 @@
 // walk and the wind (hair, cloth, a tail); it turns about its top (pivotTop) or, for a part that
 // stands up (a topknot, the tail of a rooster), about its bottom (pivotBottom).
 
-export const P = (name, size, color, at, extra = {}) => ({ name, size, color, at, parent: extra.parent ?? 'body', pivotTop: Boolean(extra.pivotTop), pivotBottom: Boolean(extra.pivotBottom), mark: Boolean(extra.mark), noInk: Boolean(extra.noInk), hang: extra.hang ?? null });
+// Three more words, for the things that have no straight corners (#228): turn: the part turns about the up axis (radians);
+// tri: the part is a slice with three corners, [[x, z], [x, z], [x, z]] from the middle of the part (size is the box
+// around it), with no ink outline of its own.
+export const P = (name, size, color, at, extra = {}) => ({ name, size, color, at, parent: extra.parent ?? 'body', pivotTop: Boolean(extra.pivotTop), pivotBottom: Boolean(extra.pivotBottom), mark: Boolean(extra.mark), noInk: Boolean(extra.noInk), hang: extra.hang ?? null, ...(extra.turn ? { turn: extra.turn } : {}), ...(extra.tri ? { tri: extra.tri } : {}) });
 
 // Each length of plank of the bridge has its own wood, in two tones for its units (#210: "Which one is shorter?
 // They are so small on my phone."): grey, green, pale, orange, and dark brown. No plank is yellow or red: gold is
