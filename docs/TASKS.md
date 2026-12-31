@@ -1150,6 +1150,15 @@ One rule for all works where a child sits (`src/works/table.js`):
 - **"Này" is in the picture**: `tell` says a line and puts the red circle on its thing for a moment, and the circle of a help is always on a thing or on a mark at the place (`marks`).
 - **The robots of the hand** (`tools/robot/hand.mjs`, `tests/hand227.test.js`): a child who knows the answer plays each work with the button, with a second touch, with a touch on the place, and with pulls; it is right at the first try and never stands up. With `--wrong 2` it does each part wrong two times first, and each line that points must have its circle. A new work says in `hand()` what a child who knows does now.
 
+## The view at a mat (#228)
+
+- **The frame** (`matFrame` in `src/world/view.js`): while the child sits, the camera shows only the points that the work names (`VIEW` in its `data.js`), as near as they fit. The work takes at least 60 % of the short side of a phone and of a tablet.
+- **Nothing stands in front** (`beforeMat` in `src/world/fade.js`): each building that is nearer to the camera than the mat goes away fully, and so does each thing that covers a thing of the mat or a person.
+- **The bubble** of a line takes a free place: not on a person and not on a thing of the work (`matBoxes` in `src/ui/village.js`).
+- **Dry**: no rain falls in the days of Tết and at a mat (`dry` in `src/core/world/systems/sky.js`).
+- **The hours go only forward.** The first picture of K is the pot at three in the afternoon, so the guests of K come before it (the fourth hour in `data/world/tet.json`).
+- **Tools.** `tests/look228.test.js` plays four evenings, each from another side of the view, and looks at the picture at each line and in each second.
+
 ## Nồi bánh, the night by the pot (#220)
 
 - **The link**: `?practice=noi-banh`. The work is `src/works/noi-banh/`, at the same mat in the yard of bà. One night is 60 to 90 seconds of play.
@@ -1157,9 +1166,9 @@ One rule for all works where a child sits (`src/works/table.js`):
 - **The torch** lies on two forks in front of the pot and burns from the left to the right, one notch in one hour. The child ties a red string at a notch, and a press lets the time run to it, with the stars. With no mark the button makes no check: bà asks again, and after some presses the help comes (#227).
 - **The need of each grade**: K: four pictures (the sun is high, the sun goes down, the sky is full of stars, the rooster crows), and the words of bà are the words of the pictures. Grade 1: the hour of the next water, two to four hours from the flame. Grade 2: all the hours of a torch, each two and each three hours. Grade 3: an hour of the evening, an hour after midnight, and ten hours from six in the evening. Grade 4: the first time that wood and water come together. Grade 5: an hour and a half, or two and a half, some times.
 - **The world answers**: at the right mark the pot sings, and bà adds water. At an early mark the water is still high, and the same need comes again from there. At a late mark the water is under the red line, the steam is thin, and the pot hisses; bà adds water, and no cake is lost. Then she asks for the same time again with a new torch, so that the child gets one more try (#227); the hours of the world only go on. The water goes down inside the pot with each hour.
-- **Between two needs** one small thing happens: the fisher sits down with wood, an owl calls, bà tells of her mother, Nghé lies down beside the child, or a star falls. Two in a night, and none of the last night (`profile.tet`).
+- **Between two needs** one small thing happens: the fisher sits down with wood, an owl calls, bà tells of her mother, or Nghé lies down beside the child. Two in a night, and none of the last night (`profile.tet`). Each night a star falls before the second one, and bà says why there is no moon (#228).
 - **The sleep**: after the first need a mat lies beside the child. A touch on it and a press: the child sleeps, bà keeps the fire, and the morning comes.
-- **The sky** of a work (`sky` in `src/works/index.js`) gives the stars, the moon, and the star that falls. The hour of the game goes with the torch and comes back after the night.
+- **The sky** of a work (`sky` in `src/works/index.js`) gives the stars and the star that falls. There is no moon: it is the last night of the moon year (#228). The hour of the game goes with the torch and comes back after the night.
 
 ## Cắt bánh, the cut with strings (#221)
 

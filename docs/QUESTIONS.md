@@ -416,3 +416,11 @@ I made these choices alone, because the release did not wait. Each one says what
 183. **The help of the button.** With no mark, and with no pale string, the button only asks again. After four such presses the help shows the place, and then the button does it. This is no first try. Do you want more presses before the help?
 184. **A leaf that does not fit.** "Hết chỗ rồi." is right when the frame is covered. When a gap is open and the leaf is too large for it, bà says "Lá này không vừa chỗ còn hở đâu." A touch on the frame takes the last leaf out. Is this line good?
 185. **What bà says at a touch.** A string of the cut, a notch of the torch, and the pictures that the child compares by number have no name, or only a short one ("Khay lá."), because a name must not say the answer. The pictures of K say what they show ("Mặt trời lặn."). Is this too much help at K?
+
+## Choices for the look of the evening (#228)
+
+186. **The place of the mat.** The mat is now four steps away from the house of bà, on open ground, because at the old place her steps, the stove, and the hedge stood around it. Is the yard still "the yard of bà" for you?
+187. **What goes away.** While the child sits at a mat, a house, a hut, or a tree in front of it goes away fully, and it comes back when the child stands up. A pale shape was not enough: a roof took the lowest quarter of the picture. Is it strange when a house goes?
+188. **The dry days.** No rain falls in the days of Tết (the dates of `data/world/tet.json`), in the whole land, and not only in the evening. So the first minute of a new child is dry too. Do you want the small rain of spring (mưa phùn) on one of these days?
+189. **The size of the cake.** The open cake is as large as in your picture, so a person is only a little wider than one half of it. The cake in its leaves has the same size now, so that nothing grows when the leaves come off. The cakes of the wrap and of the pot are smaller. Is this good?
+190. **The star.** It falls each night, and not in some nights only, because the line about the moon must be there each time. Is one star enough?

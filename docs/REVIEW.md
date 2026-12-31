@@ -1435,3 +1435,9 @@ These lines are new or changed since the section above. I have not checked them 
 - The names that bà says when the child touches a thing: `tet.goi.name.frame`: Khung lá. `tet.goi.name.tray`: Khay lá. `tet.goi.name.rice-tray`: Khay gạo. `tet.goi.name.string`: Sợi lạt. `tet.goi.name.small`: Lá vuông nhỏ. `tet.goi.name.half`: Lá to. `tet.goi.name.corner`: Lá tam giác. `tet.noi.name.0`: Mặt trời còn cao. `tet.noi.name.1`: Mặt trời lặn. `tet.noi.name.2`: Trời đầy sao. `tet.noi.name.3`: Gà gáy.
 - The cut: `tet.cat.touch`: Cháu chạm vào bánh, chỗ muốn cắt nhé. `tet.cat.follow`: Cháu làm một cái, bà làm theo cháu hai cái kia.
 - **For the person who knows the food: the words of the wrap.** Is "lạt" with "sợi" and the frame "khung lá" what bà would say?
+
+### The last night with no moon (#228)
+
+- `tet.noi.star`: Đêm cuối năm không có trăng. Nhiều sao chưa kìa!
+- **For the person who knows the history: the night with no moon.** The last night of a moon year is the night before the new moon, so there is no moon in the sky: "tối như đêm ba mươi". Bà does not say "đêm ba mươi", because in some years (2027 too) the last night is the 29th.
+- **For the person who knows the food: the pot.** The pot is of dark bronze with two rings and stands on three stones. Is this right for a big pot of the time of the Hùng Kings?
