@@ -10,16 +10,16 @@
 //                   as in a folk game
 //   act(add, reach) the acts of the big button: add({ act, icon, target, at, rank, run }, reach), as for the
 //                   other acts of the session
-//   targets()       the things that a finger can touch: [{ id, at: { x, y, z } (half blocks), r (half blocks), pull (a
-//                   finger can pull from it to another target) }]
-//   touch(id, o)    the child touched a target (o.to: the target where a pull of the finger ended); true when
-//                   the work took it
+//   targets()       the things that a finger can touch or pull: [{ id, at: { x, y, z } (half blocks), r (half blocks) }]
+//   touch(id, o)    the child touched a target; true when the work took it. o.at: the point under the finger, o.drop:
+//                   where the finger let go after a pull ({ x, z }, half blocks)
+//   hand()          what the hand of a child who knows does now, for the robots: { press } or { id, at, drop, chosen }
 //   lights()        the light of the mat at night: [{ x, y, z, r (half blocks), clear (0 to 1), flat (0 to 1) }]
 //   sky()           the sky of the work: { on (the stars, 0 to 1), turn, moon (0 to 1, the way of the moon), fall (a
 //                   star that falls, 0 to 1, or null) }, or null
 //   sounds()        what sounds at the work (#222): { pot, fire (points, half blocks), tet (the music of Tết) }, or null
 //   marks()         the entities in the red circle of the help
-//   drag(from, to)  the finger pulls from one target to a point now: { x, z } (half blocks), or null at the end
+//   drag(from, to)  the finger pulls a target and is at a point now: { x, z } (half blocks), or null at the end
 //   commit()        the child says "enough": the act that asks the person to look, or null
 //   event(ev)       something happened in the world (a put, a take)
 //   person()        the entity of the person who sits with the child; a touch on that person asks for the line again
@@ -75,6 +75,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     sounds: () => list.find((w) => w.active?.() && w.sounds)?.sounds() ?? null,
     lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
     marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),
+    hand: () => now()?.[1].hand?.() ?? null,
     drag: (from, to) => list.some((w) => w.sits?.() && Boolean(w.drag?.(from, to))),
     commit: (id) => works.get(id)?.commit?.() ?? null,
     event: (ev) => { for (const w of list) w.event?.(ev); },

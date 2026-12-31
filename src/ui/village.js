@@ -31,7 +31,7 @@ import { taskPools } from '../world/light.js';
 import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, leadHolds, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
-import { tapTarget, workUnder, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
+import { tapTarget, matFinger, matPoint, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button, putText, shownText } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
@@ -792,6 +792,8 @@ export async function mountVillage(ctx, params = {}) {
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
   const stickHome = () => ({ x: 24 + STICK_R, y: size.height - 24 - STICK_R });
+  const PULL = 14; // pixels: a finger that goes so far pulls
+  const onMat = (p) => matPoint(p, view, session.workTargets()[0]?.floor);
   const inStickZone = (p) => p.x < Math.min(280, size.width * 0.4) && p.y > size.height * 0.45;
 
   // A touch while a talk is open: only a still tap on a thing that the line names counts (namedTap).
@@ -822,10 +824,10 @@ export async function mountVillage(ctx, params = {}) {
     if (e.pointerType !== 'mouse') stick.show = true;
     // In a raid: a finger on the hero pulls the slingshot; a finger on a source drags an element.
     if (raidView.down(p, e.pointerId)) return;
-    // At the mat of a work: a finger pulls a string from one peg to another (#221).
-    const from = session.workTargets().some((s) => s.pull) ? workUnder(p, view, session.workTargets()) : null;
-    if (from && session.workTargets().find((s) => s.id === from).pull) {
-      workPull = { id: e.pointerId, from, x: p.x, y: p.y, far: 0 };
+    // At the mat of a work: a finger pulls a thing, and only the round stick makes the child stand up (#227).
+    const mat = session.workSits() ? matFinger(p, view, session.workTargets(), e.pointerType === 'mouse' ? null : { ...stickHome(), r: STICK_R * 1.15 }) : null;
+    if (mat && mat !== 'stick') {
+      workPull = { id: e.pointerId, from: mat.pull ?? null, x: p.x, y: p.y, far: 0 };
       return;
     }
     if (e.pointerType !== 'mouse' && inStickZone(p)) {
@@ -849,8 +851,7 @@ export async function mountVillage(ctx, params = {}) {
     if (raidView.move(p, e.pointerId)) return;
     if (workPull?.id === e.pointerId) {
       workPull.far = Math.max(workPull.far, Math.hypot(p.x - workPull.x, p.y - workPull.y));
-      const g = workPull.far >= 14 ? view.pick(p.x, p.y) : null;
-      if (g) session.workPull(workPull.from, { x: g.x * 2, z: g.y * 2 });
+      if (workPull.from && workPull.far >= PULL) session.workPull(workPull.from, onMat(p));
       ctx.diary?.active();
       return;
     }
@@ -896,16 +897,15 @@ export async function mountVillage(ctx, params = {}) {
     }
     if (raidUp) return;
     if (workPull?.id === e.pointerId) {
-      const { from, far } = workPull;
+      const { from, far, x, y } = workPull;
       workPull = null;
-      session.workPull(from, null);
-      if (e.type !== 'pointerup' || busy) return;
-      const to = far >= 14 ? workUnder(p, view, session.workTargets().filter((s) => s.pull)) : null;
-      if (far < 14) onTap(p);
-      else if (to && to !== from) {
-        ctx.diary?.touch('tap', { on: 'thing', id: from });
-        session.command({ type: 'tap', target: { work: from, to } });
+      if (far < PULL || !from || e.type !== 'pointerup' || busy) {
+        if (from) session.workPull(from, null);
+        if (far < PULL && e.type === 'pointerup' && !busy) onTap(p);
+        return;
       }
+      ctx.diary?.touch('tap', { on: 'thing', id: from });
+      session.command({ type: 'tap', target: { work: from, at: onMat({ x, y }), drop: onMat(p) } });
       return;
     }
     if (stick.active && stick.id === e.pointerId) {

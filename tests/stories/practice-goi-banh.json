@@ -1,8 +1,8 @@
 {
   "name": "practice-goi-banh",
   "about": {
-    "vi": "Luyện tập gói bánh chưng: đường link đưa An đến chiếu của bà. An chọn hai lá giống nhau cho kín khung, xếp gạo, đậu, thịt, đậu, gạo, rồi buộc lạt. Xong hai cái bánh, bà cảm ơn, An về chỗ cũ.",
-    "en": "Practice of the wrap: the link takes An to the mat of bà. An puts two leaves of one shape together so that they cover the frame, lays rice, beans, meat, beans, and rice, and ties the strings. After two cakes bà says thank you, and An goes back."
+    "vi": "Luyện tập gói bánh chưng: đường link đưa An đến chiếu của bà. An xếp một lá to và hai lá nhỏ cho kín khung, xếp gạo, đậu, thịt, đậu, gạo, rồi buộc lạt. Cái bánh sau An xếp bốn lá nhỏ. Xong hai cái bánh, bà cảm ơn, An về chỗ cũ.",
+    "en": "Practice of the wrap: the link takes An to the mat of bà. An covers the frame with one large leaf and two small ones, lays rice, beans, meat, beans, and rice, and ties the strings. For the second cake An takes four small leaves. After two cakes bà says thank you, and An goes back."
   },
   "profile": {
     "name": "An",
@@ -35,7 +35,7 @@
       "expect": [
         {
           "text": {
-            "shown": "tet.goi.parts.ask.2"
+            "shown": "tet.goi.parts.ask.0"
           }
         }
       ]
@@ -44,7 +44,7 @@
       "do": {
         "type": "tap",
         "target": {
-          "work": "part1"
+          "work": "part0"
         }
       }
     },
@@ -63,7 +63,26 @@
       "do": {
         "type": "tap",
         "target": {
-          "work": "part4"
+          "work": "part2"
+        }
+      }
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "do": {
+        "type": "hands"
+      }
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "part3"
         }
       }
     },
@@ -208,7 +227,7 @@
         },
         {
           "text": {
-            "shown": "tet.goi.parts.ask.4"
+            "shown": "tet.goi.parts.ask.1"
           }
         }
       ]
@@ -217,7 +236,7 @@
       "do": {
         "type": "tap",
         "target": {
-          "work": "part1"
+          "work": "part0"
         }
       }
     },

@@ -13,12 +13,12 @@ export function taskOf(grade, n, rng) {
     return { kind: 'square', n: a, skill: 'math.shapes', level: 1, choices: [{ id: 'long', ...long }, { id: 'square', w: a, d: a }], right: 'square' };
   }
   if (g === 1) {
-    // The square from two or from four parts: rectangles (half), triangles (half), and small squares (a fourth).
-    const need = n % 2 ? 4 : 2;
-    const half = rng.next() < 0.5 ? 'half' : 'corner';
-    const other = half === 'half' ? 'corner' : 'half';
-    const list = need === 2 ? ['small', half, other, 'small', half] : [half, 'small', 'small', other, 'small', 'small'];
-    return { kind: 'parts', n: 4, skill: 'math.shape.compose', level: need === 2 ? 1 : 2, need, choices: list.map((shape, i) => ({ id: `part${i}`, shape })), fits: need === 2 ? half : 'small' };
+    // The square from parts: rectangles (half), triangles (corner), and small squares (a fourth). Each way that covers
+    // the bottom is right (#227). The first two parts that a press takes do not go together, so a press with no touch
+    // never covers the frame.
+    const main = rng.next() < 0.5 ? 'half' : 'corner';
+    const list = n % 2 ? ['small', 'corner', 'small', 'half', 'small', 'small'] : main === 'half' ? ['small', 'corner', 'half', 'small', 'half'] : ['small', 'corner', 'corner', 'small', 'half'];
+    return { kind: 'parts', n: 4, skill: 'math.shape.compose', level: n % 2 ? 2 : 1, choices: list.map((shape, k) => ({ id: `part${k}`, shape })) };
   }
   if (g === 2) {
     const a = 3 + (n % 2);
@@ -59,19 +59,30 @@ export function offOf(task, id) {
   return id === task.right ? 0 : -1;
 }
 
-// The square of the parts: do these shapes cover it with no gap? The square has four fourths.
-const FOURTHS = { small: 1, half: 2, corner: 2 };
-export function covers(shapes, need) {
-  if (shapes.length !== need) return false;
-  const sum = shapes.reduce((a, s) => a + FOURTHS[s], 0);
-  // Two halves close the square only when they have one shape.
-  return sum === 4 && new Set(shapes).size === 1;
+// The square of the parts. It has four fourths; the triangles cut two of them in halves: a (at the back) in a1 and a2, d
+// (in front) in d1 and d2. The places of a shape, each with the parts of the square that it covers, in the order in
+// which a leaf looks for a free place. at: the column and the row of its corner; turn: a triangle on the other side.
+export const PLACES_OF = Object.freeze({
+  small: [{ at: [0, 0], of: ['a1', 'a2'] }, { at: [0, 1], of: ['c'] }, { at: [1, 0], of: ['b'] }, { at: [1, 1], of: ['d1', 'd2'] }],
+  half: [{ at: [0, 0], of: ['a1', 'a2', 'c'] }, { at: [1, 0], of: ['b', 'd1', 'd2'] }],
+  corner: [{ at: [0, 0], of: ['a1', 'c', 'd1'] }, { at: [1, 0], turn: 1, of: ['a2', 'b', 'd2'] }],
+});
+const ALL = ['a1', 'a2', 'b', 'c', 'd1', 'd2'];
+// laid: [{ shape, place (an index of PLACES_OF[shape]) }]
+const taken = (laid) => new Set(laid.flatMap((l) => PLACES_OF[l.shape][l.place].of));
+export const openOf = (laid) => { const t = taken(laid); return ALL.filter((x) => !t.has(x)); };
+export const covers = (laid) => openOf(laid).length === 0;
+// The first free place where a leaf fits, or -1.
+export function placeOf(shape, laid) {
+  const open = new Set(openOf(laid));
+  return PLACES_OF[shape].findIndex((p) => p.of.every((x) => open.has(x)));
 }
-// The place of each part in the square, in fourths: [x, z, turn] of its corner. A part that finds no free place lies
-// over another one, and a gap stays.
-export function placeOf(shape, i) {
-  if (shape === 'small') return [[0, 0], [1, 0], [0, 1], [1, 1]][i % 4];
-  return [i % 2, 0];
+// The next leaf on the way to a square with no gap (its index in the list of free shapes), or -1 when these leaves on
+// the floor cannot be a part of one.
+export function nextPart(free, laid) {
+  if (covers(laid)) return -1;
+  const ends = (list, on) => covers(on) || list.some((shape, i) => { const place = placeOf(shape, on); return place >= 0 && ends(list.filter((_, k) => k !== i), [...on, { shape, place }]); });
+  return free.findIndex((shape, i) => { const place = placeOf(shape, laid); return place >= 0 && ends(free.filter((_, k) => k !== i), [...laid, { shape, place }]); });
 }
 
 // The next layer: rice, bean, meat, bean, rice.

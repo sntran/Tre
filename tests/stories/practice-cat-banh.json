@@ -1,8 +1,8 @@
 {
   "name": "practice-cat-banh",
   "about": {
-    "vi": "Luyện tập cắt bánh bằng lạt: đường link đưa An đến sân nhà bà. An bóc lá, đặt một sợi lạt lệch, kéo: miếng to, miếng bé. Cái bánh sau An kéo lạt qua chính giữa, hai bà cháu bằng nhau. Rồi bốn người ăn: hai sợi qua giữa, bốn phần đều nhau. An về chỗ cũ.",
-    "en": "Practice of the cut with strings: the link takes An to the yard of bà. An opens the leaves and lays a string that is not in the middle: a big and a small piece. On the next cake the finger pulls a string over the middle, and the two shares are the same. Then four people eat: two strings over the middle. An goes back."
+    "vi": "Luyện tập cắt bánh bằng lạt: đường link đưa An đến sân nhà bà. An bóc lá, chạm vào bánh bên cạnh chỗ giữa, bấm nút cho sợi lạt nằm đúng đó, kéo: miếng to, miếng bé. Cái bánh sau An kéo lạt qua chính giữa, hai bà cháu bằng nhau. Rồi bốn người ăn: hai sợi qua giữa, bốn phần đều nhau. An về chỗ cũ.",
+    "en": "Practice of the cut with strings: the link takes An to the yard of bà. An opens the leaves and touches the cake beside the middle, and the button lays the string there: a big and a small piece. On the next cake the finger pulls a string over the middle, and the two shares are the same. Then four people eat: two strings over the middle. An goes back."
   },
   "profile": { "name": "An", "grade": 1, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "prologue.started": true } },
   "practice": "cat-banh",
@@ -10,15 +10,15 @@
     { "wait": 0.5 },
     { "expect": [{ "text": { "shown": "tet.cat.open" } }] },
     { "do": { "type": "hands" } }, { "wait": 0.6 },
-    { "do": { "type": "tap", "target": { "work": "c0p6" } } }, { "wait": 0.3 },
-    { "do": { "type": "tap", "target": { "work": "c0p66" } } }, { "wait": 0.3 },
+    { "do": { "type": "tap", "target": { "work": "cake0", "at": { "x": 18736.5, "z": 12546.2 } } } }, { "wait": 0.3 },
+    { "do": { "type": "hands" } }, { "wait": 0.5 },
     { "do": { "type": "hands" } }, { "wait": 8.5 },
-    { "expect": [{ "text": { "shown": "tet.cat.ask.2" } }, { "text": { "shown": "tet.cat.uneven" } }] },
-    { "do": { "type": "tap", "target": { "work": "c0p12", "to": "c0p60" } } }, { "wait": 0.3 },
+    { "expect": [{ "text": { "shown": "tet.cat.ask.2" } }, { "text": { "shown": "tet.cat.bigger" } }] },
+    { "do": { "type": "tap", "target": { "work": "cake0", "at": { "x": 18734.4, "z": 12545.2 }, "drop": { "x": 18734.4, "z": 12553.6 } } } }, { "wait": 0.3 },
     { "do": { "type": "hands" } }, { "wait": 12.5 },
     { "expect": [{ "text": { "shown": "tet.cat.good" } }, { "text": { "shown": "tet.cat.thanks.grandma" } }, { "text": { "shown": "tet.cat.ask.4" } }] },
-    { "do": { "type": "tap", "target": { "work": "c0p0", "to": "c0p48" } } }, { "wait": 0.3 },
-    { "do": { "type": "tap", "target": { "work": "c0p24", "to": "c0p72" } } }, { "wait": 0.3 },
+    { "do": { "type": "tap", "target": { "work": "cake0", "at": { "x": 18730.2, "z": 12545.2 }, "drop": { "x": 18738.6, "z": 12553.6 } } } }, { "wait": 0.3 },
+    { "do": { "type": "tap", "target": { "work": "cake0", "at": { "x": 18738.6, "z": 12545.2 }, "drop": { "x": 18730.2, "z": 12553.6 } } } }, { "wait": 0.3 },
     { "do": { "type": "hands" } }, { "wait": 14 },
     { "expect": [{ "text": { "shown": "tet.cat.good" } }, { "text": { "shown": "dlg.grandma.practice.end.n1" } }] }
   ]

@@ -82,7 +82,9 @@ export function createTet(ctx) {
     const left = () => run.guests.map((g, i) => ({ ...g, i })).filter((g) => !run.greeted.has(g.i));
     begin({
       key: 'greet', act: 'greet', icon: 'hand-give', show: () => left()[0] && `g${left()[0].i}`,
-      spots: () => left().map((g) => ({ id: `g${g.i}`, u: g.at[0], v: g.at[1], up: 2, r: 2.8 })),
+      spots: () => left().map((g) => ({ id: `g${g.i}`, who: g.who, u: g.at[0], v: g.at[1], up: 2, r: 2.8 })),
+      // A touch on a guest is the greeting.
+      pick(id) { this.press(id); return true; },
       press(id) {
         if (run.talks > 0) return; // one person talks at a time
         const i = Number(id.slice(1));
@@ -132,16 +134,23 @@ export function createTet(ctx) {
     });
     let asked = 0;
     begin({
-      key: 'last', act: 'give', icon: 'hand-give', ask: [LINES.who], told: [LINES.help], show: () => adviceOf(run.sets),
-      spots: () => takers.map((t) => ({ id: t.id, u: t.at[0], v: t.at[1], up: 2, r: 2.8, look: cakeKey(own()[0]) })),
+      key: 'last', act: 'give', icon: 'hand-give', ask: [LINES.who], askAt: 'cake', told: [LINES.help], show: () => adviceOf(run.sets),
+      spots: () => [...takers.map((t) => ({ id: t.id, who: t.who, u: t.at[0], v: t.at[1], up: 2, r: 2.8, look: cakeKey(own()[0]) })), { id: 'cake', u: CAKE[0], v: CAKE[1], r: 2 }],
+      // A finger pulls the cake to a person.
+      pull(id, from, to) {
+        const near = takers.map((t) => ({ t, d: Math.hypot(t.at[0] - to[0], (t.at[1] - 2 - to[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0];
+        if (id !== 'cake' || near.d > 4) return false;
+        give(near.t);
+        return true;
+      },
       press(id, { chose }) {
         const step = table.step();
         step.idle = 0;
         // Only the child knows for whom the cake is: a press with no touch on a person gives it to nobody.
-        if (!chose && !step.helped) {
+        if ((!chose && !step.helped) || id === 'cake') {
           asked += 1;
           if (asked >= ASKS) table.help();
-          else say(LINES.who);
+          else table.tell(LINES.who, 'cake');
           return;
         }
         give(takers.find((t) => t.id === id));
@@ -198,12 +207,9 @@ export function createTet(ctx) {
     marks: () => table.marks(),
     lights: () => table.lights(),
     sounds: () => (run ? { tet: true } : null),
-    touch(id) {
-      const took = table.touch(id);
-      // A touch on a guest is the greeting.
-      if (took && table.sits() && table.step()?.key === 'greet') table.press();
-      return took;
-    },
+    touch: (id, o) => table.touch(id, o),
+    drag: (from, to) => table.drag(from, to),
+    hand: () => table.hand(),
     help: () => table.wave(),
     tick(dt) {
       if (run?.talks > 0) run.talks -= dt;

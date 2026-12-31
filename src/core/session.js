@@ -8867,7 +8867,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const e = getEntity(state, id);
       const heap = heapOf(e);
       if (heap?.zone?.rule === 'line') bobs.push(id);
-      if (e?.zone) zones.add(e.id);
+      // The place of a help with no thing of its own (src/works/table.js).
+      if (e?.mark) long.push({ ...e.position, r: e.mark.r });
+      else if (e?.zone) zones.add(e.id);
       else if (heap?.zone?.rule === 'heap') zones.add(heap.id);
       // A plank of a pile or of a gap: a ring around all of its length (#85: the ring under a plank
       // did not show, and the shorter planks did not look different; #90: the last plank to take
@@ -9154,7 +9156,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // a touch on another person ends the sitting: the child stands up and goes there.
     if (target.work && !holding()) {
       // The play diary hears that the touch chose a thing (the string goes to it): it is no dead touch.
-      if (works.touch(target.work, { to: target.to ?? null })) emit({ type: 'chose', id: target.work });
+      if (works.touch(target.work, { at: target.at ?? null, drop: target.drop ?? null })) emit({ type: 'chose', id: target.work });
       return;
     }
     if (works.sits()) {
@@ -10991,6 +10993,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The finger pulls from a thing of a work to a point of the ground (half blocks); null: the finger is up.
     workPull: (from, to) => works.drag(from, to),
     workTargets: () => (screen || holding() ? [] : works.targets()),
+    // What a child who knows the right place does now at the mat (the robots of #227).
+    workHand: () => (screen ? null : works.hand()),
     workState: (id) => works.state(id),
     workLights: () => works.lights(),
     workSky: () => works.sky(),

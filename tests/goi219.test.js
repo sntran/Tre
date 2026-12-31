@@ -7,7 +7,7 @@ import { runHeadless } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
-import { taskOf, offOf, covers, nextLayer, LAYERS } from '../src/works/goi-banh/rules.js';
+import { taskOf, offOf, covers, nextLayer, LAYERS, placeOf, nextPart } from '../src/works/goi-banh/rules.js';
 import { trayKey, fillKey, frameKey, cakeKey, roundKey, spillKey } from '../src/works/goi-banh/view.js';
 import { LINES } from '../src/works/goi-banh/data.js';
 import { tetLook, tetThing } from '../src/world/tetthings.js';
@@ -31,6 +31,19 @@ async function open(grade, seed = 7) {
   run(1);
   return { s, heard, run, st, tap, press, until, said: (key) => heard.filter((e) => e.type === 'open' && e.textKey === key).length };
 }
+// Each way to cover the frame with some of these leaves: lists of their numbers, in the order in which they go in.
+function waysOfLeaves(shapes) {
+  const out = [];
+  const go = (used, laid) => {
+    if (covers(laid)) { out.push(used); return; }
+    for (const [i, shape] of shapes.entries()) {
+      const place = used.includes(i) ? -1 : placeOf(shape, laid);
+      if (place >= 0) go([...used, i], [...laid, { shape, place }]);
+    }
+  };
+  go([], []);
+  return out;
+}
 // One cake with the right finds. Return the count of touches and presses.
 function cake(g, wrong = false) {
   let n = 0;
@@ -47,8 +60,8 @@ function cake(g, wrong = false) {
   const { kind } = g.st().task;
   if (kind === 'square') find('frame');
   if (kind === 'parts') {
-    const t = g.st().task;
-    for (const c of t.choices.filter((x) => x.shape === t.fits).slice(0, t.need)) act(c.id);
+    const shapes = g.st().task.choices.map((c) => c.shape);
+    for (const c of waysOfLeaves(shapes)[0]) act(`part${c}`);
     act('cake');
   }
   if (['rows', 'cover', 'blocks'].includes(kind)) find(kind);
@@ -67,11 +80,14 @@ test('the numbers: each grade has one right find, the others are too small and t
   for (let grade = 0; grade <= 5; grade++) for (let seed = 1; seed <= 20; seed++) {
     const rng = createRng(seed);
     const [a, b] = [taskOf(grade, 0, rng), taskOf(grade, 1, rng)];
-    assert.notDeepEqual([a.n, a.h, a.need], [b.n, b.h, b.need], `grade ${grade}, seed ${seed}`);
+    assert.notDeepEqual([a.n, a.h, a.choices.map((c) => c.shape)], [b.n, b.h, b.choices.map((c) => c.shape)], `grade ${grade}, seed ${seed}`);
     for (const t of [a, b]) {
       if (t.kind === 'parts') {
-        assert.ok(t.choices.filter((c) => c.shape === t.fits).length >= t.need);
-        assert.ok(covers(Array(t.need).fill(t.fits), t.need));
+        // The leaves cover the frame, and the first two (the presses with no touch) do not fit together.
+        const shapes = t.choices.map((c) => c.shape);
+        assert.ok(nextPart(shapes, []) >= 0);
+        const first = [{ shape: shapes[0], place: placeOf(shapes[0], []) }];
+        assert.equal(placeOf(shapes[1], first), -1, `${shapes}`);
         continue;
       }
       assert.ok(t.choices.some((c) => c.id === t.right));
@@ -118,14 +134,40 @@ test('a find that does not fit: the world shows it, the child tries again, and t
   }
 });
 
-test('grade 1: a frame that is not covered loses its rice, and the leaves come back', async () => {
+test('grade 1: a leaf with no place stays on the mat, and only a true gap loses the rice (#227)', async () => {
+  // Two large ones, two triangles, four small ones, and one large with two small ones: each is a square with no gap.
+  const kinds = new Set();
+  for (const list of [['small', 'corner', 'half', 'small', 'half'], ['small', 'corner', 'corner', 'small', 'half'], ['small', 'corner', 'small', 'half', 'small', 'small']]) {
+    for (const way of waysOfLeaves(list)) kinds.add(way.map((i) => list[i]).sort().join());
+  }
+  assert.deepEqual([...kinds].sort(), ['corner,corner', 'half,half', 'half,small,small', 'small,small,small,small']);
+  for (const seed of [7, 8, 9]) {
+    const g = await open(1, seed);
+    const shapes = g.st().task.choices.map((c) => c.shape);
+    for (const way of waysOfLeaves(shapes)) {
+      const h = await open(1, seed);
+      for (const i of way) { h.tap(`part${i}`); h.press(); }
+      h.tap('cake');
+      h.press();
+      h.until(() => h.st().part === 'layers');
+      assert.deepEqual([h.said(LINES.parts.miss), h.said(LINES.parts.fit), h.said(LINES.parts.full)], [0, 0, 0], `${way.map((i) => shapes[i])}`);
+      assert.ok(h.heard.find((e) => e.type === 'skill').first);
+    }
+    // One more leaf when the frame is covered.
+    for (const i of waysOfLeaves(shapes)[0]) { g.tap(`part${i}`); g.press(); }
+    const more = shapes.findIndex((_, i) => !waysOfLeaves(shapes)[0].includes(i));
+    g.tap(`part${more}`);
+    g.press();
+    assert.deepEqual([g.said(LINES.parts.full), g.said(LINES.parts.miss)], [1, 0]);
+  }
+  // A true gap: a triangle and a small one, and no leaf fits any more.
   const g = await open(1);
   const t = g.st().task;
-  const odd = t.choices.find((c) => c.shape !== t.fits).id;
-  g.tap(odd);
+  g.tap(t.choices.find((c) => c.shape === 'corner').id);
   g.press();
-  g.tap(t.choices.find((c) => c.shape === t.fits).id);
+  g.tap(t.choices.find((c) => c.shape === 'small').id);
   g.press();
+  assert.equal(g.said(LINES.parts.miss), 0);
   g.tap('cake');
   g.press();
   g.run(1);

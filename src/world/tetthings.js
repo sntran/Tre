@@ -45,7 +45,20 @@ function leaf(name, x, y, z, long, wide, along, color = 'green') {
   ];
 }
 
+// The half of the size of a thing on the ground, along x and along z: [x, z] (half blocks), or null.
+export function extentOf(key) {
+  const look = tetLook(key ?? '');
+  if (!look) return null;
+  const parts = tetThing(look).parts;
+  return [0, 2].map((i) => Math.max(...parts.map((q) => Math.abs(q.at[i]) + q.size[i] / 2)));
+}
+
 const THINGS = {
+  // The pale ring around a thing that the child chose: x and z are half of its size in eighths of a half block.
+  vanh: (x = 8, z = 8) => {
+    const [X, Z] = [num(x), num(z)];
+    return still([box('n', -X, X, 0, 0.1, -Z, -Z + 0.2, 'paper'), box('s', -X, X, 0, 0.1, Z - 0.2, Z, 'paper'), box('w', -X, -X + 0.2, 0, 0.1, -Z + 0.2, Z - 0.2, 'paper'), box('e', X - 0.2, X, 0, 0.1, -Z + 0.2, Z - 0.2, 'paper')], 0.12);
+  },
   'la-dong': () => still(leaf('leaf', 0, 0, 0, 3.6, 1.3, 'x'), 0.2),
   'la-pile': (n = 4) => still(Array.from({ length: Number(n) }, (_, i) => leaf(`l${i}`, (i % 2) * 0.2, i * 0.1, (i % 3) * 0.12, 3.6, 1.3, 'x', i % 2 ? 'greenDeep' : 'green')).flat(), 0.2 + n * 0.1),
   'lat-pile': () => still([...[-0.5, -0.25, 0, 0.25, 0.5].map((z, i) => box(`s${i}`, -1.9 + i * 0.12, 1.9 + (i % 2) * 0.2, 0, 0.12, z - 0.07, z + 0.07, i % 2 ? 'yellowPale' : 'paperDeep')), box('tie', -0.12, 0.12, 0, 0.2, -0.62, 0.62, 'ochre')], 0.3),
@@ -53,7 +66,8 @@ const THINGS = {
     const len = Number(n) * UNIT;
     return still([box('string', 0, len, 0, 0.14, -0.13, 0.13, 'yellowPale'), ...Array.from({ length: Number(n) + 1 }, (_, i) => box(`m${i}`, i * UNIT - 0.04, i * UNIT + 0.04, 0.13, 0.17, -0.2, 0.2, i % 5 ? 'ochre' : 'vermilion', { mark: true }))], 0.2);
   },
-  'lat-cut': (n = 64) => still([box('string', -num(n) / 2, num(n) / 2, 0, 0.16, -0.14, 0.14, 'paper'), box('end0', -num(n) / 2 - 0.1, -num(n) / 2 + 0.3, -0.02, 0.17, -0.13, 0.13, 'ochre'), box('end1', num(n) / 2 - 0.3, num(n) / 2 + 0.1, -0.02, 0.17, -0.13, 0.13, 'ochre')], 0.2),
+  // A string on the cake; pale: only its marks, before the child lays it.
+  'lat-cut': (n = 64, pale = 0) => (Number(pale) ? still(Array.from({ length: Math.max(2, Math.round(num(n) / 0.9)) }, (_, i, all = Math.max(2, Math.round(num(n) / 0.9))) => { const x = -num(n) / 2 + ((i + 0.5) * num(n)) / all; return box(`d${i}`, x - 0.24, x + 0.24, 0, 0.1, -0.12, 0.12, 'paper', { noInk: true }); }), 0.2) : still([box('string', -num(n) / 2, num(n) / 2, 0, 0.16, -0.14, 0.14, 'paper'), box('end0', -num(n) / 2 - 0.1, -num(n) / 2 + 0.3, -0.02, 0.17, -0.13, 0.13, 'ochre'), box('end1', num(n) / 2 - 0.3, num(n) / 2 + 0.1, -0.02, 0.17, -0.13, 0.13, 'ochre')], 0.2)),
   'rice-sack': () => still([box('sack', -0.85, 0.85, 0, 1.5, -0.7, 0.7, 'paperDeep'), box('belly', -1, 1, 0.15, 1, -0.82, 0.82, 'paperDeep'), box('roll', -0.92, 0.92, 1.4, 1.65, -0.78, 0.78, 'paper'), box('rice', -0.72, 0.72, 1.62, 1.78, -0.58, 0.58, 'diep')], 1.8),
   'tet-bowl': (kind = 'rice') => {
     const parts = [box('basket', -0.85, 0.85, 0, 0.7, -0.85, 0.85, 'ochre'), box('rim', -0.95, 0.95, 0.62, 0.82, -0.95, 0.95, 'wood'), box('in', -0.78, 0.78, 0.8, 0.98, -0.78, 0.78, RAW[kind] ?? 'diep'), box('top', -0.5, 0.5, 0.96, 1.16, -0.5, 0.5, RAW[kind] ?? 'diep')];
@@ -68,7 +82,8 @@ const THINGS = {
     return still([...leaf('n', 0, 0, -z * 0.55, z * 1.1 + 1, x * 0.92, 'z', 'greenDeep'), ...leaf('s', 0, 0, z * 0.55, z * 1.1 + 1, x * 0.92, 'z', 'green'), ...leaf('w', -x * 0.55, 0.05, 0, x * 1.1 + 1, z * 0.92, 'x', 'green'), ...leaf('e', x * 0.55, 0.05, 0, x * 1.1 + 1, z * 0.92, 'x', 'greenDeep')], 0.2);
   },
   // The open frame of leaves. grid: 1 squares on the floor, 2 marks at two sides, 3 no floor yet, 10 + h: marks at two
-  // sides and h blocks up. gap: the wall on the right does not close.
+  // sides and h blocks up. gap: 1 the wall on the right does not close; 2 the two sides to the child are open, so that
+  // one sees all the layers (the cake of bà).
   khung: (w = 4, d = 4, layers = '0', grid = 0, gap = 0) => {
     const W = (Number(w) * UNIT) / 2;
     const D = (Number(d) * UNIT) / 2;
@@ -83,7 +98,9 @@ const THINGS = {
     }
     const top = Math.max(0.55, Math.min(FRAME_HIGH, y - 0.25));
     // The four walls of leaves; the two walls to the camera (+x and +z) are low, so that the child sees the layers.
-    parts.push(box('wn', -W - WALL, W + WALL, 0.1, FRAME_HIGH, -D - WALL, -D, 'greenDeep'), box('ww', -W - WALL, -W, 0.1, FRAME_HIGH, -D, D, 'green'), box('ws', -W - WALL, W + (Number(gap) ? -1 : WALL), 0.1, top, D, D + WALL, 'green'), box('we', W, W + WALL, 0.1, top, -D, D - (Number(gap) ? 1 : 0), 'greenDeep'));
+    parts.push(box('wn', -W - WALL, W + WALL, 0.1, FRAME_HIGH, -D - WALL, -D, 'greenDeep'), box('ww', -W - WALL, -W, 0.1, FRAME_HIGH, -D, D, 'green'));
+    if (Number(gap) === 2) parts.push(box('flapS', -W - WALL, W, 0, 0.1, D, D + 1, 'green'), box('flapE', W, W + 1, 0, 0.1, -D, D, 'greenDeep'));
+    else parts.push(box('ws', -W - WALL, W + (Number(gap) ? -1 : WALL), 0.1, top, D, D + WALL, 'green'), box('we', W, W + WALL, 0.1, top, -D, D - (Number(gap) ? 1 : 0), 'greenDeep'));
     if (g && g !== 3 && !fill.length) {
       const inside = g === 1;
       for (let i = 1; i < Number(w); i++) parts.push(inside ? box(`gx${i}`, -W + i * UNIT - 0.03, -W + i * UNIT + 0.03, 0.2, 0.23, -D, D, 'greenDeep', { mark: true }) : box(`gx${i}`, -W + i * UNIT - 0.06, -W + i * UNIT + 0.06, FRAME_HIGH - 0.02, FRAME_HIGH + 0.05, -D - WALL - 0.05, -D + 0.05, 'yellow', { mark: true }));
@@ -301,7 +318,7 @@ const THINGS = {
     const parts = [box('board', -W - 0.14, W + 0.14, 0.2, 3.1, -0.2, 0, 'wood'), box('sky', -W, W, 0.35, 2.95, 0, 0.06, sky), box('land', -W, W, 0.35, 1.05, 0.06, 0.1, land)];
     if (k === 0) parts.push(box('sun', -0.4, 0.4, 1.9, 2.7, 0.06, 0.12, 'yellow'), box('sunB', -0.55, 0.55, 2.05, 2.55, 0.06, 0.11, 'yellow'));
     if (k === 1) parts.push(box('sun', -0.6, 0.6, 1.05, 1.6, 0.06, 0.09, 'vermilion'), box('sunB', -0.4, 0.4, 1.05, 1.8, 0.06, 0.09, 'vermilion'), box('bird', 0.5, 0.95, 2.3, 2.4, 0.06, 0.09, 'ink'));
-    if (k === 2) parts.push(box('moon', -0.75, -0.05, 1.75, 2.55, 0.06, 0.1, 'yellowPale'), box('dark', -0.45, 0.1, 1.95, 2.6, 0.1, 0.12, 'indigo'), ...[[0.7, 2.5], [0.5, 1.5], [-0.9, 1.35], [1, 1.9]].map(([x, y], n) => box(`star${n}`, x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0.06, 0.1, 'paper')));
+    if (k === 2) parts.push(...[[0.7, 2.5], [0.4, 1.5], [-0.9, 1.35], [1, 1.9], [-0.4, 2.65], [0.15, 2.1], [-1, 2.15], [-0.45, 1.75], [1.1, 1.3], [0.95, 2.75], [-0.05, 1.3], [-1.1, 2.7]].map(([x, y], n) => box(`star${n}`, x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0.06, 0.1, 'paper')));
     // The morning: half a sun over the land, and a rooster.
     if (k === 3) parts.push(box('sun', -1.1, -0.2, 1.05, 1.5, 0.06, 0.09, 'yellow'), box('sunB', -0.95, -0.35, 1.05, 1.7, 0.06, 0.09, 'yellow'), box('body', 0.3, 0.9, 1.15, 1.6, 0.1, 0.14, 'vermilion'), box('neck', 0.25, 0.5, 1.5, 2, 0.1, 0.14, 'vermilion'), box('comb', 0.2, 0.5, 2, 2.15, 0.1, 0.14, 'yellow'), box('tail', 0.85, 1.1, 1.4, 1.95, 0.1, 0.14, 'ink'));
     return still(parts, 3.2);
@@ -365,7 +382,6 @@ const THINGS = {
     return still(parts, CUT_HIGH + 0.3);
   },
   // The knot on a peg: the end of a string that a hand holds.
-  nut: () => still([box('knot', -0.26, 0.26, 0, 0.42, -0.26, 0.26, 'vermilion'), box('tail', -0.08, 0.08, -0.7, 0, -0.08, 0.3, 'vermilion')], 0.5),
 };
 // The torch: the way from one notch to the next (half blocks), and how high it lies.
 export const torchStep = (n) => Math.min(1.5, 13 / Math.max(1, Number(n)));

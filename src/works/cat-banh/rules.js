@@ -20,6 +20,65 @@ export const pegsOf = (step) => Array.from({ length: (4 * SIDE) / step }, (_, i)
 const sidesOf = (peg) => { const i = Math.floor(peg / SIDE) % 4; return peg % SIDE ? [i] : [i, (i + 3) % 4]; };
 export const cuts = (a, b) => a !== b && !sidesOf(a).some((s) => sidesOf(b).includes(s));
 
+// ---------------------------------------------------------------- The finger on the cake (#227)
+export const sameLine = (x, y) => (x[0] === y[0] && x[1] === y[1]) || (x[0] === y[1] && x[1] === y[0]);
+const inside = (k) => Math.max(-H, Math.min(H, k));
+// The straight strings through the notch at x or at z (units from the middle).
+const along = (x) => [x + H, 5 * H - x];
+const across = (z) => [3 * H + z, 7 * H - z];
+const CORNER = 4; // so near to a corner, the finger means the notch of the corner
+const NEAR = 2.2; // so near to a string, the finger means the string
+// How far a point is from a string.
+export function farFrom([x, z], [a, b]) {
+  const [[ax, az], [bx, bz]] = [pointOf(a), pointOf(b)];
+  return Math.abs((bx - ax) * (z - az) - (bz - az) * (x - ax)) / Math.hypot(bx - ax, bz - az);
+}
+// The strings that a finger at a point of the cake can mean, the first one first: straight across through the notch
+// that is nearest to the finger, then the other way, and at the middle from corner to corner. lying: the strings of
+// this cake; they are not in the list. last: the string that the child laid before: at the middle, its partner is first.
+export function linesAt([px, pz], step, lying = [], last = null) {
+  const [x, z] = [inside(px), inside(pz)];
+  const notch = (k) => Math.max(step - H, Math.min(H - step, Math.round(k / step) * step));
+  const [xs, zs] = [notch(x), notch(z)];
+  const middle = xs === 0 && zs === 0;
+  const near = [along(xs), across(zs)];
+  if (Math.abs(x) > Math.abs(z)) near.reverse();
+  let list = near;
+  if (middle) {
+    list = [...near, ...CORNERS];
+    const i = last ? list.findIndex((w) => sameLine(w, last)) : -1;
+    if (i >= 0) list = [list[i ^ 1], ...list.slice(i < 2 ? 2 : 0, i < 2 ? 4 : 2), list[i]];
+  } else if (H - Math.abs(x) < CORNER && H - Math.abs(z) < CORNER) list = [x * z > 0 ? CORNERS[0] : CORNERS[1], ...near];
+  return list.filter((w) => !lying.some((s) => sameLine(s, w)));
+}
+export const atMiddle = ([x, z], step) => Math.abs(x) <= step / 2 && Math.abs(z) <= step / 2;
+// The string that lies under a finger, or -1.
+export function lyingAt(point, step, lying) {
+  let best = -1;
+  for (const [i, s] of lying.entries()) if (farFrom(point, s) < Math.min(NEAR, step * 0.45) && (best < 0 || farFrom(point, s) < farFrom(point, lying[best]))) best = i;
+  return best;
+}
+// The string of a pull from one point to another: it goes on to the two edges, and its ends go to the nearest notches.
+// A pull that is almost straight is straight. from: a peg where the string is tied already. Null: no cut.
+export function pullLine(from, to, step, peg = null) {
+  const a = peg === null ? from : pointOf(peg);
+  let [dx, dz] = [to[0] - a[0], to[1] - a[1]];
+  if (Math.hypot(dx, dz) < 1) return null;
+  const mid = [(a[0] + to[0]) / 2, (a[1] + to[1]) / 2];
+  if (peg === null && Math.abs(dx) < Math.abs(dz) * 0.2) dx = 0;
+  else if (peg === null && Math.abs(dz) < Math.abs(dx) * 0.2) dz = 0;
+  const base = peg === null ? mid : a;
+  // Where the line leaves the cake, in the two directions.
+  const ends = [1, -1].map((s) => {
+    let t = Infinity;
+    for (const [p, d] of [[base[0], dx * s], [base[1], dz * s]]) if (Math.abs(d) > EPS) t = Math.min(t, (Math.sign(d) * H - p) / d);
+    return [base[0] + dx * s * t, base[1] + dz * s * t];
+  });
+  const snap = (p) => pegsOf(step).map((q) => ({ q, d: Math.hypot(pointOf(q)[0] - p[0], pointOf(q)[1] - p[1]) })).sort((u, v) => u.d - v.d)[0].q;
+  const line = [peg ?? snap(ends[1]), snap(ends[0])];
+  return cuts(...line) ? line : null;
+}
+
 export function areaOf(poly) {
   let a = 0;
   for (let i = 0; i < poly.length; i++) {
@@ -135,18 +194,15 @@ export function waysOf(parts, other = null) {
 
 // The rounds of a grade. A round: { kind: 'share' (each person gets the same), people, cakes, other (a way that is not
 // the one of the round before) } or { kind: 'eight' (eight pieces that are the same), gives: [n, …] (so many pieces for
-// each person who asks) or lays: [n, …] (so many pieces that are as much as the piece of bà) }. start: the string of a
-// press with no touch, which is not in the middle (for three cakes it is askew too: three times a fourth and three
-// fourths would be fair for four persons).
+// each person who asks) or lays: [n, …] (so many pieces that are as much as the piece of bà) }.
 export function roundsOf(grade, rng) {
   const g = gradeOf(grade);
-  const start = () => rng.pick([[6, 66], [18, 54], [30, 90], [42, 78]]);
-  const share = (people, extra = {}) => ({ kind: 'share', people, cakes: 1, step: people === 3 ? 4 : 6, parts: people, start: people === 3 ? rng.pick([[4, 68], [20, 52]]) : start(), skill: 'math.shape.shares', level: 1, ...extra });
+  const share = (people, extra = {}) => ({ kind: 'share', people, cakes: 1, step: people === 3 ? 4 : 6, parts: people, skill: 'math.shape.shares', level: 1, ...extra });
   if (g === 0) return [share(2), share(2, { guests: true })];
   if (g === 1) return [share(2), share(4, { level: 2 })];
   if (g === 2) return [share(3, { level: 2 }), share(4, { level: 2 }), share(4, { level: 3, other: true })];
-  const eight = (extra) => ({ kind: 'eight', people: 2, cakes: 1, step: 6, parts: 8, start: start(), skill: 'math.frac.unit', level: 1, ...extra });
+  const eight = (extra) => ({ kind: 'eight', people: 2, cakes: 1, step: 6, parts: 8, skill: 'math.frac.unit', level: 1, ...extra });
   if (g === 3) return [eight({ gives: [1, 2 + Math.floor(rng.next() * 4)] })];
   if (g === 4) return [eight({ lays: rng.shuffle([2, 4]), skill: 'math.frac.equiv' })];
-  return [4, 8].map((people, i) => share(people, { cakes: 3, parts: people, start: rng.pick([[6, 60], [18, 60], [30, 84], [42, 84]]), skill: 'math.frac.division', level: 1 + i }));
+  return [4, 8].map((people, i) => share(people, { cakes: 3, parts: people, skill: 'math.frac.division', level: 1 + i }));
 }

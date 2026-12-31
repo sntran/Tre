@@ -7,9 +7,10 @@ import { runHeadless } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
-import { WHOLE, HALVES, CORNERS, THIRDS, EIGHTHS, pegsOf, cuts, piecesOf, areaOf, shapeOf, shareOut, blockOf, roundsOf, waysOf } from '../src/works/cat-banh/rules.js';
+import { WHOLE, SIDE, HALVES, CORNERS, THIRDS, EIGHTHS, pegsOf, cuts, piecesOf, areaOf, shapeOf, shareOut, blockOf, roundsOf, waysOf, linesAt, lyingAt, pullLine, pointOf } from '../src/works/cat-banh/rules.js';
 import { LINES, SEATS, MANY, EIGHT, ONE, THREE } from '../src/works/cat-banh/data.js';
-import { pieceOf, pegAt, bowlKey, stringOf, BOARD } from '../src/works/cat-banh/view.js';
+import { pieceOf, pegAt, bowlKey, stringOf, onMat, onCake, BOARD, TOP } from '../src/works/cat-banh/view.js';
+import { flat } from '../src/works/table.js';
 import { tetLook, tetThing } from '../src/world/tetthings.js';
 
 const vi = JSON.parse(readFileSync(new URL('../i18n/vi.json', import.meta.url), 'utf8'));
@@ -25,7 +26,17 @@ async function open(grade, seed = 7) {
     s, heard, n: 0,
     run: (sec) => { for (let i = 0; i < sec / STEP; i++) { s.step(); heard.push(...s.events()); } },
     st: () => s.workState('cat-banh'),
-    tap: (id, to = null) => { s.command({ type: 'tap', target: { work: id, ...(to ? { to } : {}) } }); g.n += 1; g.run(0.2); },
+    tap: (id, more = {}) => { s.command({ type: 'tap', target: { work: id, ...more } }); g.n += 1; g.run(0.2); },
+    // The ground point under a finger on a place [x, z] of the top of a cake.
+    ground(c, q) {
+      const set = g.st().task.cakes > 1 ? THREE : ONE;
+      const [u, v] = onMat([0, 0], set.unit, q);
+      const p = flat(u, v - 1.7 * TOP);
+      const e = getEntity(s.state, `cat-banh:cake${c}`).position;
+      return { x: e.x + p.x, z: e.z + p.z };
+    },
+    finger: (q, c = 0) => g.tap(`cake${c}`, { at: g.ground(c, q) }),
+    pullOver: (a, b, c = 0) => g.tap(`cake${c}`, { at: g.ground(c, pointOf(a)), drop: g.ground(c, pointOf(b)) }),
     press: () => { s.command({ type: 'hands' }); g.n += 1; g.run(0.5); },
     until: (ok, sec = 25) => { for (let t = 0; t < sec && !ok(); t += 0.2) g.run(0.2); assert.ok(ok(), `in ${sec} s: ${JSON.stringify(g.st())}`); },
     said: (key) => heard.filter((e) => e.type === 'open' && e.textKey === key).length,
@@ -36,7 +47,7 @@ async function open(grade, seed = 7) {
   g.until(() => g.st().part === 'strings');
   return g;
 }
-const layAll = (g, ways, c = 0) => { for (const [a, b] of ways) { g.tap(`c${c}p${a}`); g.tap(`c${c}p${b}`); } };
+const layAll = (g, ways, c = 0) => { for (const [a, b] of ways) g.pullOver(a, b, c); };
 const pull = (g) => { while (g.st().part === 'strings') g.press(); };
 
 test('the pieces have true areas: they make one cake, and the strings over the middle make the same parts', () => {
@@ -71,15 +82,12 @@ test('the shares: fair is the same area for each person, not only the same numbe
   assert.ok(share([HALVES, HALVES, HALVES], 4).fair && !share([HALVES, HALVES, HALVES], 8).fair);
 });
 
-test('the rounds of each grade: the string of a press with no touch is never fair, and the help is', () => {
+test('the rounds of each grade: the strings of the help are fair, and each one has its notches', () => {
   for (let grade = 0; grade <= 5; grade++) for (let seed = 1; seed <= 30; seed++) {
     for (const r of roundsOf(grade, createRng(seed))) {
       const where = `grade ${grade}, seed ${seed}`;
-      const [a, b] = r.start;
-      assert.ok(cuts(a, b) && pegsOf(r.step).includes(a) && pegsOf(r.step).includes(b), where);
       const all = (strings) => Array(r.cakes).fill(strings).flatMap(piecesOf);
       const fair = (strings) => (r.kind === 'share' ? shareOut(all(strings), r.people).fair : piecesOf(strings).length === 8 && new Set(piecesOf(strings).map((p) => Math.round(areaOf(p)))).size === 1);
-      assert.ok(!fair([r.start]), where);
       for (const last of [null, shapeOf(piecesOf(HALVES)[0]), shapeOf(piecesOf(CORNERS)[0])]) assert.ok(fair(waysOf(r.parts, r.other ? last : null)), where);
       assert.ok(waysOf(r.parts).flat().every((p) => pegsOf(r.step).includes(p)), where);
     }
@@ -125,8 +133,13 @@ test('a string that is not in the middle: everybody sees it, nobody says "wrong"
   const g = await open(1);
   layAll(g, [[6, 66]]);
   g.press();
-  g.until(() => g.said(LINES.uneven) === 1);
-  assert.ok(!/sai|wrong/i.test(vi[LINES.uneven] + en[LINES.uneven]));
+  g.until(() => g.said(LINES.bigger) === 1);
+  assert.ok(!/sai|wrong/i.test(vi[LINES.bigger] + en[LINES.bigger]));
+  // One sees it: the small piece lies on the large one, and the red circle is there (#227).
+  const at = (id) => getEntity(g.s.state, `cat-banh:${id}`).position;
+  const [small, large] = g.st().pieces[0] < g.st().pieces[1] ? ['piece0', 'piece1'] : ['piece1', 'piece0'];
+  assert.ok(Math.hypot(at(small).x - at(large).x, at(small).z - at(large).z) < 0.1 && at(small).y > at(large).y);
+  assert.deepEqual(g.heard.findLast((e) => e.type === 'cue' && e.ids.length)?.ids, [`cat-banh:${large}`]);
   g.until(() => g.st().part === 'strings');
   assert.deepEqual([g.st().round, g.st().strings, g.st().pieces], [0, [[]], []]);
   layAll(g, [HALVES[0]]);
@@ -146,28 +159,96 @@ test('a string that is not in the middle: everybody sees it, nobody says "wrong"
   g.until(() => g.said(LINES.good) === 2);
 });
 
-test('a string is laid with two touches or one pull of the finger, and a touch on its end takes it up again', async () => {
+test('the strings that a finger can mean: straight across through the nearest notch, and at the middle also from corner to corner', () => {
+  assert.deepEqual(linesAt([0, -10], 6)[0], [12, 60], 'from the back to the front');
+  assert.deepEqual(linesAt([10, 0], 6)[0], [36, 84], 'from side to side');
+  assert.deepEqual(linesAt([6.8, -11], 6)[0], [18, 54], 'the notch beside the middle');
+  assert.deepEqual(linesAt([0, 0], 6), [[12, 60], [36, 84], [0, 48], [24, 72]]);
+  assert.deepEqual(linesAt([-11, -11], 6)[0], [0, 48], 'the notch of a corner');
+  assert.deepEqual(linesAt([11, -11.5], 6)[0], [24, 72]);
+  assert.deepEqual(linesAt([0.5, 1], 6, [], [0, 48])[0], [24, 72], 'after one slanted string the other one is next');
+  // No straight touch gives a slanted string away from the corners and the middle, and each string is a cut.
+  for (const step of [4, 6]) for (let x = -12; x <= 12; x += 1.5) for (let z = -12; z <= 12; z += 1.5) {
+    const list = linesAt([x, z], step);
+    assert.ok(list.every(([a, b]) => cuts(a, b) && pegsOf(step).includes(a) && pegsOf(step).includes(b)), `${x} ${z}`);
+    const slanted = ([a, b]) => { const [p, q] = [pointOf(a), pointOf(b)]; return Math.abs(p[0] - q[0]) > 0.1 && Math.abs(p[1] - q[1]) > 0.1; };
+    if (slanted(list[0])) assert.ok(Math.abs(x) > 8 && Math.abs(z) > 8, `${x} ${z}`);
+  }
+  assert.equal(lyingAt([6, 5], 6, [[12, 60], [18, 54]]), 1);
+  assert.equal(lyingAt([3, 5], 6, [[12, 60], [18, 54]]), -1);
+  // A pull goes on to the edges, and a hand that shakes a little pulls a straight string.
+  assert.deepEqual(pullLine([1, -9], [-0.8, 7], 6), [12, 60]);
+  assert.deepEqual(pullLine([-10, -10], [9, 10], 6), [0, 48]);
+  assert.equal(pullLine([0, 0], [0.3, 0.2], 6), null);
+  assert.deepEqual(pullLine([0, 12], [0, -11], 6, 66), [66, 12], 'the other end stays');
+});
+
+test('the button lays the pale string, exactly there; a touch turns it, and a touch on a string takes it up (#227)', async () => {
   const g = await open(1);
-  g.tap('c0p6', 'c0p66');
+  assert.equal(g.st().pale, null);
+  // With no pale string and no string on the cake, the button lays nothing.
+  g.press();
+  assert.deepEqual([g.st().part, g.st().strings, g.said(LINES.touch)], ['strings', [[]], 1]);
+  const seen = [];
+  for (let i = 0; i < 4; i++) { g.finger([0, 0]); seen.push(g.st().pale.line); }
+  assert.deepEqual(seen, [[12, 60], [36, 84], [0, 48], [24, 72]], 'along, across, and from corner to corner');
+  assert.deepEqual(g.st().strings, [[]]);
+  assert.ok(getEntity(g.s.state, 'cat-banh:pale'));
+  g.finger([6, -10]);
+  assert.deepEqual(g.st().pale.line, [18, 54]);
+  g.press();
+  assert.deepEqual([g.st().strings, g.st().pale], [[[[18, 54]]], null]);
+  assert.ok(!getEntity(g.s.state, 'cat-banh:pale'));
+  g.finger([6, 4]);
+  assert.deepEqual([g.st().strings, g.st().pale], [[[]], null], 'the touch takes it up');
+  // A pull lays a string at once, and a pull from its end moves this end.
+  g.pullOver(6, 66);
   assert.deepEqual(g.st().strings, [[[6, 66]]]);
-  g.tap('c0p6'); // the end at peg 6 is free, and the hand holds it at 66
-  assert.deepEqual(g.st().strings, [[]]);
-  g.tap('c0p12');
+  g.pullOver(6, 12);
   assert.deepEqual(g.st().strings, [[[66, 12]]]);
-  g.tap('c0p66', 'c0p60'); // a pull moves the other end
+  g.pullOver(66, 60);
   assert.deepEqual(g.st().strings, [[[12, 60]]]);
-  g.tap('c0p12');
-  g.tap('c0p60'); // the same peg two times: the string is away
-  assert.deepEqual(g.st().strings, [[]]);
-  g.tap('c0p6', 'c0p18');
-  assert.deepEqual(g.st().strings, [[]], 'two pegs of one side');
+  g.pullOver(30, 42);
+  assert.deepEqual(g.st().strings, [[[12, 60]]], 'two notches of one side');
   // The finger shows the loose string, and it goes when the finger is up.
-  assert.ok(g.s.workPull('c0p6', getEntity(g.s.state, 'cat-banh:board0').position));
+  g.s.workPull('cake0', g.ground(0, [-12, 0]));
+  assert.ok(g.s.workPull('cake0', g.ground(0, [5, 0])));
   g.run(0.1);
   assert.ok(getEntity(g.s.state, 'cat-banh:loose'));
-  g.s.workPull('c0p6', null);
+  g.s.workPull('cake0', null);
   g.run(0.1);
   assert.ok(!getEntity(g.s.state, 'cat-banh:loose'));
+  // A pale string waits: the button lays it, and only then it cuts.
+  g.finger([10, 0]);
+  g.press();
+  assert.deepEqual([g.st().part, g.st().strings], ['strings', [[[12, 60], [36, 84]]]]);
+  g.press();
+  assert.equal(g.st().part, 'wait');
+});
+
+test('three cakes: the child does one, bà does the other two in the same way, and a touch makes one of them another way (#227)', async () => {
+  const g = await open(5);
+  g.finger([0, -9], 1);
+  g.press();
+  assert.deepEqual(g.st().strings, [[], [[12, 60]], []]);
+  g.run(2);
+  assert.deepEqual(g.st().strings, [[[12, 60]], [[12, 60]], [[12, 60]]]);
+  g.finger([9, 0], 2);
+  g.press();
+  g.run(2);
+  assert.deepEqual(g.st().strings, [[[12, 60]], [[12, 60]], [[12, 60], [36, 84]]], 'the cake of this touch goes its own way');
+  g.finger([9, 0], 1);
+  g.press();
+  g.run(2);
+  assert.deepEqual(g.st().strings[0], [[12, 60], [36, 84]], 'bà goes on with the last one');
+  g.press();
+  g.until(() => g.said(LINES.each) === 1);
+  assert.ok(g.said(LINES.follow) <= 1);
+  // A press before bà is ready cuts her cakes too.
+  g.until(() => g.st().round === 1 && g.st().part === 'strings');
+  for (const w of EIGHTHS) g.pullOver(...w);
+  g.press();
+  g.until(() => g.said(LINES.each) === 2);
 });
 
 test('grade 2: the same way two times is no mistake, and bà asks for another way', async () => {
@@ -205,7 +286,9 @@ test('grade 3: the person who gets too many gives them back, and the voice says 
 test('the looks: pieces, pegs, strings, and bowls, and no person sits in front of another face', () => {
   const [p] = piecesOf(EIGHTHS);
   const piece = pieceOf(p, [0, 0], 0.35);
-  for (const key of [piece.look, bowlKey(piece.points, 0.42), BOARD(ONE, 6), BOARD(THREE, 4), 'tet:nut', stringOf([0, 0], [3, 4]).look]) assert.ok(tetThing(tetLook(key)).parts.length, key);
+  for (const key of [piece.look, bowlKey(piece.points, 0.42), BOARD(ONE, 6), BOARD(THREE, 4), stringOf([0, 0], [3, 4]).look, stringOf([0, 0], [3, 4], true).look]) assert.ok(tetThing(tetLook(key)).parts.length, key);
+  const back = onCake([1, 2], 0.35, onMat([1, 2], 0.35, [5, -7]));
+  assert.ok(Math.abs(back[0] - 5) < 1e-9 && Math.abs(back[1] + 7) < 1e-9 && SIDE === 24);
   // The pegs of one cake are far enough from each other for a finger.
   for (const set of [ONE, THREE]) {
     const [a, b] = [pegAt([0, 0], set.unit, 6), pegAt([0, 0], set.unit, 12)];

@@ -1,11 +1,14 @@
 // A work at a mat (#219): the child sits at one place, the things lie around, and a person of the village sits near.
 // This is the part that all works at a mat share: the places on the mat, the things that move from one place to
-// another, the touch that chooses and the press that does, and the help after two tries that do not fit (#215).
+// another, the hand of the child, and the help after two tries that do not fit (#215).
+// The hand decides (#227): a touch chooses a thing, and the child sees and hears it at once (a hop, a pale ring, its
+// name). A second touch on it, the big button, a touch on its place, or a finger that pulls it there does the act.
 // No DOM, no WebGL, and no name of a work.
 //
 // The places are in half blocks from the middle of the mat, as the child sees them: u to the right, v down the
 // screen, up over the ground. When the child turns the view, the mat turns with it: nothing hides behind a person.
 import { getEntity, removeEntity } from '../core/world/state.js';
+import { extentOf, tetKey } from '../world/tetthings.js';
 
 const SEAT = -0.55; // how low a person sits
 const FAILS = 2; // so many tries that do not fit bring the help (#215)
@@ -62,8 +65,10 @@ export function createTable(ctx, o) {
   }
 
   // ---------------------------------------------------------------- The things
+  // A thing that is put again is a new thing: nothing of the old one stays (at the second cake of K, the square frame
+  // was in sight and the long one was still hidden, #227).
   function put(id, look, u, v, extra = {}) {
-    things.set(id, { up: 0, turn: 0, ...things.get(id), id, look, u, v, ...extra });
+    things.set(id, { up: 0, turn: 0, id, look, u, v, ...extra });
     return id;
   }
   const change = (id, look) => { if (things.has(id)) things.get(id).look = look; };
@@ -175,6 +180,10 @@ export function createTable(ctx, o) {
     if (e.follow) delete e.act;
   }
   const say = (key, params = {}, who = o.person) => { if (ent(who)) ctx.callout(who, key, params, { asked: true }); };
+  // A line that points at a thing ("miếng này", "chỗ kia"): the red circle is on the thing for a moment (#227).
+  let told = null; // { id, until }
+  const TELL = 2.8; // seconds
+  const tell = (key, id, params = {}, who = o.person) => { told = { id, until: now + TELL }; say(key, params, who); };
   const point = (u, v, who = o.person, t = 2.5) => {
     const e = ent(who);
     if (!e) return;
@@ -228,45 +237,148 @@ export function createTable(ctx, o) {
   //   key      its name
   //   icon     the picture of the button (a word, or a function of the chosen place)
   //   act      the word of the act (for the tests and the robots)
-  //   spots()  the places that a finger can choose: [{ id, u, v, r }]; the first one is the one that a press with no
-  //            touch takes, so it is never the right one when the child must find it
+  //   spots()  the places that a finger can choose: [{ id, u, v, r, thing (the thing on the mat, when it has another
+  //            name), name (the line that says what it is), who (a
+  //            person who sits there), fixed (a finger does not lift it) }]; the first one is the one that a press with no touch
+  //            takes, so it is never the right one when the child must find it
+  //   goal(id) the place where the things go: { id, u, v, r }. A touch there, or a pull to it, does the act of the
+  //            thing that the child chose. any: a pull in any direction does the act
+  //   pull(id, from, to)  the work takes the pull itself (places [u, v]); true when it did
+  //   keep     the thing stays chosen after its act: the next touch does the act again
+  //   next()   what the hand of a child who knows does now, when it is not a touch on show() (see hand)
+  //   pulls()  the pull of that hand, when another thing goes to the place of show() (the flame to a notch)
   //   press(id) the press at the chosen place
   //   pick(id) the touch itself did something (true): a touch that says "enough"
   //   ask      the line that says what to do (also after a wave)
+  //   askAt    the thing that this line points at ("cái này")
   //   show()   the place that the help shows
-  //   told     the line of the help
+  //   told     the line of the help (or a function that gives it)
   function begin(part) {
+    letGo();
     step = { fails: 0, idle: 0, helped: false, asked: false, ...part };
     chosen = null;
-    if (part.ask) say(...[].concat(part.ask));
+    if (part.ask) askNow();
     ctx.emit({ type: 'hud' });
   }
+  const askNow = () => { say(...[].concat(step.ask)); if (step.askAt) told = { id: step.askAt, until: now + TELL }; };
   const spotsNow = () => (step?.spots?.() ?? []);
   const spotOf = (id) => spotsNow().find((s) => s.id === id) ?? null;
   const helpSpot = () => (step?.helped ? spotOf(step.show?.()) : null);
   const spotNow = () => spotOf(chosen) ?? helpSpot() ?? spotsNow()[0] ?? null;
-  function touch(id) {
+  const goalOf = (id) => { const g = step?.goal?.(id); return g ? { id: 'goal', r: REACH, ...g } : null; };
+  // The thing that a finger chose makes a small hop.
+  const HOP = 0.12; // seconds up, and down
+  function hop(id) {
+    const e = things.get(id);
+    if (!e || e.fly) return;
+    const { u, v, up } = e;
+    fly(id, u, v, { t: HOP * 2, up, arc: 0.7 });
+  }
+  // o: { at (the point under the finger), drop (where the finger let go after a pull): { x, z } }.
+  function touch(id, { at: p = null, drop: to = null } = {}) {
     const s = spotOf(id);
-    if (!s) return false;
+    const goal = goalOf(chosen);
+    if (!s && goal?.id !== id) return false;
     // The child stands somewhere else: the touch brings the child back to the mat, and then the thing is chosen.
     if (!sits) {
       back = { id, d: Infinity, still: 0 };
       ctx.goTo(at(...o.child));
       return true;
     }
+    if (to) return pull(id, p, to);
+    // The place of the chosen thing: the thing goes there.
+    if (goal?.id === id && chosen && chosen !== id) { press(); return true; }
+    if (!s) return true;
     const again = chosen === id;
     chosen = id;
-    if (step.pick?.(id, again)) chosen = null;
-    else sound('tap');
+    if (step.pick?.(id, again, p ? place(p) : null)) chosen = null;
+    else if (again) { press(); return true; } else choose(s);
     ctx.emit({ type: 'hud' });
     return true;
+  }
+  function choose(s) {
+    sound('tap');
+    // A person waves, and a thing hops.
+    const who = s.who ? ent(s.who) : null;
+    if (who) who.cheer = { t: 0, hops: 1, wave: true, hop: 0.2 };
+    hop(s.thing ?? s.id);
+    if (s.name) say(...[].concat(s.name));
+  }
+  // ---------------------------------------------------------------- A finger that pulls
+  let held = null; // { id, u, v, up }: the thing that hangs at the finger, and its place before
+  const LIFT = 1; // how high it hangs (half blocks)
+  // So many half blocks down the mat look like one half block up.
+  const LOW = 1.7;
+  function letGo(fall = true) {
+    if (!held) return;
+    const e = things.get(held.id);
+    if (e && e === held.e && fall) fly(held.id, held.u, held.v, { t: 0.25, up: held.up, arc: 0.4 });
+    held = null;
+  }
+  // The finger is at a point now ({ x, z }), or it is up (null).
+  function drag(id, p) {
+    if (!sits || !step) return false;
+    if (!p) { step.drag?.(id, null); letGo(); return true; }
+    if (step.drag) return step.drag(id, place(p));
+    const s = spotOf(id);
+    const e = s && !s.fixed ? things.get(s.thing ?? s.id) : null;
+    if (!e) return false;
+    if (held?.id !== e.id) {
+      letGo();
+      delete e.fly;
+      held = { id: e.id, e, u: e.u, v: e.v, up: e.up };
+    }
+    const [u, v] = place(p);
+    Object.assign(e, { u, v: v + LIFT * LOW, up: held.up + LIFT });
+    return true;
+  }
+  // The finger let the thing go: at its place (or more than half of the way there) the act is done; else the thing goes
+  // back and it is only chosen.
+  function pull(id, from, to) {
+    const e = things.get(spotOf(id)?.thing ?? id);
+    const start = held ? [held.u, held.v] : from ? place(from) : e ? [e.u, e.v] : null;
+    const end = place(to);
+    if (step.pull?.(id, start ?? end, end)) { letGo(); return true; }
+    const s = spotOf(id);
+    if (!s) return true;
+    const g = goalOf(id);
+    const d = (a) => Math.hypot(a[0] - g.u, (a[1] - g.v) * 0.6);
+    if (step.any || (g && g.id !== id && start && d(end) <= Math.max(g.r, d(start) * 0.5))) {
+      letGo(false);
+      chosen = id;
+      press();
+      return true;
+    }
+    letGo();
+    chosen = id;
+    if (step.pick?.(id, false, end)) chosen = null;
+    else choose({ ...s, thing: 'none' });
+    ctx.emit({ type: 'hud' });
+    return true;
+  }
+  // What the hand of a child who knows the right place does now, for the robots: { press: true } when the button is next,
+  // or { id, at (the touch), drop (where a pull ends) } in half blocks of the world.
+  function hand() {
+    if (!sits || !step) return null;
+    const world2 = (q) => (q ? { x: at(...q).x, z: at(...q).z } : null);
+    const n = step.next?.();
+    if (n) return n.press ? n : { id: n.id, at: world2(n.at), drop: world2(n.drop), ...(n.from ? { from: world2(n.from) } : {}) };
+    const s = spotOf(step.show?.()) ?? spotsNow()[0];
+    if (!s || !step.show) return { press: true };
+    const g = goalOf(s.id);
+    const drop = g && g.id !== s.id ? [g.u, g.v] : step.any ? [s.u + 3, s.v + 2] : null;
+    const p = step.pulls?.();
+    return { id: s.id, at: world2([s.u, s.v]), drop: world2(drop), chosen: chosen === s.id, ...(p ? { pull: { id: p.id, from: world2(p.from), drop: world2(p.drop) } } : {}) };
   }
   function press() {
     const s = spotNow();
     if (!s || !step) return;
     step.idle += 1;
     const was = step;
-    step.press(s.id, { chose: chosen === s.id });
+    const chose = chosen === s.id;
+    if (!step.keep) chosen = null; // the act is done: the next press is for the next thing
+    step.press(s.id, { chose });
+    ctx.emit({ type: 'hud' });
     if (step === was && step && !step.helped && step.idle >= PRESSES) help();
   }
   // A try that does not fit. The second one brings the help, and then the right place is not the find of the child.
@@ -286,9 +398,10 @@ export function createTable(ctx, o) {
     chosen = null;
     const s = helpSpot();
     if (s) point(s.u, s.v);
-    if (step.told) say(...[].concat(step.told));
+    if (step.told) say(...toldNow());
     ctx.emit({ type: 'hud' });
   }
+  const toldNow = () => [].concat(typeof step.told === 'function' ? step.told() : step.told);
   // A wave asks for help: the line again, and at the second time the hand of the person shows the place.
   function wave() {
     if (!on || !sits || !step) return false;
@@ -296,8 +409,8 @@ export function createTable(ctx, o) {
     else if (step.helped && step.told) {
       const s = helpSpot();
       if (s) point(s.u, s.v);
-      say(...[].concat(step.told));
-    } else if (step.ask) say(...[].concat(step.ask));
+      say(...toldNow());
+    } else if (step.ask) askNow();
     step.asked = true;
     return true;
   }
@@ -323,8 +436,12 @@ export function createTable(ctx, o) {
     lamps();
     // The ring of the place that the button works at.
     const s = sits ? spotNow() : null;
-    if (s && chosen) put('ring', 'place-glow', s.u, s.v, { up: 0.02 });
+    const e = s && chosen ? things.get(s.thing ?? s.id) : null;
+    // The pale ring lies around the whole thing, also around a frame.
+    if (e && !e.fly && !e.hidden && !held) put('ring', ringOf(e.look), e.u, e.v, { up: 0.02, turn: e.turn });
+    else if (s && chosen && !e) put('ring', ringOf(null), s.u, s.v, { up: 0.02 });
     else drop('ring');
+    marker();
     if (!sits) {
       comeBack(dt);
       return;
@@ -338,6 +455,19 @@ export function createTable(ctx, o) {
     if (pushed > LEAVE) stand();
     else frame();
   }
+  const ringOf = (look) => { const [x, z] = extentOf(look) ?? [0.8, 0.8]; return tetKey('vanh', Math.round((x + 0.35) * 8), Math.round((z + 0.35) * 8)); };
+  // A place of the help with no thing of its own (a notch, a place on the cake) gets a mark for the red circle, so that
+  // "chỗ này" is always in the picture (#227).
+  function marker() {
+    const s = sits ? helpSpot() : null;
+    const id = name('here');
+    const old = ent(id);
+    if (!s || thingOf(s)) { if (old) removeEntity(world(), id); return; }
+    const p = at(s.u, s.v, s.up ?? 0);
+    if (old) Object.assign(old.position, p);
+    else ctx.add({ id, keep: false, mark: { r: s.mark ?? 1 }, position: { ...p, facing: 0 } });
+  }
+  const thingOf = (s) => { if (s.who) return ent(s.who); const e = ent(name(s.thing ?? s.id)); return e && !e.hidden && things.has(s.thing ?? s.id) ? e : null; };
   // The child arrives (or stops near) after a touch from far away.
   function comeBack(dt) {
     const h = ctx.hero();
@@ -378,6 +508,7 @@ export function createTable(ctx, o) {
     const c = ctx.at(o.centre.frame, ...o.centre.at);
     mid = { x: c.x * 2, y: ctx.env().groundY(c.x, c.y), z: c.y * 2 };
     on = true;
+    told = null;
     now = 0;
     timers = [];
     sit();
@@ -401,6 +532,8 @@ export function createTable(ctx, o) {
   function stand() {
     if (!sits) return;
     sits = false;
+    letGo();
+    if (ent(name('here'))) removeEntity(world(), name('here'));
     for (const id of [...seated.keys()]) rise(id);
     chosen = null;
     ctx.emit({ type: 'hud' });
@@ -436,7 +569,7 @@ export function createTable(ctx, o) {
   }
 
   return {
-    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, point, sound, begin, later, tick, miss, help, wave, touch, press, act, skill, open, sit, stand, close, view, covers,
+    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, point, sound, tell, LOW, begin, later, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, stand, close, view, covers,
     // The place of the child at the mat while the child stands somewhere else (the star shows it), or null.
     seatLeft: () => (on && !sits && step ? at(...o.child) : null),
     thing: (id) => things.get(id) ?? null,
@@ -447,7 +580,16 @@ export function createTable(ctx, o) {
     chosen: () => chosen,
     lights: () => (on && mid && dark() ? (typeof o.light === 'function' ? o.light() : o.light ?? []).map(([u, v, r, clear = 1, flat = 0.7]) => ({ ...at(u, v), r, clear, flat })) : []),
     // The place of the help, in the red circle of the game.
-    marks: () => { const s = sits ? helpSpot() : null; return s && ent(name(s.id)) ? [name(s.id)] : []; },
-    targets: () => (on ? spotsNow().map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, ...(s.pull ? { pull: true } : {}) })) : []),
+    marks() {
+      const s = sits ? helpSpot() : null;
+      const id = told && now < told.until ? name(told.id) : null;
+      return [...new Set([...(s ? [thingOf(s)?.id ?? name('here')] : []), ...(id && things.has(told.id) ? [id] : [])])].filter((x) => ent(x));
+    },
+    targets() {
+      if (!on) return [];
+      const spots = spotsNow();
+      const g = goalOf(chosen);
+      return (g && chosen && !spots.some((s) => s.id === g.id) ? [...spots, g] : spots).map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, floor: mid.y }));
+    },
   };
 }

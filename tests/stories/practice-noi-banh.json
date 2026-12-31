@@ -1,8 +1,8 @@
 {
   "name": "practice-noi-banh",
   "about": {
-    "vi": "Luyện tập canh nồi bánh: đường link đưa An đến sân nhà bà. An xếp bánh vào nồi, nhóm lửa, rồi đánh dấu lên cây đuốc lúc thêm nước. Có lần An đánh dấu muộn: nước cạn, nồi kêu xèo xèo, bà thêm nước, bánh không sao. An ngủ bên nồi đến sáng, bóc một cái bánh, rồi về chỗ cũ.",
-    "en": "Practice of the night by the pot: the link takes An to the yard of bà. An puts the cakes in the pot, lights the fire, and marks the hour of the water on the torch. One mark is late: the water is low, the pot hisses, bà adds water, and the cakes are fine. An sleeps beside the pot until the morning, opens one cake, and goes back."
+    "vi": "Luyện tập canh nồi bánh: đường link đưa An đến sân nhà bà. An xếp bánh vào nồi, nhóm lửa, rồi đánh dấu lên cây đuốc lúc thêm nước. Có lần An đánh dấu muộn: nước cạn, nồi kêu xèo xèo, bà thêm nước, bánh không sao, rồi bà hỏi lại và An đánh dấu đúng. An ngủ bên nồi đến sáng, bóc một cái bánh, rồi về chỗ cũ.",
+    "en": "Practice of the night by the pot: the link takes An to the yard of bà. An puts the cakes in the pot, lights the fire, and marks the hour of the water on the torch. One mark is late: the water is low, the pot hisses, bà adds water, and the cakes are fine; she asks again, and An marks the right hour. An sleeps beside the pot until the morning, opens one cake, and goes back."
   },
   "profile": { "name": "An", "grade": 1, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "prologue.started": true, "trial.smith.done": true } },
   "practice": "noi-banh",
@@ -19,6 +19,10 @@
     { "do": { "type": "tap", "target": { "work": "n4" } } }, { "wait": 0.3 },
     { "do": { "type": "hands" } }, { "wait": 9 },
     { "expect": [{ "text": { "shown": "tet.noi.late.water" } }] },
+    { "wait": 4 },
+    { "do": { "type": "tap", "target": { "work": "n3" } } }, { "wait": 0.3 },
+    { "do": { "type": "hands" } }, { "wait": 6 },
+    { "expect": [{ "text": { "shown": "tet.noi.good.water" } }] },
     { "wait": 13.5 },
     { "expect": [{ "text": { "shown": "tet.noi.sleep" } }, { "text": { "shown": "tet.noi.ask.water" } }] },
     { "do": { "type": "tap", "target": { "work": "bed" } } }, { "wait": 0.3 },

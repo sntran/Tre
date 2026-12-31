@@ -47,8 +47,9 @@ export function createNoi(ctx) {
     return START + ((torch + Math.min(1, run.pos / (run.torch?.n ?? 12))) / whole) * (DAWN - 100 - START);
   }
   function clock(minutes) {
-    run.minutes = minutes;
-    ctx.clock(minutes);
+    // The hours of the world only go on, also when bà asks for the same time again.
+    run.minutes = Math.max(run.minutes, minutes);
+    ctx.clock(run.minutes);
   }
   const steam = (size) => {
     const id = `puff${run.puff = ((run.puff ?? 0) + 1) % 5}`;
@@ -111,6 +112,7 @@ export function createNoi(ctx) {
   }
 
   // ---------------------------------------------------------------- The start: the cakes and the fire
+  const potGoal = () => ({ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] - 1, r: 4 });
   function loadPart() {
     for (let i = 0; i < CAKES; i++) {
       const own = run.own[i % Math.max(1, run.own.length)];
@@ -118,7 +120,7 @@ export function createNoi(ctx) {
     }
     const left = () => Array.from({ length: CAKES }, (_, i) => `cake${i}`).filter((id) => table.has(id) && !run.gone.has(id));
     begin({
-      key: 'load', act: 'put', icon: 'hand-put', ask: [LINES.start], show: () => left()[0],
+      key: 'load', act: 'put', icon: 'hand-put', ask: [LINES.start], goal: potGoal, show: () => left()[0],
       spots: () => left().map((id) => ({ id, u: table.thing(id).u, v: table.thing(id).v, look: table.thing(id).look })),
       press(id) {
         table.step().idle = 0;
@@ -130,8 +132,10 @@ export function createNoi(ctx) {
   }
   function firePart() {
     begin({
-      key: 'fire', act: 'fire', icon: 'fire', ask: [LINES.fire], show: () => 'pot',
-      spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] + 2, r: 4 }],
+      // The hand takes the wood to the fire, or touches the place of the fire.
+      key: 'fire', act: 'fire', icon: 'fire', ask: [LINES.fire], goal: () => ({ id: 'pot', u: PLACES.fire[0], v: PLACES.fire[1], r: 4 }), show: () => 'pot',
+      spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] + 2, r: 4, fixed: true }, { id: 'wood', u: PLACES.wood[0], v: PLACES.wood[1], look: WOOD }],
+      pulls: () => ({ id: 'wood', from: PLACES.wood, drop: PLACES.fire }),
       press() {
         addWood();
         run.fire = 1;
@@ -164,6 +168,7 @@ export function createNoi(ctx) {
       table.sound('fire');
     } else run.last = run.pos;
     round.start = run.pos;
+    round.last = run.last;
     if (round.way) round.need = [run.pos + round.way];
     marks = new Set();
     markPart(round, {});
@@ -179,28 +184,55 @@ export function createNoi(ctx) {
     // The first place is the one that a press with no touch takes: the next notch, or the picture of now.
     const list = run.cards ? [Math.floor(run.pos), ...places.filter((k) => k !== Math.floor(run.pos))] : places;
     const ask = [round.ask.key, askParams(round)];
+    const flame = () => (run.cards ? lampAt(run.pos) : flameAt(run.pos));
+    const placeSpot = (k) => ({ id: `n${k}`, u: spotAt(k)[0], v: spotAt(k)[1], up: run.cards ? 0 : 1, r: run.cards ? 2 : 0.8, fixed: true, ...(run.cards ? { thing: `card${k}`, look: pictureKey(k), name: LINES.name[k] } : { look: MARK }) });
+    // The button asks again while no place has a mark (#227: "the whole torch burned, and he learned nothing").
+    const bare = () => !marks.size && !table.step()?.helped;
     begin({
       key: 'mark', act: 'mark', ask, told: [LINES.help[round.all ? 'all' : run.cards ? 'card' : 'notch']],
-      icon: () => (round.all ? 'check' : 'rope'),
-      spots: () => [...(round.all ? [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 2.4 }] : []), ...list.map((k) => ({ id: `n${k}`, u: spotAt(k)[0], v: spotAt(k)[1], up: 1, r: run.cards ? 2 : 0.8, ...(run.cards ? { look: pictureKey(k) } : { look: MARK }) })),
-        ...(run.i > 0 ? [{ id: 'bed', u: PLACES.bed[0], v: PLACES.bed[1], look: BED, r: 1.8 }] : [])],
-      show: () => (round.all ? `n${need.find((k) => !marks.has(k)) ?? need[0]}` : `n${need[0]}`),
-      // The touch ties the red string at the notch; when bà needs all of them, a second touch takes it off.
-      pick(id) {
+      icon: () => (bare() ? 'talk' : round.all && !table.step()?.helped ? 'check' : 'rope'),
+      spots: () => [...(round.all ? [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 2.4, fixed: true }] : []), ...list.map(placeSpot),
+        { id: 'flame', thing: run.cards ? 'now' : 'none', u: flame()[0], v: flame()[1], up: 1, r: run.cards ? 1 : 0.7, fixed: true },
+        ...(run.i > 0 ? [{ id: 'bed', u: PLACES.bed[0], v: PLACES.bed[1], look: BED, r: 1.8, fixed: true }] : [])],
+      // The help of a round with more than one mark goes from place to place, and then to the pot.
+      show() {
+        if (!round.all) return `n${need[0]}`;
+        const k = need.find((x) => !marks.has(x)) ?? [...marks].find((x) => !need.includes(x));
+        return k === undefined ? 'pot' : `n${k}`;
+      },
+      pulls: () => ({ id: 'flame', from: flame(), drop: spotAt(need.find((k) => !marks.has(k)) ?? need[0]) }),
+      next: () => (round.all && need.every((k) => marks.has(k)) ? { press: true } : null),
+      // The touch ties the red string at the place; when bà needs more than one, a second touch takes it off.
+      pick(id, again) {
         if (id === 'pot') return false;
-        for (const k of marks) if (!round.all) { drawMark(k, false); marks.delete(k); }
+        if (id === 'flame') return true;
+        if (again && !round.all) return false;
+        if (!round.all) clearMarks();
         if (id === 'bed') return false;
-        const k = Number(id.slice(1));
-        const on = !marks.has(k);
-        if (on) marks.add(k);
-        else marks.delete(k);
-        drawMark(k, on);
-        table.sound('notch');
+        toggle(Number(id.slice(1)));
         return Boolean(round.all);
+      },
+      // The finger pulls the flame (or the lamp of the pictures) to a place.
+      pull(id, from, to) {
+        const k = list.map((x) => ({ x, d: Math.hypot(spotAt(x)[0] - to[0], (spotAt(x)[1] - to[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0];
+        if (!k || k.d > 3 || (id !== 'flame' && id !== `n${k.x}`)) return false;
+        if (id !== 'flame') { table.touch(id); return true; }
+        if (round.all) { if (!marks.has(k.x)) toggle(k.x); return true; }
+        clearMarks();
+        runOne(round, k.x);
+        return true;
       },
       press(id) {
         if (id === 'bed') return sleep();
-        return round.all ? runAll(round) : runOne(round, id === 'pot' ? list[0] : Number(id.slice(1)));
+        const part = table.step();
+        if (bare() || id === 'flame') {
+          part.idle += 2; // some presses with no touch bring the help
+          table.point(...spotAt(list.at(-1)));
+          return say(...ask);
+        }
+        if (!round.all) return runOne(round, id.startsWith('n') ? Number(id.slice(1)) : [...marks][0]);
+        if (id === 'pot') return runAll(round);
+        toggle(Number(id.slice(1)));
       },
     });
     Object.assign(table.step(), was);
@@ -208,6 +240,22 @@ export function createNoi(ctx) {
       table.step().fails = was.fails - 1;
       table.miss(0);
     }
+  }
+  function toggle(k) {
+    const on = !marks.has(k);
+    if (on) marks.add(k);
+    else marks.delete(k);
+    drawMark(k, on);
+    table.sound('notch');
+  }
+  // Bà asks for the same time again: a new torch from the flame of before, and high water.
+  function sameAgain(round, was) {
+    clearMarks();
+    run.last = round.last;
+    if (run.torch) light(run.torch.n, round.start);
+    burn(round.start);
+    pot();
+    markPart(round, was);
   }
   const askParams = (round) => (round.way ? { n: num(round.need[0] - Math.floor(run.pos)) } : round.ask.params ?? {});
   const clearMarks = () => { dropAll('mark'); marks = new Set(); };
@@ -235,7 +283,7 @@ export function createNoi(ctx) {
           later(2.2, () => markPart(round, was));
           return;
         }
-        if (fit === 'late') hiss(() => { if (run.cards) burn(round.need[0]); say(LINES.late[round.act]); later(2.4, next); });
+        if (fit === 'late') hiss(() => { say(LINES.late[round.act]); later(2.6, () => sameAgain(round, was)); });
         else sing(round, () => later(2.2, next));
       },
     });
@@ -271,9 +319,10 @@ export function createNoi(ctx) {
     later(1.3, () => { addWater(); then(); });
   }
   function runAll(round) {
+    const part = table.step();
     const set = new Set(marks);
-    let wrong = 0;
-    let early = false;
+    const right = round.need.every((k) => set.has(k)) && set.size === round.need.length;
+    table.skill(round.skill, right, round.level);
     goTo(round.n, {
       at(n) {
         const needed = round.need.includes(n);
@@ -283,26 +332,24 @@ export function createNoi(ctx) {
           return 0.7;
         }
         if (needed) {
-          wrong += 1;
+          run.flow.to = n; // the torch stops at the first time that does not fit
           run.water = 0;
           pot();
           table.sound('sizzle');
-          if (wrong === 1) say(LINES.late.water);
+          say(LINES.late.water);
           later(0.5, addWater);
           return 1.4;
         }
         if (set.has(n)) {
-          wrong += 1;
-          if (!early) say(LINES.early.water);
-          early = true;
+          run.flow.to = n;
+          say(LINES.early.water);
           return 1.2;
         }
         return 0;
       },
       then() {
-        table.skill(round.skill, !wrong, round.level);
+        if (!right) { later(1.4, () => sameAgain(round, { fails: part.fails + 1, helped: part.helped })); return; }
         clearMarks();
-        if (wrong) { later(1, next); return; }
         table.sound('pot-song');
         ctx.cheer(PERSON, table.at(...PLACES.pot, 6), false);
         say(LINES.good.all);
@@ -323,7 +370,7 @@ export function createNoi(ctx) {
     later(t, () => {
       if (run.i === 1 && run.rounds.length > 1) {
         put('bed', BED, ...PLACES.bed, { turn: Math.PI / 4 });
-        say(LINES.sleep);
+        table.tell(LINES.sleep, 'bed');
         later(2.4, go);
       } else go();
     });
@@ -371,7 +418,8 @@ export function createNoi(ctx) {
       table.sound('crow');
       begin({
         key: 'take', act: 'take', icon: 'hand-pick', ask: [LINES.morning], show: () => 'pot',
-        spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 3.4 }],
+        any: true, goal: () => ({ id: 'open', u: PLACES.open[0], v: PLACES.open[1], r: 3 }),
+        spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 3.4, fixed: true }],
         press() {
           run.cakes -= 1;
           pot();
@@ -386,8 +434,8 @@ export function createNoi(ctx) {
   }
   function openPart() {
     begin({
-      key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], show: () => 'cake',
-      spots: () => [{ id: 'cake', u: PLACES.open[0], v: PLACES.open[1], r: 3.4 }],
+      key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], any: true, show: () => 'cake',
+      spots: () => [{ id: 'cake', u: PLACES.open[0], v: PLACES.open[1], r: 3.4, fixed: true }],
       press() {
         change('cake', openKey(run.own[0]));
         table.sound('rustle');
@@ -450,7 +498,9 @@ export function createNoi(ctx) {
       const at = run ? table.at(...PLACES.fire) : null;
       return at ? { pot: run.fire > 0 ? at : null, fire: run.fire > 0 ? at : null, tet: true } : null;
     },
-    touch: (id) => table.touch(id),
+    touch: (id, o) => table.touch(id, o),
+    drag: (from, to) => table.drag(from, to),
+    hand: () => table.hand(),
     help: () => table.wave(),
     tick,
     view: () => table.view(),

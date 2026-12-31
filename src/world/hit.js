@@ -365,10 +365,30 @@ export function workUnder(p, cam, spots = []) {
   return best?.id ?? null;
 }
 
+// The place of the mat under a finger, at the height of the mat: { x, z } (half blocks). The camera has no
+// perspective, so three points give the whole plane.
+export function matPoint(p, cam, floor = 0) {
+  const at = (x, z) => cam.project(x, floor / 2, z);
+  const [o, a, b] = [at(0, 0), at(1, 0), at(0, 1)];
+  const [ax, ay, bx, by] = [a.x - o.x, a.y - o.y, b.x - o.x, b.y - o.y];
+  const k = ax * by - ay * bx;
+  if (!k) return null;
+  const [dx, dy] = [p.x - o.x, p.y - o.y];
+  return { x: (2 * (dx * by - dy * bx)) / k, z: (2 * (ax * dy - ay * dx)) / k };
+}
+// What a finger does that goes down while the child sits at a mat (#227: "A pull at the mat makes the child stand up"):
+// 'stick' on the drawn round stick, the only thing that makes the child stand up; { pull: id } on a thing of the mat;
+// 'still' on each other place: a pull there does nothing, and a tap there is a tap.
+export function matFinger(p, cam, spots, stick) {
+  if (stick && Math.hypot(p.x - stick.x, p.y - stick.y) <= stick.r) return 'stick';
+  const id = workUnder(p, cam, spots);
+  return id ? { pull: id } : 'still';
+}
+
 export function tapTarget(p, w) {
   // At the mat of a work its things come first.
   const mat = workUnder(p, w.cam, w.spots);
-  if (mat) return { work: mat };
+  if (mat) return { work: mat, at: matPoint(p, w.cam, w.spots[0].floor) };
   // The plank outlines of the prediction take a tap also with a thing in the hands (#210): the first plank on
   // the gap takes the outlines away, so an outline is never in the way of a put.
   const ghost = guessUnder(p, w.cam, w.guesses ?? []);

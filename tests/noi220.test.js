@@ -104,9 +104,10 @@ test('each grade: right marks with fingers only, first tries, and less than thre
   }
 });
 
-test('a late mark: the water is low, the pot hisses, bà adds water, and no cake is lost', async () => {
+test('a late mark: the pot hisses, bà adds water, no cake is lost, and she asks for the same time again (#227)', async () => {
   const g = await open(1);
   start(g);
+  const need = g.st().need[0];
   mark(g, 1);
   g.until(() => g.st().water === 0);
   g.until(() => g.said(LINES.late.water) === 1);
@@ -114,22 +115,44 @@ test('a late mark: the water is low, the pot hisses, bà adds water, and no cake
   g.until(() => g.st().water === 4);
   assert.match(getEntity(g.s.state, 'noi-banh:pot')?.look ?? '', /tet:noi:4:4:2/, 'four cakes, high water, a high fire');
   assert.equal(g.said(LINES.good.water), 0);
-  g.until(() => g.st().round === 1 && g.st().part === 'mark');
+  const late = g.st().minutes;
+  g.until(() => g.st().part === 'mark');
+  assert.deepEqual([g.st().round, g.st().need[0], g.st().pos, g.st().marks], [0, need, 0, []], 'the same time, from the same flame');
   mark(g);
   g.until(() => g.said(LINES.good.water) === 1);
   assert.ok(g.heard.some((e) => e.type === 'sound' && e.sound === 'pot-song'), 'the pot sings');
+  assert.ok(g.st().minutes >= late, 'the hours of the world do not go back');
+  g.until(() => g.st().round === 1 && g.st().part === 'mark');
+});
+
+test('with no mark, the button makes no check: it asks again, and after some presses the help comes (#227)', async () => {
+  for (const grade of [0, 1, 2]) {
+    const g = await open(grade);
+    start(g);
+    const ask = g.st().task.ask.key;
+    const [pos, n] = [g.st().pos, g.said(ask)];
+    g.press();
+    g.press();
+    assert.deepEqual([g.st().part, g.st().pos, g.st().marks, g.heard.filter((e) => e.type === 'skill').length], ['mark', pos, [], 0], `grade ${grade}`);
+    assert.equal(g.said(ask), n + 2);
+    for (let i = 0; i < 4 && !g.st().helped; i++) g.press();
+    assert.ok(g.st().helped, `grade ${grade}: the help`);
+  }
 });
 
 test('an early mark: the same need again from there, and after two misses the help shows the notch', async () => {
   const g = await open(1);
   start(g);
   const need = g.st().need[0];
-  for (let i = 0; i < 2 && g.st().pos + 1 < need; i++) {
+  let n = 0;
+  for (; n < 2 && g.st().pos + 1 < need; n++) {
+    g.tap(`n${g.st().pos + 1}`);
     g.press();
     g.until(() => g.st().part === 'mark');
   }
   assert.deepEqual([g.st().round, g.st().need[0]], [0, need]);
-  if (need > 2) assert.equal(g.st().helped && g.said(LINES.help.notch), 1, 'the help');
+  assert.ok(n > 0);
+  if (n > 1) assert.equal(g.st().helped && g.said(LINES.help.notch), 1, 'the help');
   mark(g);
   g.until(() => g.st().round === 1 && g.st().part === 'mark', 30);
   const skills = g.heard.filter((e) => e.type === 'skill');

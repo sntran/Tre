@@ -23,7 +23,9 @@ export const LINES = Object.freeze({
   start: 'tet.goi.start', next: 'tet.goi.next', order: 'tet.goi.order', ties: 'tet.goi.ties', pull: 'tet.goi.pull', neat: 'tet.goi.neat', crooked: 'tet.goi.crooked',
   word: { rice: 'tet.goi.word.rice', bean: 'tet.goi.word.bean', meat: 'tet.goi.word.meat' }, wait: 'tet.goi.wait', orderHelp: 'tet.goi.order.help',
   square: { ask: 'tet.goi.square.ask', miss: 'tet.goi.square.miss', help: 'tet.goi.square.help', good: 'tet.goi.square.good' },
-  parts: { ask: { 2: 'tet.goi.parts.ask.2', 4: 'tet.goi.parts.ask.4' }, miss: 'tet.goi.parts.miss', help: 'tet.goi.parts.help', good: 'tet.goi.parts.good' },
+  parts: { ask: { 0: 'tet.goi.parts.ask.0', 1: 'tet.goi.parts.ask.1' }, miss: 'tet.goi.parts.miss', full: 'tet.goi.parts.full', fit: 'tet.goi.parts.fit', help: 'tet.goi.parts.help', out: 'tet.goi.parts.out', good: 'tet.goi.parts.good' },
+  // The names that bà says when the child touches a thing.
+  name: { frame: 'tet.goi.name.frame', tray: 'tet.goi.name.tray', rice: 'tet.goi.name.rice-tray', string: 'tet.goi.name.string', small: 'tet.goi.name.small', half: 'tet.goi.name.half', corner: 'tet.goi.name.corner' },
   rows: { ask: 'tet.goi.rows.ask', short: 'tet.goi.rows.short', over: 'tet.goi.rows.over', help: 'tet.goi.rows.help', good: 'tet.goi.rows.good' },
   cover: { ask: 'tet.goi.cover.ask', short: 'tet.goi.cover.short', over: 'tet.goi.rows.over', help: 'tet.goi.rows.help', good: 'tet.goi.rows.good' },
   blocks: { ask: 'tet.goi.blocks.ask', short: 'tet.goi.blocks.short', over: 'tet.goi.blocks.over', help: 'tet.goi.blocks.help', good: 'tet.goi.blocks.good' },
