@@ -65,6 +65,7 @@ import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, ha
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
+import { createEventGround } from './eventground.js';
 import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, gridOf, seeThrough, sizeOf } from './world/sight.js';
 import { workRects, bodyIn, placeKey } from './world/systems/follow.js';
@@ -2060,6 +2061,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const pt = { x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 };
     return workCovers(workBoxes(terrain, [pt]).filter((b) => b.building), [pt], viewAz, VIEW.elevation).length > 0;
   };
+  // The ground of the small events (#230).
+  const eventGround = createEventGround({
+    walkable: (x, y) => tileMap.walkable(x, y), type: (x, y) => tileMap.type(x, y), height: (x, y) => env.groundY(x, y), az: () => viewAz,
+    covers: (p) => {
+      if (!terrain?.objects || !terrain.boxOf) return false;
+      const pt = { x: p.x / 2, y: p.y / 2, z: p.z / 2 };
+      return workCovers(workBoxes(terrain, [pt]), [pt], viewAz, VIEW.elevation).length > 0;
+    },
+  });
   const creatureKinds = () => new Set((data.notebook?.entries ?? []).filter((e) => e.met.startsWith('creature:')).map((e) => e.met.slice(9)));
   // About each second: the animals near the hero, the enemies of a raid, and the place of the map.
   function checkNotebook() {
@@ -3974,20 +3984,33 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // walk to (#42): the mat, her seat, and her tray each have open cells all around.
       const open = (q) => [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => tileMap.walkable(Math.floor(q.x) + dx, Math.floor(q.y) + dy))) && !others.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 1.5);
       const stall = def.barter ? marketStall(ev.at, open) : null;
-      const stand = stall?.seat ?? nearFree(ev.at, 2, 5, rng, others, 1) ?? nearFree(ev.at, 1, 6, rng, others) ?? { x: ev.at[0] + 0.5, y: ev.at[1] + 0.5 };
+      // The person, the work, and the heap of an event lie on flat ground of one height, in the view (#230). A spot with
+      // no such ground gives its event to the next spot of the area; an area with no such ground has no event today.
+      const ground = def.barter || def.lost ? null : groundOf(ev, areas.find((a) => a.key === ev.area)?.spots[def.where] ?? [], rng, others);
+      if (!ground && !def.barter && !def.lost) continue;
+      const at = ground?.at ?? ev.at;
+      const stand = stall?.seat ?? ground?.stand ?? nearFree(ev.at, 2, 5, rng, others, 1) ?? nearFree(ev.at, 1, 6, rng, others) ?? { x: ev.at[0] + 0.5, y: ev.at[1] + 0.5 };
       addEntity(state, {
         id: `event:${ev.id}`,
-        chunk: chunkOf(ev.at[0], ev.at[1]),
-        dayEvent: { id: ev.id, day, at: ev.at, area: ev.area, ...(stall ? { stall } : {}) },
+        chunk: chunkOf(at[0], at[1]),
+        dayEvent: { id: ev.id, day, at, area: ev.area, ...(stall ? { stall } : {}), ...(ground ? { pile: ground.pile } : {}) },
         person: { kind: 'event', ref: ev.id },
         position: { x: stand.x * 2, y: env.groundY(stand.x, stand.y), z: stand.y * 2, facing: 0 },
         motion: { vx: 0, vz: 0, speed: 0 },
         solid: { r: 1.8 },
         look: def.person,
       });
-      works.arrive(ev.id, { at: ev.at, day });
+      works.arrive(ev.id, { at, day });
     }
     clearWay();
+  }
+  // The ground of an event at its spot, or at the next spot of the area: { at (the cell of the work), stand, pile }.
+  function groundOf(ev, spots, rng, others) {
+    for (const at of [ev.at, ...spots.filter((q) => q[0] !== ev.at[0] || q[1] !== ev.at[1])]) {
+      const g = eventGround.places(at, rng, others);
+      if (g) return { at: [Math.floor(g.work.x), Math.floor(g.work.y)], stand: g.stand, pile: g.pile };
+    }
+    return null;
   }
   // One goal at a place (#129). The open task of the story (the rice for Gióng) near a point (in
   // half blocks), or null.
@@ -4313,7 +4336,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const taken = [placeAt, { x: ent.position.x / 2, y: ent.position.z / 2 }, ...(trayAt ? [trayAt] : []), ...others];
     // The rice of the basket of a market day lies by the mat (#42), a few steps from it.
     const near = trayAt ? [Math.floor(placeAt.x), Math.floor(placeAt.y)] : ent.dayEvent.at;
-    const pileAt = (trayAt ? nearFree(near, 3, 5, rng, taken, 1) : null) ?? nearFree(ent.dayEvent.at, 4, 7, rng, taken, 1) ?? nearFree(ent.dayEvent.at, 2, 10, rng, [], 1) ?? placeAt;
+    // The heap: on flat ground, as high as the person, in the view, with nothing in front (#230); the angle of the view
+    // can be another one than in the morning.
+    const from = { x: ent.position.x / 2, y: ent.position.z / 2 };
+    const heapAt = task.lost ? null : eventGround.heap(near, from, rng, taken, ...(trayAt ? [3, 5] : [4, 7]));
+    const pileAt = heapAt ?? ent.dayEvent.pile ?? nearFree(ent.dayEvent.at, 4, 7, rng, taken, 1) ?? nearFree(ent.dayEvent.at, 2, 10, rng, [], 1) ?? placeAt;
     const lost = [];
     if (task.lost) {
       // Some lost things are near; the others are farther, out of view from the place, so that
@@ -7268,6 +7295,24 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!who || who.hidden) return;
     emit({ type: 'open', screen: 'callout', id: who.id, textKey: !guideOn(z.zone.task) ? key : n === need ? `${key}.enough` : n > need ? `${key}.over` : key, params: { n: { key: `num.${Math.min(150, n)}` } } });
   }
+  // With the help on, the person says that it is enough, and then comes and looks: the work is done (#230: after "Mười
+  // chín hòn. Đủ rồi!" the carter still showed his example, and then he counted the stones again).
+  const ENOUGH_WAIT = 1.2; // s from the last thing to the look of the person
+  let enough = null; // { key, at }
+  function eventEnough(ev) {
+    const z = SUMS.has(ev.zone) ? zoneOf(ev.zone)?.zone : null;
+    if (!z || !guideOn(z.task) || eventSum(z) !== getEntity(state, `zone:${z.task}`)?.zone.need) return;
+    const key = z.task.replace(/^trial-/, '');
+    mentoring.hush(key);
+    enough = { key, at: state.tick + Math.round(ENOUGH_WAIT / STEP) };
+  }
+  function stepEnough() {
+    if (!enough || screen || state.tick < enough.at) return;
+    const { key } = enough;
+    enough = null;
+    const z = zoneOf(`${key}-place`)?.zone;
+    if (z && eventSum(z) === getEntity(state, `zone:${z.task}`)?.zone.need && !getEntity(state, `zone:${z.task}`).zone.done) work(key, 'exact');
+  }
   const DUCK_AGAIN = 12; // s
   function duckCount(ev) {
     const z = zoneOf(ev.zone);
@@ -8130,6 +8175,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const zone = z.zone;
       if (oreBack && zone.rule !== 'heap') continue;
       if (rowOut === held.id && zone.rule === 'exact' && !onRows) continue;
+      if (holeOut === held.id && awayFromHole(z)) continue;
       if (!canPut(zone, held) || !hasRoom(zone, held) || matWaits(zone)) continue;
       // A place of a done task is never a target (#54: the forge of the smith and the hearth of the
       // iron horse are at the same place), but a thing of the task goes back to its own heap.
@@ -8206,7 +8252,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         const loose = held.item.kind === 'rowstake' && zone.task === held.item.task;
         if (held.item.home !== zone.id && !loose) continue;
         // A stake out of the rows goes to the spare stakes with the next press too: one row less.
-        const lessRow = loose && rowOut === held.id && !onRows;
+        const lessRow = (loose && rowOut === held.id && !onRows) || (holeOut === held.id && query(state, 'zone').some((q) => q.zone.task === zone.task && awayFromHole(q)));
         // Back on its own heap: only after a tap on the heap, or when no place takes the thing. A
         // press after a pick never puts the thing back (#44, #54: pick, put back, pick, put back).
         // A tap on the next thing of the heap, while the hero still carries this one to its place, is not a way
@@ -8257,6 +8303,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The target of the action button now (docs/TASKS.md): the thing in reach in front of the hero
   // that the button can act on, the target of the last tap first. On Nghé, the only target is
   // the way down. null: the button is dim.
+  // A tray that the child took out of the hole of an event and carried away (#230: the put far from the hole walked
+  // back and put it in again): the put far from the hole takes it back to its heap. A tap on the hole still puts it in.
+  let holeOut = null; // the thing in the hands
+  const awayFromHole = (z) => z.zone.rule === 'exact' && Boolean(z.zone.rect) && ![z.id, ...z.zone.items].includes(chosen?.id) && distHb(nearIn(z, hero().position), hero().position) > REACH + 2;
   let rowOut = null; // the stake in the hands that the child took out of the rows of a paddy
   let wayTalk = null; // the person of the way with whom the child talks from the back of Nghé
   function action() {
@@ -10737,6 +10787,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       if (['put', 'pick', 'take', 'drop'].includes(ev.type)) { readyFinish.clear(); saidEnough.clear(); }
       if (ev.type === 'pick') boxTaken = ev.from === 'box' ? ev.item : null;
+      if (ev.type === 'pick') holeOut = /^event-.*-place$/.test(ev.from ?? '') ? ev.item : null;
       if (ev.type === 'pick') rowOut = /^plant-rows-/.test(ev.from ?? '') ? ev.item : null; // a stake out of the rows (#209)
       // The tasks where the child put a thing (#54).
       if (ev.type === 'put' && ev.zone) {
@@ -10749,6 +10800,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         lastBack = thing?.home === ev.zone && zoneOf(ev.zone)?.zone.rule === 'heap' ? thing.kind : null;
         duckCount(ev);
         eventCount(ev);
+        eventEnough(ev);
         works.event(ev);
         // A put after her count of the extra: the child tries again, and the give is free (#160).
         if (ev.zone === 'basket' && trialZone('healer')?.zone.extraTold) trialZone('healer').zone.putSince = true;
@@ -10770,6 +10822,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
     }
     mentoring.tick();
+    stepEnough();
     updateCue();
     stepIron();
     planting.tick(STEP);
@@ -11071,6 +11124,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The points that the camera shows of the mat where the child sits (half blocks), and the things on it (#228).
     matView: () => (works.frames() ? works.view() : null),
     matHas: (id) => works.owns(id),
+    // The ground of a small event, for the test of all spots (#230).
+    eventGround: () => eventGround,
     // The place at the mat of a work of Tết that the child left (map cells), or null (src/works).
     seatLeft: () => { const p = works.sits() ? null : works.seatLeft(); return p ? { x: p.x / 2, y: p.z / 2 } : null; },
     // The place of the plots of the planter now (map cells), when the child is so far away that the view

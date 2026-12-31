@@ -544,7 +544,8 @@ export function setupTrial(world, def, level, env, opts = {}) {
     } else {
       // The pile lies in the middle of its free cells (three by three).
       const p = at({ x: def.at.pile.x - 1, z: def.at.pile.z - 1 });
-      const pile = heap(`${def.id}-pile`, p, def.thing, { cols: 3, step: 1 });
+      // Each thing lies on the ground below it (#230: two trays were inside the ground).
+      const pile = heap(`${def.id}-pile`, p, def.thing, { cols: 3, step: 1, ys: def.pile.map((_, i) => at({ x: p.x + (i % 3), z: p.z + Math.floor(i / 3) }).y) });
       for (const size of def.pile) add(pile, size);
       packHeap(world, pile.zone);
     }
@@ -644,7 +645,7 @@ export function packHeap(world, zone) {
     if (!e) return;
     const col = i % (zone.cols ?? 4);
     const row = Math.floor(i / (zone.cols ?? 4));
-    e.position = { x: zone.x + col * step, y: zone.y, z: zone.z + row * step, facing: e.item.kind === 'rod' ? ((i * 7) % 5) * 0.3 : 0 };
+    e.position = { x: zone.x + col * step, y: zone.ys?.[i] ?? zone.y, z: zone.z + row * step, facing: e.item.kind === 'rod' ? ((i * 7) % 5) * 0.3 : 0 };
   });
 }
 

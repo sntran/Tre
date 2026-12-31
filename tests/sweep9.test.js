@@ -8,6 +8,8 @@ import { createDance, tapDance } from '../src/core/hamlet.js';
 import { createRope, jumpRope } from '../src/core/folkgames.js';
 import { playScene } from '../tools/robot/robot.mjs';
 import { getEntity, query } from '../src/core/world/state.js';
+import { putLine } from '../src/works/cart/rules.js';
+import { LINES } from '../src/works/cart/data.js';
 
 function tools(session) {
   const said = [];
@@ -155,16 +157,23 @@ test('the cart: when the child puts more stones during the count of the carter, 
 test('the cart and the flood: a put says only the number before the help, and with the help it says that it is too many', async () => {
   assert.equal(load('i18n/vi.json')['event.cart.put.over'], '{n} hòn. Thừa rồi!');
   assert.equal(load('i18n/vi.json')['event.flood.put.over'], '{n} thùng. Thừa rồi!');
-  // The story brings three stones, and then two more for a hole of four.
+  assert.equal(putLine(LINES, 5, 4, true), 'event.cart.put.over');
+  assert.equal(putLine(LINES, 5, 4, false), 'event.cart.put');
+  // The story brings three stones, and then two more for a hole of four. With the help on, the fourth stone is the end:
+  // the carter comes, and no stone goes in after "Đủ rồi!" (#230).
   for (const helped of [false, true]) {
     const keys = [];
     const failures = await runHeadless(load('tests/stories/event-cart.json'), { onSession: (x) => x.listen((e) => {
       if (helped && e.type === 'pick') getEntity(x.state, 'zone:trial-event-cart').zone.helped = true;
-      if (e.type === 'open' && /^event\.cart\.put/.test(e.textKey ?? '')) keys.push(e.textKey);
+      if (e.type === 'open' && /^event\.cart\.(put|done)/.test(e.textKey ?? '')) keys.push(e.textKey);
     }) });
+    if (helped) {
+      assert.deepEqual(keys.slice(-2), ['event.cart.put.enough', 'event.cart.done']);
+      continue;
+    }
     assert.deepEqual(failures, []);
-    if (helped) assert.deepEqual(keys.slice(-2), ['event.cart.put.enough', 'event.cart.put.over']);
-    else assert.ok(keys.length >= 5 && keys.every((k) => k === 'event.cart.put'), keys.join(' '));
+    const puts = keys.filter((k) => k !== 'event.cart.done');
+    assert.ok(puts.length >= 5 && puts.every((k) => k === 'event.cart.put'), keys.join(' '));
   }
 });
 

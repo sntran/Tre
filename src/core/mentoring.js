@@ -417,6 +417,8 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     if (!task?.place || target == null) return false;
     const parts = itemsOf(task.place);
     const z = task.place.zone;
+    // The stones over the need roll back from the hole (#230): no example after a hole that is right now.
+    if (z.rule === 'exact') return !parts.some((e) => e.item.stray) && parts.reduce((a, e) => a + (e.item.size ?? 1), 0) === target;
     if (z.rule === 'bundle') return parts.reduce((a, e) => a + (e.item.size ?? 1), 0) > target;
     if (z.kinds) {
       const each = Math.round(target / z.kinds.length);
