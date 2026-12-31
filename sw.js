@@ -311,6 +311,7 @@ const FILES = [
   'src/ui/visuals.js',
   'src/ui/worldmap.js',
   'src/works/index.js',
+  'src/works/place.js',
   'src/works/table.js',
   'src/works/goi-banh/index.js',
   'src/works/goi-banh/rules.js',

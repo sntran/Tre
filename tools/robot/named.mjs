@@ -100,6 +100,7 @@ export const NONE = {
   'fisher.pile': 'the stake is in the hands of the hero',
   'vanmieu.hello': 'a screen with its own picture',
   'dlg.elder.trials.done.n5': 'a sound: "Nghe kìa!"',
+  'tet.noi.star': 'the stars are the whole sky (tests/look228.test.js)',
   'dlg.smith.forge.iron': 'a scene with its own frame (forgeScene, tests/enough200.test.js)',
 };
 // The questions and their reasons show their picture on the paper.
