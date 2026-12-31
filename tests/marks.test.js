@@ -171,3 +171,11 @@ test('the face of the owner of a mat is under the mat and covers no sack, near a
     assert.ok(!overlaps(box, hero) && !overlaps(box, mat), `beside a mat of ${half}`);
   }
 });
+
+test('a star under the small map goes to the left of it (#225: a touch on the star of Lang Liêu opened the map)', () => {
+  const corner = { x0: 306, y0: 128, x1: 382, y1: 204 };
+  const s = placeStar({ x: 330, y: 190 }, { corner });
+  assert.ok(!overlaps(starBox(s), corner), JSON.stringify(s));
+  assert.equal(s.y, 190);
+  assert.deepEqual(placeStar({ x: 200, y: 190 }, { corner }), { x: 200, y: 190 }, 'a star beside the map stays');
+});

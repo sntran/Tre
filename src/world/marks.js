@@ -26,14 +26,17 @@ export const STAR = 34;
 export const starBox = (p) => ({ x0: p.x - STAR / 2, y0: p.y - STAR, x1: p.x + STAR / 2, y1: p.y });
 
 // Where a star goes: over its point, but off the controls, and over the head of the hero when the
-// point is on the hero (a person next to the hero). hero: the box of the hero, or null.
-export function placeStar(p, { controls = [], hero = null } = {}) {
+// point is on the hero (a person next to the hero). hero: the box of the hero, or null. A star under the small map
+// goes to the left of it (#225: nobody saw the star of Lang Liêu there, and a touch opened the map). corner: the box
+// of the small map, or null.
+export function placeStar(p, { controls = [], hero = null, corner = null } = {}) {
   let b = starBox(p);
   if (hero && overlaps(b, hero)) {
     const dy = b.y1 - (hero.y0 - 2);
     b = { ...b, y0: b.y0 - dy, y1: b.y1 - dy };
   }
   b = upOutOf(b, controls);
+  if (corner && overlaps(b, corner)) b = { ...b, x0: corner.x0 - 2 - STAR, x1: corner.x0 - 2 };
   return { x: (b.x0 + b.x1) / 2, y: b.y1 };
 }
 

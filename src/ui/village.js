@@ -2634,7 +2634,8 @@ export async function mountVillage(ctx, params = {}) {
     const inset = { top: Math.max(0, hudRect.bottom - canvasRect.top) + 8, right: 12, bottom: 12, left: 12 };
     const controls = controlsNow(canvasRect);
     // The arrows at the edge stay off the small map, the buttons, and the stick (#196).
-    const noArrow = miniBox(canvasRect) ? [...controls, miniBox(canvasRect)] : controls;
+    const smallMap = miniBox(canvasRect);
+    const noArrow = smallMap ? [...controls, smallMap] : controls;
     const heroAt = heroBox();
     const screen = { x: 0, y: 0, w: size.width, h: size.height };
     let stars = 0;
@@ -2666,7 +2667,7 @@ export async function mountVillage(ctx, params = {}) {
       const el = m.side ? signAt(signs++) : starAt(stars++);
       el.mark = m;
       // Off the stick, the buttons, and the hero (#53).
-      const at = placeStar(p, { controls, hero: heroAt });
+      const at = placeStar(p, { controls, hero: heroAt, corner: smallMap });
       // The box of the star with its bob, so that a bubble does not jump from side to side.
       const box = starBox(at);
       marks.push({ ...box, y0: box.y0 - 4, y1: box.y1 + 4 });
