@@ -130,14 +130,26 @@ export function createCat(ctx) {
   // The touch on the cake: a string that lies there comes up; else the pale string shows, and a touch on the same place
   // turns it. At the middle, where all strings cross, the string comes up after all the ways.
   const SAME = 4.5; // units: so near is the same place
+  const TURNS = 2; // so many whole turns of the string at one place bring the help (#226)
   function touchCake(c, at) {
     const { step } = run.round;
     const list = run.strings[c];
     const near = Math.max(SAME, 1.2 / run.set.unit);
     const { pale } = run;
     table.step().idle = 0;
+    // A touch on the string of the help puts it there (#226: a finger in the middle of the cake brought other strings).
+    if (pale && !pale.at && pale.c === c && farFrom(at, pale.list[0]) <= SAME) { lay(c, pale.list[0]); return; }
     if (pale?.at && pale.c === c && Math.hypot(pale.at[0] - at[0], pale.at[1] - at[1]) <= near) {
-      if (pale.i + 1 < pale.list.length || !atMiddle(pale.at, step) || !list.length) pale.i = (pale.i + 1) % pale.list.length;
+      if (pale.i + 1 < pale.list.length || !atMiddle(pale.at, step) || !list.length) {
+        pale.i = (pale.i + 1) % pale.list.length;
+        // A child who touches one place again and again waits for a string that is not there.
+        if (pale.i === 0 && (pale.turns = (pale.turns ?? 0) + 1) >= TURNS && helpString()) {
+          run.pale = null;
+          drawStrings();
+          table.help();
+          return;
+        }
+      }
       else takeUp(c, lyingAt([0, 0], step, list));
     } else {
       const under = atMiddle(at, step) ? -1 : lyingAt(at, step, list);

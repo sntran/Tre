@@ -226,6 +226,22 @@ test('the button lays the pale string, exactly there; a touch turns it, and a to
   assert.equal(g.st().part, 'wait');
 });
 
+// For three people the right strings are not among the strings of the middle, and each touch set the clock of the help
+// back: the string turned without an end (#226).
+test('a finger that touches only the middle of the cake: after two turns of the string the help comes, and the same finger ends the cut', async () => {
+  for (const grade of [0, 1, 2, 3, 4]) {
+    const g = await open(grade);
+    let n = 0;
+    while (g.st().part === 'strings' && n < 40) { g.finger([0, 0]); g.run(0.6); n += 1; }
+    assert.notEqual(g.st().part, 'strings', `grade ${grade}: ${JSON.stringify(g.st())}`);
+    assert.ok(n <= 14, `grade ${grade}: ${n} touches`);
+    if (grade === 2) {
+      assert.ok(words(LINES.help[3]).some((k) => g.said(k)), 'the voice of the help');
+      assert.ok(!g.skills()[0].first, 'a help is no find of the child');
+    }
+  }
+});
+
 test('three cakes: the child does one, bà does the other two in the same way, and a touch makes one of them another way (#227)', async () => {
   const g = await open(5);
   g.finger([0, -9], 1);
