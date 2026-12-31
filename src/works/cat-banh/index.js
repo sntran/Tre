@@ -127,6 +127,10 @@ export function createCat(ctx) {
     table.step().idle = 0;
     changed(c);
   }
+  // The cake whose top has the place q of the mat, or is nearest to it. The circle of the next cake reaches over a corner
+  // (#226: each pull from the corner of the first of three cakes laid the string on the third one, without end).
+  const topAt = ([u, v]) => cakesOf().map((c) => ({ c, far: Math.max(...onCake(run.set.at[c], run.set.unit, [u, v + TOP * table.LOW]).map(Math.abs)) }))
+    .sort((x, y) => x.far - y.far)[0].c;
   // The touch on the cake: a string that lies there comes up; else the pale string shows, and a touch on the same place
   // turns it. At the middle, where all strings cross, the string comes up after all the ways.
   const SAME = 4.5; // units: so near is the same place
@@ -195,7 +199,7 @@ export function createCat(ctx) {
         if (id === 'way') { lay(run.pale.c, paleNow()); return true; }
         // The help is there and each string is right: the circle says "cut", and the touch cuts.
         if (table.step().helped && !run.pale && !helpString()) { pull(round); return true; }
-        const c = Number(id.slice(4));
+        const c = at ? topAt(at) : Number(id.slice(4));
         // The finger is on the top of the cake: the same point of the screen is nearer on the ground.
         touchCake(c, at ? onCake(run.set.at[c], run.set.unit, [at[0], at[1] + TOP * table.LOW]) : [0, 0]);
         return true;
@@ -206,7 +210,8 @@ export function createCat(ctx) {
         run.from = null;
         drop('loose');
         if (!id.startsWith('cake')) return false;
-        const c = Number(id.slice(4));
+        // The cake under the middle of the pull.
+        const c = topAt([0, 1].map((i) => (from[i] + to[i]) / 2));
         const [a, b] = [from, to].map(([u, v]) => onCake(run.set.at[c], run.set.unit, [u, v + TOP * table.LOW]));
         const list = run.strings[c];
         const end = list.map((s) => ({ s, d: s.map((p) => Math.hypot(...pointOf(p).map((k, i) => k - a[i]))) })).filter((x) => Math.min(...x.d) < 3).sort((x, y) => Math.min(...x.d) - Math.min(...y.d))[0];

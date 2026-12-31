@@ -5,6 +5,7 @@ import { createTerrain } from '../src/world/terrain.js';
 import { langLieu } from '../src/stories/lang-lieu/index.js';
 import { storyProfile, storyOnPlane, STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
+import { thingAtMat } from '../tools/robot/taps.mjs';
 import { storyFlags } from './days.js';
 import { load, loadGameData } from './helpers.js';
 
@@ -80,7 +81,7 @@ export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, 
         const h = g.s.workState(id) && g.s.workHand();
         if (h?.press) g.s.command({ type: 'hands' });
         // The string of the cut: the finger pulls it over the cake.
-        else if (h?.from && h.drop) g.s.command({ type: 'tap', target: { work: h.id, at: { ...h.from }, drop: { ...h.drop } } });
+        else if (h?.from && h.drop) g.s.command({ type: 'tap', target: { work: thingAtMat(g.s, h.from) ?? 'none', at: { ...h.from }, drop: { ...h.drop } } });
         else if (h) {
           g.s.command({ type: 'tap', target: { work: h.id } });
           g.run(0.2);

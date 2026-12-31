@@ -1,7 +1,7 @@
 // The law of the finger (#199): a tap on the middle of the drawn body of a thing that a line names, or
 // that a work asks for, chooses that thing: on the phone and on the iPad, at the four turns of the view.
 // The robot child (tools/robot/robot.mjs) and the child of the whole era (tests/era-whole.js) check it.
-import { tapTarget, sessionCamera, sessionScreen, bodyUnder, animalOf } from '../../src/world/hit.js';
+import { tapTarget, matFinger, sessionCamera, sessionScreen, bodyUnder, animalOf } from '../../src/world/hit.js';
 import { partsOf, middleOfBody, rayMeets } from '../../src/world/body.js';
 import { TURNS } from '../../src/world/sight.js';
 import { getEntity } from '../../src/core/world/state.js';
@@ -127,4 +127,14 @@ export function wrongTaps(session) {
     }
   }
   return out;
+}
+
+// The thing of the mat that a real finger takes on a phone at a point of the ground (half blocks), or null. A test child
+// that names its thing itself pulled the first of three cakes, but a finger at the same corner took the third one (#226).
+export function thingAtMat(session, at, size = SCREENS[0]) {
+  const spots = session.workTargets();
+  if (!spots.length) return null;
+  const cam = sessionCamera(session, { az: session.viewAngle(), ...size });
+  const finger = matFinger(cam.project(at.x / 2, (spots[0].floor ?? 0) / 2, at.z / 2), cam, spots, null);
+  return finger.pull ?? null;
 }
