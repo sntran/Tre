@@ -2804,10 +2804,11 @@ export async function mountVillage(ctx, params = {}) {
     return { mid, points };
   }
   const matThings = () => state.entities.filter((e) => e.position && !e.hidden && (e.id === 'hero' || e.sits || session.matHas(e.id)));
-  // The boxes of the mat that no bubble covers (#228): the persons, and the things of the work.
+  // The boxes of the mat that no bubble covers (#228): the persons, and the things of the work. The steam is no thing of
+  // the work (#225: with each puff over the pot, the bubble had no place, and it jumped over the bar at the top).
   function matBoxes() {
     if (!session.matView()) return null;
-    return matThings().map((e) => (session.matHas(e.id) && !e.sits ? thingBox(e) : figureBox(e.id))).filter(Boolean);
+    return matThings().filter((e) => !e.look?.startsWith('tet:hoi:')).map((e) => (session.matHas(e.id) && !e.sits ? thingBox(e) : figureBox(e.id))).filter(Boolean);
   }
   function thingBox(e) {
     const size = e.id.endsWith(':mat') ? null : extentOf(e.look);

@@ -41,7 +41,7 @@ export function createPound(ctx) {
     put('his', tetKey('chay'), ...AT.his, { up: UP });
     begin({
       key: 'pound', act: 'pound', icon: 'hand-give', keep: true, ask: LINES.start, told: LINES.start, show: () => 'bowl',
-      spots: () => [{ id: 'bowl', u: AT.bowl[0], v: AT.bowl[1], up: 1, r: 3.4, fixed: true }],
+      spots: () => [{ id: 'bowl', u: AT.bowl[0], v: AT.bowl[1], up: 1, r: 3.4, fixed: true, look: tetKey('chay') }],
       any: true,
       pick() { this.press(); return true; },
       press() {
@@ -68,7 +68,7 @@ export function createPound(ctx) {
       const left = () => LEAVES.map((_, i) => i).filter((i) => !run.made.has(i));
       begin({
         key: 'shape', act: 'shape', icon: 'hand-give', ask: LINES.shape, told: LINES.shape, show: () => `cake${left()[0]}`, any: true,
-        spots: () => left().map((i) => ({ id: `cake${i}`, u: LEAVES[i][0], v: LEAVES[i][1], r: 2 })),
+        spots: () => left().map((i) => ({ id: `cake${i}`, u: LEAVES[i][0], v: LEAVES[i][1], r: 2, look: tetKey('bot') })),
         pick(id) { this.press(id); return true; },
         press(id) {
           const i = Number(id.slice(4));
