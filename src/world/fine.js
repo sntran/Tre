@@ -365,6 +365,8 @@ export function personFine(look) {
   // the cap of the hair with the lower half of a knot or a tuft, so that a tall knot does not make
   // the face small and the style still shows.
   const knot = hair === 'bald' || capped ? 0 : style === 'topknot' ? 1.6 : style === 'tufts' ? 1.4 : 0;
+  // The two parts of the hair and the head that nobody can see under a nón (#225: the limit of the parts).
+  if (look.hat === 'non' && hair !== 'bald') for (const name of ['hairCrown', 'skullTop']) parts.splice(parts.findIndex((p) => p.name === name), 1);
   return { kind: 'biped', parts, scale, grid: 0.25, height: headY + top, crown: headY + (capped ? top : hairTop + knot), shadow: 5, hold: carried.hold };
 }
 

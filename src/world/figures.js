@@ -1693,9 +1693,9 @@ const RIBBONS = {
 function withFeathers(f, color, fine) {
   const k = fine ? 1 : 0.31; // the fine person is on a grid of quarter blocks
   const at = { parent: 'head' };
-  const top = f.parts.length;
   const list = [-3, -1.5, 0, 1.5, 3].map((x, i) => P(`feather${i}`, [1.1 * k, (6 - Math.abs(x) * 0.7) * k, 0.6 * k], i % 2 ? 'vermilion' : 'diep', [x * k, (6.6 - Math.abs(x) * 0.35) * k, -1.6 * k], at));
-  return { ...f, parts: [...f.parts.slice(0, top), P('featherRing', [9.2 * k, 1.2 * k, 9.2 * k], color, [0, 2.9 * k, 0], at), ...list], height: f.height + 4 * k };
+  const under = f.grid === 0.25 ? ['hairline', 'skullTop'] : []; // nobody can see these parts under the ring
+  return { ...f, parts: [...f.parts.filter((p) => !under.includes(p.name)), P('featherRing', [9.2 * k, 1.2 * k, 9.2 * k], color, [0, 2.9 * k, 0], at), ...list], height: f.height + 4 * k };
 }
 // The light around the head of the person of the dream (#225): two flat squares behind the hair.
 function withHalo(f, color, fine) {
