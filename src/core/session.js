@@ -4738,6 +4738,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const e = id ? getEntity(state, id) : null;
     const h = hero();
     if (!e?.position || !h || e.id === 'hero') return;
+    // Gióng on the way to his mat at the share goes on (#226: he stood before the sacks, each touch on a sack was a
+    // touch on him, and each talk stopped him there again).
+    if (e === personOf('giong-hero') && getEntity(state, 'zone:share-giong')) return;
     delete e.route;
     if (e.schedule) e.schedule.scene = { x: e.position.x, z: e.position.z, until: state.tick + Math.round(TALK_STOP / STEP) };
     e.talkStop = state.tick + Math.round(TALK_STOP / STEP);

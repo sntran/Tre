@@ -97,6 +97,32 @@ test('at the share, Gióng never covers a mat for more than a short time after a
   assert.deepEqual(bad, []);
 });
 
+// A child of K touched a sack that Gióng covered on his way to his mat. The touch was a talk with him, he stopped for the
+// talk, and the next touch stopped him again: 210 touches (#226).
+test('at the share, a talk with Gióng on the way to his mat does not stop him before the sacks', async () => {
+  const { session, run, E } = await atShare();
+  session.command({ type: 'tap', target: { ground: { x: E('zone:share-hero').position.x / 2, y: E('zone:share-hero').position.z / 2, h: 3, thing: false, object: null } } });
+  run(5);
+  session.command({ type: 'hands', id: session.action()?.id });
+  run(2);
+  assert.ok(!E('hero').hands?.holds, 'the hands are empty');
+  const pile = E('zone:loot').position;
+  const g = E('npc:giong-hero');
+  const far = () => Math.hypot(g.position.x - pile.x, g.position.z - pile.z);
+  Object.assign(g.position, { x: pile.x + 3, z: pile.z - 3 });
+  Object.assign(E('hero').position, { x: pile.x + 1, z: pile.z - 6 });
+  delete g.route;
+  delete g.act;
+  for (let i = 0; i < 4 && far() < 7; i++) {
+    session.command({ type: 'tap', target: { person: g.id } });
+    run(0.1);
+    if (session.action()?.target === g.id) session.command({ type: 'hands', id: session.action().id });
+    run(1.5);
+    if (session.screen) session.command({ type: 'next' });
+  }
+  assert.ok(far() >= 7, `he goes on: ${far().toFixed(1)}`);
+});
+
 test('with a sack in the hands, a tap on Gióng or on Nghé chooses their mat', async () => {
   const { session, run, E } = await atShare();
   for (const [target, mat] of [[{ person: 'npc:giong-hero' }, 'giong'], [{ pet: 'friend:nghe' }, 'nghe']]) {
