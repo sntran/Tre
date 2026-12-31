@@ -52,7 +52,8 @@ for (const [act, id] of Object.entries(PRACTICE)) {
     // The end of the round, as the game writes it in the save.
     const state = act === 'planting' ? g.s.profile.planting : g.s.profile.hamlet.acts[act];
     const first = zone(g).round;
-    if (act !== 'planting') first.done = zone(g).done = true;
+    first.done = true;
+    if (act !== 'planting') zone(g).done = true;
     state.index += 1;
     state.prev = first.key;
     g.s.syncSave();

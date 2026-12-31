@@ -22,7 +22,7 @@ test('the commit in the world: just right fills the plot; too few leaves the emp
         const st = s.state;
         const now = seedlings(st, 'p0');
         const extra = st.entities.find((e) => e.id === 'pextra:p0');
-        seen.push({ result: ev.result, full: ev.full, planted: now - before, empty: ev.empty, extra: ev.extra, onDike: Boolean(extra) });
+        seen.push({ result: ev.result, full: ev.full, planted: now - before, empty: ev.empty, extra: ev.extra, onDike: Boolean(extra), over: Boolean(st.entities.find((e) => e.id === 'zone:trial-plant').zone.round.done) });
       });
     },
   });
@@ -32,6 +32,8 @@ test('the commit in the world: just right fills the plot; too few leaves the emp
   const many = seen.find((r) => r.result === 'many');
   assert.ok(many && many.full && many.extra > 0 && many.onDike, 'too many: the plot is full, and the extra seedlings lie on the dike');
   assert.ok(seen.filter((r) => r.result === 'exact').every((r) => r.full && r.empty === 0 && r.extra === 0), 'just right: full, nothing left');
+  // A full plot ends its round, and only a full plot does: a set that was closed here goes on (#226).
+  assert.deepEqual(seen.map((r) => r.over), seen.map((r) => r.full));
   // The memory of the facts belongs to the skill, in the profile.
   const mem = ses.profile.facts['math.mul.10'];
   assert.ok(Object.keys(mem).length >= 3);

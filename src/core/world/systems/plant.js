@@ -295,7 +295,8 @@ export function plant(world, dt, rng, env) {
     addEntity(world, { id: `pextra:${p.pid}`, keep: true, plotPart: { plot: p.pid, which: 'extra' }, position: { x: q.x, y: env.groundY(q.x / 2, q.z / 2), z: q.z, facing: 0 }, look: a.extra >= 10 ? 'bundle-10' : `bunch-${a.extra}` });
   }
   if (full) {
-    // The plot is planted: its rows stay as a paddy; the stakes go.
+    // The plot is planted: its rows stay as a paddy; the stakes go. The round is over (as in the other sets).
+    r.done = true;
     for (const e of [...world.entities]) {
       if (e.plotPart?.plot !== p.pid) continue;
       if (e.plotPart.which === 'row') {
