@@ -1444,7 +1444,7 @@ These lines are new or changed since the section above. I have not checked them 
 
 ### The village that stays (#229)
 
-- The words of the gifts, when the child touches one: `tet.gift.teacher`: Bó que: để tập đếm. `tet.gift.smith`: Cái kiềng: để đặt nồi lên bếp. `tet.gift.fisher`: Con cá: để kho ăn Tết. `tet.gift.healer`: Nắm lá mùi: để tắm cho thơm. `tet.gift.woodcutter`: Ống tre: để đựng nước. `tet.gift.duck-girl`: Vịt con đeo nơ đấy. Nó thích cháu rồi! `tet.gift.loco-child`: Hòn cái: để chơi lò cò. `tet.gift.loco-child-2`: Hoa cải vàng: để cắm cho đẹp nhà.
+- The words of the gifts, when the child touches one: `tet.gift.teacher`: Bó que: để tập đếm. `tet.gift.smith`: Cái kiềng: để đặt nồi lên bếp. `tet.gift.fisher`: Con cá: để kho ăn Tết. `tet.gift.healer`: Nắm lá mùi: để đun nước tắm chiều Tết. `tet.gift.woodcutter`: Ống tre: để đựng nước. `tet.gift.duck-girl`: Vịt con đeo nơ đấy. Nó thích cháu rồi! `tet.gift.loco-child`: Hòn cái: để chơi lò cò. `tet.gift.loco-child-2`: Hoa cải vàng: để cắm cho đẹp nhà.
 - The free play and the end: `tet.day.free`: Cháu cứ chơi đi. Bà ngồi đây với mọi người. `tet.day.play`: Ra chơi lò cò với tớ đi! `tet.last.nghe`: Ôi, Nghé vẫy đuôi kìa! Nó thích lắm. `tet.last.parents`: Tối nay cháu khoe với bố mẹ nhé! `tet.noi.taste`: Cháu nếm thử đi. Ngon không? `dlg.grandma.tet.end`: Tết nhà mình vui quá, {name}! Cháu muốn làm gì nào? `dlg.grandma.tet.again`: Gói nữa bà ơi!
 - **For the person who knows Vietnamese: "khoe với bố mẹ".** Bà sends the child to the parents with "khoe". Is this the word that she would use, or "kể cho bố mẹ nghe"?
 
