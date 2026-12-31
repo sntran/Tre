@@ -1028,6 +1028,7 @@
     {"id": "grandma.tet.call.3", "start": "n1", "nodes": {"n1": {"speaker": "grandma", "textKey": "dlg.grandma.tet.call.3", "mood": "happy", "choices": [{"textKey": "dlg.grandma.tet.yes", "icon": "hand-give", "effects": [{"open": "tet-visit"}]}, {"textKey": "dlg.grandma.tet.no", "icon": "back"}]}}},
     {"id": "grandma.tet.next.1", "start": "n1", "nodes": {"n1": {"speaker": "grandma", "textKey": "dlg.grandma.tet.next.1", "mood": "happy", "choices": [{"textKey": "dlg.grandma.tet.go", "icon": "star", "effects": [{"open": "tet-go"}]}, {"textKey": "dlg.grandma.tet.later", "icon": "back", "effects": [{"open": "tet-later"}]}]}}},
     {"id": "grandma.tet.next.2", "start": "n1", "nodes": {"n1": {"speaker": "grandma", "textKey": "dlg.grandma.tet.next.2", "mood": "happy", "choices": [{"textKey": "dlg.grandma.tet.go", "icon": "star", "effects": [{"open": "tet-go"}]}, {"textKey": "dlg.grandma.tet.later", "icon": "back", "effects": [{"open": "tet-later"}]}]}}},
+    {"id": "grandma.tet.end", "start": "n1", "nodes": {"n1": {"speaker": "grandma", "textKey": "dlg.grandma.tet.end", "mood": "happy", "choices": [{"textKey": "dlg.grandma.practice.stay", "icon": "star", "effects": [{"open": "practice-stay"}]}, {"textKey": "dlg.grandma.tet.again", "icon": "hand-give", "effects": [{"open": "tet-again"}]}, {"textKey": "dlg.grandma.practice.back", "icon": "back", "effects": [{"open": "practice-back"}]}]}}},
     {
       "id": "grandma.practice.end",
       "start": "n1",

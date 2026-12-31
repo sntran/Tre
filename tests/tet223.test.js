@@ -7,7 +7,7 @@ import { runHeadless } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { dateOf, seasonOf, offerOf, callOf } from '../src/core/tet.js';
-import { MORNING, EVENING, LINES, HOST, CHILD, BESIDE, PARTS, LAST, giftAt } from '../src/works/tet/data.js';
+import { MORNING, PAIRS, EVENING, LINES, HOST, CHILD, BESIDE, PARTS, LAST, giftAt } from '../src/works/tet/data.js';
 import { partOf, nextOf, workOf, TAKERS, adviceOf } from '../src/works/tet/rules.js';
 import { ribbon } from '../src/works/tet/view.js';
 import { figureOf, lookOfKey } from '../src/world/figures.js';
@@ -92,7 +92,7 @@ test('who hears the invitation: in the days of Tết each child, one time; later
 test('one line from the first leaf to the last cake, with the cakes of the child, in less than twenty minutes', async () => {
   for (const grade of [0, 2, 4]) {
     const g = await open({ grade });
-    g.play(() => g.heard.some((e) => e.type === 'goBack'), { choose: { 'dlg.grandma.practice.end.n1': 1 } });
+    g.play(() => g.heard.some((e) => e.type === 'goBack'), { choose: { 'dlg.grandma.tet.end': 2 } });
     const minutes = (g.heard.length && g.s.state.tick * STEP) / 60;
     assert.ok(minutes < 10, `grade ${grade}: ${minutes} minutes with no reading`);
     const { tet, notebook } = g.s.profile;
@@ -102,7 +102,7 @@ test('one line from the first leaf to the last cake, with the cakes of the child
     assert.ok(TAKERS.includes(tet.tet.last));
     for (const key of ['tet:banh-chung', 'tet:night', 'tet:banh-tet', 'tet:last']) assert.ok(key in notebook.seen, key);
     // The day goes on: the afternoon, the evening, the night, and the morning.
-    const order = ['tet.goi.start', LINES.evening, LINES.gift.evening['npc:fisher'], 'tet.noi.start', 'tet.noi.morning', LINES.morning, ...MORNING.map((m) => LINES.gift.morning[m.id]), LINES.cut, 'tet.cat.open', LINES.who, LINES.tetLong];
+    const order = ['tet.goi.start', LINES.evening, LINES.gift.evening['npc:fisher'], 'tet.noi.start', 'tet.noi.morning', LINES.morning, ...PAIRS.map(([first]) => LINES.gift.morning[MORNING[first].id]), LINES.cut, 'tet.cat.open', LINES.who, LINES.tetLong];
     let from = -1;
     for (const key of order) {
       const i = g.heard.findIndex((e, k) => k > from && e.type === 'open' && e.textKey === key);

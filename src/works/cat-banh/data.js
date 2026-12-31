@@ -26,6 +26,7 @@ export const THREE = Object.freeze({ unit: 0.18, at: [[-4.2, -1.2], [4.2, -1.2],
 export const HIGH = Object.freeze({ unit: UNIT, at: [[0, -2]], mat: [1.6, 12.6] });
 export const LAY = Object.freeze([0, 8.4]); // the piece of bà, where the others lie over it
 export const LEFT = Object.freeze([-8.2, 0.8]); // Nghé, who looks at the piece that is left
+export const NGHE_AT = Object.freeze([-8.2, 11.2]); // Nghé waits for the leaf at the front
 export const BOWL = 0.42; // how much smaller a piece is in a bowl
 // What the camera shows: [the highest head at the back, the front of the mat].
 export const VIEW = Object.freeze({ one: [-8.4, 9.6], many: [-10, 11], high: [-10.8, 13.4] });

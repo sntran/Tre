@@ -529,6 +529,15 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 @media (prefers-reduced-motion: reduce) { .title-tet-pot::before { animation: none; } }
 .tet-note { width: min(420px, 100%); display: flex; flex-direction: column; gap: 10px; }
 .tet-note p { margin: 0; }
+.tet-note-line { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: var(--line); border-radius: var(--corner); background: var(--diep); font: inherit; font-weight: 700; color: var(--ink); text-align: left; cursor: pointer; }
+.tet-note-line .portrait-canvas, .tet-note-line canvas { flex: none; width: 56px; height: 56px; }
+.icon-btn.has-card { position: relative; overflow: visible; }
+.icon-btn.has-card::before { content: ''; position: absolute; right: 2px; top: -14px; width: 3px; height: 26px; background: var(--ink); }
+.icon-btn.has-card::after { content: ''; position: absolute; right: 5px; top: -14px; width: 20px; height: 14px; background: var(--vermilion); border: 2px solid var(--ink); box-sizing: border-box; }
+.print-big { display: grid; place-items: center; cursor: pointer; }
+.print-big .panel { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(340px, calc(100% - 32px)); text-align: center; }
+.print-big canvas { width: min(260px, 70vw); height: auto; }
+.print-big .print-name { font-family: var(--display); font-size: var(--text-big); }
 .practice-note { margin: 0; max-width: 32em; padding: 6px 12px; border: var(--line); border-radius: 10px; background: var(--diep); font-weight: 700; }
 .lang-switch { display: flex; gap: 8px; }
 .lang-switch .btn[aria-pressed="true"] { background: var(--vermilion); color: var(--diep); }

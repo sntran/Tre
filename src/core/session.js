@@ -295,6 +295,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     feastOn: () => Boolean(hamlet.feast), practice: () => practice?.task ?? null, busy: () => busy || Boolean(screen), day: () => today(), view: () => viewAz,
     // No invite while an enemy of an encounter is in reach, in a raid, or on the walk to a star (#86).
     quiet: () => raidOn() || encounterNear() || starWalk(),
+    // A child of the game who sits at a mat, or who plays in the yard of bà (#229).
+    away: (id) => works.holds(id),
     setDone: (game) => {
       if (practice?.task !== game) return false;
       practiceEnd(practice.person);
@@ -329,9 +331,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // the child made (it stays in the profile).
     view: () => viewAz, at: (frame, x, y) => { const [px, py] = data.world.at(frame, x, y); return { x: px, y: py }; },
     command: (c) => worldCommand(state, c), goTo: (p) => goTo(p, null), skill: (ev) => { skillEvent(ev); emit(ev); }, rng: (key) => createRng(hashSeed(`${state.seed}:${key}`)),
+    // Does the voice of the device say a line now, or does one wait for it? The view tells it (voiceIs, #229).
+    voice: () => voiceNow,
     kept: (id) => profile.tet?.[id] ?? null, keep: (id, v) => { (profile.tet ??= {})[id] = { ...profile.tet[id], ...structuredClone(v) }; save('tet'); },
     cheer: (by, at, end) => { grow('round'); emit({ type: 'cheer', by, at, end, trial: 'tet' }); },
-    done: (id) => { if (practice?.task === id) practiceEnd(practice.person); },
+    done: (id, o) => { if (practice?.task === id) practiceEnd(practice.person, o); },
     // The hour of the sky for a work of a whole night: minutes from the midnight before this day.
     clock: (() => { let day = null; return (minutes) => { day ??= Math.floor(state.clock.minutes / DAY_MINUTES) * DAY_MINUTES; if (minutes === null) day = null; else setClock(day + minutes); }; })(),
     flag: (key) => Boolean(profile.flags?.[key]),
@@ -340,6 +344,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     now, day: () => today(), note: (key) => noteKey(key), talk: (id) => talk(id), leave: () => practiceChoice(false),
     show: (name, params = {}) => queue(() => openScreen({ screen: name }, { cmd: { open: name, ...params } })),
   });
+  let voiceNow = false;
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
   const playing = () => Boolean(folk.active() || works.sits());
   // Sóng in the river, the ore on its rock, and the iron horse at the forge (#202).
@@ -3323,7 +3328,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'visit', id: 'tet' });
       return;
     }
-    if (c.open === 'tet-go' || c.open === 'tet-later') {
+    if (c.open === 'tet-go' || c.open === 'tet-later' || c.open === 'tet-again') {
       works.event({ type: 'choice', open: c.open });
       return;
     }
@@ -3633,6 +3638,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       save('practice');
       if (practice.task === 'planting') planting.start();
       else if (FOLK.has(practice.task)) folk.join(practice.task);
+      else if (works.stay(practice.task)) return;
       else if (works.has(practice.task)) {
         works.end(practice.task);
         works.open(practice.task, { grade: profile.grade ?? 1 });
@@ -3890,7 +3896,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'press', id: id ?? btn?.id ?? null, act: a.act, target: a.target, done: true, hold: true });
   }
   // The end of a set of a practice: the reward, and the choice to stay or go back.
-  function practiceEnd(person) {
+  function practiceEnd(person, { talk: end = `${person}.practice.end` } = {}) {
     const rec = (profile.practice ??= {})[practice.id] ??= { level: practice.level ?? 0, sets: 0 };
     rec.sets += 1;
     applyEffects(profile, [{ give: { rice: 3 } }]);
@@ -3898,7 +3904,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     emit({ type: 'gift', from: `npc:${person}`, give: { rice: 3 }, delay: 0.3 });
     emit({ type: 'practice', id: practice.id, sets: rec.sets, level: rec.level });
     log('set', { activity: practice.id, end: 'done' });
-    talk(`${person}.practice.end`);
+    talk(end);
   }
 
   // The small events of each day (data/world/events.json, src/core/world/days.js) -------------
@@ -8078,7 +8084,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (!raidOn() && !taskOn() && shown202.mayOn()) add({ act: 'sit', icon: 'ride-horse', target: 'steed:giong', at: getEntity(state, 'steed:giong').position, rank: 5.5, run: () => shown202.sit() }, REACH + 4);
       // Beside the children of a folk game the talk wins (#217: a press on the talk put a child on Nghé): only a tap
       // on her is a ride there.
-      const kids = query(state, 'folkChild', 'position').some((e) => !e.hidden && distHb(e.position, hp) <= KIDS_NEAR);
+      const kids = query(state, 'folkChild', 'position').some((e) => !e.hidden && !works.holds(e.id) && distHb(e.position, hp) <= KIDS_NEAR);
       if (nghe && !hero().riding && !raidOn() && !taskOn() && (!kids || chosen?.id === nghe.id)) add({ act: 'ride', icon: 'ride', target: nghe.id, at: nghe.position, rank: 6, run: () => worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id }) }, REACH + 2);
       if (!out.some((c) => !WORKLESS.has(c.act)) && !far.length) for (const c of laterFin) add(c, REACH + 3);
       return out;
@@ -8390,8 +8396,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
     }
     // In a practice the ride comes only after a tap on Nghé (#210: between two rounds, and while a person shows
-    // the work, the button was the ride).
-    if (practice) list = list.filter((c) => c.act !== 'ride' || tapped(c));
+    // the work, the button was the ride). In the free play in the yard of bà the child rides at once (#229).
+    if (practice && !works.state(practice.task)?.free) list = list.filter((c) => c.act !== 'ride' || tapped(c));
     if (!list.length) return null;
     // With a thing in the hands: a place in reach that takes it always comes before the ground,
     // and the hero turns to it (#44). The ground is a target only when no place is in reach.
@@ -9163,7 +9169,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     if (works.sits()) {
-      if (target.person && persons().some((p) => p.entity === target.person) && target.person !== works.of(works.active())?.person?.()) works.end(works.active(), 'away');
+      if (target.person && persons().some((p) => p.entity === target.person) && !works.holds(target.person)) works.end(works.active(), 'away');
       else {
         if (target.person) works.help('hand');
         else if (target.ground && !target.ground.goal && works.covers({ x: target.ground.x * 2, z: target.ground.y * 2 })) {
@@ -11001,6 +11007,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // What a child who knows the right place does now at the mat (the robots of #227).
     workHand: () => (screen ? null : works.hand()),
     workState: (id) => works.state(id),
+    voiceIs: (on) => { voiceNow = Boolean(on); },
     workLights: () => works.lights(),
     workSky: () => works.sky(),
     // What sounds at the open work (#222), and is this a great moment with no music: a scene of the legend, the growth
@@ -11062,8 +11069,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Does the child sit at the mat of a work now (src/works)?
     workSits: () => works.sits(),
     // The points that the camera shows of the mat where the child sits (half blocks), and the things on it (#228).
-    matView: () => (works.sits() ? works.view() : null),
-    matHas: (id) => String(id).startsWith(`${works.active()}:`),
+    matView: () => (works.frames() ? works.view() : null),
+    matHas: (id) => works.owns(id),
     // The place at the mat of a work of Tết that the child left (map cells), or null (src/works).
     seatLeft: () => { const p = works.sits() ? null : works.seatLeft(); return p ? { x: p.x / 2, y: p.z / 2 } : null; },
     // The place of the plots of the planter now (map cells), when the child is so far away that the view

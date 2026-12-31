@@ -3,7 +3,7 @@
 // the stars, for the last night of the moon year has no moon. A mark that is too late makes the pot hiss, and no cake is ever lost. The child can sleep.
 import { createTable } from '../table.js';
 import { PERSON, FISHER, NGHE, CENTRE, CAKES, PLACES, MAT, VIEW, HOURS_A_SECOND, START, DAWN, CARD_TIMES, LINES } from './data.js';
-import { potKey, torchKey, cakeKey, openKey, pictureKey, steamKey, notchAt, lampAt, MARK, FRAME, BED, WOOD, SHELL } from './view.js';
+import { potKey, torchKey, cakeKey, openKey, biteKey, pictureKey, steamKey, notchAt, lampAt, MARK, FRAME, BED, WOOD, SHELL } from './view.js';
 import { gradeOf, nightOf, fitOf, waterAt, smallOf } from './rules.js';
 
 const ID = 'noi-banh';
@@ -16,7 +16,7 @@ export function createNoi(ctx) {
     light: () => (run ? [[0, MAT.at[1], 9.5, 0.75, 0.6], [PLACES.fire[0], PLACES.fire[1] - 1, run.fire > 1 ? 7 : 5.5, 0.95, 0.35], [PLACES.child[0], PLACES.child[1] - 2, 4.2, 0.85, 0.4], [PLACES.host[0], PLACES.host[1] - 3, 4.6, 0.85, 0.4], [...PLACES.top, 4.5, 0.6, 0.6],
       ...(run.torch ? [[flameAt(run.torch.pos)[0], PLACES.torch[1], 5.5, 0.9, 0.35], [0, PLACES.torch[1], 8.5, 0.75, 0.6]] : []), ...(run.cards ? [[0, PLACES.torch[1], 9, 0.9, 0.6]] : []),
       ...(run.guest ? [[PLACES.fisher[0], PLACES.fisher[1] - 3, 4, 0.8, 0.4]] : []), ...(run.asleep ? [[PLACES.bed[0], PLACES.bed[1] - 1, 4, 0.7, 0.4]] : [])] : []) });
-  const { put, change, drop, dropAll, fly, say, begin, later } = table;
+  const { put, change, drop, dropAll, fly, say, begin, later, after } = table;
 
   // ---------------------------------------------------------------- The pot, the torch, the sky
   const pot = () => { if (table.has('pot')) change('pot', potKey(run.cakes, run.water, run.fire)); };
@@ -153,7 +153,7 @@ export function createNoi(ctx) {
             say(run.grade === 3 ? LINES.six : LINES.torch);
           }
         });
-        later(run.rounds[0].cards ? 1.4 : 3.6, () => roundPart());
+        after(run.rounds[0].cards ? 1.4 : 3.6, () => roundPart());
       },
     });
   }
@@ -280,11 +280,11 @@ export function createNoi(ctx) {
           clearMarks();
           say(LINES.early[round.act], { n: num(round.need[0] - Math.floor(run.pos)) });
           steam(3);
-          later(2.2, () => markPart(round, was));
+          after(2.2, () => markPart(round, was));
           return;
         }
-        if (fit === 'late') hiss(() => { say(LINES.late[round.act]); later(2.6, () => sameAgain(round, was)); });
-        else sing(round, () => later(2.2, next));
+        if (fit === 'late') hiss(() => { say(LINES.late[round.act]); after(2.6, () => sameAgain(round, was)); });
+        else sing(round, () => after(2.2, next));
       },
     });
   }
@@ -348,12 +348,12 @@ export function createNoi(ctx) {
         return 0;
       },
       then() {
-        if (!right) { later(1.4, () => sameAgain(round, { fails: part.fails + 1, helped: part.helped })); return; }
+        if (!right) { after(1.4, () => sameAgain(round, { fails: part.fails + 1, helped: part.helped })); return; }
         clearMarks();
         table.sound('pot-song');
         ctx.cheer(PERSON, table.at(...PLACES.pot, 6), false);
         say(LINES.good.all);
-        later(2, next);
+        after(2, next);
       },
     });
   }
@@ -367,12 +367,12 @@ export function createNoi(ctx) {
     const things = [run.i === 2 ? starFalls : null, what ? () => smallThing(what) : null].filter(Boolean);
     if (!things.length) { go(); return; }
     wait();
-    const each = (then) => { const thing = things.shift(); if (thing) later(thing(), () => each(then)); else then(); };
+    const each = (then) => { const thing = things.shift(); if (thing) after(thing(), () => each(then)); else then(); };
     each(() => {
       if (run.i === 1 && run.rounds.length > 1) {
         put('bed', BED, ...PLACES.bed, { turn: Math.PI / 4 });
         table.tell(LINES.sleep, 'bed');
-        later(2.4, go);
+        after(2.4, go);
       } else go();
     });
   }
@@ -383,8 +383,12 @@ export function createNoi(ctx) {
       if (table.walk(FISHER, [PLACES.fisher[0] + 5, PLACES.fisher[1] - 6], PLACES.fisher, 2.6, { to: PLACES.pot }, () => { if (run) { say(LINES.small.fisher[0], {}, FISHER); addWood(); } })) { run.guest = true; return 5.4; }
       what = 'owl';
     }
-    if (what === 'owl') { table.sound('hoot'); later(0.8, () => say(LINES.small.owl[0])); later(2.6, () => table.sound('hoot')); return 4; }
-    if (what === 'mother') { LINES.small.mother.forEach((key, i) => later(i * 3, () => say(key))); return 9.2; }
+    if (what === 'owl') { table.sound('hoot'); after(0.8, () => say(LINES.small.owl[0])); later(2.6, () => table.sound('hoot')); return 4; }
+    if (what === 'mother') {
+      const story = ([key, ...more]) => { say(key); if (more.length) after(3, () => story(more)); };
+      story(LINES.small.mother);
+      return 9.2;
+    }
     table.seat(NGHE, ...PLACES.nghe, { sit: false, to: PLACES.child, act: 'sleep' });
     say(LINES.small.nghe[0]);
     return 3.6;
@@ -393,7 +397,7 @@ export function createNoi(ctx) {
   // bà says so (#228).
   function starFalls() {
     later(0.4, () => { run.fall = 0; });
-    later(0.8, () => say(LINES.star));
+    after(0.8, () => say(LINES.star));
     return 4.8;
   }
 
@@ -452,8 +456,22 @@ export function createNoi(ctx) {
         ctx.keep(ID, { small: run.seen, sets: run.sets });
         wait();
         const smith = ctx.flag('trial.smith.done');
-        if (smith) later(3.4, () => say(LINES.iron));
-        later(smith ? 6.8 : 3.8, () => ctx.done(ID));
+        if (smith) after(3.2, () => say(LINES.iron));
+        after(smith ? 6.4 : 3.4, tastePart);
+      },
+    });
+  }
+  // The child tastes first: a bite of the cake of the night (#229).
+  function tastePart() {
+    put('bite', biteKey(36), PLACES.open[0] - 1.6, PLACES.open[1], { up: 1.4 });
+    begin({
+      key: 'taste', act: 'taste', icon: 'hand-pick', ask: [LINES.taste], any: true, show: () => 'cake',
+      spots: () => [{ id: 'cake', u: PLACES.open[0], v: PLACES.open[1], r: 3.4, fixed: true }],
+      press() {
+        wait();
+        table.eat('hero', [{ id: 'bite', bit: biteKey(20) }]);
+        later(2.8, () => { table.sound('win'); ctx.cheer(PERSON, table.at(...PLACES.open, 2), true); });
+        later(4, () => ctx.done(ID));
       },
     });
   }
@@ -512,6 +530,7 @@ export function createNoi(ctx) {
     tick,
     view: () => table.view(),
     covers: (p) => table.covers(p),
+    holds: (id) => table.holds(id),
     seatLeft: () => table.seatLeft(),
     end(why) {
       if (why === 'away') { table.stand(); return; }

@@ -38,7 +38,7 @@ import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
-import { bubbleLine, createVoiceQueue, doneBy, wayLine } from '../core/bubblevoice.js';
+import { bubbleLine, createVoiceQueue, ofCard, doneBy, wayLine } from '../core/bubblevoice.js';
 import { cardStep, cardSpot } from '../core/printcard.js';
 import { voiceOf } from '../core/voices.js';
 import { namesOf } from '../core/naming.js';
@@ -739,8 +739,11 @@ export async function mountVillage(ctx, params = {}) {
       if (/^puzzle\.[a-z]+\.start/.test(String(ev.textKey ?? ''))) stopWayLines(); // a side work starts
       // The names of the glossary show as names (#114: "[[nghecalf]] của cháu là trâu con đấy.").
       const text = tn(ev.textKey, ev.params);
+      // The answer to a touch at a mat ends the line before, and its bubble (#229).
+      if (line?.now) for (const b of bubbles.filter((x) => !x.icon && x.line && !ofCard(x.line))) b.el.remove();
+      if (line?.now) bubbles = bubbles.filter((x) => x.icon || !x.line || ofCard(x.line));
       showBubble(ev.id, gloss ? `${text}\n${gloss}` : text, null, line, ev.avoid ?? []);
-      voiceQueue.offer(line, speaking() || Boolean(spoken), performance.now() / 1000);
+      if (voiceQueue.offer(line, speaking() || Boolean(spoken), performance.now() / 1000) === 'cut') endLine();
       // The gloss is spoken after the line (#106).
       if (gloss && line) voiceQueue.offer({ id: line.id, key: null, text: gloss, params: {}, voice: line.voice, kind: 'world' }, true, performance.now() / 1000);
       return;
@@ -1589,32 +1592,36 @@ export async function mountVillage(ctx, params = {}) {
   // The lines of a talk box go into the queue of the voice, after the lines that wait there (#106:
   // the line of a result came before the last numbers of a count), in order (kind world: never
   // dropped). A new line of a talk takes the place of the lines of an older line of a talk.
-  function talkVoice(items, params) {
+  // The end of a talk box: its lines that wait go, and the voice is silent about its choices (#229).
+  function endTalk() {
     voiceQueue.forget((l) => l.talk);
-    if (spoken?.line.talk) {
-      stopVoice();
-      spoken = null;
-    }
+    if (spoken?.line.talk) endLine();
+  }
+  function talkVoice(items, params) {
+    endTalk();
     for (const x of items) voiceQueue.offer({ id: 'talk', talk: true, key: x.key ?? null, text: x.text ?? null, params, voice: x.voice, kind: 'world', choice: x.choice ?? null }, speaking() || Boolean(spoken), performance.now() / 1000);
   }
   // A new screen (the quiz, a card, the map) empties the queue of the old one, and so does its end (#217: the lines
   // of the teacher came over the test, and the result of the test over the words of the mother). The line of a new
   // print stays with its card.
   function hushVoice() {
-    voiceQueue.forget((l) => !isPrintLine(l));
+    voiceQueue.forget((l) => !ofCard(l));
+    stopVoice();
+    spoken = null;
+  }
+  // The line that the voice says now ends.
+  function endLine() {
     stopVoice();
     spoken = null;
   }
   function stopWayLines() {
     voiceQueue.forget(wayLine);
-    if (wayLine(spoken?.line)) {
-      stopVoice();
-      spoken = null;
-    }
+    if (wayLine(spoken?.line)) endLine();
     for (const b of bubbles.filter((x) => !x.icon && wayLine(x.line))) b.el.remove();
     bubbles = bubbles.filter((x) => x.icon || !wayLine(x.line));
   }
   function stepVoice() {
+    session.voiceIs(Boolean(spoken) || speaking() || voiceQueue.size() > 0);
     // A voice that sends no end (no voice on the device): the turn ends after the time that the
     // line takes to say, about 12 letters each second.
     if (spoken && performance.now() > spoken.end) spoken = null;
@@ -1793,7 +1800,6 @@ export async function mountVillage(ctx, params = {}) {
   // person does a move (a script of a mentor or of an example).
   let voiceAt = -Infinity;
   // The lines of a card of a print in the voice queue.
-  const isPrintLine = (l) => l.id === 'print' || l.id === 'print-first' || String(l.id).startsWith('print-word-');
   let printEv = null; // the event of the card on the screen
   let printAt = 0; // the time when the card came
   let printSaid = 0; // the time when the voice last said a line of the card
@@ -1801,8 +1807,8 @@ export async function mountVillage(ctx, params = {}) {
   // slide: the card goes into the button where the notebook is (#216), so that the child sees where the
   // picture is now. A card that comes again later goes with no slide.
   const dropPrint = ({ slide = true } = {}) => {
-    voiceQueue.forget(isPrintLine);
-    if (spoken && isPrintLine(spoken.line)) {
+    voiceQueue.forget(ofCard);
+    if (spoken && ofCard(spoken.line)) {
       stopVoice();
       spoken = null;
     }
@@ -1853,8 +1859,8 @@ export async function mountVillage(ctx, params = {}) {
   function stepPrint({ screen = false, line = false } = {}) {
     if (!printCard) return;
     const now = performance.now();
-    const saying = Boolean(spoken && isPrintLine(spoken.line));
-    const unsaid = voiceQueue.has(isPrintLine);
+    const saying = Boolean(spoken && ofCard(spoken.line));
+    const unsaid = voiceQueue.has(ofCard);
     if (saying || unsaid) printSaid = now;
     const does = cardStep({ shown: now - printAt, quiet: now - printSaid, first: printCard.classList.contains('first'), unsaid, saying, screen, line });
     if (does === 'stay') return;
@@ -1894,6 +1900,20 @@ export async function mountVillage(ctx, params = {}) {
   // no picture).
   const PRINT_WAIT = 3000;
   let printWait = false; // a card waits for its print: no other card starts
+  // A touch on the card opens the print big, with its word, and the next touch closes it (#229: four of five children
+  // touched the card to see it, and it went away).
+  function openPrint(ev, name, words) {
+    dropPrint({ slide: false });
+    const layer = h('div', { class: 'modal-layer print-big' }, [h('div', { class: 'panel' }, [
+      printOf(ctx, ev, 260),
+      h('span', { class: 'print-name', text: name }),
+      ...words.map((w) => h('small', { class: 'print-word', text: w })),
+    ])]);
+    layer.addEventListener('click', () => { layer.remove(); hushVoice(); });
+    ctx.ui.append(layer);
+    hushVoice();
+    speakText([name, ...words].join('. '), undefined, { voice: lineVoice(null), queue: true });
+  }
   function showPrint(ev, waited = 0) {
     // The first card of all says also what the notebook is. It comes with empty hands and with no work
     // (#191), and it is as small as each other card (#216: it covered the first ride).
@@ -1920,7 +1940,7 @@ export async function mountVillage(ctx, params = {}) {
     // A word of the name that the child did not hear yet comes with its line (#154: "Tranh mới:
     // Cái đăng." "what is a 'đăng'?").
     const words = wordGloss(ctx, name, ev.titleKey);
-    // A tap on the card closes it; the small button with the notebook opens the notebook (#207).
+    // A tap on the card opens the print big; the small button with the notebook opens the notebook (#207).
     const book = button(null, (e) => { e?.stopPropagation(); dropPrint(); modals.notebook?.(ctx); }, { cls: 'print-open', icon: 'ui/notebook', aria: t('ui.notebook') });
     const card = h('div', { class: first ? 'print-card first' : 'print-card' }, [
       book,
@@ -1928,7 +1948,7 @@ export async function mountVillage(ctx, params = {}) {
       // The card says what the voice says (#89).
       h('span', {}, [h('span', { text: t('note.newName', { name }) }), ...words.map((w) => h('small', { class: 'print-word', text: w }))]),
     ]);
-    card.addEventListener('click', () => dropPrint());
+    card.addEventListener('click', () => openPrint(ev, name, words));
     ctx.ui.append(card);
     printCard = card;
     printEv = ev;
@@ -2032,6 +2052,7 @@ export async function mountVillage(ctx, params = {}) {
           heldScreen = null;
           box?.close();
           box = null;
+          endTalk();
         } else {
           bookScreen?.remove();
           bookScreen = null;

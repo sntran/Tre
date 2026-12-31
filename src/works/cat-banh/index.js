@@ -1,10 +1,10 @@
 // Cắt bánh: the cut of the cake with strings and not with a knife (#221). The child touches the cake, and a pale string
 // shows through the notch that is nearest to the finger; the button lays exactly this string (#227). A touch on a string
 // takes it up again, and the pull cuts the cake along each string. A string that is not in the middle gives a big and a
-// small piece, and everybody sees it. The next cake is there at once.
+// small piece, and everybody sees it. After a fair cut each person eats (#229). The next cake is there at once.
 import { createTable } from '../table.js';
 import { tetKey } from '../../world/tetthings.js';
-import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
+import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, NGHE_AT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
 import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, linesAt, lyingAt, atMiddle, pullLine, farFrom } from './rules.js';
 import { TOP, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, stringOf, onMat, onCake } from './view.js';
 
@@ -14,27 +14,30 @@ const UPPER = { 34: 'tet.frac.3.4', 38: 'tet.frac.3.8' };
 
 export function createCat(ctx) {
   let run = null;
-  const table = createTable(ctx, { id: ID, person: PERSON, child: SEATS[0].at, host: SEATS[1].at, look: FACE, centre: CENTRE, view: () => viewOf(run?.set === HIGH ? VIEW.high : run?.set === THREE ? VIEW.many : VIEW.one),
+  const table = createTable(ctx, { id: ID, person: PERSON, get child() { return (run?.company?.seats ?? SEATS)[0].at; }, get host() { return (run?.company?.seats ?? SEATS)[1].at; }, look: FACE, centre: CENTRE, view: () => run?.company?.view ?? viewOf(run?.set === HIGH ? VIEW.high : run?.set === THREE ? VIEW.many : VIEW.one),
     light: () => (run ? [[run.set.at[0][0], run.set === THREE ? -1.5 : run.set.at[0][1] - 2.5, 9.2, 0.98, 0.6], ...run.people.map((p, i) => [run.seats[i].at[0], run.seats[i].at[1] - 2.5, 3.6, 0.85, 0.45]), [0, 8.5, 6, 0.8, 0.6]] : []) });
-  const { put, change, drop, dropAll, fly, say, begin, later } = table;
+  const { put, change, drop, dropAll, fly, say, begin, later, after } = table;
   const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: run.set.at[0][0], v: run.set.at[0][1] }], press: () => {} });
 
   // ---------------------------------------------------------------- The people and the cakes
   // A person looks at the cake, but the child always sees the face.
-  const faceOf = (i) => (run.seats[i].at[1] > 4 ? [0, 9.4] : FACE);
+  const faceOf = (i) => run.company?.look ?? (run.seats[i].at[1] > 4 ? [0, 9.4] : FACE);
+  const nghe = () => table.seat(NGHE, ...(run.company?.nghe ?? NGHE_AT), { sit: false, to: run.set.at[0] });
   // The persons sit down, for so many bowls.
   function sitDown(round) {
     const many = round.guests || round.kind === 'eight' ? 4 : Math.max(2, round.people);
-    run.names = PEOPLE.slice(0, many);
-    run.people = run.names.map((id) => (id === 'hero' ? id : table.guest(id, id.slice(4))));
-    run.seats = round.kind === 'eight' ? EIGHT : round.people > 4 ? MANY : SEATS;
+    // In the morning of Tết the people who eat are the guests who sit there already (#229).
+    const { company } = run;
+    run.names = (company?.seats.map((s) => s.id) ?? PEOPLE).slice(0, many);
+    run.people = run.names.map((id, i) => company?.seats[i].who ?? (id === 'hero' ? id : table.guest(id, id.slice(4))));
+    run.seats = company?.seats ?? (round.kind === 'eight' ? EIGHT : round.people > 4 ? MANY : SEATS);
     // The persons who get a piece: guests come after the child and bà.
     run.eaters = round.guests ? [2, 3] : Array.from({ length: round.people }, (_, i) => i);
     for (const [i, id] of run.people.entries()) table.seat(id, ...run.seats[i].at, { to: faceOf(i) });
   }
   const bowls = () => { for (const i of run.eaters) put(`bowl${i}`, 'tet:bowl', ...run.seats[i].bowl); };
   // The mat under the cakes of this round.
-  const spread = () => put('mat', MAT(run.set), 0, run.set.mat[0]);
+  const spread = () => !run.company && put('mat', MAT(run.set), 0, run.set.mat[0]);
   // A new cake (or three) with no string.
   function newCakes(round) {
     for (const start of ['board', 'cake', 's', 'piece', 'in', 'bowl', 'nut', 'lay']) dropAll(start);
@@ -44,6 +47,7 @@ export function createCat(ctx) {
     run.lead = null;
     run.touched = new Set();
     run.pieces = [];
+    run.dealt = null;
     spread();
     for (let c = 0; c < round.cakes; c++) {
       put(`board${c}`, BOARD(run.set, round.step), ...run.set.at[c], { up: 0.02 });
@@ -218,7 +222,7 @@ export function createCat(ctx) {
     }
     if (round.cakes > 1 && !was && !run.told) {
       run.told = true;
-      later(4.4, () => { if (table.step()?.key === 'strings') say(LINES.follow); });
+      after(4.4, () => { if (table.step()?.key === 'strings') say(LINES.follow); });
     }
   }
   // The hand of a child who knows the right strings, for the robots: a touch near the edge for a straight string, and at
@@ -271,7 +275,7 @@ export function createCat(ctx) {
     table.sound('sigh');
     fly(`piece${small}`, at.u, at.v, { t: 0.5, up: TOP + 0.06, arc: 3 });
     later(0.5, () => { table.sound('plank-down'); table.tell(LINES.bigger, `piece${large}`); });
-    later(3.4, () => cakePart(round, run.fails + 1));
+    after(3.4, () => cakePart(round, run.fails + 1));
   }
   // Is this cut fair? For the shares: the bowls have the same. For the eight: eight pieces that are the same.
   function judge(round) {
@@ -297,6 +301,7 @@ export function createCat(ctx) {
   }
   function deal(round) {
     const { shares, left, fair } = run.cut;
+    run.dealt = run.people.map((_, i) => shares[run.eaters.indexOf(i)] ?? []);
     const most = Math.max(...shares.map((s) => s.length));
     const step = Math.min(0.28, 3 / run.pieces.length);
     let n = 0;
@@ -305,7 +310,7 @@ export function createCat(ctx) {
       n += 1;
     }
     later(n * step + 0.8, () => {
-      if (fair && run.cut.again) { say(LINES.same); later(2.4, () => cakePart(round, null)); } else if (fair) good(round);
+      if (fair && run.cut.again) { say(LINES.same); after(2.4, () => cakePart(round, null)); } else if (fair) good(round);
       else notFair(round, shares, left);
     });
   }
@@ -326,9 +331,9 @@ export function createCat(ctx) {
       table.seat(NGHE, ...LEFT, { sit: false, to: p.at });
       say(LINES.left);
     }
-    later(3, () => {
+    after(3, () => {
       for (const i of run.eaters) look(i, faceOf(i));
-      if (left.length) table.rise(NGHE);
+      if (left.length) nghe();
       cakePart(round, run.fails + 1);
     });
   }
@@ -338,8 +343,35 @@ export function createCat(ctx) {
     ctx.cheer(PERSON, table.at(...run.set.at[0], 2), false);
     const params = round.cakes > 1 ? { p: { key: UPPER[`3${round.people}`] } } : {};
     say(round.cakes > 1 ? LINES.each : round.other ? LINES.both : LINES.good, params);
-    later(2.6, () => thank());
-    later(5, next);
+    later(2.2, () => feast(() => { thank(); after(2.4, next); }));
+  }
+  // Everybody eats (#229). A person with no piece (the child cut for the guests, or for some of them) gets one that
+  // is left, or a bite of the last cake.
+  function feast(then) {
+    const has = run.people.map(() => []);
+    for (const [k, i] of (run.dealt ?? []).entries()) for (const p of i) has[k].push(p);
+    const left = run.pieces.map((_, i) => i).filter((i) => table.has(`piece${i}`) && !has.flat().includes(i));
+    let wait = 0;
+    for (const [k, list] of has.entries()) {
+      if (list.length) continue;
+      if (!table.has(`bowl${k}`)) put(`bowl${k}`, 'tet:bowl', ...run.seats[k].bowl);
+      const i = left.shift();
+      if (i === undefined) {
+        const [u, v] = run.seats[k].bowl;
+        put(`in${k}`, bowlKey(run.pieces[0].points, BOWL / 2), u, v, { up: 0.55 });
+      } else {
+        list.push(i);
+        toBowl(i, k, 0);
+        wait = 0.7;
+      }
+    }
+    later(wait, () => {
+      for (const [k, list] of has.entries()) {
+        const food = list.length ? list.map((i) => ({ id: `piece${i}`, bit: bowlKey(run.pieces[i].points, BOWL * 0.6) })) : [{ id: `in${k}`, bit: bowlKey(run.pieces[0].points, BOWL * 0.3) }];
+        later((k % 4) * 0.12, () => run && table.eat(run.people[k], food, `bowl${k}`));
+      }
+      after(2.9, then);
+    });
   }
   // One of the persons says thank you with a line of Tết, another one each time.
   function thank(id = null) {
@@ -358,12 +390,12 @@ export function createCat(ctx) {
       // The pieces in their order around the cake.
       const turn = ({ poly }) => { const [x, z] = middleOf(poly).map((k, j) => k + poly.reduce((a, q) => a + q[j], 0) / poly.length); return Math.atan2(z, x); };
       run.order = run.pieces.map((p, i) => ({ i, a: turn(p) })).sort((x, y) => x.a - y.a).map((x) => x.i);
-      later(2.4, () => (round.gives ? givePart(round, 0) : layPart(round, 0)));
+      after(2.4, () => (round.gives ? givePart(round, 0) : layPart(round, 0)));
       return;
     }
     table.sound('sigh');
     say(run.cut.n < round.parts ? LINES.fewer : LINES.more);
-    later(2.8, () => cakePart(round, run.fails + 1));
+    after(2.8, () => cakePart(round, run.fails + 1));
   }
   const rest = () => run.order.filter((i) => !run.given.includes(i));
   const pieceSpot = (i) => ({ id: `piece${i}`, u: table.thing(`piece${i}`).u, v: table.thing(`piece${i}`).v, up: TOP, r: 1.6, look: run.pieces[i].look });
@@ -387,6 +419,7 @@ export function createCat(ctx) {
       table.skill(round.skill, ok, o.level);
       if (ok) { o.done(now); return; }
       table.sound('sigh');
+      table.reply();
       say(now.length < o.need ? o.short : o.over, {}, o.who);
       if (now.length > o.need) back();
       // The person speaks first; the hands wait for a moment.
@@ -429,12 +462,16 @@ export function createCat(ctx) {
       key: 'give', need, who: run.people[seat], level: 1 + k, ask: [LINES.give[who], { p: fraction(need) }, run.people[seat]], told: [LINES.help.give, { p: fraction(need) }], short: LINES.short, over: LINES.over,
       goal: () => ({ id: `bowl${seat}`, u: run.seats[seat].bowl[0], v: run.seats[seat].bowl[1], r: 2, look: 'tet:bowl' }),
       move: (i, n) => toBowl(i, seat, n),
-      done() {
+      done(now) {
         wait();
         table.sound('win');
         say(LINES.part, { p: { key: `tet.frac.up.${need}` } });
-        later(2.2, () => thank(who));
-        later(4.6, () => (k + 1 < round.gives.length ? givePart(round, k + 1) : next()));
+        run.dealt ??= run.people.map(() => []);
+        run.dealt[seat] = now;
+        after(2.2, () => {
+          thank(who);
+          after(2.4, () => (k + 1 < round.gives.length ? givePart(round, k + 1) : feast(next)));
+        });
       },
     });
   }
@@ -466,8 +503,11 @@ export function createCat(ctx) {
         wait();
         table.sound('win');
         say(LINES.layGood, { p: { key: `tet.frac.up.${need}` }, q: fraction(need / 2, 4) });
-        later(3.4, () => { if (k + 1 >= round.lays.length) thank(); });
-        later(k + 1 < round.lays.length ? 3.6 : 5.8, () => (k + 1 < round.lays.length ? layPart(round, k + 1) : next()));
+        after(3.6, () => {
+          if (k + 1 < round.lays.length) { layPart(round, k + 1); return; }
+          drop('lay0');
+          feast(() => { thank(); after(2.4, next); });
+        });
       },
     });
   }
@@ -505,7 +545,10 @@ export function createCat(ctx) {
       spots: () => [{ id: 'leaf', u: run.set.at[0][0], v: run.set.at[0][1], r: 4, fixed: true }],
       press() {
         table.sound('rustle');
-        drop('leaf');
+        // Nghé gets the leaf (#229).
+        change('leaf', 'tet:la-pile:4');
+        const [u, v] = run.company?.nghe ?? NGHE_AT;
+        fly('leaf', u * 0.8, v - 0.6, { t: 0.7, up: 0.1, arc: 3, then: () => { change('leaf', 'tet:la-pile:2'); table.sound('peck'); later(0.7, () => { drop('leaf'); table.sound('peck'); }); } });
         startRound();
       },
     });
@@ -515,15 +558,17 @@ export function createCat(ctx) {
     person: () => PERSON,
     active: () => table.on(),
     sits: () => table.sits(),
-    // o: { grade }
-    open({ grade = 1 } = {}) {
+    // o: { grade, company }: company (the morning of Tết, #229) has the persons who sit there already, the child and bà
+    // first: { seats: [{ id, who, at, bowl }], view, look, nghe }. The mat under them is there too.
+    open({ grade = 1, company = null } = {}) {
       if (table.on()) return table.sit();
       const sets = (ctx.kept(ID)?.sets ?? 0) + 1;
       const rounds = roundsOf(grade, ctx.rng(`${ID}:${sets}`));
-      run = { grade: gradeOf(grade), sets, rounds, i: 0, round: rounds[0], set: ONE, strings: [[]], pale: null, lead: null, touched: new Set(), pieces: [], own: ctx.kept('goi-banh')?.cakes ?? [], thanked: new Set(), shape: null, last: null, given: null, names: [], people: [], seats: SEATS, eaters: [], fails: 0 };
+      run = { company, grade: gradeOf(grade), sets, rounds, i: 0, round: rounds[0], set: ONE, strings: [[]], pale: null, lead: null, touched: new Set(), pieces: [], own: ctx.kept('goi-banh')?.cakes ?? [], thanked: new Set(), shape: null, last: null, given: null, names: [], people: [], seats: SEATS, eaters: [], fails: 0 };
       if (rounds[0].kind === 'eight') run.set = HIGH;
       table.open();
       sitDown(rounds[0]);
+      nghe();
       openPart();
       return true;
     },
@@ -539,6 +584,7 @@ export function createCat(ctx) {
     tick: (dt) => table.tick(dt),
     view: () => table.view(),
     covers: (p) => table.covers(p),
+    holds: (id) => table.holds(id),
     seatLeft: () => table.seatLeft(),
     end(why) {
       if (why === 'away') { table.stand(); return; }

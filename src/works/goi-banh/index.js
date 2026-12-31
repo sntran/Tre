@@ -394,6 +394,7 @@ export function createGoi(ctx) {
     tick: (dt) => table.tick(dt),
     view: () => table.view(),
     covers: (p) => table.covers(p),
+    holds: (id) => table.holds(id),
     seatLeft: () => table.seatLeft(),
     end(why) {
       if (why === 'away') { table.stand(); return; }

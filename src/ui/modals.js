@@ -16,12 +16,18 @@ import { helpPictureOf } from '../core/generators.js';
 registerModal('tetNote', (ctx, cmd = {}) => new Promise((resolve) => {
   const layer = h('div', { class: 'modal-layer' });
   const close = () => { layer.remove(); resolve(); };
+  // Bà says to the child what the card is for (#229). The card is also on the parent page.
+  const { line, speaker } = cmd;
+  const voice = speaker ? voiceOf(speaker.replace(/^npc:/, ''), { npcs: ctx.data.npcs?.npcs, friends: ctx.data.friends?.friends, voices: ctx.data.game?.voices }, ctx.profile) : null;
+  const say = () => speak(line, null, { voice, force: true });
   layer.append(h('div', { class: 'panel tet-note' }, [
+    line ? h('button', { class: 'tet-note-line', type: 'button', onclick: say }, [portraitCanvas(ctx, ctx.data.figures.figures.grandma, { size: 64 }), h('span', { text: t(line) })]) : null,
     h('div', { class: 'panel-head' }, [h('h2', { text: t('parent.tet.title') })]),
     ...tetLines(ctx.profile, cmd.cakes).map((text) => h('p', { text })),
     button(t('ui.ok'), close, { cls: 'btn big red' }),
   ]));
   ctx.ui.append(layer);
+  if (line) say();
 }));
 export const tetLines = (profile, cakes = 3) => [t('parent.tet.did', { name: profile.hero.name, cakes: { key: `num.${cakes}` } }), t('parent.tet.table')];
 

@@ -8,6 +8,8 @@ export const torchKey = (n, pos) => tetKey('duoc', n, Math.round(pos * 4) / 4);
 // own: the cake that the child wrapped ({ n, crook }), or none.
 export const cakeKey = (own) => tetKey('goi', own?.n ?? 4, 4, own?.crook ?? 0);
 export const openKey = (own) => tetKey('banh-mo', own?.n ?? 4);
+// A bite of the cake, as big as this (hundredths).
+export const biteKey = (scale) => tetKey('phan', scale, -18, -18, 18, -18, 18, 18, -18, 18);
 export const pictureKey = (i) => tetKey('canh', i);
 export const steamKey = (size) => tetKey('hoi', size);
 export const MARK = 'tet:dau';

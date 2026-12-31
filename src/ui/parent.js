@@ -196,6 +196,20 @@ async function parentArea(ctx, opts = {}) {
       if (tab === 'playdiary') drawPlayDiary(body, ctx, toggleRow);
     };
 
+    // The card for the parents of the yard of bà at Tết (#229). A parent has read it when it is on the page: then the
+    // small red flag on the lock of the title screen goes.
+    function tetCard(p) {
+      const { tet } = p.tet ?? {};
+      if (!tet?.done) return null;
+      const fresh = tet.card === 'new';
+      if (fresh) {
+        tet.card = 'read';
+        if (ctx.profile?.id === p.id) ctx.save('tet');
+        else saveProfile(p);
+      }
+      return h('div', { class: fresh ? 'game-box tet-card new' : 'game-box tet-card' }, [h('h3', { text: t('practiceLink.tet.title') }), ...tetLines(p, p.tet['goi-banh']?.cakes?.length).map((text) => h('p', { text }))]);
+    }
+
     // The practice links (data/world/practice.json): each activity with its title, its line, its
     // skills, and a button to copy the link and a button to share it (where the device can share).
     // All activities are there, whatever the era of the child: the parent decides.
@@ -262,6 +276,8 @@ async function parentArea(ctx, opts = {}) {
       if (!list.length) body.append(h('p', { class: 'muted', text: t('parent.games.none') }));
       for (const item of list) {
         const current = ctx.profile?.id === item.id ? ctx.profile : item.profile;
+        const card = tetCard(current);
+        if (card) body.append(card);
         const today = gameDay(current);
         const box = h('div', { class: 'game-box' });
         const extra = h('div');
@@ -417,7 +433,8 @@ async function parentArea(ctx, opts = {}) {
         h('p', { class: 'muted', text: t('parent.week.about', { name }) }),
       );
       // The yard of bà at Tết (#223): what the child did there, and one thing for the real table.
-      if (p.tet?.tet?.done) body.append(h('h3', { text: t('practiceLink.tet.title') }), ...tetLines(p, p.tet['goi-banh']?.cakes?.length).map((text) => h('p', { text })));
+      const card = tetCard(p);
+      if (card) body.append(card);
       // The table of this week and of last week, side by side.
       body.append(h('h3', { text: t('parent.week.facts.title') }));
       const grid = (str) => {

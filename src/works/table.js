@@ -25,15 +25,21 @@ export const flat = (u, v) => ({ x: (v + u) * HALF, z: (v - u) * HALF });
 
 // ctx: what a work can use of the game (src/works/index.js). o: { id, person (the entity of the person who sits
 // with the child), child, host (places [u, v]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
+// extras (a function: things beside the work that answer a touch at each time: { id, u, v, r, touch() }),
 // lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat], or a function that gives them), mat (the
 // woven mat under the work, straight to the picture: { at, size }), view (what the camera shows: [u, v, up], or a function) }.
 const VIEW_OF = (o) => (typeof o.view === 'function' ? o.view() : o.view) ?? [[-6, -5], [6, -5], [-6, 9], [6, 9]];
+// Two works can hold the same person: the guests of the morning sit at the mat, and some of them eat at the cut (#229).
+// The last work that seated a person moves them.
+const HOLDS = new WeakMap(); // entity -> the id of the work
 export function createTable(ctx, o) {
   const things = new Map(); // id -> { u, v, up, turn, look, fly, ... }
   let timers = [];
   let now = 0;
   let on = false; // the work is open (its things lie on the mat)
   let sits = false; // the child sits at the mat
+  let freed = false; // the child plays in the yard, and Nghé and the others may walk over the mat
+  let rests = false; // the persons and the things stay, and another work has the child (#229)
   let mid = null; // the middle of the mat, in half blocks of the world
   let step = null; // the part of the work that goes on (see begin)
   let chosen = null; // the thing that the child touched
@@ -124,6 +130,7 @@ export function createTable(ctx, o) {
     homes ??= new Map();
     if (!homes.has(id)) homes.set(id, { position: { ...e.position }, look: e.look });
     seated.set(id, { u, v, sit, to, pose, lie, asleep, act });
+    HOLDS.set(e, o.id);
     delete e.route;
     seatNow(id);
   }
@@ -149,17 +156,19 @@ export function createTable(ctx, o) {
   function seatNow(id) {
     const s = seated.get(id);
     const e = ent(id);
-    if (!s || !e?.position) return;
+    if (!s || !e?.position || (HOLDS.get(e) ?? o.id) !== o.id) return;
+    HOLDS.set(e, o.id);
     const p = at(s.u, s.v);
     const go = s.go;
     Object.assign(e.position, p, { facing: face(p, at(...(go ? go.to : s.to))) });
     if (e.motion) Object.assign(e.motion, { speed: go ? go.speed : 0, vx: 0, vz: 0 });
     delete e.route;
     delete e.hidden;
-    if (s.sit && !go) e.sits = { seat: SEAT };
+    if (s.sit && !go && !s.eats) e.sits = { seat: SEAT };
     else delete e.sits;
     for (const k of ['lie', 'asleep']) if (s[k]) e[k] = true; else delete e[k];
-    if (s.act) e.act = s.act;
+    if (s.eats) e.act = 'eat';
+    else if (s.act) e.act = s.act;
     if (s.pose) e.pose = s.pose;
     else delete e.pose;
   }
@@ -174,14 +183,28 @@ export function createTable(ctx, o) {
   function rise(id) {
     const e = ent(id);
     seated.delete(id);
-    if (!e) return;
+    if (!e || (HOLDS.get(e) ?? o.id) !== o.id) return;
+    HOLDS.delete(e);
     delete e.sits;
     delete e.pose;
     delete e.asleep;
     delete e.lie;
     if (e.follow) delete e.act;
   }
-  const say = (key, params = {}, who = o.person) => { if (ent(who)) ctx.callout(who, key, params, { asked: true }); };
+  // The first line after a touch or a press answers the child: it ends the lines before (#229: the voice still spoke of
+  // the ducks when the flowers came). So does the first line of a new part, for the lines before are of a part that is
+  // over. The next lines wait for their turn.
+  let answer = false;
+  let lastSaid = { at: -1 };
+  // What comes a moment after the act of the child is an answer too.
+  const reply = () => { answer = true; };
+  const say = (key, params = {}, who = o.person) => {
+    if (!ent(who)) return;
+    const over = lastSaid.step !== step && lastSaid.at !== now;
+    lastSaid = { step, at: now };
+    ctx.callout(who, key, params, { asked: true, ...(answer || over ? { now: true } : {}) });
+    answer = false;
+  };
   // A line that points at a thing ("miếng này", "chỗ kia"): the red circle is on the thing for a moment (#227).
   let told = null; // { id, until }
   const TELL = 2.8; // seconds
@@ -202,7 +225,7 @@ export function createTable(ctx, o) {
     const { u: [u0, u1], v: [v0, v1] } = o.room ?? { u: [-9, 9.5], v: [-11, 18] };
     const a = turnNow();
     for (const e of world().entities) {
-      if (!e.position || e.item || e.id === 'hero' || e.id === ctx.hero()?.riding || e.id.startsWith(`${o.id}:`) || seated.has(e.id) || e.hidden) continue;
+      if (!e.position || e.item || e.id === 'hero' || e.id === ctx.hero()?.riding || e.id.startsWith(`${o.id}:`) || seated.has(e.id) || HOLDS.has(e) || e.hidden) continue;
       if (e.hamletTap || (!e.motion && !e.chunk)) continue;
       const dx = e.position.x - mid.x;
       const dz = e.position.z - mid.z;
@@ -264,6 +287,7 @@ export function createTable(ctx, o) {
   }
   const askNow = () => { say(...[].concat(step.ask)); if (step.askAt) told = { id: step.askAt, until: now + TELL }; };
   const spotsNow = () => (step?.spots?.() ?? []);
+  const extrasNow = () => o.extras?.() ?? [];
   const spotOf = (id) => spotsNow().find((s) => s.id === id) ?? null;
   const helpSpot = () => (step?.helped ? spotOf(step.show?.()) : null);
   const spotNow = () => spotOf(chosen) ?? helpSpot() ?? spotsNow()[0] ?? null;
@@ -278,6 +302,10 @@ export function createTable(ctx, o) {
   }
   // o: { at (the point under the finger), drop (where the finger let go after a pull): { x, z } }.
   function touch(id, { at: p = null, drop: to = null } = {}) {
+    answer = true;
+    // A thing beside the work answers a touch, also while another work has the child (a gift, #229).
+    const more = spotOf(id) ? null : extrasNow().find((s) => s.id === id);
+    if (more) { sound('tap'); more.touch(); return true; }
     const s = spotOf(id);
     const goal = goalOf(chosen);
     if (!s && goal?.id !== id) return false;
@@ -379,6 +407,7 @@ export function createTable(ctx, o) {
   function press() {
     const s = spotNow();
     if (!s || !step) return;
+    answer = true;
     step.idle += 1;
     const was = step;
     const chose = chosen === s.id;
@@ -429,16 +458,22 @@ export function createTable(ctx, o) {
 
   // ---------------------------------------------------------------- The time
   const later = (t, fn) => { timers.push({ at: now + t, fn }); };
+  // The same for a line, or for what comes after a line: it also waits until the voice is ready, so that the voice and
+  // the picture are together (#229). A voice that never ends does not hold the game.
+  const VOICE_MAX = 6; // seconds
+  const after = (t, fn) => { timers.push({ at: now + t, fn, voice: true }); };
   function tick(dt) {
     if (!on || !mid) return;
     now += dt;
-    for (const t of timers.filter((q) => q.at <= now).sort((a, b) => a.at - b.at)) {
+    answer = false;
+    const due = (q) => q.at <= now && (!q.voice || now > q.at + VOICE_MAX || !ctx.voice());
+    for (const t of timers.filter(due).sort((a, b) => a.at - b.at)) {
       timers = timers.filter((q) => q !== t);
       t.fn();
       if (!on) return;
     }
     moveThings(dt);
-    clear();
+    if (!freed) clear();
     lamps();
     // The ring of the place that the button works at.
     const s = sits ? spotNow() : null;
@@ -449,7 +484,7 @@ export function createTable(ctx, o) {
     else drop('ring');
     marker();
     if (!sits) {
-      comeBack(dt);
+      if (rests) { walkOn(dt); for (const id of seated.keys()) seatNow(id); } else comeBack(dt);
       return;
     }
     // The child sits on the mat, and never on the back of Nghé.
@@ -498,6 +533,9 @@ export function createTable(ctx, o) {
   }
   const view = () => (mid ? VIEW_OF(o).map(([u, v, up = 0]) => at(u, v, up)) : null);
 
+  // In the free play the view stays on the yard while the child is there (#229): all the guests stay in the picture.
+  const YARD = 16; // half blocks from the middle
+  const frames = () => sits || (freed && Boolean(mid) && Math.hypot(ctx.hero().position.x - mid.x, ctx.hero().position.z - mid.z) < YARD);
   // Is a point (half blocks) on the mat or close to it? A finger that misses a thing there does nothing; a finger on
   // the ground farther away is the wish to walk there.
   const EDGE = 1.5; // half blocks
@@ -517,6 +555,7 @@ export function createTable(ctx, o) {
     told = null;
     now = 0;
     timers = [];
+    lastSaid = { at: -1 };
     if (o.mat) put('mat', tetKey('chieu-lon', ...o.mat.size), ...o.mat.at, { turn: Math.PI / 4 });
     sit();
   }
@@ -526,6 +565,8 @@ export function createTable(ctx, o) {
     if (h.riding) ctx.command({ type: 'ride', id: 'hero' });
     ctx.command({ type: 'stop', id: 'hero' });
     sits = true;
+    rests = false;
+    freed = false;
     back = null;
     pushed = 0;
     framed = null;
@@ -536,9 +577,49 @@ export function createTable(ctx, o) {
     return true;
   }
   // The child stands up; the things stay on the mat, and a press beside it goes on.
+  // A person takes the bowl, eats two bites, and smiles (#229). food: the pieces, each one { id, bit (its look after the
+  // first bite) }; bowl: the id of the bowl, or null for a piece in the hand.
+  const EAT = { up: 0.4, bite: 0.9, last: 1.7, end: 2.3 }; // seconds
+  function eat(id, food, bowl = null) {
+    const s = seated.get(id);
+    if (!s) return;
+    const all = [...(bowl ? [bowl] : []), ...food.map((f) => f.id)].filter((x) => things.has(x));
+    const was = new Map(all.map((x) => { const { u, v, up } = things.get(x); return [x, { u, v, up }]; }));
+    const lift = 1.5;
+    // The bowl comes up beside the face, so that the child sees both.
+    const [hu, hv] = [s.u + 0.55 * Math.sign(-s.u || 1), s.v + 1.1];
+    const base = bowl ? was.get(bowl)?.up ?? 0 : 0;
+    for (const x of all) { const w = was.get(x); fly(x, hu + (bowl ? w.u - was.get(bowl).u : 0), hv, { t: EAT.up, up: lift + w.up - base, arc: 0.3 }); }
+    Object.assign(s, { eats: true });
+    const bite = () => sound('peck');
+    later(EAT.bite, () => { bite(); for (const [i, f] of food.entries()) if (i && i >= food.length / 2) drop(f.id); else if (things.has(f.id)) change(f.id, f.bit); });
+    later(EAT.last, () => { bite(); drop(...food.map((f) => f.id)); });
+    later(EAT.end, () => {
+      delete s.eats;
+      const e = ent(id);
+      if (e) { delete e.act; e.cheer = { t: 0, hops: 1, wave: false, hop: 0.35 }; }
+      if (bowl && things.has(bowl)) { const w = was.get(bowl); fly(bowl, w.u, w.v, { t: 0.4, up: w.up, arc: 0.3 }); }
+    });
+  }
+  // Another work has the child now, or the child plays in the yard (free): the persons and the things stay.
+  function rest({ free = false } = {}) {
+    letGo();
+    if (free) rise('hero');
+    else {
+      const h = ent('hero');
+      seated.delete('hero');
+      if (h && HOLDS.get(h) === o.id) HOLDS.delete(h);
+    }
+    freed = free;
+    [sits, rests, step, chosen, told, back] = [false, true, null, null, null, null];
+    drop('ring', 'here');
+    ctx.emit({ type: 'hud' });
+  }
   function stand() {
-    if (!sits) return;
+    if (!sits && !rests) return;
     sits = false;
+    rests = false;
+    freed = false;
     letGo();
     if (ent(name('here'))) removeEntity(world(), name('here'));
     for (const id of [...seated.keys()]) rise(id);
@@ -576,12 +657,15 @@ export function createTable(ctx, o) {
   }
 
   return {
-    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, point, sound, tell, LOW, begin, later, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, stand, close, view, covers,
+    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, reply, point, sound, tell, LOW, begin, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, stand, rest, eat, close, view, frames, covers,
     // The place of the child at the mat while the child stands somewhere else (the star shows it), or null.
     seatLeft: () => (on && !sits && step ? at(...o.child) : null),
     thing: (id) => things.get(id) ?? null,
     has: (id) => things.has(id),
     on: () => on,
+    rests: () => rests,
+    // Is this person at the mat now?
+    holds: (id) => on && seated.has(id),
     sits: () => on && sits,
     step: () => step,
     chosen: () => chosen,
@@ -596,7 +680,7 @@ export function createTable(ctx, o) {
       if (!on) return [];
       const spots = spotsNow();
       const g = goalOf(chosen);
-      return (g && chosen && !spots.some((s) => s.id === g.id) ? [...spots, g] : spots).map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, floor: mid.y }));
+      return (g && chosen && !spots.some((s) => s.id === g.id) ? [...spots, g] : spots).concat(extrasNow()).map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, floor: mid.y }));
     },
   };
 }

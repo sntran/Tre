@@ -8,11 +8,13 @@ export { CENTRE } from '../place.js';
 export const PARTS = Object.freeze(['goi-banh', 'noi-banh', 'cat-banh']);
 export const LAST = PARTS.length; // the last cake
 
-export const CHILD = Object.freeze([-6.6, 6.6]);
-export const HOST = Object.freeze([0, -13.6]);
+// The morning (#229): the child, bà, and the eight guests sit around one large mat, from the first greeting to the last
+// cake. The cakes hang in the middle, the cut is in the middle, and the gifts lie at the front, beside the child.
+export const CHILD = Object.freeze([-6.8, 6.4]);
+export const HOST = Object.freeze([0, -12.4]);
 export const LOOK = Object.freeze([0, 9]); // where the persons look, so that the child sees the faces
-export const VIEW = Object.freeze([[-9.2, 0], [9.2, 0], [0, -14, 6.2], [0, 14.6]]);
-export const MAT = Object.freeze({ at: [0, 6.9], size: [18.2, 15.4] }); // the mat of the morning
+export const VIEW = Object.freeze([[-10, 0], [10, 0], [0, -12.4, 5.6], [0, 11.4]]);
+export const MAT = Object.freeze({ at: [0, -0.6], half: 15.4 }); // from the middle to a corner: a corner is to the child
 
 // The evening: the pot waits, and two neighbours come. from: where the person comes from. They stand between the child
 // and bà, and look to the front, so that nobody hides a face (#228).
@@ -24,24 +26,34 @@ export const POT = Object.freeze([0, -3]);
 export const BESIDE = Object.freeze({ child: [-5.6, 3.9], host: [5.6, 3.6] }); // the child and bà at the pot
 
 // The morning: the five helpers, chị Hến, and two children of the lò cò. Each one brings a small thing of their own.
-// They sit in a half circle on the open ground of the yard, so that no face is behind another.
+// They sit in a half circle, so that no face is behind another. bowl: the place of the bowl of the person at the cut.
 export const MORNING = Object.freeze([
-  { id: 'npc:teacher', look: 'teacher', at: [-5, -12.8], from: [-15, -9], gift: 'rod-bundle' },
-  { id: 'npc:smith', look: 'smith', at: [5.1, -8.5], from: [15, 0], gift: 'tet:kieng' },
-  { id: FISHER, look: 'fisher', at: [7.7, -5.9], from: [16, 2], gift: 'fish' },
-  { id: HEALER, look: 'healer', at: [-7.6, -8], from: [-16, -6], gift: 'herb-ngai' },
-  { id: 'npc:woodcutter', look: 'woodcutter', at: [2.55, -11.1], from: [13, 0], gift: 'tet:ong' },
-  { id: 'npc:duck-girl', look: 'duck-girl', at: [-2.5, -13.4], from: [-13, -7], gift: 'duckling-tet' },
-  { id: 'npc:loco-child', look: 'loco-child', at: [6.8, 0.6], from: [15, 5], gift: 'stone' },
-  { id: 'npc:loco-child-2', look: 'loco-child-2', at: [-7, -2.4], from: [-15, 1], gift: 'tet:hoa' },
+  { id: 'npc:teacher', look: 'teacher', at: [-6.2, -10.4], bowl: [-6, -7.9], from: [-15, -13], gift: 'rod-bundle' },
+  { id: 'npc:duck-girl', look: 'duck-girl', at: [-3.4, -12.6], bowl: [-3.2, -9.9], from: [-13, -15], gift: 'duckling-tet' },
+  { id: 'npc:smith', look: 'smith', at: [6.2, -10.4], bowl: [6, -7.9], from: [15, -13], gift: 'tet:kieng' },
+  { id: 'npc:woodcutter', look: 'woodcutter', at: [3.4, -12.6], bowl: [3.2, -9.9], from: [13, -15], gift: 'tet:ong' },
+  { id: FISHER, look: 'fisher', at: [8.3, -5.8], bowl: [6.5, -4.3], from: [16, -4], gift: 'fish' },
+  { id: HEALER, look: 'healer', at: [-8.3, -5.8], bowl: [-6.5, -4.3], from: [-16, -4], gift: 'herb-ngai' },
+  { id: 'npc:loco-child', look: 'loco-child', at: [8.5, -0.4], bowl: [7, 0.6], from: [16, 3], gift: 'stone' },
+  { id: 'npc:loco-child-2', look: 'loco-child-2', at: [-8.5, -0.4], bowl: [-7, 0.6], from: [-16, 3], gift: 'tet:hoa' },
 ]);
-// The gifts lie on the mat in two rows.
-export const giftAt = (i) => [-3.4 + (i % 4) * 2.4, 2 + Math.floor(i / 4) * 3];
-export const RACK = Object.freeze([1.6, 13]); // the cakes hang in a row
-export const CAKE = Object.freeze([0, 7.4]);
+// The guests come in pairs: one of the two speaks, and the other one speaks when the child touches this person (#229).
+export const PAIRS = Object.freeze([[0, 1], [2, 3], [4, 5], [6, 7]]);
+// Who eats at the cut, in this order (src/works/cat-banh): the child, bà, and the guests.
+export const EATERS = Object.freeze([FISHER, HEALER, 'npc:smith', 'npc:woodcutter', 'npc:teacher', 'npc:duck-girl']);
+export const BOWLS = Object.freeze({ child: [-4.6, 5], host: [0, -10.5] });
+export const NGHE_AT = Object.freeze([-8, 11.6]);
+// The gifts lie at the front of the mat, and no gift lies on another one or hides behind it.
+export const GIFTS = Object.freeze([[4.8, 6.6], [6.3, 4.4], [8.3, 2.6], [8.4, 5.6], [4.6, 9.2], [-4.2, 10], [3.6, 11.4], [6.9, 7.8]]);
+export const giftAt = (i) => GIFTS[i];
+export const RACK = Object.freeze([0, 2]); // the cakes hang in a row
+export const CAKE = Object.freeze([0, 0.6]);
 // The last picture: the child and the person stand in front of all the others.
-export const PAIR = Object.freeze({ child: [-2.6, 6.4], other: [2.6, 6.4], cake: [0, 8.2] });
-export const BROOM = Object.freeze([-8.2, 11.4]);
+// Free play: the squares of the lò cò on the mat, and the two guests who play (places in MORNING).
+export const COURT = Object.freeze([-4, -2, 0, 2, 4].map((u) => Object.freeze([u, -0.6])));
+export const PLAYERS = Object.freeze([6, 7]);
+export const PAIR = Object.freeze({ child: [-2.6, 6.4], other: [2.6, 6.4], cake: [0, 8.2], look: [0, 16] });
+export const BROOM = Object.freeze([-9, -4]); // the yard is clean before the guests of the evening come
 export const LAMPS = Object.freeze([[-8.4, 8.6], [8.4, 8.6]]);
 // The lamps of the village on the nights of Tết: cells of the frame of the village, by the houses.
 export const NIGHT_LAMPS = Object.freeze([[8.5, 25.5], [13, 26], [7.5, 31], [14.5, 31.5]]);
@@ -50,6 +62,10 @@ const line = (id) => `tet.line.${id.replace('npc:', '')}`;
 export const LINES = Object.freeze({
   evening: 'tet.day.evening', morning: 'tet.day.morning', night: 'tet.day.night', cut: 'tet.day.cut',
   gift: { evening: { [FISHER]: 'tet.line.fisher.wood', [HEALER]: 'tet.line.healer.leaf' }, morning: Object.fromEntries(MORNING.map((g) => [g.id, line(g.id)])) },
+  // What a gift is, at a touch.
+  thing: Object.fromEntries(MORNING.map((g) => [g.id, `tet.gift.${g.id.replace('npc:', '')}`])),
   who: 'tet.last.ask', help: 'tet.last.help', tetLong: 'tet.day.long',
-  thanks: Object.fromEntries([PERSON, ...MORNING.map((g) => g.id)].map((id) => [id, `tet.last.${id.replace('npc:', '')}`])),
+  free: 'tet.day.free', play: 'tet.day.play',
+  parents: 'tet.last.parents', // bà, while the card for the parents shows
+  thanks: Object.fromEntries([PERSON, NGHE, ...MORNING.map((g) => g.id)].map((id) => [id, `tet.last.${id.replace(/^(npc|friend):/, '')}`])),
 });

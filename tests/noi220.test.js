@@ -49,6 +49,9 @@ function finish(g) {
   g.press();
   g.until(() => g.st().part === 'open');
   g.press();
+  // The child tastes the first bite (#229).
+  g.until(() => g.st().part === 'taste');
+  g.press();
   g.until(() => g.heard.some((e) => e.type === 'practice'));
 }
 
@@ -209,7 +212,8 @@ test('the fisher brings wood and sits down with them', async () => {
 
 test('the lines: warm and short, both languages, no digit, no operation', () => {
   for (const key of words(LINES)) {
-    for (const t of [vi, en]) assert.ok(t[key] && !/\d|[?]/.test(t[key]), key);
+    // One real question of bà, with no right answer: "Ngon không?" (#229).
+    for (const t of [vi, en]) assert.ok(t[key] && !(key === LINES.taste ? /\d/ : /\d|[?]/).test(t[key]), key);
     for (const sentence of vi[key].split(/[.!:]/)) assert.ok(sentence.trim().split(/\s+/).length <= 14, vi[key]);
   }
   for (const look of ['duoc:12:3', 'dau', 'dau-tranh', 'chieu', 'canh:0', 'canh:3', 'cui', 'gao', 'hoi:2', 'banh-mo:4', 'noi:4:1:2']) assert.ok(tetThing(tetLook(`tet:${look}`))?.parts.length, look);

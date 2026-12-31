@@ -7,7 +7,8 @@
 // person who walks by), 'world' (a line that says what happened: the iron bent, the piece is too
 // short, the extra rods go back; the event has happened, #73), 'goal' (the goal of a task, or what
 // is left of it, #106), or 'line' (a hint, a wait, and every other line of a person). asked: the
-// line answers a wave of the child (#105).
+// line answers a wave of the child (#105). now: the line answers a touch or a press at a mat (#229): it is said at once, and
+// the lines before it end.
 
 const COUNT = /^num\./;
 const GREET = /^world\.greet\./;
@@ -44,7 +45,7 @@ export function speakerOf(id) {
 export function bubbleLine(ev, voice = () => 'narrator') {
   if (!ev || ev.screen !== 'callout' || !ev.textKey) return null;
   const kind = kindOf(ev.textKey);
-  return { id: ev.id ?? null, key: ev.textKey, params: ev.params ?? {}, voice: voice(speakerOf(ev.id)), kind: kind === 'line' && ev.happened ? 'world' : kind, ...(ev.asked ? { asked: true } : {}) };
+  return { id: ev.id ?? null, key: ev.textKey, params: ev.params ?? {}, voice: voice(speakerOf(ev.id)), kind: kind === 'line' && ev.happened ? 'world' : kind, ...(ev.asked ? { asked: true } : {}), ...(ev.now ? { now: true } : {}) };
 }
 
 // A hint goes when the child does what it says (#77: "Cắm cái cọc này lên hàng nhé." stayed over the
@@ -52,6 +53,9 @@ export function bubbleLine(ev, voice = () => 'narrator') {
 // the events of the world that do it.
 const DONE_BY = [{ key: /^mentor\.carry\./, by: ['put'] }];
 export const doneBy = (key, type) => DONE_BY.some((d) => d.key.test(String(key ?? '')) && d.by.includes(type));
+
+// The lines of the card of a new print.
+export const ofCard = (l) => /^print(-|$)/.test(String(l?.id ?? ''));
 
 const same = (a, b) => a.id === b.id && a.key === b.key && JSON.stringify(a.params) === JSON.stringify(b.params);
 // The same words, from any person: two children who greet the hero at once ("Chào Tí! Chào Tí!"),
@@ -66,6 +70,7 @@ export const asks = (line) => Boolean(line.asks) || /^riddle\.ask\./.test(line.k
 // The queue of the lines of the bubbles. offer(line, speaking): speaking is true while the voice
 // says something (a line of the talk box or of a bubble). Returns:
 //   'now'  the line is the next to speak, at once;
+//   'cut'  the line is the next to speak, and the line that the voice says now ends (now: the answer to a touch);
 //   'wait' the line waits for its turn (a hint, a wait, or a count while the voice is busy; the
 //          words of a count keep their order, so that one number never cuts the last one);
 //   'drop' a greeting while the voice is busy, or the same line that already waits.
@@ -83,6 +88,12 @@ export function createVoiceQueue() {
   return {
     offer(line, speaking = false, now = null) {
       if (!line) return 'drop';
+      // The answer to a touch (#229): the voice still named the ducks when the flowers came. The lines of a card stay.
+      if (line.now) {
+        for (let i = queue.length - 1; i >= 0; i--) if (!ofCard(queue[i])) queue.splice(i, 1);
+        queue.unshift(line);
+        return speaking ? 'cut' : 'now';
+      }
       if (line.kind === 'greet' && (speaking || queue.length)) return 'drop';
       const keep = line.kind === 'count' || line.kind === 'world' || line.kind === 'goal';
       if (!keep && queue.some((q) => same(q, line))) return 'drop';

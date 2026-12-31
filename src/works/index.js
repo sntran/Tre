@@ -27,6 +27,9 @@
 //   tick(dt)        one step of the world
 //   view()          the points that the camera shows (half blocks), or null
 //   covers(p)       is the point p (half blocks) on the mat? A touch on the ground beside it ends the sitting
+//   frames()        does the view stay on the mat, also when the child does not sit there (the free play, #229)?
+//   holds(id)       is this person at the mat of the work now? A touch on this person does not end the sitting (#229)
+//   stay()          the child plays on in the yard after the end of the work: true when the work goes on by itself
 //   seatLeft()      the place of the child at the mat while the child stands away from it (its star is there), or null
 //   after(id)       another work is done, and this work opened it: true when this work goes on from there (#223)
 //   festive()       is it Tết in the village now? Then no rain falls (#228)
@@ -52,7 +55,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     open: (id, o) => Boolean(works.get(id)?.open(o)),
     end: (id, why = 'done') => works.get(id)?.end?.(why),
     done: (id) => { if (!list.some((w) => w.after?.(id))) ctx.done(id); },
-    finish: (id) => ctx.done(id),
+    finish: (id, o) => ctx.done(id, o),
   };
   const works = new Map(Object.entries(folders).map(([id, create]) => [id, create(own)]));
   const list = [...works.values()];
@@ -64,6 +67,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     // The id of the open work, or null.
     active: () => now()?.[0] ?? null,
     sits: () => list.some((w) => w.sits?.()),
+    frames: () => list.some((w) => w.sits?.() || w.frames?.()),
     state: (id) => works.get(id)?.state?.() ?? null,
     open: (id, o) => Boolean(works.get(id)?.open(o)),
     arrive: (id, o) => works.get(id)?.arrive?.(o),
@@ -82,6 +86,10 @@ export function createWorks(ctx, folders = FOLDERS) {
     help: (by = 'hand') => Boolean(now()?.[1].help?.(by)),
     tick: (dt) => { for (const w of list) w.tick?.(dt); },
     view: () => now()?.[1].view?.() ?? null,
+    holds: (id) => list.some((w) => w.active?.() && Boolean(w.holds?.(id))),
+    // Does an entity belong to an open work?
+    owns: (id) => [...works].some(([key, w]) => w.active?.() && String(id).startsWith(`${key}:`)),
+    stay: (id) => Boolean(works.get(id)?.stay?.()),
     seatLeft: () => { for (const w of list) { const p = w.active?.() && !w.sits?.() ? w.seatLeft?.() : null; if (p) return p; } return null; },
     covers: (p) => Boolean(now()?.[1].covers?.(p) ?? true),
     end: (id, why = 'done') => works.get(id)?.end?.(why),

@@ -47,7 +47,7 @@ export function sentSkills(trials) {
 }
 
 // The person who holds the thing of a print: the one who got the last cake of Tết (#223), as a look, or null.
-export const holderOf = (profile) => profile.tet?.tet?.last?.replace(/^npc:/, '') ?? null;
+export const holderOf = (profile) => profile.tet?.tet?.last?.replace(/^(npc|friend):/, '') ?? null;
 
 // All the prints of the notebook, in the order of the pages: [{ id, kind, titleKey, look, met,
 // sealed }]. A skill is met after its first skill event (n > 0), and it is sealed when it is

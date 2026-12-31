@@ -144,8 +144,14 @@ export async function mountTitle(ctx) {
 
   wrap.append(bambooStack(bambooSections(latest)), text);
   screen.append(wrap);
+  // A small red flag on the lock: a card for the parents waits on the parent page (#229).
+  const waits = (list) => list.some((p) => !p.damaged && p.profile.tet?.tet?.card === 'new');
+  const lock = button(null, async () => {
+    await ctx.openParent();
+    lock.classList.toggle('has-card', waits(await listProfiles()));
+  }, { cls: waits(good) ? 'icon-btn has-card' : 'icon-btn', icon: 'ui/lock', aria: t('ui.parents') });
   screen.append(h('div', { class: 'corner' }, [
-    button(null, () => ctx.openParent(), { cls: 'icon-btn', icon: 'ui/lock', aria: t('ui.parents') }),
+    lock,
   ]));
   ctx.ui.append(screen);
   return { unmount() { screen.remove(); } };

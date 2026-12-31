@@ -814,7 +814,7 @@ export function createFolk(deps) {
   // A tap on a child of a game, out of the game: the child answers with the ask to play (#114).
   function answer(id) {
     const kind = getEntity(world(), id)?.folkChild;
-    if (!kind || game) return false;
+    if (!kind || game || deps.away?.(id)) return false;
     inviteAt[kind] = now + AGAIN;
     deps.callout(`${kind}.invite`, {}, id);
     return true;
@@ -831,7 +831,7 @@ export function createFolk(deps) {
         const kid = getEntity(world(), kind === 'loco' ? 'npc:loco-child' : 'npc:rope-child');
         // After "Chơi nữa không?" the button is the next game for a while (#203: it was the ride).
         const asked = kind === 'loco' && now < askedUntil;
-        if (kid) add({ act: 'play', icon: 'talk', target: kid.id, at: kid.position, rank: asked ? -1 : 1, run: () => join(kind) }, asked ? INVITE : reach + 3);
+        if (kid && !deps.away?.(kid.id)) add({ act: 'play', icon: 'talk', target: kid.id, at: kid.position, rank: asked ? -1 : 1, run: () => join(kind) }, asked ? INVITE : reach + 3);
       }
       return;
     }
