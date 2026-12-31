@@ -17,7 +17,9 @@
 //   lights()        the light of the mat at night: [{ x, y, z, r (half blocks), clear (0 to 1), flat (0 to 1) }]
 //   sky()           the sky of the work: { on (the stars, 0 to 1), turn, fall (a
 //                   star that falls, 0 to 1, or null) }, or null
-//   sounds()        what sounds at the work (#222): { pot, fire (points, half blocks), tet (the music of Tết) }, or null
+//   sounds()        what sounds at the work (#222): { pot, fire (points, half blocks), tet (the music of Tết), tune (the
+//                   name of a tune, src/core/music.js), hush (no music now, #225) }, or null
+//   print()         how much the world is a flat gold print on paper now, 0 to 1 (the dream, #225)
 //   marks()         the entities in the red circle of the help
 //   drag(from, to)  the finger pulls a target and is at a point now: { x, z } (half blocks), or null at the end
 //   commit()        the child says "enough": the act that asks the person to look, or null
@@ -71,7 +73,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     state: (id) => works.get(id)?.state?.() ?? null,
     open: (id, o) => Boolean(works.get(id)?.open(o)),
     // The child stood up from a mat, and talks to the person who sits there: the child sits down again (#224).
-    back: (person) => { const w = list.find((x) => x.seatLeft?.() && x.person?.() === person); if (!w || w.open() === false) return false; w.help?.(); return true; },
+    back: (person) => { const w = list.find((x) => x.seatLeft?.() && x.person?.() === person); return Boolean(w) && w.open() !== false; },
     arrive: (id, o) => works.get(id)?.arrive?.(o),
     act: (add, reach) => { for (const w of list) if (w.active?.()) w.act?.(add, reach); },
     targets: () => list.flatMap((w) => (w.active?.() ? w.targets?.() ?? [] : [])),
@@ -79,6 +81,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     sky: () => list.find((w) => w.active?.() && w.sky)?.sky() ?? null,
     festive: () => list.some((w) => w.festive?.()),
     sounds: () => list.find((w) => w.active?.() && w.sounds)?.sounds() ?? null,
+    print: () => Math.max(0, ...list.map((w) => w.print?.() ?? 0)),
     lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
     marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),
     hand: () => now()?.[1].hand?.() ?? null,

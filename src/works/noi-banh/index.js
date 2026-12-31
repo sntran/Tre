@@ -129,6 +129,11 @@ export function createNoi(ctx) {
       },
     });
   }
+  function showCards() {
+    run.cards = true;
+    PLACES.cards.forEach(([u, v], i) => put(`card${i}`, pictureKey(i), u, v, { turn: Math.PI / 4 }));
+    burn(0);
+  }
   function firePart() {
     begin({
       // The hand takes the wood to the fire, or touches the place of the fire.
@@ -144,9 +149,7 @@ export function createNoi(ctx) {
         wait();
         later(1.2, () => {
           if (run.rounds[0].cards) {
-            run.cards = true;
-            PLACES.cards.forEach(([u, v], i) => put(`card${i}`, pictureKey(i), u, v, { turn: Math.PI / 4 }));
-            burn(0);
+            showCards();
           } else {
             light(run.rounds[0].n);
             say(run.grade === 3 ? LINES.six : LINES.torch);
@@ -305,7 +308,7 @@ export function createNoi(ctx) {
     for (let i = 0; i < 3; i++) later(i * 0.25, () => steam(3));
     if (round.act !== 'done') addWater();
     if (round.act === 'both') addWood();
-    ctx.cheer(PERSON, table.at(...PLACES.pot, 6), false);
+    ctx.cheer(table.person(), table.at(...PLACES.pot, 6), false);
     say(LINES.good[round.act]);
     then();
   }
@@ -350,7 +353,7 @@ export function createNoi(ctx) {
         if (!right) { after(1.4, () => sameAgain(round, { fails: part.fails + 1, helped: part.helped })); return; }
         clearMarks();
         table.sound('pot-song');
-        ctx.cheer(PERSON, table.at(...PLACES.pot, 6), false);
+        ctx.cheer(table.person(), table.at(...PLACES.pot, 6), false);
         say(LINES.good.all);
         after(2, next);
       },
@@ -361,6 +364,7 @@ export function createNoi(ctx) {
   function next() {
     clearMarks();
     run.i += 1;
+    if (run.short) { ctx.done(ID); return; }
     const what = run.small.shift();
     const go = () => (run.i < run.rounds.length ? roundPart() : morning());
     const things = [run.i === 2 ? starFalls : null, what ? () => smallThing(what) : null].filter(Boolean);
@@ -451,10 +455,10 @@ export function createNoi(ctx) {
         table.sound('rustle');
         for (let i = 0; i < 3; i++) later(i * 0.3, () => { const id = `puff${i}`; put(id, steamKey(2), PLACES.open[0] + (i - 1), PLACES.open[1], { up: 1.8 }); fly(id, PLACES.open[0] + (i - 1) * 1.4, PLACES.open[1], { t: 1.6, up: 5, arc: 0, then: () => drop(id) }); });
         say(LINES.rice);
-        ctx.cheer(PERSON, table.at(...PLACES.open, 2), true);
-        ctx.keep(ID, { small: run.seen, sets: run.sets });
+        ctx.cheer(table.person(), table.at(...PLACES.open, 2), true);
+        ctx.keep(run.keep, { small: run.seen, sets: run.sets });
         wait();
-        const smith = ctx.flag('trial.smith.done');
+        const smith = !run.host && ctx.flag('trial.smith.done');
         if (smith) after(3.2, () => say(LINES.iron));
         after(smith ? 6.4 : 3.4, tastePart);
       },
@@ -469,7 +473,7 @@ export function createNoi(ctx) {
       press() {
         wait();
         table.eat('hero', [{ id: 'bite', bit: biteKey(20) }]);
-        later(2.8, () => { table.sound('win'); ctx.cheer(PERSON, table.at(...PLACES.open, 2), true); });
+        later(2.8, () => { table.sound('win'); ctx.cheer(table.person(), table.at(...PLACES.open, 2), true); });
         later(4, () => ctx.done(ID));
       },
     });
@@ -489,22 +493,32 @@ export function createNoi(ctx) {
   }
 
   return {
-    person: () => PERSON,
+    person: () => table.person(),
     active: () => table.on(),
     sits: () => table.sits(),
-    // o: { grade }
-    open({ grade = 1 } = {}) {
-      if (table.on()) return table.sit();
-      const kept = ctx.kept(ID);
+    // o: { grade, host (another person at another place, see table.js), short (one need of the night, with the pot on its
+    // fire already: the child shows it to the king, #225) }
+    open({ grade = 1, host = null, short = false } = {}) {
+      if (table.on()) return table.again();
+      const of = (id) => (host ? `${host.id}.${id}` : id);
+      const kept = ctx.kept(of(ID));
       const sets = (kept?.sets ?? 0) + 1;
       const rng = ctx.rng(`${ID}:${sets}`);
       const rounds = nightOf(grade, rng);
-      run = { grade: gradeOf(grade), sets, rounds, i: 0, pos: 0, last: 0, round: rounds[0], cakes: 0, water: 4, fire: 0, gone: new Set(), own: ctx.kept('goi-banh')?.cakes ?? [], small: smallOf(2, kept?.small ?? [], rng), seen: [], minutes: START };
+      run = { grade: gradeOf(grade), sets, rounds, i: 0, pos: 0, last: 0, round: rounds[0], cakes: 0, water: 4, fire: 0, gone: new Set(), own: ctx.kept(of('goi-banh'))?.cakes ?? [], small: smallOf(2, [...kept?.small ?? [], ...host ? ['fisher'] : []], rng), seen: [], minutes: START, keep: of(ID), host, short };
+      table.host(host);
       table.open();
       put('pot', potKey(0, 4, 0), ...PLACES.pot);
       put('wood', WOOD, ...PLACES.wood);
       clock(rounds[0].cards ? CARD_TIMES[0] : START);
-      loadPart();
+      if (short) {
+        Object.assign(run, { cakes: CAKES, fire: 2 });
+        pot();
+        if (rounds[0].cards) showCards();
+        else light(rounds[0].n);
+        later(0.4, roundPart);
+        wait();
+      } else loadPart();
       return true;
     },
     act: (add, reach) => table.act(add, reach),

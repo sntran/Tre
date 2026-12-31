@@ -50,6 +50,11 @@ export function createTable(ctx, o) {
   let framed = null;
   const guests = new Set(); // the persons who came only for this work
 
+  // The same work with another person at another place (#225: the wrap with Lang Liêu). h: { person, centre, words (a key of
+  // a line gives the key of the line of that person) }, or null for the first person again.
+  const own = { person: o.person, centre: o.centre };
+  let words = null;
+  const host = (h) => { Object.assign(o, own, h ? { person: h.person, centre: h.centre } : {}); words = h?.words ?? null; };
   const world = () => ctx.world();
   const ent = (id) => getEntity(world(), id);
   const name = (id) => `${o.id}:${id}`;
@@ -202,7 +207,7 @@ export function createTable(ctx, o) {
     if (!ent(who)) return;
     const over = lastSaid.step !== step && lastSaid.at !== now;
     lastSaid = { step, at: now };
-    ctx.callout(who, key, params, { asked: true, ...(answer || over ? { now: true } : {}) });
+    ctx.callout(who, words?.(key) ?? key, params, { asked: true, ...(answer || over ? { now: true } : {}) });
     answer = false;
   };
   // A line that points at a thing ("miếng này", "chỗ kia"): the red circle is on the thing for a moment (#227).
@@ -449,6 +454,12 @@ export function createTable(ctx, o) {
     step.asked = true;
     return true;
   }
+  // A child who stood up comes back: it sits down again, and hears again what to do.
+  function again() {
+    if (!sit()) return false;
+    wave();
+    return true;
+  }
   // The skill of a part: solved, and right at the first try with no help.
   function skill(id, solved, level = 1) {
     const first = solved && step.fails === 0 && !step.helped;
@@ -664,7 +675,7 @@ export function createTable(ctx, o) {
   }
 
   return {
-    put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, reply, point, sound, tell, LOW, begin, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, stand, rest, eat, close, view, frames, covers,
+    host, person: () => o.person, put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, reply, point, sound, tell, LOW, begin, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, again, stand, rest, eat, close, view, frames, covers,
     // The place of the child at the mat while the child stands somewhere else (the star shows it), or null.
     seatLeft: () => (on && !sits && step ? at(...o.child) : null),
     thing: (id) => things.get(id) ?? null,

@@ -28,7 +28,7 @@ export function createCat(ctx) {
     const many = round.guests || round.kind === 'eight' ? 4 : Math.max(2, round.people);
     // In the morning of Tết the people who eat are the guests who sit there already (#229).
     const { company } = run;
-    run.names = (company?.seats.map((s) => s.id) ?? PEOPLE).slice(0, many);
+    run.names = (company?.seats.map((s) => s.id) ?? run.host?.people ?? PEOPLE).slice(0, many);
     run.people = run.names.map((id, i) => company?.seats[i].who ?? (id === 'hero' ? id : table.guest(id, id.slice(4))));
     run.seats = company?.seats ?? (round.kind === 'eight' ? EIGHT : round.people > 4 ? MANY : SEATS);
     // The persons who get a piece: guests come after the child and bà.
@@ -114,7 +114,7 @@ export function createCat(ctx) {
       if (!run || run.follow !== turn || table.step() !== step || run.touched.has(c)) return;
       if (run.strings[c].length === run.strings[as].length && run.strings[c].every((s, i) => sameLine(s, run.strings[as][i]))) return;
       run.strings[c] = run.strings[as].map((s) => [...s]);
-      table.point(...run.set.at[c], PERSON, 0.8);
+      table.point(...run.set.at[c], table.person(), 0.8);
       table.sound('notch');
       drawStrings();
     });
@@ -324,7 +324,7 @@ export function createCat(ctx) {
       const [u, v] = run.seats[i].bowl;
       const id = `bowl${i}`;
       fly(id, u * 0.86, v + (v > 5 ? -1 : 0.9), { t: 0.4, up: 0.9, arc: 0.4 });
-      table.tell(LINES.empty, id, {}, run.people[i] === 'hero' ? PERSON : run.people[i]);
+      table.tell(LINES.empty, id, {}, run.people[i] === 'hero' ? table.person() : run.people[i]);
     } else {
       // A piece is left, and Nghé looks at it.
       const p = run.pieces[left[0]];
@@ -340,7 +340,7 @@ export function createCat(ctx) {
   function good(round) {
     run.shape = shapeOf(run.pieces[0].poly);
     table.sound('win');
-    ctx.cheer(PERSON, table.at(...run.set.at[0], 2), false);
+    ctx.cheer(table.person(), table.at(...run.set.at[0], 2), false);
     const params = round.cakes > 1 ? { p: { key: UPPER[`3${round.people}`] } } : {};
     say(round.cakes > 1 ? LINES.each : round.other ? LINES.both : LINES.good, params);
     later(2.2, () => feast(() => { thank(); after(2.4, next); }));
@@ -375,17 +375,18 @@ export function createCat(ctx) {
   }
   // One of the persons says thank you with a line of Tết, another one each time.
   function thank(id = null) {
-    const can = run.names.filter((p) => LINES.thanks[p] && !run.thanked.has(p));
-    const who = id ?? can[can.length > 1 ? 1 : 0] ?? PERSON;
+    const lines = run.host?.thanks ?? LINES.thanks;
+    const can = run.names.filter((p) => lines[p] && !run.thanked.has(p));
+    const who = id ?? can[can.length > 1 ? 1 : 0] ?? table.person();
     run.thanked.add(who);
-    say(LINES.thanks[who], {}, run.people[run.names.indexOf(who)]);
+    say(lines[who], {}, run.people[run.names.indexOf(who)]);
   }
 
   // ---------------------------------------------------------------- Eight pieces, and so many for each
   function eightCut(round) {
     if (run.cut.fair) {
       table.sound('win');
-      ctx.cheer(PERSON, table.at(...run.set.at[0], 2), false);
+      ctx.cheer(table.person(), table.at(...run.set.at[0], 2), false);
       say(LINES.eight);
       // The pieces in their order around the cake.
       const turn = ({ poly }) => { const [x, z] = middleOf(poly).map((k, j) => k + poly.reduce((a, q) => a + q[j], 0) / poly.length); return Math.atan2(z, x); };
@@ -454,12 +455,12 @@ export function createCat(ctx) {
   const fraction = (n, of = 8) => ({ key: `tet.frac.${n}.${of}` });
   function givePart(round, k) {
     const need = round.gives[k];
-    const who = [PERSON, 'npc:fisher'][k];
+    const who = run.host ? Object.keys(run.host.give)[k] : ['npc:grandma', 'npc:fisher'][k];
     const seat = run.names.indexOf(who);
     put(`bowl${seat}`, 'tet:bowl', ...run.seats[seat].bowl);
     run.given ??= [];
     countPart(round, {
-      key: 'give', need, who: run.people[seat], level: 1 + k, ask: [LINES.give[who], { p: fraction(need) }, run.people[seat]], told: [LINES.help.give, { p: fraction(need) }], short: LINES.short, over: LINES.over,
+      key: 'give', need, who: run.people[seat], level: 1 + k, ask: [(run.host?.give ?? LINES.give)[who], { p: fraction(need) }, run.people[seat]], told: [LINES.help.give, { p: fraction(need) }], short: LINES.short, over: LINES.over,
       goal: () => ({ id: `bowl${seat}`, u: run.seats[seat].bowl[0], v: run.seats[seat].bowl[1], r: 2, look: 'tet:bowl' }),
       move: (i, n) => toBowl(i, seat, n),
       done(now) {
@@ -493,7 +494,7 @@ export function createCat(ctx) {
     put('lay0', whole.look, ...LAY, { up: 0.06 });
     const goal = () => ({ id: 'lay0', u: LAY[0], v: LAY[1], up: 1, r: 2.6, look: whole.look });
     countPart(round, {
-      key: 'lay', need, who: PERSON, level: 1 + k, ask: [LINES.lay, { p: fraction(need / 2, 4) }], told: [LINES.help.lay], short: LINES.layShort, over: LINES.layOver, goal,
+      key: 'lay', need, who: table.person(), level: 1 + k, ask: [LINES.lay, { p: fraction(need / 2, 4) }], told: [LINES.help.lay], short: LINES.layShort, over: LINES.layOver, goal,
       // The pieces that are too many lie beside it.
       move(i, n) {
         const [u, v] = n < need ? spot(run.pieces[block.set[n]].poly) : [LAY[0] + 4.8, LAY[1] - (n - need) * 1.2];
@@ -520,8 +521,8 @@ export function createCat(ctx) {
   function next() {
     run.i += 1;
     if (run.i >= run.rounds.length) {
-      ctx.cheer(PERSON, table.at(...run.set.at[0], 2), true);
-      ctx.keep(ID, { sets: run.sets });
+      ctx.cheer(table.person(), table.at(...run.set.at[0], 2), true);
+      ctx.keep(run.keep, { sets: run.sets });
       wait();
       ctx.done(ID);
       return;
@@ -555,17 +556,21 @@ export function createCat(ctx) {
   }
 
   return {
-    person: () => PERSON,
+    person: () => table.person(),
     active: () => table.on(),
     sits: () => table.sits(),
     // o: { grade, company }: company (the morning of Tết, #229) has the persons who sit there already, the child and bà
     // first: { seats: [{ id, who, at, bowl }], view, look, nghe }. The mat under them is there too.
-    open({ grade = 1, company = null } = {}) {
-      if (table.on()) return table.sit();
-      const sets = (ctx.kept(ID)?.sets ?? 0) + 1;
+    // host: another person at another place, with other people (table.js; { people, give, thanks } are the ids and their
+    // lines, #225).
+    open({ grade = 1, company = null, host = null } = {}) {
+      if (table.on()) return table.again();
+      const of = (id) => (host ? `${host.id}.${id}` : id);
+      const sets = (ctx.kept(of(ID))?.sets ?? 0) + 1;
       const rounds = roundsOf(grade, ctx.rng(`${ID}:${sets}`));
-      run = { company, grade: gradeOf(grade), sets, rounds, i: 0, round: rounds[0], set: ONE, strings: [[]], pale: null, lead: null, touched: new Set(), pieces: [], own: ctx.kept('goi-banh')?.cakes ?? [], thanked: new Set(), shape: null, last: null, given: null, names: [], people: [], seats: SEATS, eaters: [], fails: 0 };
+      run = { company, host, keep: of(ID), grade: gradeOf(grade), sets, rounds, i: 0, round: rounds[0], set: ONE, strings: [[]], pale: null, lead: null, touched: new Set(), pieces: [], own: ctx.kept(of('goi-banh'))?.cakes ?? [], thanked: new Set(), shape: null, last: null, given: null, names: [], people: [], seats: SEATS, eaters: [], fails: 0 };
       if (rounds[0].kind === 'eight') run.set = HIGH;
+      table.host(host);
       table.open();
       sitDown(rounds[0]);
       nghe();

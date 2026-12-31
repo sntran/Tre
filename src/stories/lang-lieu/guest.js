@@ -78,7 +78,7 @@ export function createGuest(ctx) {
       run.given.add(i);
       run.fed[to] = i;
       table.step().idle = 0;
-      table.sound('put');
+      table.sound('pickup');
       fly(`bowl${i}`, ...BOWLS[to], { t: 0.5, up: 0.1, arc: 1.4 });
       if (free().length) return;
       wait();
@@ -158,7 +158,7 @@ export function createGuest(ctx) {
     sits: () => table.sits(),
     // o: { done } what comes after the evening
     open({ done = null } = {}) {
-      if (table.on()) return table.sit();
+      if (table.on()) return table.again();
       run = { done, who: LIEU, given: new Set(), fed: {} };
       arrive();
       return true;

@@ -296,7 +296,7 @@ export function createTet(ctx) {
     festive,
     // o: { grade }
     open({ grade = 1 } = {}) {
-      if (table.on()) return table.sit();
+      if (table.on()) return table.again();
       const kept = ctx.kept(ID);
       const part = partOf(kept);
       run = { grade, part, sets: (kept?.sets ?? 0) + (part ? 0 : 1), last: null, guests: [], greeted: new Set(), talks: 0, done: null, free: null, gifts: false };

@@ -47,7 +47,7 @@ export function createChonGao(ctx) {
   }
 
   // ---------------------------------------------------------------- The start and the parts
-  function start() {
+  function start(short) {
     const r = run.round;
     const two = r.parts[0].rows === 2;
     const kinds = two ? ['good', 'broken'] : ['good'];
@@ -58,6 +58,12 @@ export function createChonGao(ctx) {
     }
     for (const s of r.sacks.keys()) put(`sack${s}`, tetKey('bao-gao', s), PLACES.sack, rowOf(s).v + (two ? 1.2 : 0), SQUARE);
     wait();
+    if (short) {
+      let time = 0;
+      for (const i of r.sacks.keys()) time = Math.max(time, hisRow(i, 0.08));
+      later(time, () => part(0));
+      return;
+    }
     say(LINES.start);
     after(2.6, () => {
       if (r.scale > 1) return key();
@@ -217,7 +223,7 @@ export function createChonGao(ctx) {
       spots: () => [
         { id: 'heap', u: PLACES.heap[0], v: PLACES.heap[1], r: 1.9, name: LINES.name.good }, ...(half ? [{ id: 'halves', u: PLACES.half[0], v: PLACES.half[1], r: 1.7, name: LINES.name.half }] : []),
         ...(row.ids.length ? [{ id: 'last', u: cellAt(row, row.ids.length - 1)[0], v: row.v, r: 0.8, fixed: true, thing: row.ids.at(-1) }] : []),
-        { id: 'host', who: PERSON, u: PLACES.host[0], v: PLACES.host[1], up: 2, r: 2.6 }, { id: `sack${p.sack}`, u: PLACES.sack, v: row.v, r: 1.2, fixed: true },
+        { id: 'host', who: table.person(), u: PLACES.host[0], v: PLACES.host[1], up: 2, r: 2.6 }, { id: `sack${p.sack}`, u: PLACES.sack, v: row.v, r: 1.2, fixed: true },
       ],
       goal: (id) => (id === 'heap' || id === 'halves' ? { id: 'row', u: PLACES.row + 4.5 * PLACES.cell, v: row.v, r: 2 } : null),
       pick(id) {
@@ -289,7 +295,7 @@ export function createChonGao(ctx) {
       show: () => 'long',
       spots: () => [
         ...(long.ids.length ? [{ id: 'long', u: cellAt(long, long.ids.length - 1)[0], v: long.v, r: 1.3, thing: last(long) }] : []),
-        { id: 'bowl', u: PLACES.bowl[0], v: PLACES.bowl[1], r: 1.8, fixed: true, name: LINES.name.bowl }, { id: 'host', who: PERSON, u: PLACES.host[0], v: PLACES.host[1], up: 2, r: 2.6 },
+        { id: 'bowl', u: PLACES.bowl[0], v: PLACES.bowl[1], r: 1.8, fixed: true, name: LINES.name.bowl }, { id: 'host', who: table.person(), u: PLACES.host[0], v: PLACES.host[1], up: 2, r: 2.6 },
       ],
       pick(id) { if (id !== 'long') { if (n) check(); else say(LINES.more.ask); return true; } return false; },
       pull(id) { if (id !== 'long') return false; take(); return true; },
@@ -330,8 +336,8 @@ export function createChonGao(ctx) {
         }
         table.change('cake', tetKey('banh-gao', 1));
         table.sound('win');
-        for (const id of [PERSON, 'hero']) cheer(id);
-        ctx.cheer(PERSON, table.at(...PLACES.cake, 2), true);
+        for (const id of [table.person(), 'hero']) cheer(id);
+        ctx.cheer(table.person(), table.at(...PLACES.cake, 2), true);
         say(LINES.choose.good);
         run.chosen = s;
         ctx.keep(ID, { times: (ctx.kept(ID)?.times ?? 0) + 1 });
@@ -360,16 +366,18 @@ export function createChonGao(ctx) {
   }
 
   return {
-    person: () => PERSON,
+    person: () => table.person(),
     active: () => table.on(),
     sits: () => table.sits(),
-    // o: { grade }
-    open({ grade = 1 } = {}) {
-      if (table.on()) return table.sit();
+    // o: { grade, host (the yard of the king, see src/works/table.js), short (only the choice: the rows lie there, #225) }
+    open({ grade = 1, host = null, short = false } = {}) {
+      if (table.on()) return table.again();
       const rng = ctx.rng(`${ID}:${ctx.kept(ID)?.times ?? 0}`);
       run = { rng, round: roundOf(grade, rng), rows: [], taken: [], part: -1, still: 0, chosen: null };
+      if (short) run.round = { ...run.round, parts: [{ kind: 'choose' }] };
+      table.host(host);
       table.open();
-      start();
+      start(short);
       return true;
     },
     act: (add, reach) => table.act(add, reach),

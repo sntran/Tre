@@ -20,7 +20,7 @@ export function createGoi(ctx) {
 
   // ---------------------------------------------------------------- One cake
   function startCake() {
-    const task = taskOf(run.grade, run.n, ctx.rng(`${ID}:${run.sets}:${run.n}`));
+    const task = taskOf(run.grade, run.hard ? 1 : run.n, ctx.rng(`${ID}:${run.sets}:${run.n}`));
     Object.assign(run, { task, layers: [], ties: 0, slips: 0, waits: false });
     dropAll('cake');
     put('rice', bowlKey('rice'), ...PLACES.rice, { hidden: true });
@@ -348,8 +348,8 @@ export function createGoi(ctx) {
     table.tell(crook ? LINES.crooked : LINES.neat, 'cake');
     const cake = { n: task.n, crook };
     run.cakes.push(cake);
-    ctx.keep(ID, { cakes: run.cakes, sets: run.sets });
-    ctx.cheer(PERSON, table.at(cu, cv, 1), run.cakes.length >= CAKES);
+    ctx.keep(run.keep, { cakes: run.cakes, sets: run.sets });
+    ctx.cheer(table.person(), table.at(cu, cv, 1), run.cakes.length >= run.count);
     begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: cu, v: cv }], press: () => {} });
     const [du, dv] = PLACES.done;
     const up = run.n * 1.8; // the cakes lie on each other
@@ -361,7 +361,7 @@ export function createGoi(ctx) {
     after(2.6, () => {
       run.n += 1;
       run.frame = null;
-      if (run.n < CAKES) {
+      if (run.n < run.count) {
         say(LINES.next);
         after(1.5, () => startCake());
       } else ctx.done(ID);
@@ -369,14 +369,16 @@ export function createGoi(ctx) {
   }
 
   return {
-    person: () => PERSON,
+    person: () => table.person(),
     active: () => table.on(),
     sits: () => table.sits(),
-    // o: { grade }
-    open({ grade = 1 } = {}) {
-      if (table.on()) return table.sit();
-      const kept = ctx.kept(ID);
-      run = { grade: Math.max(0, Math.min(5, grade)), sets: (kept?.sets ?? 0) + 1, n: 0, cakes: [] };
+    // o: { grade, host (another person at another place, see table.js; its cakes are kept under host.id), cakes (how
+    // many), hard (each cake has the need of the second one) }
+    open({ grade = 1, host = null, cakes = CAKES, hard = false } = {}) {
+      if (table.on()) return table.again();
+      const keep = host ? `${host.id}.${ID}` : ID;
+      run = { grade: Math.max(0, Math.min(5, grade)), sets: (ctx.kept(keep)?.sets ?? 0) + 1, n: 0, cakes: [], keep, count: cakes, hard };
+      table.host(host);
       table.open();
       say(LINES.start);
       startCake();
