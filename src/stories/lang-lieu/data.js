@@ -144,5 +144,5 @@ export const WAY = Object.freeze({
   home: { from: 'du-lau', to: 'phu-dong', events: [{ at: 0.3, key: 'lang.way.home', who: 'boatman' }] },
   tet: { from: 'du-lau', to: 'phu-dong', leaves: true, events: [{ at: 0.3, key: 'lang.way.back', who: 'boatman' }] },
 });
-// Where the child gets off the boat: { map, x, y } (cells of the frame).
-export const LANDING = Object.freeze({ there: ['du-lau', 34, 43], home: ['phu-dong', 23.6, 64.8] });
+// Where the child gets off the boat: { map, x, y } (cells of the frame): some steps from the boatman, who covered the child.
+export const LANDING = Object.freeze({ there: ['du-lau', 34, 43], home: ['phu-dong', 21.6, 64.4] });
