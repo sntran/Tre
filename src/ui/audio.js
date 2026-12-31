@@ -192,7 +192,7 @@ export function setSoundOptions({ sound, music }) {
 }
 
 // What the game says about this moment (src/ui/village.js, two times a second): { place (for placeLevels), raid, hush,
-// pot, tet, hour }, or null away from the world.
+// tune, pot, tet, hour }, or null away from the world.
 let scene = null;
 let spent = { ms: 0, looks: 0 }; // the time of this work, for the check on a phone
 export const soundCost = () => ({ ...spent, ...(mixer?.state() ?? {}) });

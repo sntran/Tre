@@ -65,7 +65,7 @@ export function speakerName(ctx, speaker) {
   if (ctx.profile.friendNames?.[speaker]) return ctx.profile.friendNames[speaker];
   const name = personOf(ctx, speaker);
   if (name) return capitalize(t(name.key, name.params));
-  return t(`npc.${speaker}.name`);
+  return t(ctx.data.npcs?.npcs[speaker]?.nameKey ?? `npc.${speaker}.name`);
 }
 
 // The name of a person of a village as a text parameter: a word of kinship and a word after it, by

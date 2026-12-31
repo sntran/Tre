@@ -121,9 +121,10 @@ export function createConductor(rng) {
 
 // The tune of a moment. raid: a raid goes on; hush: a great moment (Gióng speaks, the horse rides up, a dream), with no
 // music; pot: the night by the pot; tet: the days of Tết or its works; hour: 0 to 24.
-export function tuneFor({ raid = false, hush = false, pot = false, tet = false, hour = 12 } = {}) {
+export function tuneFor({ raid = false, hush = false, tune = null, pot = false, tet = false, hour = 12 } = {}) {
   if (hush) return null;
   if (raid) return 'raid';
+  if (tune) return tune;
   if (pot) return 'pot';
   const night = hour >= 18 || hour < 5;
   if (tet && !night) return 'tet';

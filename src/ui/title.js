@@ -8,6 +8,7 @@ import { newAdventure } from '../core/restore.js';
 import { dateOf, seasonOf } from '../core/tet.js';
 import { activityOf } from '../core/practice.js';
 import { thingLook } from '../world/figures.js';
+import { bambooSections } from '../core/bamboo.js';
 
 const LONG_PRESS = 600; // milliseconds: a long press on a profile card opens its sheet
 
@@ -21,11 +22,6 @@ export function bambooStack(sections) {
   for (let i = 0; i < sections; i++) box.append(img('title/bamboo-section'));
   box.append(img('title/bamboo-shoot', 'shoot'));
   return box;
-}
-
-// The number of bamboo sections: one for each era with "văn võ song toàn".
-export function bambooSections(profile) {
-  return Object.keys(profile?.flags ?? {}).filter((f) => /^vvst\.era\d+$/.test(f)).length;
 }
 
 // A card of a profile: the hero, the name, and where the child is (the era and the bamboo). A tap

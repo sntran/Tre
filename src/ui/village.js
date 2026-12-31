@@ -504,6 +504,8 @@ export async function mountVillage(ctx, params = {}) {
   // The hue of the dusk: a layer in the indigo of the palette with the blend mode "color", so that
   // the yellow paper turns blue as the light goes (a multiply alone makes it gray on the way).
   const duskTint = h('div', { class: 'world-dusk-tint' });
+  // The dream of a story (#225): the world is a flat gold print, in a frame of paper.
+  const printLayer = h('div', { class: 'world-print', hidden: true });
   // The warm light of the lanterns on top (blend mode "screen": it adds light to the indigo).
   const glowLayer = h('canvas', { class: 'world-glow' });
   const glow = glowLayer.getContext('2d');
@@ -530,7 +532,7 @@ export async function mountVillage(ctx, params = {}) {
     ctx.log('action', { kind: 'villagemap' });
     if (!busy) openVillageMap();
   });
-  ctx.ui.append(duskTint, duskLayer, glowLayer, paper, raidLayer, marks, hud, miniBtn, turns, fade, ...(banner ? [banner] : []));
+  ctx.ui.append(duskTint, duskLayer, glowLayer, printLayer, paper, raidLayer, marks, hud, miniBtn, turns, fade, ...(banner ? [banner] : []));
   if (params.arrive) {
     requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('on')));
     setTimeout(() => banner?.remove(), 2600);
@@ -2220,7 +2222,7 @@ export async function mountVillage(ctx, params = {}) {
     if (work?.fire) fires.push(work.fire);
     if (mealAt(hour, data.day?.ambient)) for (const k of nearby().kitchens) fires.push({ x: k.x * 2, z: k.z * 2 });
     return {
-      raid: session.raiding(), hush: session.hush(), pot: Boolean(work?.pot), tet: Boolean(work?.tet) || session.festive() || isTet(dayIndex(state.clock.minutes), data.day?.ambient), hour,
+      raid: session.raiding(), hush: session.hush() || Boolean(work?.hush), tune: work?.tune ?? null, pot: Boolean(work?.pot), tet: Boolean(work?.tet) || session.festive() || isTet(dayIndex(state.clock.minutes), data.day?.ambient), hour,
       place: { hero, near: nearGround((x, z) => tileMap.groundAt(Math.floor(x / 2), Math.floor(z / 2)), hero), fires, pots, children, roosters, hour, night: sk.night, rain: sk.rain, wind: Math.max(g.paddy, g.hedge), az: view.angle },
     };
   }
@@ -2995,6 +2997,9 @@ export async function mountVillage(ctx, params = {}) {
     const rain = state.sky?.rain ?? 0;
     const w = size.width;
     const hh = size.height;
+    const print = session.workPrint();
+    printLayer.hidden = print <= 0;
+    if (print > 0) printLayer.style.opacity = String(Math.round(print * 20) / 20);
     for (const c of [duskLayer, glowLayer]) {
       if (c.width !== w || c.height !== hh) {
         c.width = w;
@@ -3305,7 +3310,7 @@ export async function mountVillage(ctx, params = {}) {
       logTaps();
       figures.dispose();
       motes.dispose();
-      for (const el of [duskTint, duskLayer, glowLayer, paper, raidLayer, marks, hud, turns, fade, banner, meter, debugPanel, bookScreen]) el?.remove();
+      for (const el of [duskTint, duskLayer, glowLayer, printLayer, paper, raidLayer, marks, hud, turns, fade, banner, meter, debugPanel, bookScreen]) el?.remove();
     },
     api,
   };

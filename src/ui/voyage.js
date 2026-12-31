@@ -21,9 +21,11 @@ const round = (href, x, y, r, id) => el('g', {}, [
 ]);
 
 // The small boat, in screen pixels, with its middle on the water line at 0, 0.
-function boat(faces) {
+// leaves: the boat of Tết is full of green leaves (#225).
+function boat(faces, leaves = false) {
   return el('g', { class: 'voyage-bob' }, [
     round(faces.boatman, 31, -20, 11, 'voy-man'), 'guest' in faces ? round(faces.guest, 10, -24, 13, 'voy-guest') : null, round(faces.nghe, -32, -17, 10, 'voy-nghe'), round(faces.hero, -13, -22, 14, 'voy-hero'),
+    ...(leaves ? [[-46, 10], [-24, -8], [0, 6], [20, -10], [40, 8]].map(([x, turn], i) => el('path', { d: 'M-13,0 Q0,-9 13,0 Q0,7 -13,0Z M-13,0 H13', transform: `translate(${x} -11) rotate(${turn})`, fill: i % 2 ? C.green : C.greenPale, ...stroke })) : []),
     el('path', { d: 'M-52,-11 Q-38,-3 0,-3 Q38,-3 54,-13 Q42,13 0,13 Q-40,13 -52,-11Z', fill: C.wood, ...stroke }),
     el('path', { d: 'M-42,2 Q0,9 43,1', fill: 'none', stroke: C.yellow, 'stroke-width': 1.6 }),
     el('path', { d: 'M42,-34 L50,16', fill: 'none', stroke: C.ochre, 'stroke-width': 3, 'stroke-linecap': 'round' }),
@@ -76,9 +78,9 @@ registerModal('voyage', (ctx, { way } = {}) => new Promise((resolve) => {
   top.append(...names.map((n) => n.g), ship, small);
   // A story person who goes with the child sits in the boat too.
   const people = { ...(way.guest ? { guest: speakerLookOf(ctx, way.guest) } : {}), hero: heroLookOf(ctx), nghe: speakerLookOf(ctx, 'nghe'), boatman: speakerLookOf(ctx, 'boatman') };
-  small.append(boat(way.guest ? { guest: null } : {}));
+  small.append(boat(way.guest ? { guest: null } : {}, way.leaves));
   let alive = true;
-  Promise.all(Object.entries(people).map(async ([id, look]) => [id, (await portraitImage(ctx, look, { size: 64 }))?.toDataURL()])).then((l) => { if (alive) small.replaceChildren(boat(Object.fromEntries(l))); }).catch(() => {});
+  Promise.all(Object.entries(people).map(async ([id, look]) => [id, (await portraitImage(ctx, look, { size: 64 }))?.toDataURL()])).then((l) => { if (alive) small.replaceChildren(boat(Object.fromEntries(l), way.leaves)); }).catch(() => {});
 
   const voyage = createVoyage(way);
   const meets = way.events.find((e) => e.ship);
