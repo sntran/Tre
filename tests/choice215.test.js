@@ -122,3 +122,19 @@ test('the river: the voice says the rules and what is on each side; the next mov
   const lines = h.heard.filter((e) => e.type === 'open').map((e) => e.textKey ?? '');
   assert.ok(!lines.some((k) => /^puzzle\.ferry\.(next|hint)/.test(k)), lines.filter((k) => /ferry/.test(k)).join(', '));
 });
+
+test('the bridge: the line "enough" comes after the first plank, and one more time when the gap is full and the child waits five seconds (#230)', async () => {
+  const f = await at(bridge(2));
+  const said = () => f.heard.filter((e) => /bridge\.enough$/.test(e.textKey ?? '')).length;
+  await lay(f, 4);
+  assert.equal(said(), 1, 'after the first plank');
+  f.run(8);
+  assert.equal(said(), 1, 'the gap is not full: no second time');
+  for (const size of [4, 4]) await lay(f, size);
+  f.run(2);
+  assert.equal(said(), 1, 'the child has five seconds');
+  f.run(6);
+  assert.equal(said(), 2, 'and then the line comes one more time');
+  f.run(25);
+  assert.equal(said(), 2, 'and never again');
+});

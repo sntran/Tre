@@ -3,7 +3,8 @@ import { setLanguage as loadLanguage, t, useSeenGloss, seenGlossList, setGlobalP
 import { chosenGlossNames, startLanguage } from '../core/profile.js';
 import { nearOf } from '../core/viewband.js';
 import { nearView, setNearView } from '../world/view.js';
-import { loadRecordedKeys, setVoiceEnabled, setVoiceProfiles, speak } from './speak.js';
+import { loadRecordedKeys, setVoiceEnabled, setVoiceProfiles, speak, speakText } from './speak.js';
+import { createLangAsk } from '../core/langask.js';
 import { loadData } from './data.js';
 import { createSeen } from '../core/fresh.js';
 import { joinSeen } from '../core/speech.js';
@@ -76,6 +77,7 @@ export async function startApp(root) {
   let saving = Promise.resolve();
 
   const ctx = {
+    langAsk: createLangAsk(() => ctx.profile),
     data,
     graph,
     ui,
@@ -105,6 +107,23 @@ export async function startApp(root) {
       if (kind === 'action') return l.action(fields.kind);
       if (kind === 'questStep') return l.questStep();
       return l.record(kind, fields);
+    },
+
+    // The question of the language after some lines in the other one (src/core/langask.js): two big buttons, each
+    // with its own name, and the voice says both.
+    askLanguage() {
+      const profile = ctx.profile;
+      if (!profile) return;
+      const layer = h('div', { class: 'modal-layer over-talk' });
+      const pick = async (code) => {
+        layer.remove();
+        ctx.log('lang', { what: 'ask', to: code });
+        if (code !== profile.settings.lang) await ctx.setLanguage(code);
+        await ctx.save('lang');
+      };
+      layer.append(h('div', { class: 'panel lang-ask' }, ['vi', 'en'].map((code) => button(t(`lang.${code}`), () => pick(code), { cls: 'btn big' }))));
+      ctx.ui.append(layer);
+      ['vi', 'en'].forEach((code, i) => speakText(t(`lang.${code}`), code, { queue: i > 0 }));
     },
 
     // The child chose a language (the switch of the title screen, or hero creation): the next start
@@ -273,6 +292,7 @@ export async function startApp(root) {
       ctx.startLog();
       ctx.makeLearner();
       ctx.playDiary.start(profile);
+      ctx.langAsk.start();
       // The saves go one after the other, so the world does not wait for the first save.
       if (isNew) ctx.save('new');
       else if (changed) ctx.save('settings');

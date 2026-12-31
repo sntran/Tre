@@ -38,7 +38,7 @@ import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
-import { bubbleLine, createVoiceQueue, ofCard, doneBy, wayLine } from '../core/bubblevoice.js';
+import { bubbleLine, createVoiceQueue, ofCard, placeLine, doneBy, wayLine } from '../core/bubblevoice.js';
 import { cardStep, cardSpot } from '../core/printcard.js';
 import { voiceOf } from '../core/voices.js';
 import { namesOf } from '../core/naming.js';
@@ -376,6 +376,7 @@ export async function mountVillage(ctx, params = {}) {
   const turnRight = h('button', { class: 'turn-btn', type: 'button', 'aria-label': t('ui.turn.right'), title: t('ui.turn.right'), text: '⟳' });
   // A turn of the child: the view that the child chose stays (#75, src/world/turns.js).
   const handTurnTo = (n) => {
+    if (session.matView()) return; // the view of a mat does not turn (#230)
     viewTurns.hand(gameMs());
     view.turn(n);
     ctx.diary?.did('turn');
@@ -494,7 +495,8 @@ export async function mountVillage(ctx, params = {}) {
   }
   // The buttons are a block of two columns at the bottom right, away from the stick at the bottom
   // left (#44): the wave over the jump, the two turns over the big button.
-  const turns = h('div', { class: 'turns' }, [waveBtn, h('div', { class: 'turn-pair' }, [turnLeft, turnRight]), jumpBtn, actBtn]);
+  const turnPair = h('div', { class: 'turn-pair' }, [turnLeft, turnRight]);
+  const turns = h('div', { class: 'turns' }, [waveBtn, turnPair, jumpBtn, actBtn]);
   // The paper of the print over the world: grain and a soft vignette.
   const paper = h('div', { class: 'world-paper' });
   // The dusk over the world: an indigo wash with warm pools around the lanterns, and the rain.
@@ -1235,6 +1237,10 @@ export async function mountVillage(ctx, params = {}) {
     if (frames % 15 === 0) {
       if (!waveBtn.hidden) handSeen = { t: performance.now(), r: waveBtn.getBoundingClientRect() };
       waveBtn.hidden = busy || !session.canWave;
+      // At a mat there is nothing to jump over and one good view (#230: a child took the round arrow for "back", and
+      // then the stove covered bà).
+      turnPair.hidden = Boolean(session.matView());
+      jumpBtn.hidden = session.workSits();
     }
     // A new near view that waits for the end of a task, a raid, or a talk (#84).
     if (frames % 30 === 0 && ctx.viewPending && !working()) ctx.applyView();
@@ -1614,13 +1620,18 @@ export async function mountVillage(ctx, params = {}) {
     stopVoice();
     spoken = null;
   }
-  function stopWayLines() {
-    voiceQueue.forget(wayLine);
-    if (wayLine(spoken?.line)) endLine();
-    for (const b of bubbles.filter((x) => !x.icon && wayLine(x.line))) b.el.remove();
-    bubbles = bubbles.filter((x) => x.icon || !wayLine(x.line));
+  // The lines that test(line) is true for stop: in the voice, in its queue, and in the bubbles.
+  function stopLines(test) {
+    voiceQueue.forget(test);
+    if (spoken && test(spoken.line)) endLine();
+    for (const b of bubbles.filter((x) => !x.icon && test(x.line))) b.el.remove();
+    bubbles = bubbles.filter((x) => x.icon || !test(x.line));
   }
+  const stopWayLines = () => stopLines(wayLine);
+  // A line of a place, and the child is not there (#230).
+  const farLine = (line) => Boolean(line) && !line.talk && placeLine(line.id, line.key) && !session.hears(line.id, line.key);
   function stepVoice() {
+    if (bubbles.some((b) => farLine(b.line)) || farLine(spoken?.line) || voiceQueue.has(farLine)) stopLines(farLine);
     session.voiceIs(Boolean(spoken) || speaking() || voiceQueue.size() > 0);
     // A voice that sends no end (no voice on the device): the turn ends after the time that the
     // line takes to say, about 12 letters each second.

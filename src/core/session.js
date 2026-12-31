@@ -81,6 +81,7 @@ import { createShown } from './shown.js';
 import { createRiddles } from './riddles.js';
 import { createPuzzles, STAR_WAIT } from './puzzles.js';
 import { nearHero as talksNear } from './lines.js';
+import { placeLine, inEarshot } from './bubblevoice.js';
 import { createPlanting } from './planting-session.js';
 import { createHamlet } from './hamlet-session.js';
 import { CENTRE, BARE } from '../works/place.js';
@@ -368,6 +369,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     walkTo: (p) => goTo(p, null),
     rng: () => createRng(hashSeed(`${state.seed}:trick:${today()}:${state.tick}`)).next(),
   });
+  // Is the child near enough to hear a line of a place (#230)? Each other line is heard everywhere.
+  const hears = (id, key) => !placeLine(id, key) || inEarshot(getEntity(state, 'hero')?.position, getEntity(state, id)?.position);
   // The puzzles solved by doing (#104, docs/PUZZLES.md): side quests on some days.
   const puzzles = createPuzzles({
     data: data.puzzles ?? {}, profile, world: () => state, env: () => env, map: () => map, day: () => today(), seed: () => state.seed, grade: () => profile.grade ?? 1,
@@ -383,7 +386,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       glowing = [...ids];
       setCue(ids);
     },
-    say: (id, textKey, params) => emit({ type: 'open', screen: 'callout', id, textKey, params }),
+    say: (id, textKey, params) => { if (hears(id, textKey)) emit({ type: 'open', screen: 'callout', id, textKey, params }); },
     sound: (name) => emit({ sound: name, type: 'sound' }),
     look: (points, turn = true) => emit({ type: 'workView', key: 'puzzle', points, sight: points, ...(turn ? {} : { turn: false }) }),
     give: (gift, from) => {
@@ -1838,13 +1841,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (state.tick % 15 || !data.tet || practice || !tetFrom || today() < tetFrom || profile.tet?.tet?.call === today()) return;
     if (screen || busy || legend || pending.length || raidOn() || taskOn() || holding() || rowStays || darkNow() || !profile.flags['intro.seen']) return;
     const why = tetOffer();
-    if (!why) return;
+    if (!why || why === 'come') return;
     const grandma = getEntity(state, 'npc:grandma');
     if (why === 'day' && !(grandma && !grandma.hidden && distHb(grandma.position, hero().position) <= DAY_CALL)) return;
     tetCall();
   }
   function tetCall() {
-    (profile.tet ??= {}).tet = { ...profile.tet.tet, call: today() };
+    (profile.tet ??= {}).tet = { ...profile.tet.tet, call: today(), waits: tetOffer() !== 'season' };
     save('tet');
     talk(callOf(profile), 'grandma');
   }
@@ -7659,10 +7662,27 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // After the first plank on a gap, the person says how the child ends the work (#215). The line comes at the first
   // plank and not at the right one, so it says nothing about the number.
   let enoughTold = null;
+  let fullWait = null; // { at, tick, told }: the gap that is full, and since when the child waits there
+  const gapId = (z) => `${z.id}:${z.zone.round ?? 0}`;
   function enoughLine(z) {
-    const at = `${z.id}:${z.zone.round ?? 0}`;
-    if (enoughTold === at || z.zone.items.length !== 1) return;
-    enoughTold = at;
+    if (enoughTold === gapId(z) || z.zone.items.length !== 1) return;
+    enoughTold = gapId(z);
+    sayEnough(z);
+  }
+  // One more time when the gap is full and the child waits (#230: a child of five forgot the line of the first plank).
+  const FULL_WAIT = 5; // seconds
+  function stepFull() {
+    if (state.tick % 15) return;
+    const z = spans().find((s) => !s.zone.set && spanFull(s));
+    if (!z) { fullWait = null; return; }
+    if (fullWait?.at !== gapId(z)) fullWait = { at: gapId(z), tick: state.tick, told: false };
+    if (fullWait.told) return;
+    if (screen || busy || holding() || walking() || state.tick - tapTick < 15) { fullWait.tick = state.tick; return; }
+    if (state.tick - fullWait.tick < FULL_WAIT / STEP) return;
+    fullWait.told = true;
+    sayEnough(z);
+  }
+  function sayEnough(z) {
     const { who, near } = bridgeSpeaker(z.id);
     if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: `mentor.${near ? '' : 'nghe.'}bridge.enough`, params: {} });
   }
@@ -10823,6 +10843,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     mentoring.tick();
     stepEnough();
+    stepFull();
     updateCue();
     stepIron();
     planting.tick(STEP);
@@ -11120,6 +11141,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The work leads the child to its place: after the talk of the staffs, the star of the clump
     // shows until the hero is at the clump (#187: "He said he would show me chop, but no chop.").
     // Does the child sit at the mat of a work now (src/works)?
+    hears,
     workSits: () => works.sits(),
     // The points that the camera shows of the mat where the child sits (half blocks), and the things on it (#228).
     matView: () => (works.frames() ? works.view() : null),

@@ -38,7 +38,8 @@ export function heroLook(hero, options) {
     bottom: c.bottom,
     sash: c.sash,
     bottomKind: g.bottomKind,
-    topKind: g.topKind,
+    // The bare chest is one of the clothes that a child can choose for a boy (#230); each hero starts with a shirt.
+    topKind: g.tops?.[hero.clothes] ?? g.topKind,
     hair: pick(options.hairs, hero.hair),
     face: pick(options.faces, hero.face),
     // The yellow band of the messenger, from the end of the story of Thánh Gióng (#198).

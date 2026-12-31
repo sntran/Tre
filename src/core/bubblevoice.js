@@ -32,6 +32,12 @@ export function kindOf(key) {
 const WAY_LINE = /^(riddle|trick|world|way|place|road|clue|region)\./;
 export const wayLine = (line) => Boolean(line) && !line.talk && (WAY_LINE.test(line.key ?? '') || (line.id === 'friend:nghe' && !/^mentor\./.test(line.key ?? '')));
 
+// The lines of a place (a side work, an event): they end when the child is not there (#230: in the yard of bà the voice
+// told the rules of the ferry). EARSHOT: half blocks, a little more than a wide river.
+export const EARSHOT = 44;
+export const placeLine = (id, key) => /^(pz|event):/.test(String(id ?? '')) || /^(puzzle|event)\./.test(String(key ?? ''));
+export const inEarshot = (hero, at) => !hero || !at || Math.hypot(at.x - hero.x, at.z - hero.z) <= EARSHOT;
+
 // The speaker of a bubble: an NPC id (npc:fisher → fisher), a friend id (friend:nghe → nghe), or
 // the entity id.
 export function speakerOf(id) {

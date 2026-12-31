@@ -505,8 +505,9 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
         // in world units, as Gióng on his iron horse); a swimmer at the ford is a little lower in the water;
         // in the surf the feet sink into the sand, so that the water comes to the knee.
         f.offset = (e.sits ? e.sits.seat : e.riding ? (typeof e.riding === 'number' ? e.riding : RIDER) : 0) - (e.motion?.wade ? WADE : e.motion?.shallow && !e.control ? 0.3 : 0);
-        // A dancer of the drum dance hops on its beat: up and down in a short arc.
-        if (e.hop) f.offset += Math.sin(Math.PI * Math.min(1, e.hop.t / HOP)) * HOP_UP;
+        // A dancer of the drum dance hops on its beat, and Nghé hops with the child on her back: up and down in a short
+        // arc. The picture follows it at once (#230: the hop of Nghé was so soft that a child only heard her).
+        f.hopUp = e.hop ? Math.sin(Math.PI * Math.min(1, e.hop.t / HOP)) * HOP_UP : 0;
         // The person of a task cheers at a success (#62): one jump, or two jumps and a wave at the end.
         const cheering = e.cheer ? (e.cheer.t < e.cheer.hops * e.cheer.hop ? 'jump' : 'wave') : null;
         if (cheering === 'jump') f.offset += Math.sin(Math.PI * ((e.cheer.t / e.cheer.hop) % 1)) * HOP_UP;
@@ -569,7 +570,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
             puffs.push({ x: x / 2 - Math.sin(b.facing) * 0.4, y: b.y / 2, z: z / 2 - Math.cos(b.facing) * 0.4, age: 0 });
           }
         }
-        f.at = { x: x / 2, y: f.shownY / 2, z: z / 2 };
+        f.at = { x: x / 2, y: f.shownY / 2 + (f.hopUp ?? 0), z: z / 2 };
         // A figure deep in the mist is paper: it draws nothing. The hero always draws.
         const mist = f.control ? 0 : mistAt(f.at.x, f.at.z);
         if (mist >= 0.78) continue;

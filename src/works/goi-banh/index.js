@@ -11,7 +11,7 @@ const num = (n) => ({ key: `num.${n}` });
 
 export function createGoi(ctx) {
   const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW, mat: MAT, lamps: PLACES.lamps, light: PLACES.light });
-  const { put, change, drop, dropAll, fly, say, begin, later } = table;
+  const { put, change, drop, dropAll, fly, say, begin, later, after } = table;
   let run = null; // { grade, n (the cake now), task, layers, ties, slips, cakes }
 
   const [cu, cv] = PLACES.cake;
@@ -35,7 +35,7 @@ export function createGoi(ctx) {
     const go = { square: squarePart, parts: partsPart }[task.kind] ?? (task.kind === 'string' ? layersPart : traysPart);
     go(wait ? null : ask);
     const first = table.step();
-    if (wait) later(wait, () => { if (table.step() === first && !table.chosen()) say(...ask); });
+    if (wait) after(wait, () => { if (table.step() === first && !table.chosen()) say(...ask); });
   }
   function askOf(task) {
     if (task.kind === 'parts') return [LINES.parts.ask[run.n % 2]];
@@ -102,7 +102,7 @@ export function createGoi(ctx) {
     run.waits = true;
     begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: cu, v: cv }], press: () => {} });
     later(0.5, first);
-    later(t + 0.5, () => { run.waits = false; then(); });
+    after(t + 0.5, () => { run.waits = false; then(); }); // the voice says what happened to its end (#230)
   }
   // The same part again after a try that did not fit.
   function again(part, line, params = {}) {
@@ -295,7 +295,7 @@ export function createGoi(ctx) {
         handful(kind, () => { if (run && table.has('cake')) { change('cake', frameKey(run.frame.w, run.frame.d, layers)); table.sound('scoop'); } });
         if (nextLayer(run.layers)) return;
         if (part.slip) run.slips += 1;
-        later(0.6, () => (run.task.kind === 'string' ? stringPart() : tiesPart()));
+        after(0.6, () => (run.task.kind === 'string' ? stringPart() : tiesPart()));
         begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: cu, v: cv }], press: () => {} });
       },
     });
@@ -304,7 +304,7 @@ export function createGoi(ctx) {
   }
   // Bà does her own cake beside the child, in view.
   function showModel(wait) {
-    later(wait, () => { if (run?.layers.length < 1) say(LINES.order); });
+    after(wait, () => { if (run?.layers.length < 1) say(LINES.order); });
     LAYERS.forEach((_, i) => later(wait + 0.5 + i * 0.7, () => { if (table.has('model')) change('model', frameKey(3, 3, LAYERS.slice(0, i + 1), 0, 2)); }));
   }
   function stringPart() {
@@ -358,12 +358,12 @@ export function createGoi(ctx) {
       drop('cake');
       fly(`done${run.n}`, du, dv, { t: 0.7, up, arc: 3 });
     });
-    later(2.6, () => {
+    after(2.6, () => {
       run.n += 1;
       run.frame = null;
       if (run.n < CAKES) {
         say(LINES.next);
-        later(1.5, () => startCake());
+        after(1.5, () => startCake());
       } else ctx.done(ID);
     });
   }

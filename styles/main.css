@@ -540,6 +540,7 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .print-big .print-name { font-family: var(--display); font-size: var(--text-big); }
 .practice-note { margin: 0; max-width: 32em; padding: 6px 12px; border: var(--line); border-radius: 10px; background: var(--diep); font-weight: 700; }
 .lang-switch { display: flex; gap: 8px; }
+.lang-ask { display: grid; gap: 16px; width: min(320px, 100%); }
 .lang-switch .btn[aria-pressed="true"] { background: var(--vermilion); color: var(--diep); }
 .create-lang { justify-content: center; margin-bottom: 8px; }
 .name-need { color: var(--vermilion); font-weight: 700; margin: 4px 0; }

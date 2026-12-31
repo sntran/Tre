@@ -7,6 +7,7 @@
     "genders": {
       "boy": {
         "topKind": "shirt",
+        "tops": { "5": "bare" },
         "bottomKind": "shorts"
       },
       "girl": {
@@ -54,6 +55,11 @@
       {
         "top": "green",
         "bottom": "wood",
+        "sash": "vermilion"
+      },
+      {
+        "top": "yellowPale",
+        "bottom": "indigo",
         "sash": "vermilion"
       }
     ]

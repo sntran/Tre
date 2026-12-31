@@ -49,3 +49,108 @@ test('a mat at the edge of the screen stays in the picture as long as a part of 
   // The left edge of the view is at x = 0, and the middle of the mat is six blocks outside of it.
   assert.ok(inView([{ nx: 1, ny: 0, nz: 0, d: 0 }], { x: -6, y: 0, z: 0 }, Math.max(1, r)), `${r}`);
 });
+
+test('a line of a place ends when the child is not there: the yard of bà hears no rule of the ferry', async () => {
+  const { runHeadless } = await import('./story-run.js');
+  const { getEntity } = await import('../src/core/world/state.js');
+  let s = null;
+  await runHeadless({ name: 'x', profile: { name: 'An', lang: 'vi', seed: 7, grade: 2, flags: { 'intro.seen': true, 'prologue.started': true } }, practice: 'tet', steps: [] }, { onSession: (x) => { s = x; } });
+  const h = getEntity(s.state, 'hero').position;
+  const put = (id, d) => { const e = getEntity(s.state, 'npc:grandma'); s.state.entities.push({ ...e, id, position: { ...h, x: h.x + d } }); };
+  put('pz:traveler', 200);
+  assert.equal(s.hears('pz:traveler', 'puzzle.ferry.start.1'), false, 'far away');
+  assert.equal(s.hears('npc:grandma', 'tet.goi.start'), true);
+  getEntity(s.state, 'pz:traveler').position.x = h.x + 20;
+  assert.equal(s.hears('pz:traveler', 'puzzle.ferry.start.1'), true, 'over the river');
+});
+
+test('three lines in the other language in one visit bring one question for the whole game, and never a second one', async () => {
+  const { createLangAsk } = await import('../src/core/langask.js');
+  const profile = { settings: {}, flags: {} };
+  const ask = createLangAsk(() => profile);
+  assert.deepEqual([ask.line(), ask.line()], [false, false]);
+  ask.start(); // a new visit counts from the start
+  assert.deepEqual([ask.line(), ask.line(), ask.line(), ask.line(), ask.line(), ask.line()], [false, false, true, false, false, false]);
+  ask.start();
+  assert.deepEqual([ask.line(), ask.line(), ask.line()], [false, false, false], 'one time for the whole game');
+  const off = createLangAsk(() => ({ settings: { langSwitch: false }, flags: {} }));
+  assert.ok(![1, 2, 3, 4].some(() => off.line()), 'the parent turned the choice off');
+});
+
+test('Nghé hops with the child on her back: the picture goes up more than half a block, and down again', async () => {
+  const { createFigureLayer } = await import('../src/render/figure3d.js');
+  const { Matrix4: camera } = await import('three');
+  const layer = createFigureLayer({ add() {}, remove() {} }, () => ({ kind: 'nghe' }), { camera });
+  const at = (hop) => {
+    layer.sync({ tick: 1, entities: [{ id: 'friend:nghe', look: 'nghe', position: { x: 4, y: 0, z: 4, facing: 0 }, ...(hop === null ? {} : { hop: { t: hop } }) }] });
+    layer.draw(1, 1 / 30);
+    return layer.placeOf('friend:nghe').y;
+  };
+  const rest = at(null);
+  assert.ok(at(0.25) - rest > 0.5, 'at the top');
+  assert.ok(Math.abs(at(0.5) - rest) < 0.05, 'on the ground again');
+});
+
+test('the voice says what happened to its end before it asks again ("Còn hở một hàng kìa")', async () => {
+  const { runHeadless } = await import('./story-run.js');
+  const { createRng } = await import('../src/core/rng.js');
+  const { createVoice } = await import('../tools/robot/voice.mjs');
+  const HAPPENED = /^tet\.(goi|noi|cat)\..*(miss|short|over|early|late|past|empty|bigger|left|fewer|more|same)\b/;
+  let total = 0;
+  for (const [work, grade] of [['goi-banh', 1], ['goi-banh', 2], ['goi-banh', 3], ['goi-banh', 4], ['goi-banh', 5], ['cat-banh', 2], ['noi-banh', 1]]) {
+    let s = null;
+    await runHeadless({ name: 'x', profile: { name: 'An', lang: 'vi', seed: 7, grade, flags: { 'intro.seen': true, 'prologue.started': true } }, practice: work, steps: [] }, { onSession: (x) => { s = x; } });
+    const v = createVoice(s);
+    let quiet = 0;
+    let act = 0;
+    let last = null;
+    const alone = []; // the lines that end with no act of the child
+    const rng = createRng(11);
+    for (let t = 0; t < 120 * 30; t++) {
+      s.step();
+      for (const e of s.events()) v.hear(e);
+      const line = v.said.at(-1);
+      if (line?.cut && line !== last && v.now() - act > 0.3) alone.push(line.key);
+      last = line;
+      v.step();
+      if (v.said.at(-1)?.end > v.now()) { quiet = 0; continue; }
+      if ((quiet += 1) % 20) continue;
+      // A child who chooses one thing after the other, right or not, and waits for the voice.
+      const hand = s.workHand();
+      if (!hand) continue;
+      act = v.now();
+      const list = s.workTargets();
+      if (hand.press || !list.length) s.command({ type: 'hands' });
+      else if (rng.next() < 0.6) s.command({ type: 'tap', target: { work: list[Math.floor(rng.next() * list.length)].id } });
+      else s.command(hand.chosen ? { type: 'hands' } : { type: 'tap', target: { work: hand.id } });
+    }
+    const heard = v.said.filter((l) => HAPPENED.test(l.key));
+    total += heard.length;
+    assert.deepEqual(alone, [], `${work}, grade ${grade}`);
+    assert.deepEqual(heard.filter((l) => l.cut).map((l) => l.key), [], `${work}, grade ${grade}`);
+  }
+  assert.ok(total >= 4, `${total} lines of what happened`);
+});
+
+test('the hours of the night in English: every three hours, every hour and a half, in one hour', async () => {
+  const { hours } = await import('../src/works/noi-banh/rules.js');
+  const { createI18n } = await import('../src/core/i18n.js');
+  const { load } = await import('./helpers.js');
+  const [viDict, enDict] = [load('i18n/vi.json'), load('i18n/en.json')];
+  const en = createI18n(enDict, 'en', viDict);
+  const vi = createI18n(viDict, 'vi', enDict);
+  const each = (i, h) => i.t('tet.noi.ask.each', { n: hours(h) }).split('.')[0];
+  assert.deepEqual([3, 1.5, 2.5].map((h) => each(en, h)), ['We add water every three hours', 'We add water every hour and a half', 'We add water every two and a half hours']);
+  assert.deepEqual([3, 1.5].map((h) => each(vi, h)), ['Cứ ba giờ thêm nước một lần', 'Cứ một giờ rưỡi thêm nước một lần']);
+  assert.match(en.t('tet.noi.ask.water', { n: hours(1) }), /^In one hour we/);
+  assert.match(vi.t('tet.noi.ask.water', { n: hours(3) }), /^Ba giờ nữa/);
+  assert.equal(enDict['title.tet'], "Tết at Bà's house");
+});
+
+test('both children start with a shirt, and the bare chest is one of the clothes to choose', async () => {
+  const { heroLook } = await import('../src/world/figures.js');
+  const o = data.figures.hero;
+  for (const gender of ['boy', 'girl']) assert.equal(heroLook({ gender, ...(o.genders[gender].first ?? {}) }, o).topKind, 'shirt', gender);
+  const kinds = o.clothes.map((_, i) => heroLook({ gender: 'boy', clothes: i + 1 }, o).topKind);
+  assert.deepEqual(kinds, ['shirt', 'shirt', 'shirt', 'shirt', 'bare']);
+});

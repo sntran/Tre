@@ -4,10 +4,9 @@
 import { createTable } from '../table.js';
 import { PERSON, FISHER, NGHE, CENTRE, CAKES, PLACES, MAT, VIEW, HOURS_A_SECOND, START, DAWN, CARD_TIMES, LINES } from './data.js';
 import { potKey, torchKey, cakeKey, openKey, biteKey, pictureKey, steamKey, notchAt, lampAt, MARK, FRAME, BED, WOOD, SHELL } from './view.js';
-import { gradeOf, nightOf, fitOf, waterAt, smallOf } from './rules.js';
+import { gradeOf, nightOf, fitOf, waterAt, smallOf, hours } from './rules.js';
 
 const ID = 'noi-banh';
-const num = (n) => ({ key: `num.${n}` });
 
 export function createNoi(ctx) {
   let run = null;
@@ -257,7 +256,7 @@ export function createNoi(ctx) {
     pot();
     markPart(round, was);
   }
-  const askParams = (round) => (round.way ? { n: num(round.need[0] - Math.floor(run.pos)) } : round.ask.params ?? {});
+  const askParams = (round) => (round.way ? { n: hours(round.need[0] - Math.floor(run.pos)) } : round.ask.params ?? {});
   const clearMarks = () => { dropAll('mark'); marks = new Set(); };
   function runOne(round, k) {
     const part = table.step();
@@ -278,7 +277,7 @@ export function createNoi(ctx) {
       then() {
         if (fit === 'early') {
           clearMarks();
-          say(LINES.early[round.act], { n: num(round.need[0] - Math.floor(run.pos)) });
+          say(LINES.early[round.act]);
           steam(3);
           after(2.2, () => markPart(round, was));
           return;

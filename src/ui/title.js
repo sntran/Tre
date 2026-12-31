@@ -99,9 +99,10 @@ export async function mountTitle(ctx) {
 
   const langSwitch = h('div', { class: 'lang-switch' }, ['vi', 'en'].map((code) => {
     const b = button(t(`lang.${code}`), async () => {
-      // The language of now: the button reads its name (#208: a press did nothing).
-      if (lang() === code) return speak(`lang.${code}`, null, { force: true });
+      // The language of now: the button reads its name (#208: a press did nothing), and the touch is a choice too (#230).
+      const same = lang() === code;
       await ctx.chooseLanguage(code);
+      if (same) return speak(`lang.${code}`, null, { force: true });
       ctx.go('title');
     }, { cls: 'btn small paper' });
     b.setAttribute('aria-pressed', String(lang() === code));

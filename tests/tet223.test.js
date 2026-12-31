@@ -84,6 +84,8 @@ test('who hears the invitation: in the days of Tết each child, one time; later
   assert.equal(at('2026-12-31', 6, HELPED), null);
   assert.equal(at('2026-12-31', 10, HELPED, { done: '2026-12-30', day: 10 }), null, 'one time in a day');
   assert.equal(at('2026-12-31', 6, {}, { part: 1 }), 'go-on', 'a part waits');
+  assert.equal(at('2026-12-31', 7, {}, { part: 1, waits: true }), 'come', 'after one call she waits until the child comes (#230)');
+  assert.equal(at('2027-02-03', 7, {}, { part: 1, waits: true }), 'season', 'in the days of Tết she calls each morning');
   assert.equal(offerOf(null, { flags: HELPED }, { date: '2027-02-01', day: 5 }), null);
   assert.equal(callOf({}), 'grandma.tet.call.0');
   assert.equal(callOf({ tet: { tet: { part: 2 } } }), 'grandma.tet.call.2');

@@ -13,14 +13,15 @@ export const seasonOf = (def, date) => def?.seasons.find((s) => date >= s.from &
 
 // Does bà offer the evening now? 'season': the days of Tết, for each child, until the child has done it one time in
 // these days; 'day': each so many days of the game, for a child who did the work of the five helpers. A part that is
-// done waits for the next one on each day: 'go-on'. Else null.
+// done waits for the next one: 'go-on' one time after the days of Tết, and then 'come', when the child comes to her
+// (the waits of the profile say that she called, #230). Else null.
 // profile: { flags, tet }; day: the day of the game.
 export function offerOf(def, profile, { date, day }) {
   if (!def) return null;
   const mine = profile.tet?.tet ?? {};
   const season = seasonOf(def, date);
   if (season && !(mine.done >= season.from)) return 'season';
-  if (mine.part) return 'go-on';
+  if (mine.part) return mine.waits ? 'come' : 'go-on';
   const helped = def.needs.every((f) => profile.flags?.[f]);
   return helped && day > 0 && day % def.every === 0 && mine.day !== day ? 'day' : null;
 }
