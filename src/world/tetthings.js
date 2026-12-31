@@ -283,7 +283,8 @@ const THINGS = {
     for (const [i, x] of [-1.5, -0.75, 0, 0.75, 1.5].entries()) parts.push(box(`r${i}`, x - 0.07, x + 0.07, 0.08, 1.12, -0.65, 0.65, 'yellowPale'), box(`rB${i}`, x - 0.07, x + 0.07, -0.02, 1.24, -0.46, 0.46, 'yellowPale'));
     return still(parts, 1.3, { hold: 'front' });
   },
-  // The big pot of bronze: eight sides, dark with soot below, a rim, and two rings (#228). It stands on three stones.
+  // The big pot of bronze: eight sides, dark with soot below, a rim, and two rings (#228). It stands on three stones, and
+  // the one at the back has no part: the pot covers it.
   // water: 0 (low) to 4 (full); fire: 0 to 2.
   noi: (cakes = 4, water = 4, fire = 0) => {
     const R = 3.1; // from the middle to a side
@@ -291,19 +292,20 @@ const THINGS = {
     const Y = 1.5;
     const T0 = Y + 4.3;
     const parts = [];
-    for (const [i, [x, z]] of [[-1.7, -1.7], [2.1, -0.9], [-0.9, 2.1]].entries()) parts.push(box(`stone${i}`, x - 0.6, x + 0.6, 0, Y, z - 0.6, z + 0.6, i % 2 ? 'ashLight' : 'ash'));
-    for (const [i, [x, z]] of [[-0.9, 1.6], [0.1, 1.9], [1.1, 1.5]].entries()) parts.push(box(`wood${i}`, x - 0.2, x + 0.2, 0, 0.35, z - 1.4, z + 1.9, i % 2 ? 'ochre' : 'wood'));
+    for (const [i, [x, z]] of [[2.1, -0.9], [-0.9, 2.1]].entries()) parts.push(box(`stone${i}`, x - 0.6, x + 0.6, 0, Y, z - 0.6, z + 0.6, i % 2 ? 'ashLight' : 'ash'));
+    // The middle log is not there when the fire covers it.
+    for (const [i, [x, z]] of [[-0.9, 1.6], [0.1, 1.9], [1.1, 1.5]].entries()) if (i !== 1 || !Number(fire)) parts.push(box(`wood${i}`, x - 0.2, x + 0.2, 0, 0.35, z - 1.4, z + 1.9, i % 2 ? 'ochre' : 'wood'));
     // The fire: small (1) or high (2).
     const tall = Number(fire) > 1 ? 1 : 0.5;
     if (Number(fire)) for (const [i, [x, h]] of [[-1.2, 1.7], [-0.2, 2.4], [0.8, 1.8]].entries()) {
-      // Each flame is a red block with a yellow heart, and it gets thin at its end.
+      // Each flame is a red block with a thin yellow heart that is higher. Two of them stand at the other side.
       const z = 2.5 - i * 0.2;
-      for (const [k, [r, from, to, c, out]] of [[0.36, 0.1, h * 0.65, 'vermilion', 0], [0.18, h * 0.65, h, 'vermilion', 0], [0.19, 0.1, h * 0.5, 'yellow', 0.08]].entries()) {
+      for (const [k, [r, from, to, c, out]] of [[0.36, 0.1, h * 0.7, 'vermilion', 0], [0.18, 0.1, h, 'yellow', 0.08]].entries()) {
         const [a, b] = [Math.max(0.1, from * tall), 0.1 + to * tall];
-        parts.push(box(`flame${i}${k}`, x - r, x + r, a, b, z, z + 0.6 + out, c), box(`flameE${i}${k}`, z, z + 0.6 + out, a, b, -x - r, -x + r, c));
+        parts.push(box(`flame${i}${k}`, x - r, x + r, a, b, z, z + 0.6 + out, c));
+        if (i !== 1) parts.push(box(`flameE${i}${k}`, z, z + 0.6 + out, a, b, -x - r, -x + r, c));
       }
     }
-    parts.push(...slab('floor', eightOf(R), Y, Y + 0.3, 'ink'));
     // Each side is a flat piece that turns by one eighth. The sides to the camera are a little lower, so that the child
     // sees the water go down. A side at the back has no ring and no soot: nobody sees them.
     const wide = 2 * EIGHT;
@@ -316,14 +318,18 @@ const THINGS = {
         return P(`${id}${i}`, [thick, to - from, wide * (R + out + thick)], color, [Math.cos(a) * r, (from + to) / 2, Math.sin(a) * r], { turn: -a, ...extra });
       };
       parts.push(part('wall', Y, top, T, 0, 'bronze', { noInk: front < -0.1 }), part('rim', top, top + 0.26, T + 0.3, -0.1, 'ochre'));
-      if (front > -0.1) parts.push(part('soot', Y - 0.02, Y + 1.25, 0.08, T, 'ink'), part('ringA', Y + 1.9, Y + 2.1, 0.12, T, 'ochre'), part('ringB', Y + 3, Y + 3.2, 0.12, T, 'ochre'));
+      if (front > 0.1) parts.push(part('soot', Y - 0.02, Y + 1.25, 0.08, T, 'ink'));
+      if (front > -0.1) parts.push(part('ringA', Y + 1.9, Y + 2.1, 0.12, T, 'ochre'), part('ringB', Y + 3, Y + 3.2, 0.12, T, 'ochre'));
     }
-    // The dark lines that the water leaves on the wall at the back, one for each step.
+    // The dark lines that the water leaves on the wall at the back, one for each step. What is under the water has no
+    // parts: nobody sees it, and each part costs time (data/config/limits.json).
+    const full = Number(water);
     const level = (k) => Y + 1.5 + k * 0.52;
     const back = (k) => -Math.SQRT1_2 * k;
-    for (let k = 0; k <= 4; k++) parts.push(P(`l${k}`, [wide * R * 0.9, 0.08, 0.05], k === 1 ? 'vermilion' : 'ink', [back(R - 0.03), level(k), back(R - 0.03)], { mark: true, turn: Math.PI / 4 }));
-    parts.push(...slab('water', eightOf(R), Y + 0.3, level(Number(water)), 'indigoPale'));
-    const n = Number(cakes);
+    for (let k = full; k <= 4; k++) parts.push(P(`l${k}`, [wide * R * 0.9, 0.08, 0.05], k === 1 ? 'vermilion' : 'ink', [back(R - 0.03), level(k), back(R - 0.03)], { mark: true, turn: Math.PI / 4 }));
+    // Four strips from side to side are a full body with eight sides.
+    for (let i = 0; i < 4; i++) parts.push(P(`water${i}`, [2 * R, level(full) - Y, wide * R], 'indigoPale', [0, (Y + level(full)) / 2, 0], { turn: (Math.PI / 4) * i, noInk: true }));
+    const n = level(full) > Y + 2.36 ? 0 : Number(cakes); // the cakes lie under the water
     const spots = n > 4 ? [[-1.7, -1.7], [0, -1.7], [1.7, -1.7], [-1.7, 0], [0, 0], [1.7, 0], [-1.7, 1.7], [0, 1.7], [1.7, 1.7]] : [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]];
     for (const [i, [x, z]] of spots.slice(0, Math.min(9, n)).entries()) {
       const s = n > 4 ? 0.7 : 0.95;

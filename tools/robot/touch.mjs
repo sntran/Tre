@@ -97,6 +97,7 @@ export function touchOf(session, ids, { marks = false, az = Math.PI / 4 } = {}) 
 // stairs, a paddy, a yard), and between two people; on foot and on Nghé.
 const AROUND = 34; // cells around the work
 const WALK_MOST = 60; // seconds
+const MAT = /^(goi-banh|noi-banh|cat-banh|tet):/; // the things of the works at a mat
 export function strangePlaces(s) {
   const h = getEntity(s.state, 'hero').position;
   const map = s.tileMap;
@@ -138,7 +139,16 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
     const act = s.action();
     const mine = act?.target && !['ride', 'ride-off', 'look', 'sleep'].includes(act.act) && act.target !== 'hero' ? act.target : null;
     const wants = () => [...new Set([...circle(), ...names, mine])].filter(Boolean);
-    const id = wants().find((x) => targetOf(x) && !done.has(kindOfThing(s, x)));
+    // At the mat of a work (#227) a touch chooses a thing, and a second touch on it does its act. The spot of a thing: the
+    // place that a finger can touch now, or null (the pot after its fire is lit has none).
+    const spotAt = (x) => {
+      const e = getEntity(s.state, x);
+      if (!MAT.test(x) || !e?.position) return null;
+      return s.workTargets().find((q) => x.endsWith(`:${q.id}`)) ?? s.workTargets().find((q) => Math.hypot(q.at.x - e.position.x, q.at.z - e.position.z) < q.r) ?? null;
+    };
+    const canTouch = (x) => Boolean(targetOf(x)) && (!MAT.test(x) || Boolean(spotAt(x)));
+    const stateOf = (x) => s.workState(x.split(':')[0]);
+    const id = wants().find((x) => canTouch(x) && !done.has(kindOfThing(s, x)));
     if (!id || whole >= most || s.screen || s.busy) return false;
     done.add(kindOfThing(s, id));
     const h = getEntity(s.state, 'hero');
@@ -150,7 +160,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
     for (const [name, at] of strangePlaces(s)) {
       if (only && !only.includes(name)) continue;
       for (const ride of nghe && !nghe.hidden && !h.hands?.holds && !h.riding ? [false, true] : [false]) {
-        if (!wants().includes(id) || !targetOf(id)) return true; // the work went on
+        if (!wants().includes(id) || !canTouch(id)) return true; // the work went on
         const where = `${name}${ride ? ', on Nghé' : ''}`;
         delete h.route;
         Object.assign(h.position, at);
@@ -166,7 +176,10 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         touches += 1;
         say(`law ${where}: touch ${id}`);
         const target = targetOf(id);
-        if (!target) return true;
+        if (!target || !canTouch(id)) return true;
+        // The second touch on the chosen thing: its act comes, so something happens in the world or in the voice.
+        const second = Boolean(spotAt(id)) && stateOf(id)?.chosen === spotAt(id).id;
+        const before = second ? JSON.stringify(stateOf(id)) : '';
         s.command(target.pet ? { type: 'pet', id } : { type: 'tap', target });
         run(1.2);
         // The end of the walk: the hero stands still for a moment (he goes around a table in two ways), and then the
@@ -179,7 +192,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         const a = s.action();
         const went = Math.hypot(h.position.x - from.x, h.position.z - from.z) > 0.5;
         const far = (x) => { const p = getEntity(s.state, x).position; return Math.hypot(p.x - h.position.x, p.z - h.position.z); };
-        const here = wants().includes(id) && targetOf(id) && !s.screen && !s.busy;
+        const here = wants().includes(id) && canTouch(id) && !s.screen && !s.busy;
         // The touch on a place with empty hands (a gap, a mat, the ring of the next stake) fetches a thing of the same
         // work for it, and the touch on a thing of a game starts the game.
         const place = (targetOf(id)?.ground && !h.hands?.holds && a?.act === 'pick') || (/^pz:(well|jar)$/.test(id) && a?.act === 'take' && String(a.target).startsWith('pz:pot:'));
@@ -189,7 +202,8 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         // The teacher of grade 3 says "take a band first" (#209): with no band in the row and nothing in the hands, the
         // touch on the mat ends at the basket of the bands.
         const band = id === 'zone:mat' && !h.hands?.holds && a?.target === 'zone:bandrow' && !getEntity(s.state, 'zone:bandrow').zone.items.length;
-        if (here && !place && !game && !dip && !band && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
+        const did = second && (heard.length > lines || JSON.stringify(stateOf(id)) !== before);
+        if (here && !place && !game && !dip && !band && !did && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
         if (h.riding) delete h.riding;
         if (heard.length === lines && !went && here && !a) say('   nothing at all');
       }
