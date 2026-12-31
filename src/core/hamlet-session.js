@@ -5,7 +5,7 @@
 // is in src/core/world/systems/hamlet.js.
 import { getEntity, addEntity, removeEntity } from './world/state.js';
 import { recordFact, factPool, chooseForm, snapFacts } from './planting.js';
-import { nextTask, duckTask, trapTask, trapPool, drumTask, activityRng, hamletEvent, newTable, feedDucks, dawnTable, feastNow, serveFeast, pointTo, closedInPause } from './hamlet.js';
+import { nextTask, duckTask, duckPool, trapTask, trapPool, drumTask, activityRng, hamletEvent, newTable, feedDucks, dawnTable, feastNow, serveFeast, pointTo, closedInPause } from './hamlet.js';
 import { setupDucks, setupTraps, setupDrum, clearActivity, tzOf, ACTIVITIES } from './world/systems/hamlet.js';
 
 const NEXT = 2.5; // seconds from the end of a commit to the next round
@@ -72,7 +72,7 @@ export function createHamlet(deps) {
     const rng = activityRng(deps.seed(), act, `${s.set}:${s.index}`);
     // The traps of one size show only the facts with a friendly size (two, five, or ten).
     const form = s.index === 0 ? forms[0] : chooseForm({ forms, used: s.used, counts: s.counts }, rng);
-    const pool = act === 'traps' && form === 'one' ? trapPool(factPool(range), def.traps.sizes) : factPool(range);
+    const pool = act === 'ducks' ? duckPool(factPool(range), def.ducks.presses) : act === 'traps' && form === 'one' ? trapPool(factPool(range), def.traps.sizes) : factPool(range);
     const { key } = nextTask({ range, pool, forms, form, mem, day: today(), index: s.index, round: profile.factRound ?? 0, prev: s.prev, used: s.used, counts: s.counts, not: s.done }, rng);
     return { level, key, task: TASKS[act]({ key, form, data: def[act], rng }) };
   }

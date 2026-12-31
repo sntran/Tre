@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextTask, duckTask, judgePour, trapTask, trapPool, judgeTraps, drumTask, createDance, stepDance, tapDance, newTable, feedDucks, dawnTable, feastReady, feastNow, serveFeast, pointTo, hamletEvent, activityRng } from '../src/core/hamlet.js';
+import { nextTask, duckTask, duckPool, judgePour, trapTask, trapPool, judgeTraps, drumTask, createDance, stepDance, tapDance, newTable, feedDucks, dawnTable, feastReady, feastNow, serveFeast, pointTo, hamletEvent, activityRng } from '../src/core/hamlet.js';
 import { factKey, factPool, recordFact } from '../src/core/planting.js';
 import { createRng } from '../src/core/rng.js';
 import { load } from './helpers.js';
@@ -43,6 +43,19 @@ test('the ducks: big ducks eat twice the share that the duck girl shows; a mixed
     assert.equal(mixed.facts.length, 2);
     for (const s of data.ducks.mixed.shares) assert.ok(mixed.ducks.filter((d) => d.share === s).length <= data.ducks.mixed.most);
   }
+});
+
+test('the ducks: a line of each level and form takes at most ten presses, with many facts to choose from (#226)', () => {
+  data.ducks.levels.forEach((level, i) => {
+    const pool = duckPool(factPool(ranges[i]), data.ducks.presses);
+    assert.ok(pool.length >= 8, `level ${i + 1}: ${pool.length} facts`);
+    for (const form of level.forms) for (const key of pool) for (let seed = 0; seed < 10; seed++) {
+      const { ducks } = duckTask({ key, form, data: data.ducks, rng: createRng(seed) });
+      const shares = ducks.map((d) => d.share);
+      const presses = shares.reduce((n, s, k) => n + (shares.indexOf(s) === k ? s : 1), 0);
+      assert.ok(presses <= 10, `level ${i + 1}, ${form}, ${key}: ${presses} presses`);
+    }
+  });
 });
 
 test('the traps: the fish of each trap is its size; the extra fish swim on', () => {

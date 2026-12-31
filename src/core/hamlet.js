@@ -36,20 +36,27 @@ export function duckTask({ key, form, data, rng }) {
   if (a > data.maxDucks) [a, b] = [b, a];
   if (form === 'double') {
     // At most half the line of ducks, so that the pour is not too long.
-    const n = Math.max(1, Math.min(a, Math.floor(data.maxDucks / 2)));
     const small = Math.max(1, Math.min(b, Math.floor(10 / data.big)));
+    const n = Math.max(1, Math.min(a, Math.floor(data.maxDucks / 2), data.presses + 1 - small * data.big));
     const ducks = Array.from({ length: n }, () => ({ share: small * data.big, big: true }));
     return { form, ducks, need: n * small * data.big, show: small, facts: [factKey(n, small * data.big)] };
   }
   if (form === 'mixed') {
     const [s1, s2] = data.mixed.shares;
-    const p = Math.max(1, Math.min(data.mixed.most, a));
-    const q = Math.max(1, Math.min(data.mixed.most, rng.int(1, Math.max(1, b))));
+    const p = Math.max(1, Math.min(data.mixed.most, a, data.presses + 1 - s1 - s2));
+    // The first duck of each kind takes its share scoop by scoop.
+    const q = Math.max(1, Math.min(data.mixed.most, rng.int(1, Math.max(1, b)), data.presses + 2 - s1 - s2 - p));
     const ducks = [...Array.from({ length: p }, () => ({ share: s1, big: false })), ...Array.from({ length: q }, () => ({ share: s2, big: true }))];
     return { form, ducks, need: p * s1 + q * s2, show: s1, facts: [factKey(p, s1), factKey(q, s2)] };
   }
   const ducks = Array.from({ length: a }, () => ({ share: b, big: false }));
   return { form: 'groups', ducks, need: a * b, show: b, facts: [factKey(a, b)] };
+}
+
+// The facts of a pool for a line of ducks (#226: ten ducks with six scoops each were 15 presses of one kind). The first
+// duck takes its share scoop by scoop and each next duck takes one press (scoopsOf), so a line has a + b - 1 presses.
+export function duckPool(pool, presses) {
+  return pool.filter((k) => factorsOf(k).reduce((a, b) => a + b) - 1 <= presses);
 }
 
 // The ducks eat in turn from the feed in the trough. poured: all the scoops of the task so far (a
