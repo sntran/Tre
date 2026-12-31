@@ -7,6 +7,47 @@ A person must check these texts before a release. Two kinds of review are necess
 
 All text is in `i18n/vi.json` and `i18n/en.json`. This list gives the key of each text, so the reviewer can find it. After a change, run `npm test`.
 
+## If you have one hour (#226)
+
+These two lists are the most important questions of the first two stories. Each question comes first, and the text of the game comes after it. All other lines are in the sections below. An answer of one word ("yes", "no") helps already.
+
+### For the person who knows the history
+
+1. **May a legend and a true thing stand side by side in this way?** Each talk of a legend has the seal "Truyền thuyết", and each true note has the seal "Lịch sử". The narrator says after the dream: "Người xưa nghĩ trời tròn, đất vuông. Ngày nay ta biết Trái Đất tròn."
+2. **Is the end of the second story honest?** "Truyện này kể từ đời xưa. Không ai biết chiếc bánh chưng đầu tiên có từ bao giờ." I say this because some researchers think that the cake is much younger than the kings Hùng.
+3. **Who follows the king?** "Lang Liêu, con sẽ thay cha." The king puts his hat with feathers on the head of Lang Liêu, and stays and eats with the others. The old text has no hat.
+4. **Where do the brothers go?** "Còn các con, hãy đi xa, dựng làng mới khắp nơi." One goes to the sea, one to the mountains, and one to the east. The old text says that they guard the borders. The game does not say it.
+5. **Is the eighteenth son right?** "Ta là con của vua Hùng, người con thứ mười tám." Some books tell it with another number.
+6. **May the house of Lang Liêu stand at Dữu Lâu?** People of Việt Trì show his field there. The hall of the king stands on the hill Nghĩa Lĩnh.
+7. **Is this sentence of the boatman right for that time?** "Ngã ba sông đây rồi! Sông Thao, sông Lô, sông Đà gặp nhau." Today the Đà comes in some kilometers above the Lô.
+8. **What did a hall and a yard of that time look like?** The hall has a roof like a boat, stands on posts, and has a bronze drum with a sun before it. The king and his sons have feathers on their heads, as on the drums of Đông Sơn.
+9. **Is ivory a good gift to show?** "Thuyền của anh ta kìa! Ngà voi với vỏ ốc đẹp quá." The old text says only "rare things of the mountains and of the sea".
+10. **Is the torch with notches too much?** The child marks the hours on a torch, and people say "sáu giờ tối". I have no source for such a clock. The old word is "canh".
+11. **Which things of Tết are too young for this time?** The game has no paper with writing, no lion, and no money envelopes. It has green leaves at the doors, a drum dance, peach blossom, and a bath with leaves of mùi.
+12. **May bà tell the child about the long cake of the south?** "Người miền Nam gói bánh tét, tròn và dài." It is a word of today in a yard of the past.
+13. **Is the part that we made clear enough?** The child, the evening at the mat of bà, the boat, the first cake that opens, and the monkeys are ours. The note in the game says only of the monkeys: "Trong truyện cổ không có lũ khỉ này. Mình thêm vào cho vui."
+14. **Thánh Gióng: is each of these three things told as it must be?** The iron whip breaks, and Gióng takes the bamboo: "Theo truyền thuyết, Gióng nhổ những bụi tre bên đường." The whole village gives rice: "Theo truyền thuyết, cả làng góp gạo nuôi Gióng lớn lên để bảo vệ làng." The battle has soft balls, and nobody is hurt.
+15. **Is the war shown with care for the children?** The soldiers of the Ân run away, and no soldier dies. No line speaks badly of a people of today.
+
+### For the teacher of Vietnamese
+
+1. **"Ta" and "em": is a young prince warm in this way?** "Ta chỉ có lúa với khoai. Ta chưa biết dâng món gì." "Em nhanh tay, lại tốt bụng. Em giúp ta được không?" Is "anh" and "em" better?
+2. **Does each person speak in one way?** Bà says "bà" and "cháu". The boatman says "ông" and "cháu". The king says "ta" and "cháu" to the child, and Lang Liêu says "con" and "cha" to the king.
+3. **Is this line of the king simple enough for a child of six?** "Món quý thì nhiều, mà món này nuôi được cả dân."
+4. **Is this beautiful, or is it too much?** "Để nhân ở giữa, lá ôm bên ngoài." "Như cha mẹ ôm con vậy."
+5. **Is the riddle of the dream good?** "Thứ gì nuôi cả mọi người, ăn mãi không chán?" The answers that do not fit get: "Hôm nay cá, mai lại cá. Ăn mãi thì chán!" and "Vàng đẹp thật, mà có ăn được đâu."
+6. **Do the three points sound natural at a great moment?** "Con... con cảm ơn cha."
+7. **Is the word "chày" clear with the picture?** "Xôi còn nóng. Em giã một chày, ta giã một chày!" The song is "Hò dô ta nào!" Is it right for this work?
+8. **Are the words of the cut right?** "Mình cắt bằng lạt, không dùng dao. Em đặt lạt chia cho hai anh em nhé." "Vẫn bốn người ăn, mà giờ cắt kiểu khác. Cắt thế nào hả em?"
+9. **Is the fraction said as in the school?** "Mỗi miếng là một phần tám. Em đếm cho đủ {p} nhé." The place {p} becomes for example "ba phần tám".
+10. **Is the time said as in the school and at home?** "Luộc từ sáu giờ tối, đủ mười giờ thì bánh chín. Chỗ nào trên đuốc hả em?" "Cứ {n} thêm nước một lần." The place {n} becomes for example "hai tiếng".
+11. **Is the comparison clear for grade 2?** "Hàng dài nhất hơn hàng ngắn nhất mấy hạt? Em nhặt phần hơn ra bát."
+12. **Is the scale clear for grade 3?** "Gạo nhiều quá, xếp không hết. Một hạt trên khăn là {n} hạt trong bao nhé."
+13. **Are the small words right?** "Suỵt! Có gì sột soạt ngoài kia..." "Tròn vo!" "Nhẹ hều! Có hai người có khác." "Mịn như mây rồi!"
+14. **Do the lines after a wrong try stay kind?** "Ơ, gạo chảy ra chỗ hở kìa. Ta hốt lại nhé." "Kiểu này mình vừa cắt rồi. Em thử kiểu khác nhé." "Nhiều quá, ăn không hết đâu. Em lấy lại nhé."
+15. **May a child teach the old woman?** "Lần này đến lượt cháu dạy bà nhé." Is this right, or must it be "chỉ cho bà"?
+16. **Is one of these words only of one region?** The people of the north say "sợi lạt", "khay", "hốt", "bưng", and "quang". Which one does a child of the south not know?
+
 ## 1. Facts to check
 
 - The legend of Thánh Gióng: the time of the sixth Hùng King (Hùng Vương thứ sáu), the village of Phù Đổng, the Ân army (quân Ân), the land of Văn Lang, the battle at the foot of Trâu Sơn mountain, Gióng rides to Sóc Sơn and rises to the sky, the golden bamboo (tre đằng ngà).
