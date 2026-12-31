@@ -15,7 +15,7 @@ These two lists are the most important questions of the first two stories. Each 
 
 1. **May a legend and a true thing stand side by side in this way?** Each talk of a legend has the seal "Truyền thuyết", and each true note has the seal "Lịch sử". The narrator says after the dream: "Người xưa nghĩ trời tròn, đất vuông. Ngày nay ta biết Trái Đất tròn."
 2. **Is the end of the second story honest?** "Truyện này kể từ đời xưa. Không ai biết chiếc bánh chưng đầu tiên có từ bao giờ." I say this because some researchers think that the cake is much younger than the kings Hùng.
-3. **Who follows the king?** "Lang Liêu, con sẽ thay cha." The king puts his hat with feathers on the head of Lang Liêu, and stays and eats with the others. The old text has no hat.
+3. **Who follows the king?** "Lang Liêu, con sẽ thay cha." The king gives Lang Liêu a hat with feathers like his own, keeps his own hat, and stays and eats with the others. The old text has no hat.
 4. **Where do the brothers go?** "Còn các con, hãy đi xa, dựng làng mới khắp nơi." One goes to the sea, one to the mountains, and one to the east. The old text says that they guard the borders. The game does not say it.
 5. **Is the eighteenth son right?** "Ta là con của vua Hùng, người con thứ mười tám." Some books tell it with another number.
 6. **May the house of Lang Liêu stand at Dữu Lâu?** People of Việt Trì show his field there. The hall of the king stands on the hill Nghĩa Lĩnh.
@@ -1535,3 +1535,24 @@ These lines are new or changed since the section above. I have not checked them 
 - **For the person who knows the food: the round cake.** Two people pound hot rice in turn, and then form it on a leaf. Is a song with "Hò dô ta" right at this work, or does it belong to boats only?
 - **For the person who knows Vietnamese: "ta" to a father.** Before the king, Lang Liêu says "con" and "cha". To the child, his brothers say "ta" and "em", and the king says "ta" and "cháu". Is one of these too modern?
 - **For the person who knows Vietnamese: "Con... con cảm ơn cha."** He finds no words. Is this good to hear, or does it sound like a fault of the voice?
+
+## The page for the parent: the stories and the groups of math (#226)
+
+A parent reads these lines, so they can be a little longer than the lines for a child. The places in {brackets} become a name, a step, or a skill. Two questions for the language: is "vững" the right word for a skill that is strong, and is "canh nồi" clear?
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `subject.math.number` | Toán: số và phép tính | Math: numbers and operations |
+| `subject.math.shape` | Toán: hình và đo lường | Math: shapes and measures |
+| `subject.math.time` | Toán: thời gian | Math: time |
+| `subject.math.fraction` | Toán: phân số và số thập phân | Math: fractions and decimals |
+| `parent.story.title` | Các câu chuyện | The stories |
+| `parent.story.giong` | Thánh Gióng. | Thánh Gióng. |
+| `parent.story.tet` | Tết ở sân nhà bà. | Tết in the yard of bà. |
+| `parent.story.lang-lieu` | Chàng Lang Liêu. | Lang Liêu. |
+| `parent.story.now` | {name} đang ở bước này: {goal}. | {name} is at this step: {goal}. |
+| `parent.story.giong.done` | {name} đã giúp năm người trong làng, rèn ngựa sắt, và tiễn Thánh Gióng về trời. | {name} helped five people of the village, forged the iron horse, and said goodbye to Thánh Gióng. |
+| `parent.story.tet.done` | {name} đã gói bánh, canh nồi qua đêm, và chia bánh cho cả làng. | {name} wrapped cakes, watched the pot through the night, and shared the cakes with the village. |
+| `parent.story.lang-lieu.done` | {name} đã chọn gạo, gói bánh, gánh bánh lên dâng vua Hùng, rồi về dạy bà. | {name} chose the rice, wrapped the cakes, carried them up to King Hùng, and taught bà at home. |
+| `parent.story.strong` | Vững: {list}. | Strong: {list}. |
+| `parent.story.next` | Tiếp theo: {skill} (trong "{work}"). | Next: {skill} (in "{work}"). |
