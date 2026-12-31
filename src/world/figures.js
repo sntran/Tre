@@ -1689,6 +1689,31 @@ const RIBBONS = {
   duck: { fine: [[1.7, 0.6, 1.7], [0, 2, 1.6], [0, 4.75, 1.8], 0.8], coarse: [[0.75, 0.2, 0.75], [0, 0.55, 0.5], [0, 1.2, 0.6], 0.25], flat: true },
   duckling: { fine: [[0.8, 0.22, 0.8], [0, 1.55, 0.55], [0, 0.7, 0], 0.32], coarse: [[0.8, 0.22, 0.8], [0, 1.55, 0.55], [0, 0.7, 0], 0.32] },
 };
+// The hat of feathers of a king and of his people, as on the old bronze drums (#225): a ring, and tall feathers behind it.
+function withFeathers(f, color, fine) {
+  const k = fine ? 1 : 0.31; // the fine person is on a grid of quarter blocks
+  const at = { parent: 'head' };
+  const top = f.parts.length;
+  const list = [-3, -1.5, 0, 1.5, 3].map((x, i) => P(`feather${i}`, [1.1 * k, (6 - Math.abs(x) * 0.7) * k, 0.6 * k], i % 2 ? 'vermilion' : 'diep', [x * k, (6.6 - Math.abs(x) * 0.35) * k, -1.6 * k], at));
+  return { ...f, parts: [...f.parts.slice(0, top), P('featherRing', [9.2 * k, 1.2 * k, 9.2 * k], color, [0, 2.9 * k, 0], at), ...list], height: f.height + 4 * k };
+}
+// The light around the head of the person of the dream (#225): two flat squares behind the hair.
+function withHalo(f, color, fine) {
+  const k = fine ? 1 : 0.31;
+  const ring = (id, a, b, z) => P(id, [a * k, b * k, 0.8 * k], color, [0, 1.6 * k, z * k], { parent: 'head' });
+  return { ...f, parts: [...f.parts, ring('haloA', 15, 10, -5.6), ring('haloB', 10, 15, -5.8)] };
+}
+// A monkey (#225) is a small person in brown fur, with round ears and a long tail.
+const FUR = { skin: 'yellowPale', top: 'ochre', bottom: 'ochre', topKind: 'robe', bottomKind: 'trousers', hair: 'short', hairColor: 'ochre', face: 2, child: true, scale: 0.5 };
+function monkey(look, detail) {
+  const fine = detail !== 'coarse';
+  const f = figureOf({ ...FUR, item: look.item, carried: look.carried }, detail);
+  const k = fine ? 1 : 0.31;
+  const at = { parent: 'head' };
+  const ears = [-1, 1].flatMap((s) => [P(`ear${s}`, [1.6 * k, 2.4 * k, 1.2 * k], 'ochre', [s * 6.2 * k, 0.6 * k, 0], at), P(`earIn${s}`, [0.4 * k, 1.4 * k, 1.3 * k], 'yellowPale', [s * 7 * k, 0.6 * k, 0], at)]);
+  const hip = (fine ? 6 : 2.1);
+  return { ...f, parts: [...f.parts, ...ears, P('tail', [0.9 * k, 0.9 * k, 4.6 * k], 'ochre', [0, hip + 0.6 * k, -4 * k]), P('tailUp', [0.9 * k, 4.4 * k, 0.9 * k], 'ochre', [0, hip + 2.6 * k, -6 * k])] };
+}
 function withRibbon(f, kind, fine) {
   const r = RIBBONS[kind];
   if (!r) return f;
@@ -1702,6 +1727,9 @@ function withRibbon(f, kind, fine) {
 // have one level.
 export function figureOf(look, detail = 'fine') {
   const fine = detail !== 'coarse';
+  if (look.feathers) return withFeathers(figureOf({ ...look, feathers: null }, detail), look.feathers, fine);
+  if (look.halo) return withHalo(figureOf({ ...look, halo: null }, detail), look.halo, fine);
+  if (look.kind === 'monkey') return monkey(look, detail);
   if (look.ribbon) return withRibbon(figureOf({ ...look, ribbon: false }, detail), look.kind, fine);
   // A thing in the hands of a person: the figure of the thing itself (src/world/carry.js).
   if (look.carried && !look.carriedFigure && !TOOLS.has(look.item)) {
