@@ -566,7 +566,7 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
   text-align: center;
 }
 .option-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-/* Five or six pictures stay in one row on a phone (#230: the fifth clothes lay in a second row, under the main button). */
+/* Five or six pictures stay in one row on a phone (the fifth clothes lay in a second row, under the main button). */
 .option-grid.one-row { flex-wrap: nowrap; gap: 6px; max-width: calc(100vw - 24px); }
 .option-grid.one-row .tile-btn { flex: 0 1 76px; min-width: 0; }
 .option-grid.one-row canvas, .option-grid.one-row img { max-width: 100%; object-fit: contain; }
