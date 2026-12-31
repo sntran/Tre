@@ -170,11 +170,13 @@ const mapIds = regions.regions.flatMap((r) => r.maps);
 const maps = new Map(mapIds.map((id) => [id, load(`data/maps/${id}.json`)]));
 
 test('each place is valid, and each person and thing of it can be reached on the plane', () => {
-  const m = mapOf('giong');
-  const map = createPlaneTileMap(m, tiles);
   const tile = (p) => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
-  const L = m.layers;
+  // Each place in its own land: the first story is in one land, and Lang Liêu lives in another one (#224).
+  const lands = new Map([...new Set(mapIds.map((id) => worldOf().regionOf(id)))].map((r) => [r, { m: mapOf(r), map: createPlaneTileMap(mapOf(r), tiles) }]));
+  assert.ok(lands.has('giong') && lands.has('van-lang'), String([...lands.keys()]));
   for (const [id, def] of maps) {
+    const { m, map } = lands.get(worldOf().regionOf(id));
+    const L = m.layers;
     const [ox, oy] = worldOf().at(id, 0, 0);
     const start = tile({ x: def.spawn.x + ox, y: def.spawn.y + oy });
     // A ferry moves the hero over a river: the places on the other side are reached from its landing.
@@ -193,7 +195,7 @@ test('each place is valid, and each person and thing of it can be reached on the
     }
     for (const t of L.triggers.filter((z) => z.place === id && z.on === 'tap' && z.w === undefined)) assert.ok(reach(t), `${id}: ${t.id} can be reached`);
   }
-  for (const [pid, line] of Object.entries(L.paths)) {
+  for (const { m, map } of lands.values()) for (const [pid, line] of Object.entries(m.layers.paths)) {
     for (const [x, y] of line) assert.ok(!map.isBlocked(Math.floor(x), Math.floor(y)), `path ${pid} at ${x},${y}`);
   }
 });
