@@ -430,3 +430,11 @@ I made these choices alone, because the release did not wait. Each one says what
 191. **An event with no good place.** The heap of an event now lies on open and level ground in view. Some spots in the rice or at a steep bank have no such place near, so the event takes the next spot of the day, or it does not come on that day. Is it good when a day has one event less?
 192. **The language of the game after three lines.** The question "Tiếng Việt / English" comes one time for each child, and not when the parent has turned the change of the language off. Must it also stay away in the days of Tết, when the grandparents want to hear Vietnamese?
 193. **The smoke at a mat.** The smoke of a kitchen stood alone in the yard when its roof was hidden: this was the pale gray ghost. It goes away with its roof now, and the smoke of a roof in sight is thin, with air between its puffs. People behind a roof have no pale shape, and the hero keeps the thin yellow line. Is this what you saw?
+
+## Choices for the way to Lang Liêu (#224)
+
+194. **When the drum comes.** The messenger comes with the word of the king in the morning of the third day after the end of the first story. So a child has two quiet days in the village first. Is this too long for a child who plays one time in a week?
+195. **The words "ta" and "em".** Lang Liêu is a young man and a prince: he says "ta" and calls the child "em". Bà and the boatman say "cháu". Do you want "anh" and "em"? "Anh" is nearer, and "ta" sounds like an old story.
+196. **The hill before its time.** A child can walk up to the hall of the king before the day of the offering. The guard says that the king waits for the end of the year. Is it better that the way up is closed until then?
+197. **The brothers.** In the old text, all the brothers look for things in the mountains and in the sea. The child sees only one boat of one brother, and the people on it wave. No brother is bad or laughs at Lang Liêu. Is this right for you?
+198. **A broken grain.** In grades 1 and 2 a broken grain stays on the mat, and the broom takes it away at the end. In K it goes to a row of its own, because the child counts both. Is it clear enough why a broken grain is worse? The cake that falls apart shows it at the end.

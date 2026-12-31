@@ -372,3 +372,10 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - **The ribbon** (`withRibbon` in `src/world/figures.js`) is a red band at the neck and a bow with a yellow knot on the head, because the camera looks from above. The looks `nghe-tet`, `duck-tet`, `duck-brown-tet`, and `duckling-tet` have it. `src/works/tet/view.js` changes the look while it is Tết and gives the old look back.
 - **The title screen.** The picture is one figure, and the light of the fire is a warm spot behind it that moves in steps. With "reduce motion" it stands still.
 - **The last picture.** The child and the person stand in front with the cake between them, and all the others stay in their rows behind them.
+
+## The way to Lang Liêu (#224)
+
+- **The things** are in `src/world/lieuthings.js`: the carrying pole with two baskets (`ganh`), the taro (`khoai`), the grains (`hat`), the cloth of a row (`hang-gao`), the sacks (`bao-gao`), and the small cake of the try (`banh-gao`).
+- **A grain** lies across its cell, long away from the eye, because the eye is low over a mat. A whole grain has two points and a bright side; a broken one is two bits with a gap, in a darker paper. A grain has six parts at most, so that a mat with thirty of them stays cheap.
+- **The boat on the map** (`src/ui/voyage.js`) goes along the real river of `data/world/routes.json`. The big boat of a brother has two white tusks and a heap of shells, and its people wave.
+- **The hill of the kings** is hand-made on the real land, because the height tiles have one value each 550 m and make a low back of it. The road turns three times, and each step up is one that a child can walk.
