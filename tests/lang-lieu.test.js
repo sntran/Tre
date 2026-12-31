@@ -11,7 +11,7 @@ import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
 import { WAYS, playHand } from '../tools/robot/hand.mjs';
 import { runHeadless } from './story-run.js';
-import { village } from './lang-child.js';
+import { village, childAfter } from './lang-child.js';
 import { storyFlags } from './days.js';
 import { loadGameData, load } from './helpers.js';
 import { goalOfNow } from '../src/core/daywork.js';
@@ -202,4 +202,16 @@ test('while the boat of Lang Liêu waits, the jobs of the day keep their stars b
   assert.deepEqual(at().step.targets[0], { npc: 'lang-lieu-boat' }, 'the boat is the first one');
   assert.equal(at().step.targets.length, 2, 'and the open job is beside it');
   assert.deepEqual(at({ days: { ...days, done: days.jobs } }).step.targets.map((t) => t.npc), ['lang-lieu-boat', 'grandma'], 'after the jobs, the way home');
+});
+
+// A child who came from the boat stood on the path beside the field, and the button showed only the look of the field.
+test('the button sows the rice of the king from each side of the field', () => {
+  const g = childAfter('given');
+  g.run(1);
+  const [field, hero] = ['lang:paddy', 'hero'].map((id) => getEntity(g.s.state, id));
+  for (const [dx, dz] of [[-8, 0], [8, 0], [0, -8], [0, 8], [-6, 8]]) {
+    Object.assign(hero.position, { x: field.position.x + dx, z: field.position.z + dz });
+    g.run(0.3);
+    assert.equal(g.s.action()?.act, 'sow', `${dx} ${dz}`);
+  }
 });

@@ -25,7 +25,7 @@ const DUSK = 17.6; // the hour when the monkeys come
 const DAWN = 30.3; // the morning after them
 const DARK = 21; // the sky at the middle of the short night
 const NOTES = Object.freeze({ 'lang.dream': 'lang:dream', 'lang.choice': 'lang:offer' }); // the prints of the notebook
-const SOW_NEAR = 5; // half blocks
+const SOW_NEAR = 12; // half blocks: from each side of the field (a child who came from the boat stood on the path beside it)
 const SOW_RANK = -28; // the field around the place is never the act of the button before the seed
 
 export const langLieu = Object.freeze({
