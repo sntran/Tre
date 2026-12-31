@@ -2692,7 +2692,7 @@
   "tet.noi.ask.half": "We add water every {n}. Mark the time when I have done it {k} times.",
   "tet.hours.one": "{n} hour",
   "tet.hours.more": "{n} hours",
-  "tet.hours.one-half": "{n} and a half hours",
+  "tet.hours.one-half": "hour and a half",
   "tet.hours.more-half": "{n} and a half hours",
   "tet.noi.good.water": "Just in time! Listen, the pot sings.",
   "tet.noi.good.both": "The wood and the water come together. Just right!",
