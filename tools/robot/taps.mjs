@@ -81,8 +81,11 @@ export function wrongTaps(session) {
   const list = asked(session).filter((e) => !busy(e) && Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z) < 30);
   const spots = places(session).filter((q) => Math.hypot(q.at.x - hero.position.x / 2, q.at.z - hero.position.z / 2) < 15);
   if (!(list.length || spots.length) || session.screen) return out;
+  // At a mat the view has one turn, the turn of the moment when the child sat down (#230: the buttons of the turn are away).
+  const open = session.workOpen?.();
+  const turns = open && session.workState(open)?.sits ? [session.viewAngle()] : TURNS;
   for (const size of SCREENS) {
-    for (const [turn, az] of TURNS.entries()) {
+    for (const [turn, az] of turns.entries()) {
       const cam = sessionCamera(session, { az, ...size });
       const w = sessionScreen(session, cam);
       for (const q of spots) {

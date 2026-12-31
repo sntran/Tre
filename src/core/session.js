@@ -11212,6 +11212,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Does the child sit at the mat of a work now (src/works)?
     hears,
     workSits: () => works.sits(),
+    viewAngle: () => viewAz, // the turn of the view around the hero, as the view said last
     workOpen: () => works.active(), // the id of the work at a mat, also when the child stands beside it
     // The points that the camera shows of the mat where the child sits (half blocks), and the things on it (#228).
     matView: () => (works.frames() ? works.view() : null),
