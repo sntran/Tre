@@ -7,14 +7,14 @@ import { tapTarget, sessionScreen, viewCamera, LIFT } from '../../src/world/hit.
 import { getEntity, query } from '../../src/core/world/state.js';
 import { STEP } from '../../src/core/story.js';
 import { fileURLToPath } from 'node:url';
-import { playSigns, WORKS } from './signs.mjs';
+import { playSigns, WORKS, MAT } from './signs.mjs';
 import { runHeadless } from '../../tests/story-run.js';
 
 const vi = JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8'));
 // The words that ask for a touch, in the two languages.
 export const ASKS = { vi: /chạm vào|\bchọn\b/i, en: /\b(tap|touch)\b/i };
 // Lines with "chọn" that praise or tell, and ask for nothing (the king chooses a son, #224).
-export const PRAISE = ['dlg.healer.trial.done.n1', 'dlg.healer.trial.done.doses', 'dlg.healer.trial.done.fraction', 'dlg.lang.king.n2', 'dlg.lang.king.n4', 'dlg.lang.house.n3', 'note.lang.rice'];
+export const PRAISE = ['dlg.healer.trial.done.n1', 'dlg.healer.trial.done.doses', 'dlg.healer.trial.done.fraction', 'dlg.lang.king.n2', 'dlg.lang.king.n4', 'dlg.lang.house.n3', 'note.lang.rice', 'lang.king.good.0'];
 // A line about a later touch ("Xong thì cháu chạm vào bà", "Khi lính giơ đuốc, cháu chạm vào cổng").
 export const LATER = /^(Xong|Đủ|Khi) |\. (Xong|Đủ|Khi) /;
 
@@ -60,6 +60,9 @@ export const TOUCH = {
   'puzzle.ferry.light': 'world',
   'tet.cat.give.grandma': 'world',
   'tet.cat.touch': 'world',
+  'lang.cat.touch': 'world',
+  'lang.cat.give.king': 'world',
+  'lang.first.why.help': 'world',
   'practice.read': 'page',
   'practice.mixed': 'page',
   'prob.cards': 'page',
@@ -99,7 +102,6 @@ export function touchOf(session, ids, { marks = false, az = Math.PI / 4 } = {}) 
 // stairs, a paddy, a yard), and between two people; on foot and on Nghé.
 const AROUND = 34; // cells around the work
 const WALK_MOST = 60; // seconds
-const MAT = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao):/; // the things of the works at a mat
 export function strangePlaces(s) {
   const h = getEntity(s.state, 'hero').position;
   const map = s.tileMap;

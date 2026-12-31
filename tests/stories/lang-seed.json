@@ -1,0 +1,77 @@
+{
+  "name": "lang-seed",
+  "about": {
+    "vi": "Về nhà ăn Tết: An gieo thóc giống của chàng Liêu xuống ruộng nhà bà.",
+    "en": "Home for Tết: An sows the seed rice of Lang Liêu in the paddy of bà."
+  },
+  "profile": {
+    "name": "An",
+    "gender": "boy",
+    "grade": 2,
+    "lang": "vi",
+    "seed": 7,
+    "calling": "fisher",
+    "days": {
+      "day": 4,
+      "n": 4,
+      "jobs": [
+        "fisher",
+        "ferry"
+      ],
+      "done": [],
+      "last": {},
+      "count": {},
+      "gifts": {}
+    },
+    "flags": {
+      "chapter1.end": true,
+      "intro.seen": true,
+      "prologue.started": true,
+      "trial.scholar.done": true,
+      "trial.smith.done": true,
+      "trial.fisher.done": true,
+      "trial.healer.done": true,
+      "trial.woodcutter.done": true,
+      "prologue.done": true,
+      "giong.messenger": true,
+      "giong.spoke": true,
+      "horse.forged": true,
+      "giong.grown": true,
+      "soldier1.won": true,
+      "soldier2.won": true,
+      "boss.staffs": true,
+      "era1.boss.won": true,
+      "giong.farewell": true,
+      "exam.era1.passed": true,
+      "calling.chosen": true,
+      "lang.drum": true,
+      "lang.king": true,
+      "lang.guest": true,
+      "lang.way": true,
+      "lang.house": true,
+      "lang.rice": true,
+      "lang.dream": true,
+      "lang.first": true,
+      "lang.wrap": true,
+      "lang.pot": true,
+      "lang.round": true,
+      "lang.monkeys": true,
+      "lang.carry": true,
+      "lang.hill": true,
+      "lang.choice": true,
+      "lang.back": true,
+      "lang.given": true
+    }
+  },
+  "clock": 6560,
+  "at": [
+    "phu-dong",
+    12,
+    29
+  ],
+  "steps": [
+    {
+      "wait": 2
+    }
+  ]
+}

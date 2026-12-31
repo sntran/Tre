@@ -23,6 +23,9 @@ const visit = (practice) => ({ practice, done: (s, heard) => (s.profile.practice
 const small = (id, at) => ({ at, clock: 540, steps: [{ do: { type: 'event', id } }, { wait: 0.5 }, { press: { entity: `event:${id}` } }], done: (s, heard) => heard.some((e) => e.type === 'eventDone' && e.id === id) || Boolean(getEntity(s.state, `zone:trial-event-${id}`)?.zone.done) });
 
 // Each work and each side work: where the child stands when it starts, and when it is done.
+// The things of the works at a mat.
+export const MAT = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao|lang-khach|giac-mo|banh-dau|gia-banh|dang-banh|tet-ve):/;
+
 export const WORKS = {
   'goi-banh': visit('goi-banh'),
   'noi-banh': visit('noi-banh'),
@@ -51,6 +54,14 @@ export const WORKS = {
   staffs: { at: ['phu-dong', 48, 8], clock: 540, flags: { 'trial.woodcutter.done': true, 'giong.grown': true, 'soldier1.won': true, 'soldier2.won': true }, steps: [{ press: { entity: 'npc:woodcutter' } }], done: (s, heard) => heard.some((e) => e.type === 'trial' && e.done && e.id === 'zone:trial-staffs') },
 };
 
+// The works of the second story (#225) start from their scene in tests/stories, and end with a flag.
+export const SCENES = { 'lang-dream': 'lang.dream', 'lang-first': 'lang.first', 'lang-pound': 'lang.round', 'lang-offer': 'lang.choice', 'lang-tet': 'lang.end' };
+const sceneOf = (name) => {
+  const story = JSON.parse(readFileSync(new URL(`../../tests/stories/${name}.json`, import.meta.url), 'utf8'));
+  return { scene: story, steps: story.steps, done: (s) => Boolean(s.profile.flags[SCENES[name]]) };
+};
+export const workOf = (name) => WORKS[name] ?? sceneOf(name);
+
 // The place of a thing in a work, as a word: a plank after the same planks of the same gap is at the same place.
 const placeOf = (state, zone, id) => {
   const z = getEntity(state, `zone:${zone}`)?.zone;
@@ -62,11 +73,11 @@ const placeOf = (state, zone, id) => {
 // touch: false is the masher (#215, tools/robot/masher.mjs): it touches nothing but one of two plots, where the touch
 // is the work and the button has no picture.
 export async function playSigns(work, grade, { seed = 7, minutes = 20, log = null, steps = null, probe = null, clock = null, touch = true } = {}) {
-  const def = WORKS[work];
+  const def = workOf(work);
   const story = {
     name: `signs-${work}`,
-    profile: { name: 'An', grade, lang: 'vi', seed, flags: { ...seen, ...def.flags }, ...(def.items ? { items: def.items } : {}) },
-    ...(def.practice ? { practice: def.practice } : { clock: clock ?? def.clock, at: def.at }),
+    profile: def.scene ? { ...def.scene.profile, grade, seed } : { name: 'An', grade, lang: 'vi', seed, flags: { ...seen, ...def.flags }, ...(def.items ? { items: def.items } : {}) },
+    ...(def.practice ? { practice: def.practice } : def.scene ? { map: def.scene.map, clock: clock ?? def.scene.clock, at: def.scene.at } : { clock: clock ?? def.clock, at: def.at }),
     steps: steps ?? def.steps ?? [],
   };
   let s = null;
@@ -132,7 +143,7 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     if (!e || e.hidden) return null;
     // A thing on the mat of a work (#219).
     const spots = s.workTargets();
-    const mat = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao):/.test(id) || e.mark ? spots.find((q) => id.endsWith(`:${q.id}`)) ?? spots.map((q) => ({ id: q.id, d: Math.hypot(q.at.x - e.position.x, q.at.z - e.position.z) })).sort((a, b) => a.d - b.d)[0] : null;
+    const mat = MAT.test(id) || e.mark ? spots.find((q) => id.endsWith(`:${q.id}`)) ?? spots.map((q) => ({ id: q.id, d: Math.hypot(q.at.x - e.position.x, q.at.z - e.position.z) })).sort((a, b) => a.d - b.d)[0] : null;
     if (mat) return { work: mat.id, at: { x: e.position.x, z: e.position.z } };
     if (e.item) return e.item.held ? null : { thing: id };
     if (e.person) return { person: id };

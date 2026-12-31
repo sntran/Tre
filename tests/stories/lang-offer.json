@@ -1,0 +1,83 @@
+{
+  "name": "lang-offer",
+  "about": {
+    "vi": "Ngày dâng lễ: vua bóc lá, nếm thử, rồi im lặng một lúc. An làm lại cho vua xem: chọn gạo, gói bánh, nấu bánh, chia bánh.",
+    "en": "The day of the offering: the king opens the leaves, tastes, and is silent for a moment. An shows how it was made: the rice, the wrap, the pot, and the cut."
+  },
+  "profile": {
+    "name": "An",
+    "gender": "boy",
+    "grade": 2,
+    "lang": "vi",
+    "seed": 7,
+    "calling": "fisher",
+    "days": {
+      "day": 4,
+      "n": 4,
+      "jobs": [
+        "fisher",
+        "ferry"
+      ],
+      "done": [],
+      "last": {},
+      "count": {},
+      "gifts": {}
+    },
+    "flags": {
+      "chapter1.end": true,
+      "intro.seen": true,
+      "prologue.started": true,
+      "trial.scholar.done": true,
+      "trial.smith.done": true,
+      "trial.fisher.done": true,
+      "trial.healer.done": true,
+      "trial.woodcutter.done": true,
+      "prologue.done": true,
+      "giong.messenger": true,
+      "giong.spoke": true,
+      "horse.forged": true,
+      "giong.grown": true,
+      "soldier1.won": true,
+      "soldier2.won": true,
+      "boss.staffs": true,
+      "era1.boss.won": true,
+      "giong.farewell": true,
+      "exam.era1.passed": true,
+      "calling.chosen": true,
+      "lang.drum": true,
+      "lang.king": true,
+      "lang.guest": true,
+      "lang.way": true,
+      "lang.house": true,
+      "lang.rice": true,
+      "lang.dream": true,
+      "lang.first": true,
+      "lang.wrap": true,
+      "lang.pot": true,
+      "lang.round": true,
+      "lang.monkeys": true,
+      "lang.carry": true,
+      "lang.hill": true
+    }
+  },
+  "map": "van-lang",
+  "clock": 6240,
+  "at": [
+    "nghia-linh",
+    29,
+    38
+  ],
+  "steps": [
+    {
+      "wait": 1
+    },
+    {
+      "press": {
+        "entity": "npc:hung-king"
+      }
+    },
+    {
+      "wait": 3
+    }
+  ]
+}

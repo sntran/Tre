@@ -293,6 +293,21 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     else session.command({ type: 'tap', target: { ground: { x: e.position.x / 2, y: e.position.z / 2, h: (e.position.y ?? 0) / 2, thing: false, object: null } } });
     return true;
   };
+  // At a mat, the child touches a thing of it (#225): most times the thing that is next, and pulls it when it has a
+  // place; now and then another thing.
+  const tapMat = () => {
+    if (!session.workSits()) return false;
+    const hand = session.workHand();
+    const others = session.workTargets();
+    if (!hand && !others.length) return false;
+    tappedAt = command;
+    if (hand && random() < 0.8) {
+      const target = { work: hand.id };
+      if (hand.drop) Object.assign(target, { at: { ...(hand.from ?? hand.at) }, drop: { ...hand.drop } });
+      session.command({ type: 'tap', target });
+    } else if (others.length) session.command({ type: 'tap', target: { work: others[Math.floor(random() * others.length)].id } });
+    return true;
+  };
   // The counter: one press for each post of the ask (with a trap in the hands) or of the enemy.
   let counted = null; // { posts, from (the command) } of the last count of the trap
   const count = () => {
@@ -395,6 +410,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     }
     const before = sign();
     const linesBefore = lines.length;
+    const tickBefore = st().tick;
     const notedBefore = noted;
     const act = session.action();
     let pressed = null;
@@ -407,6 +423,8 @@ export async function playScene(story, { kind = 'star', night = false, commands 
       // The thing that glows.
     } else if (r < 0.08 && tapPerson()) {
       // A person now and then.
+    } else if ((!act || r > 0.6) && tapMat()) {
+      // A thing of the mat.
     } else if (act && (kind === 'presser' ? r < 0.9 : r < 0.75)) {
       // A look or a talk answers the press: its line is an answer, as a line after a tap.
       if (act.act === 'look' || act.act === 'talk') tappedAt = command;
@@ -452,7 +470,11 @@ export async function playScene(story, { kind = 'star', night = false, commands 
         // The press walks to the person first: the line comes at the end of the walk.
         for (let i = 0; i < 10 && hero().route && !session.screen; i++) run(1);
         for (let i = 0; i < 8 && lines.length === linesBefore && !session.screen; i++) run(1);
-        if (lines.length === linesBefore && !session.screen && !session.busy) {
+        // Back at a mat between two parts, the line of the next part is the answer: it comes in some seconds (#225).
+        for (let i = 0; i < 5 && session.workSits() && lines.length === linesBefore && !session.screen; i++) run(1);
+        // The mat said its line a moment before the press: the line is still in the air, and nobody says it two times.
+        const inAir = session.workSits() && tickBefore - (lines.at(-1)?.tick ?? -Infinity) < 3 / STEP;
+        if (lines.length === linesBefore && !inAir && !session.screen && !session.busy) {
           find('silentTalk', String(pressed.target ?? ''));
           if (process.env.ROBOT_DEBUG) console.log('silent talk', command, pressed, events.slice(-12).map((e) => e.type + (e.textKey ? `:${e.textKey}` : '') + (e.screen ? `:${e.screen}` : '') + (e.type === 'press' ? JSON.stringify(e) : '')).join(' '));
         }
@@ -511,7 +533,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     // The mat of a work (src/works, #224) is a work too: a part of it that never ends is a finding.
     const mat = session.workOpen();
     if (mat) {
-      const part = `${mat}:${session.workState(mat)?.key}`;
+      const part = `${mat}:${session.workState(mat)?.key ?? session.workState(mat)?.part}`;
       openFor.set(part, (openFor.get(part) ?? 0) + 1);
       if (openFor.get(part) >= 120) find('longWork', part);
     }

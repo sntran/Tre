@@ -10,12 +10,13 @@ import { readFileSync } from 'node:fs';
 import { runHeadless } from '../../tests/story-run.js';
 import { getEntity } from '../../src/core/world/state.js';
 import { STEP } from '../../src/core/story.js';
+import { SCENES, workOf } from './signs.mjs';
 import { flat } from '../../src/works/table.js';
 import { onMat, TOP } from '../../src/works/cat-banh/view.js';
 import { ONE, THREE } from '../../src/works/cat-banh/data.js';
 
 const vi = JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8'));
-export const CAKES = ['goi-banh', 'noi-banh', 'cat-banh', 'tet', 'chon-gao', 'lang-khach'];
+export const CAKES = ['goi-banh', 'noi-banh', 'cat-banh', 'tet', 'chon-gao', 'lang-khach', 'giac-mo', 'banh-dau', 'gia-banh', 'dang-banh', 'tet-ve'];
 export const WAYS = ['press', 'touch', 'place', 'pull'];
 // A line that points at a thing or a place: "chỗ này", "khay này".
 export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|chiếu|bát|cái nút|hạt|hàng|bao|bao gạo) này/i;
@@ -23,10 +24,12 @@ export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|ch
 export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null, az = null, look = null } = {}) {
   let s = null;
   const heard = [];
-  await runHeadless({ name: `hand-${work}`, profile: { name: 'An', grade, lang: 'vi', seed, flags: { 'intro.seen': true, 'prologue.started': true } }, practice: work, steps: [] }, { onSession: (x) => { s = x; } });
+  // A work of the second story starts from its scene (#225).
+  const def = SCENES[work] ? workOf(work) : null;
+  await runHeadless(def ? { ...def.scene, name: `hand-${work}`, profile: { ...def.scene.profile, grade, seed } } : { name: `hand-${work}`, profile: { name: 'An', grade, lang: 'vi', seed, flags: { 'intro.seen': true, 'prologue.started': true } }, practice: work, steps: [] }, { onSession: (x) => { s = x; } });
   const out = { work, grade, way, done: false, stood: 0, touches: 0, parts: {}, blind: [], skills: [], lines: [], heard };
   let circle = [];
-  let box = null;
+  let box = s.screen ? { screen: s.screen } : null; // a scene can start with a talk
   let asked = []; // the lines that point, and when
   if (az !== null) s.command({ type: 'view', az });
   const now = () => s.state.tick * STEP;
@@ -49,6 +52,7 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
       if (e.type === 'close') box = null;
       if (e.type === 'practice' || e.type === 'goBack') out.done = true;
     }
+    if (def?.done(s)) out.done = true;
     // The red circle is there in the same moment, or half a second later.
     if (seen()) asked = [];
     for (const a of asked.filter((x) => now() - x.t > 0.5)) out.blind.push(a.key);
