@@ -104,6 +104,10 @@ test('the laws: a text of the world with a digit, an operator, or a question mar
   assert.equal(laws.text({ type: 'open', screen: 'say', textKey: 'd', params: { n: 3 } }).length, 2, 'a digit from a value, in each language');
   assert.equal(laws.text({ type: 'open', screen: 'dialogue', textKey: 'a', choices: ['b'] }).length, 1, 'the choices too');
   assert.deepEqual(laws.text({ type: 'hud' }), []);
+  // A bubble with no text says nothing to the child (#226); a bubble with a picture needs none.
+  assert.equal(laws.text({ type: 'open', screen: 'callout' }).length, 1);
+  assert.equal(laws.text({ type: 'open', screen: 'callout', textKey: 'not.there' }).length, 1);
+  assert.deepEqual(laws.text({ type: 'open', screen: 'callout', icon: 'rod' }), []);
   // A real question of bà: the act of the child is the answer (#230, answer 165); it still has no digit.
   const ask = createLaws({ texts: { vi: { 'tet.goi.square.ask': 'Cái nào vuông?', 'tet.cat.ask.3': 'Cắt 3 phần?', 'tet.goi.square.miss': 'Hở à?' }, en: { 'tet.goi.square.ask': 'Which one is a square?', 'tet.cat.ask.3': 'Cut?', 'tet.goi.square.miss': 'A gap' } }, limits });
   assert.deepEqual(['tet.goi.square.ask', 'tet.cat.ask.3', 'tet.goi.square.miss'].map((textKey) => ask.text({ type: 'open', screen: 'callout', textKey }).length), [0, 1, 1]);

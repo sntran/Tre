@@ -45,6 +45,7 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
       if (e.type === 'skill') out.skills.push(e);
       if (e.type === 'open') {
         out.lines.push(e.textKey);
+        if (e.screen === 'callout' && !vi[e.textKey]) throw new Error(`a bubble with no text: ${e.textKey}`);
         log?.(`${(now() - t0).toFixed(1).padStart(6)}   "${vi[e.textKey] ?? e.textKey ?? e.screen}"`);
         if (POINTS.test(vi[e.textKey] ?? '')) asked.push({ key: e.textKey, t: now() });
         if (e.screen !== 'callout') box = e;

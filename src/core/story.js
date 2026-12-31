@@ -567,6 +567,8 @@ export function createLaws({ texts, limits }) {
     // showed in the village).
     if (ev.type === 'notebook') return text({ type: 'open', textKey: 'note.newName', params: { name: { key: ev.titleKey } } }, params);
     if (ev.type !== 'open') return [];
+    // A bubble needs a text: with none the child sees and hears nothing (#226).
+    if (ev.screen === 'callout' && !ev.icon && !Object.values(texts).every((dict) => ev.textKey in dict)) return [`a bubble with no text: ${ev.textKey}`];
     const keys = [ev.textKey, ...(ev.choices ?? []), ev.mark ? `mark.${ev.mark}` : null].filter((k) => k && !exempt(k));
     const values = Object.fromEntries(Object.entries({ ...params, ...(ev.params ?? {}) }).map(([k, v]) => [k, v?.key && exempt(v.key) ? '' : v]));
     const problems = [];

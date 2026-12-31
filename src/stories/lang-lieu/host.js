@@ -21,7 +21,8 @@ export const YARD = Object.freeze({
   id: 'lang', person: HILL_LIEU, centre: COURT, words,
   people: ['hero', HILL_LIEU, 'npc:hung-king', 'npc:brother-sea', 'npc:court-old', 'npc:brother-hill', 'npc:court-girl', 'npc:court-lady'],
   give: { 'npc:hung-king': 'lang.cat.give.king', 'npc:brother-sea': 'lang.cat.give.brother' },
-  thanks: { 'npc:hung-king': 'lang.cat.thanks.king', 'npc:brother-sea': 'lang.cat.thanks.brother-sea', 'npc:brother-hill': 'lang.cat.thanks.brother-hill', 'npc:court-old': 'lang.cat.thanks.people' },
+  // Before grade 1 only the child and Lang Liêu eat the first cake: his thanks come then (#225).
+  thanks: { [HILL_LIEU]: 'lang.cat.thanks.lieu', 'npc:hung-king': 'lang.cat.thanks.king', 'npc:brother-sea': 'lang.cat.thanks.brother-sea', 'npc:brother-hill': 'lang.cat.thanks.brother-hill', 'npc:court-old': 'lang.cat.thanks.people' },
 });
 // A harder need than with bà: one grade more, and at the last grade the larger numbers of the second cake.
 export const harder = (grade) => ({ grade: Math.min(5, Number(grade ?? 1) + 1), hard: Number(grade ?? 1) >= 5 });

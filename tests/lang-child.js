@@ -6,9 +6,10 @@ import { langLieu } from '../src/stories/lang-lieu/index.js';
 import { storyProfile, storyOnPlane, STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { storyFlags } from './days.js';
-import { loadGameData } from './helpers.js';
+import { load, loadGameData } from './helpers.js';
 
 const data = await loadGameData();
+const VI = load('i18n/vi.json');
 const terrainOf = (map, tiles) => createTerrain(map, data.tiles.types, tiles, data.blocks);
 
 // A tap on the ground, on the way to a person who is still far away.
@@ -41,6 +42,7 @@ export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, 
         g.s.step();
         for (const e of g.s.events()) {
           g.heard.push(e);
+          assert.ok(e.type !== 'open' || e.screen !== 'callout' || e.icon || VI[e.textKey], `a bubble with no text: ${e.textKey}`);
           if (e.type === 'open' && e.screen !== 'callout') g.box = e;
           if (e.type === 'close') g.box = null;
           if (e.type === 'wakeHome') { g.start(null, {}); return until(); }
