@@ -14,7 +14,7 @@ const KEEP = 'lang.offer';
 const AT = Object.freeze({ child: [-4.4, 1.6], host: [4.4, 1.6], look: [0, -8], front: [0, 9], tray: [0, 5.6], king: [0, -9.2], gift: [0, 6] });
 const VIEW = Object.freeze([[-8.4, -2], [8.4, -2], [0, -13, 5.4], [0, 8.4]]);
 // While the king tastes and decides, the picture is close to him and to the heir.
-const CLOSE = Object.freeze([[-5.6, -11], [5.6, -11], [0, -13, 6.6], [0, 1]]);
+const CLOSE = Object.freeze([[-6.6, -11], [6.6, -11], [0, -13, 6.6], [0, 1]]);
 const SILENT = 3.4; // seconds with no music and no word
 // The four things that the child shows, in the order of the making: { the work, how it opens, what the king says }.
 const L = 'lang.king';
