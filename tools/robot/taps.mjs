@@ -1,7 +1,7 @@
 // The law of the finger (#199): a tap on the middle of the drawn body of a thing that a line names, or
 // that a work asks for, chooses that thing: on the phone and on the iPad, at the four turns of the view.
 // The robot child (tools/robot/robot.mjs) and the child of the whole era (tests/era-whole.js) check it.
-import { tapTarget, matFinger, sessionCamera, sessionScreen, bodyUnder, animalOf } from '../../src/world/hit.js';
+import { tapTarget, matFinger, matPoint, sessionCamera, sessionScreen, bodyUnder, animalOf } from '../../src/world/hit.js';
 import { partsOf, middleOfBody, rayMeets } from '../../src/world/body.js';
 import { TURNS } from '../../src/world/sight.js';
 import { getEntity } from '../../src/core/world/state.js';
@@ -129,12 +129,17 @@ export function wrongTaps(session) {
   return out;
 }
 
-// The thing of the mat that a real finger takes on a phone at a point of the ground (half blocks), or null. A test child
-// that names its thing itself pulled the first of three cakes, but a finger at the same corner took the third one (#226).
-export function thingAtMat(session, at, size = SCREENS[0]) {
+// What a real finger takes on a phone when a child pulls the thing of the hand h (session.workHand()): { id, at (the
+// ground under the finger, half blocks) }, or null. The finger goes down at h.from, a point of the mat, or on the drawn
+// thing at its own height. A test child that names its thing itself pulled the first of three cakes, but a finger at the
+// same corner took the third one (#226).
+export function fingerTakes(session, h, size = SCREENS[0]) {
   const spots = session.workTargets();
-  if (!spots.length) return null;
+  const own = spots.find((s) => s.id === h.id);
+  if (!own) return null;
   const cam = sessionCamera(session, { az: session.viewAngle(), ...size });
-  const finger = matFinger(cam.project(at.x / 2, (spots[0].floor ?? 0) / 2, at.z / 2), cam, spots, null);
-  return finger.pull ?? null;
+  const q = h.from ? { x: h.from.x, y: own.floor ?? 0, z: h.from.z } : own.at;
+  const p = cam.project(q.x / 2, q.y / 2, q.z / 2);
+  const { pull } = matFinger(p, cam, spots, null);
+  return pull ? { id: pull, at: matPoint(p, cam, own.floor) } : null;
 }

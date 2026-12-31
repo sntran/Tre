@@ -11,7 +11,7 @@ import { runHeadless } from '../../tests/story-run.js';
 import { getEntity } from '../../src/core/world/state.js';
 import { STEP } from '../../src/core/story.js';
 import { SCENES, workOf } from './signs.mjs';
-import { thingAtMat } from './taps.mjs';
+import { fingerTakes } from './taps.mjs';
 import { flat } from '../../src/works/table.js';
 import { onMat, TOP } from '../../src/works/cat-banh/view.js';
 import { ONE, THREE } from '../../src/works/cat-banh/data.js';
@@ -75,8 +75,8 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
   const pull = (h) => {
     const from = h.from ?? h.at;
     for (let k = 1; k <= 4; k++) { s.workPull(h.id, { x: from.x + ((h.drop.x - from.x) * k) / 4, z: from.z + ((h.drop.z - from.z) * k) / 4 }); run(0.05); }
-    const id = thingAtMat(s, from);
-    if (id) tap({ work: id, at: from, drop: h.drop });
+    const taken = fingerTakes(s, h);
+    if (taken) tap({ work: taken.id, at: taken.at, drop: h.drop });
     else run(0.35); // the finger takes nothing there
   };
   // The wrong hand: another thing of the same kind, a notch beside, a string beside the middle.
