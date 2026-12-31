@@ -112,7 +112,7 @@ export async function mountCreate(ctx) {
   // tell(value): the voice says the choice that a finger touches (#197: a child of K cannot read);
   // without it, the voice says the label of the row.
   function choiceRow(values, current, render, onPick, labelKey, { words = false, tell = () => speak(labelKey) } = {}) {
-    const row = h('div', { class: 'option-grid', role: 'group', 'aria-label': t(labelKey) });
+    const row = h('div', { class: !words && values.length > 4 ? 'option-grid one-row' : 'option-grid', role: 'group', 'aria-label': t(labelKey) });
     for (const v of values) {
       const b = h('button', { class: words ? 'tile-btn word' : 'tile-btn', type: 'button', 'aria-pressed': String(v === current()), 'aria-label': `${t(labelKey)} ${v}` }, [render(v)]);
       b.addEventListener('click', () => {
