@@ -1927,3 +1927,27 @@ The first box of each work is shorter now, and the child does the first act afte
 | `dlg.teacher.trial.n1.decimal` | Một bó lớn là mười bó, và thầy gọi nó là một. Một bó là một phần mười, một que là một phần trăm. Thầy cần {x} bó lớn. | A big bundle is ten bundles, and I call it one. A bundle is one tenth, and a rod is one hundredth. I need {x} big bundles. |
 | `dlg.teacher.trial.later.decimal` | Con buộc mười bó thành một bó lớn trên chiếu, rồi đặt bó lớn, bó và que lên bàn của thầy. Xong thì đến chỗ thầy và bấm nút lớn. | Tie ten bundles into a big bundle on the mat, then put big bundles, bundles, and rods on my table. Then come to me and press the big button. |
 | `mentor.nghe.ride` | Đường còn xa. Bạn chạm vào mình để cưỡi nhé! | It is still a long way. Touch me, and ride on my back! |
+
+## The sheets for three people (#242)
+
+The sheets are `docs/play/PARENTS.vi.md`, `docs/play/TEACHER.vi.md`, and `docs/play/HISTORY.vi.md`. The page for the parents in the game says the words of the first sheet. Please read the two other sheets one time before you give them away: each question is a sentence of mine in Vietnamese.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `help.open` | Giúp chúng tôi làm trò chơi tốt hơn | Help us make the game better |
+| `help.why` | Máy đã thử trò chơi này rất nhiều lần. Nhưng máy không biết cười, và không biết chán. Chúng tôi cần một em bé chơi thật. | Machines played this game many times. But a machine does not laugh, and it is never bored. We need a real child. |
+| `help.before.title` | Trước khi chơi | Before the play |
+| `help.before.1` | Dùng điện thoại hoặc máy tính bảng, và bật tiếng lên. | Use a phone or a tablet, and turn the sound on. |
+| `help.before.2` | Ở trang đầu, chạm vào ổ khóa, rồi “Mở phần có khóa”. Chọn “Nhật ký chơi” và bật “Ghi nhật ký chơi”. | On the first page, touch the lock, then “Open the locked part”. Choose “Play diary” and turn on “Keep a play diary”. |
+| `help.while.title` | Trong lúc con chơi | While the child plays |
+| `help.while.1` | Ngồi cạnh con, và đừng giúp. Con hỏi thì nói: “Con thử xem.” | Sit beside the child, and do not help. When the child asks, say: “Try it.” |
+| `help.while.2` | Chỉ ghi ba điều: con cười ở đâu, con hỏi ở đâu, và con dừng lúc nào. | Write down only three things: where the child laughed, where the child asked you, and when the child stopped. |
+| `help.after.title` | Chơi xong, hỏi con bốn câu | After the play, ask the child four questions |
+| `help.after.1` | Con thích nhất đoạn nào? | Which part did you like most? |
+| `help.after.2` | Đoạn nào khó chịu? | Which part was annoying? |
+| `help.after.3` | Con kể lại cho bố mẹ nghe truyện gì? | Can you tell me the story? |
+| `help.after.4` | Mai con có muốn chơi nữa không? | Do you want to play again tomorrow? |
+| `help.send.title` | Gửi nhật ký cho chúng tôi | Send us the diary |
+| `help.send.1` | Mở lại “Nhật ký chơi”, chạm “Lưu nhật ký”. Gửi tệp ấy và lời ghi cho người đã mời bố mẹ. | Open “Play diary” again and touch “Save the diary”. Send the file and your notes to the person who invited you. |
+| `help.send.2` | Trong tệp chỉ có các lần chạm và thời gian. Không có tên, không có tiếng, không có hình. | The file holds only the touches and the times. No name, no voice, no picture. |
+| `help.send.3` | Con hoặc bố mẹ không muốn thì không gửi. Như thế cũng tốt. | If the child or you do not want to send it, do not send it. That is fine too. |

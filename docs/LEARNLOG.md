@@ -129,6 +129,8 @@ The learning log says how well a child does each skill. It does not say where a 
 
 **What it never holds.** The name of the child or of the calf, a text that somebody typed, a sentence, a picture, a sound, the date of birth, or a number of the device. Each kind of line has a list of fields, and each field takes only a number, a key of the texts, or a name of the code (`FIELDS`). Another value stays out. `checkDiary` reads a diary and finds each line that breaks this rule; `tests/playdiary.test.js` uses it on plays of the game with a name for the child and for the calf. The game never sends a diary. The parent saves it as a file.
 
+**How to read it.** Open `docs/reference/diary.html` in a browser, and choose the file. The page shows the goals with their times, the long stops, the touches that changed nothing, and the help, in plain words. It is one page with no network: the file does not leave the computer (#242).
+
 **The file.** `tre-diary-<date>.txt`: the first line is `tre-diary 1`, and each other line is one event, with the seconds from the start:
 
 ```

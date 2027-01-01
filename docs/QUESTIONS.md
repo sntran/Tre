@@ -555,3 +555,10 @@ I made these choices alone, because the release did not wait. Each one says what
 274. **The test of the messenger** has five tasks, each of another kind, and no shapes. The child moves the things on the table to count, and then it still types the number, because this is a test and not the village. Must the table itself be the answer?
 275. **The level in the test** starts with the best kind of task that the child did in the village. So each child has one easy start. Two mistakes do not end the test any more. Is this too kind for an exam?
 276. **A pull does an act.** The hot iron goes into the water, the chalk makes its mark, the straw rope ties the sticks, and a trap goes on the road, each with one pull. The standing bamboo and the bellows do not move: a pull there is a touch. Is there another thing that a child wants to pull?
+
+## Choices for the three sheets and the whole plays (#242)
+
+277. **The history sheet goes to one person.** It asks about 15 places of the two stories, each with a picture and the line of the game. The person makes one mark for each. Whom do you ask: a teacher of history, a person of a museum, or an old person who tells stories?
+278. **The sheets are in Vietnamese.** Only the sheet of the parents has an English one too, because the two other people read Vietnamese. Do you need an English sheet for a teacher?
+279. **The line before the soldiers** ("Lính Ân đi từ cánh đồng tới...") comes at the first fight only. At the second fight the child begins at once. The long part of the first story is still this fight: about three minutes of 15. Must the second fight go away for a child of K?
+280. **A robot is not a child.** Six robots played the two stories to the end, one for each grade, with no error. The robots do not get tired and do not laugh. So the longest places are only a first list. Which place do you want me to look at first after a real family played?
