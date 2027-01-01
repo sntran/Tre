@@ -428,6 +428,8 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
   padding: 0 var(--gap) calc(var(--gap) + var(--safe-bottom));
   z-index: 30;
 }
+/* The place of a box that just closed: a touch there does nothing for a moment (#232). */
+.closed-box { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; }
 .dialogue {
   position: relative;
   display: flex;

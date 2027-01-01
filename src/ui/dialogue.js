@@ -163,6 +163,19 @@ export function otherOnce(ctx, el, key, params, voice, fit = null) {
   });
 }
 
+export const KEEP_BOX = 800; // ms: so long a touch at the place of a closed box does nothing
+
+// The box goes, and its place stays closed for a moment (#232): a child still taps at the place of the arrow, and the tap
+// went to the world under it, and the child walked away from the mat or off the road.
+function leave(layer) {
+  // The buttons of the box stand higher than the box, and a finger is wide.
+  const all = [layer, ...layer.querySelectorAll('.dialogue, .dialogue-tools')].map((e) => e.getBoundingClientRect());
+  layer.style.height = `${Math.round(all[0].bottom - Math.min(...all.map((r) => r.top)) + 16)}px`;
+  layer.replaceChildren();
+  layer.className = 'closed-box';
+  setTimeout(() => layer.remove(), KEEP_BOX);
+}
+
 // voice(items, params): the voice of the village says the lines of the box in its queue, after the
 // lines that wait there (#106: the line of a result came before the last numbers of a count). With
 // no voice, the box says its lines at once.
@@ -261,7 +274,7 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
 
   function close() {
     stop();
-    layer.remove();
+    leave(layer);
   }
 
   return { show, close, light };
@@ -318,7 +331,7 @@ export function say(ctx, textKey, params = {}, speaker = 'narrator') {
       // The tap that opened the box can also send a click to the box. Ignore that click.
       if (performance.now() - openedAt < 400) return;
       stop();
-      layer.remove();
+      leave(layer);
       resolve();
     };
     box.append(h('div', { class: 'dialogue-tools' }, [
