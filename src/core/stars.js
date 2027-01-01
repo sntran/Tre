@@ -38,7 +38,9 @@ const LEAD_FAR = 90; // half blocks: from the woodcutter to the clump, and a lit
 export function storyStars({ data, profile, state, session, mapData, groundY, top, objectTop = () => null }) {
   const persons = () => session.persons();
   const hero = () => getEntity(state, 'hero');
-  const figureTop = top;
+  // A thing with no height (the bed of the seed rice) has no top: its star stands over its place (#236: the star had no
+  // place, and the arrow lay under the picture of the child).
+  const figureTop = (id) => { const y = top(id); return Number.isFinite(y) ? y : null; };
 
   // The plots of the planter that are out of the view (#209).
   const plot = session.farPlot?.();
@@ -93,7 +95,7 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
   const waits = gift ? null : session.waitingEvent?.();
   if (waits) {
     const p = waits.entity.position;
-    return [{ x: p.x / 2, y: p.z / 2, h: top(waits.entity.id) ?? p.y + 4, id: waits.entity.id, who: waits.ref, key: 'star.go.person', main: true }];
+    return [{ x: p.x / 2, y: p.z / 2, h: figureTop(waits.entity.id) ?? p.y + 4, id: waits.entity.id, who: waits.ref, key: 'star.go.person', main: true }];
   }
   // A work that leads the child to its place keeps the star of that place wherever the child is (#197:
   // "Em theo anh ra bụi tre nhé.", and the big star was over the teacher).

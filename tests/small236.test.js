@@ -16,6 +16,7 @@ import { fadeFor } from '../src/world/fade.js';
 import { dogFine } from '../src/world/fine.js';
 import { storyOn } from '../src/stories/index.js';
 import { village, childAfter, playTo } from './lang-child.js';
+import { storyStars } from '../src/core/stars.js';
 import { inSafe, figureBox, viewSize } from '../src/world/view.js';
 
 const dict = { vi: load('i18n/vi.json'), en: load('i18n/en.json') };
@@ -325,4 +326,13 @@ test('in the short night of the story after the monkeys nobody sleeps a second t
   }
   assert.ok(dark > 10, `the night came: ${dark}`);
   assert.ok(!heard.some((e) => e.type === 'sleep'), 'one night');
+});
+
+test('the star of the seed bed has a place on the screen, also when the picture of the bed has no height', () => {
+  const g = childAfter('given', { grade: 3 });
+  for (const none of [NaN, undefined, null]) {
+    const [star] = storyStars({ data, profile: g.s.profile, state: g.s.state, session: g.s, mapData: g.s.map, groundY: () => 0, top: () => none });
+    assert.equal(star?.id, 'lang:lua');
+    for (const k of ['x', 'y', 'h']) assert.ok(Number.isFinite(star[k]), `${none}: ${k} is ${star[k]}`);
+  }
 });
