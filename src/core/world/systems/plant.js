@@ -43,6 +43,13 @@ function depthOf(plot) {
 // bundles, loose }] (the bundles of each size), seedbedAt: { x, z } } (half blocks).
 export function setupPlant(world, round, env) {
   for (const e of [...world.entities]) if (e.id === `zone:${OWNER}` || e.item?.task === OWNER || e.zone?.task === OWNER || e.plotPart || e.plantPlot) removeEntity(world, e.id);
+  // The ids begin again in each round: a bundle of the round before never stays in the hands (#236: it was the same id as a
+  // new bundle, and the button took it up and put it down for ever).
+  for (const e of world.entities) {
+    if (!e.hands?.holds || getEntity(world, e.hands.holds)) continue;
+    e.hands.holds = null;
+    delete e.carry;
+  }
   const y = (p) => env.groundY(p.x / 2, p.z / 2);
   const tz = addEntity(world, {
     id: `zone:${OWNER}`,

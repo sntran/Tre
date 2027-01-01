@@ -306,3 +306,23 @@ test('"Sáng rồi!" comes with the light, after the dark screen of the sleep', 
   assert.match(view, /if \(ev\.textKey === 'rest\.morning'\) setTimeout\(\(\) => openScreen\(ev\), SLEEP_DARK \+ \d+\);/);
   assert.match(view, /setTimeout\(\(\) => veil\.classList\.add\('gone'\), SLEEP_DARK\)/);
 });
+
+test('in the short night of the story after the monkeys nobody sleeps a second time, also with many presses', () => {
+  const h = childAfter('round', { grade: 0 });
+  const heard = [];
+  h.s.listen((e) => heard.push(e));
+  h.meet('npc:lang-lieu', () => h.s.raiding(), { sec: 120 });
+  let dark = 0;
+  for (let i = 0; i < 3000 && !(h.done('monkeys') && dark > 10 && h.s.state.sky.night < 0.3); i++) {
+    if (h.box) { h.read(); continue; }
+    if (!h.done('monkeys') || i % 3 === 0) h.s.command({ type: 'hands' });
+    h.run(h.done('monkeys') ? 0.1 : 4);
+    if (h.done('monkeys') && h.s.state.sky.night > 0.9) {
+      dark += 1;
+      assert.notEqual(h.s.action()?.act, 'sleep');
+      assert.equal(h.s.restNow(), null, 'no star of rest');
+    }
+  }
+  assert.ok(dark > 10, `the night came: ${dark}`);
+  assert.ok(!heard.some((e) => e.type === 'sleep'), 'one night');
+});

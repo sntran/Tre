@@ -142,6 +142,7 @@ export const langLieu = Object.freeze({
       waits: () => Boolean(sweep),
       // With the pole on the shoulder nobody rides (#234): Nghé walks beside the two.
       afoot: () => carry.on(),
+      skyGoes: () => Boolean(sweep),
       // In the middle of the story she does not speak of cakes at home (#235), but in the days of the real Tết she does.
       tet: (why = 'season') => !is('lang.end') && (is('lang.back') || (why !== 'season' && is('lang.drum'))),
       supper(done) {

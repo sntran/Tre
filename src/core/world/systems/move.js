@@ -97,8 +97,9 @@ export function move(world, dt, rng, env) {
       // A hidden thing (the rice cakes of Tết on another day) is not there: it does not block (#54).
       if (s === e || s.hidden || (e.riding && (s.pushable || s.passes))) continue;
       // A person who walks to a gathering does not push a child who stands still (#236: the elder pushed the child behind
-      // the messenger, and the talk began there).
-      if (s.gathered && !i && !body.speed) continue;
+      // the messenger, and the talk began there). The row of the helpers does: the child
+      // stands before the row, and not in it.
+      if (s.gathered && !s.gathered.row && !i && !body.speed) continue;
       if (s.solid.rect) {
         pushOutOfRect(body, s.solid.rect, env);
         continue;

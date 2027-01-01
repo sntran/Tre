@@ -4957,7 +4957,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return Math.hypot(spot.x * 2 - p.x, spot.y * 2 - p.z) <= REST_REACH;
   };
   const sleepNow = () => {
-    if (!darkNow() || raidOn() || practice || growing) return false;
+    // In the short night of a story there is no second sleep (#236: "Sáng rồi!" came in the middle of it).
+    if (!darkNow() || raidOn() || practice || growing || stories.skyGoes()) return false;
     const key = workHere();
     return !key || eventLets(key);
   };
@@ -4967,7 +4968,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const darkNow = () => ['dusk', 'night'].includes(timeOfDay(state.clock).part);
   const encRaid = (id) => map.encounters.find((e) => e.id === id)?.raid ?? null;
   function restNow() {
-    if (raidOn() || practice) return null;
+    if (raidOn() || practice || stories.skyGoes()) return null;
     const goal = goalOfNow(data, cond());
     return goal ? restOf(goal.step, profile.flags, { raidOf: encRaid, raids: data.raids?.raids ?? {}, minutes: state.clock.minutes, night: darkNow(), dayOnly: (tg) => Boolean(tg.trial && trialDef(tg.trial)?.daylight) }) : null;
   }
@@ -7418,6 +7419,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // chín hòn. Đủ rồi!" the carter still showed his example, and then he counted the stones again).
   const ENOUGH_WAIT = 1.2; // s from the last thing to the look of the person
   let enough = null; // { key, at }
+  // The task that ended by itself at the right sum: a child who only presses comes there too, so it is no find (#236).
+  let endsItself = null;
   function eventEnough(ev) {
     const z = SUMS.has(ev.zone) ? zoneOf(ev.zone)?.zone : null;
     if (!z || !(guideOn(z.task) || works.full(z.task.replace(/^trial-event-/, ''))) || eventSum(z) !== getEntity(state, `zone:${z.task}`)?.zone.need) return;
@@ -7430,7 +7433,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const { key } = enough;
     enough = null;
     const z = zoneOf(`${key}-place`)?.zone;
-    if (z && eventSum(z) === getEntity(state, `zone:${z.task}`)?.zone.need && !getEntity(state, `zone:${z.task}`).zone.done) work(key, 'exact');
+    if (!z || eventSum(z) !== getEntity(state, `zone:${z.task}`)?.zone.need || getEntity(state, `zone:${z.task}`).zone.done) return;
+    endsItself = z.task;
+    work(key, 'exact');
   }
   const DUCK_AGAIN = 12; // s
   function duckCount(ev) {
@@ -10368,6 +10373,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function worldEvent(ev) {
     // A try after the help showed the way is no first try, and it has the level of the help (#215).
     if (ev.type === 'skill' && !ev.predict && ev.task && !raidOn() && (guideOn(ev.task) || (spanOf(ev.id) && guideOn(spanOf(ev.id))))) Object.assign(ev, { first: false, efficient: false, hint: Math.max(ev.hint ?? 0, GUIDE_HINT) });
+    if (ev.type === 'skill' && !ev.predict && ev.task && ev.task === endsItself) {
+      endsItself = null;
+      Object.assign(ev, { first: false, efficient: false, hint: Math.max(ev.hint ?? 0, 1) });
+    }
     if (ev.type === 'skill' && !ev.predict && ev.task === 'trial-scholar' && tieOffered) {
       tieOffered = false;
       Object.assign(ev, { first: false, efficient: false, hint: Math.max(ev.hint ?? 0, 1) });
@@ -10655,6 +10664,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (row && i >= 0) {
         delete e.hidden;
         delete e.schedule.aside;
+        if (e.gathered) e.gathered.row = true;
         if (e.gathered && e.schedule.spot !== row[i]) {
           borrow(e, 'gather', row[i]);
           e.gathered.turn = true;
