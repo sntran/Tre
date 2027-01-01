@@ -101,11 +101,17 @@
       ]
     },
     {
-      "wait": 3
+      "until": {
+        "event": "pause",
+        "with": {
+          "post": 10
+        },
+        "timeout": 20
+      }
     },
     {
       "tap": {
-        "post": 20
+        "post": 10
       }
     },
     {
@@ -116,8 +122,8 @@
         {
           "event": "predict",
           "with": {
-            "post": 20,
-            "near": 20
+            "post": 10,
+            "near": 10
           }
         },
         {
@@ -128,7 +134,7 @@
     },
     {
       "shoot": {
-        "count": 16
+        "count": 6
       }
     },
     {
@@ -142,13 +148,13 @@
         {
           "event": "shoot",
           "with": {
-            "count": 16
+            "count": 6
           }
         },
         {
           "event": "land",
           "with": {
-            "count": 16,
+            "count": 6,
             "hit": false
           }
         },
@@ -156,8 +162,8 @@
           "event": "prediction",
           "with": {
             "task": "raid-scouts",
-            "guess": 20,
-            "used": 16,
+            "guess": 10,
+            "used": 6,
             "solved": false
           }
         },
@@ -167,7 +173,7 @@
             "skill": "math.count.120",
             "solved": false,
             "parts": [
-              16
+              6
             ]
           }
         }
@@ -175,7 +181,7 @@
     },
     {
       "shoot": {
-        "count": 19
+        "count": 10
       }
     },
     {
@@ -189,7 +195,7 @@
         {
           "event": "land",
           "with": {
-            "count": 19,
+            "count": 10,
             "hit": true
           }
         },
@@ -199,8 +205,8 @@
             "skill": "math.add.20",
             "solved": true,
             "parts": [
-              16,
-              19
+              6,
+              10
             ]
           }
         }

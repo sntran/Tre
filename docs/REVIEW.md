@@ -115,9 +115,6 @@ These two lists are the most important questions of the first two stories. Each 
 | Key | Vietnamese | English |
 | --- | --- | --- |
 | `dlg.grandma.intro.n1` | Ngày xưa, vào đời [[hungvuong]] thứ sáu, ở làng [[phudong]] có một em bé tên là {name}. | Long ago, in the time of the sixth [[hungvuong]], a child named {name} lived in the village of [[phudong]]. |
-| `dlg.grandma.intro.n2` | {name} là một em bé bình thường, như mọi em bé trong làng. Nhưng anh hùng nào cũng bắt đầu từ nhỏ. | {name} was an ordinary child, like all the children of the village. But every hero starts small. |
-| `dlg.grandma.intro.n3` | {name} ơi, cháu dậy rồi à? Hôm nay cụ già làng muốn gặp cháu ở [[dinh]]. | {name}, you are awake! Today the village elder wants to see you at the [[dinh]]. |
-| `dlg.grandma.intro.n4` | Cháu muốn đi đâu thì chạm vào chỗ đó. Ngôi sao vàng chỉ chỗ cháu cần đến. | Tap a place to walk there. The yellow star shows where to go. |
 | `dlg.messenger.call.n1` | Một sứ giả của nhà vua đứng trước [[dinh]]. Dân làng kéo đến nghe. | A messenger of the king stands in front of the [[dinh]]. The villagers come to listen. |
 | `dlg.messenger.call.n2` | Hỡi dân làng! [[an]] đang kéo đến bờ cõi nước ta. Nhà vua tìm người tài giỏi để giúp nước! | People of the village! [[an]] is coming to our land. The king is looking for able people to help the country! |
 | `dlg.messenger.call.n3` | Làng ta chỉ có dân thường. Chúng ta làm ruộng, rèn sắt, đánh cá. Ai giúp được đây? | We are ordinary people. We farm, we work iron, and we fish. Who can help? |
@@ -1780,17 +1777,11 @@ The greetings of the friends on the first page, the page for the parents, and th
 | `about.story.giong` | Thánh Gióng | Thánh Gióng |
 | `about.story.lang-lieu` | Lang Liêu | Lang Liêu |
 | `about.learn.giong` | gom thành chục, chia đều, đo và ước lượng khi cả làng giúp Gióng. | to make tens, to share equally, to measure, and to estimate, while the whole village helps Gióng. |
-| `about.learn.lang-lieu` | hàng và cột, hình khối, thời gian và phân số quanh nồi bánh chưng. | rows and columns, shapes, time, and fractions around the pot of bánh chưng. |
 | `about.true.title` | Chuyện nào thật, chuyện nào kể | What is true and what is a legend |
 | `about.true.legend` | Dấu này là truyện kể, như ngựa sắt bay lên trời. | This seal is for a story that people tell, such as the iron horse that flies to the sky. |
 | `about.true.history` | Dấu này là chuyện có thật, có sách vở hoặc đồ vật làm chứng. | This seal is for what is true, with books or old things that show it. |
-| `about.free.title` | Miễn phí | It costs nothing |
-| `about.free` | Không có quảng cáo, không bán gì, không cần tài khoản. | There are no ads, nothing to buy, and no account. |
 | `about.home.title` | Thêm Tre vào màn hình chính | Put Tre on the home screen |
 | `about.home` | Lần sau con mở nhanh hơn, và chơi được cả khi không có mạng. | Then it opens faster, and your child can play with no network. |
-| `about.home.apple` | iPhone, iPad: mở bằng Safari, chạm nút Chia sẻ, rồi chọn “Thêm vào Màn hình chính”. | iPhone, iPad: open it in Safari, touch the Share button, and choose “Add to Home Screen”. |
-| `about.home.android` | Android: mở bằng Chrome, chạm nút ba chấm, rồi chọn “Thêm vào màn hình chính”. | Android: open it in Chrome, touch the button with three dots, and choose “Add to Home screen”. |
-| `about.home.computer` | Máy tính: mở bằng Chrome, bấm nút ba chấm, “Truyền, lưu và chia sẻ”, rồi “Cài đặt trang dưới dạng ứng dụng”. | Computer: open it in Chrome, click the three dots, “Cast, save, and share”, and then “Install page as app”. |
 | `about.made.title` | Ai làm ra Tre | Who made Tre |
 | `about.made` | Sơn Trần-Nguyễn làm Tre cho trẻ em Việt Nam ở khắp nơi. | Sơn Trần-Nguyễn makes Tre for Vietnamese children everywhere. |
 | `about.write` | Viết cho tôi trên trang của dự án | Write to me on the page of the project |
@@ -1843,3 +1834,96 @@ The page that asks the parents about the voice, and the help for each device. Th
 | `voice.help.other.1` | Mở phần cài đặt của máy. | Open the settings of the device. |
 | `voice.help.other.2` | Tìm “giọng đọc” hoặc “chuyển văn bản sang lời nói”. | Look for “voice” or “text-to-speech”. |
 | `voice.help.other.3` | Tải giọng Tiếng Việt. Nếu không có, hãy thử máy khác. | Get an English voice. If there is none, try another device. |
+
+## The file to keep and the home screen (#240)
+
+These lines are for the parents. Please read if they are kind, and if a parent who does not know computers understands each step.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `parent.code.choose` | Cuộc phiêu lưu của {name} đọc được rồi. Chọn chỗ cho nó: | The adventure of {name} is readable. Choose a place for it: |
+| `keep.title` | Một tệp để giữ | A file to keep |
+| `keep.note` | Lưu cả cuộc phiêu lưu thành một tệp. Trên máy khác, mở trang Tre rồi mở tệp này. | Save the whole adventure as one file. On another device, open the page of Tre and open this file. |
+| `keep.save` | Lưu cuộc phiêu lưu thành tệp | Save the adventure as a file |
+| `keep.open` | Mở cuộc phiêu lưu từ tệp | Open an adventure from a file |
+| `keep.end` | Lưu cuộc phiêu lưu thành tệp | Save the adventure as a file |
+| `keep.done` | Đã lưu tệp {file}. | Saved the file {file}. |
+| `about.keep.title` | Giữ cuộc phiêu lưu | Keep the adventure |
+| `about.keep` | Bố mẹ lưu cuộc phiêu lưu thành một tệp, trong phần có khóa. Có tệp rồi thì mở ở đây. | Parents can save the adventure as a file, in the locked part. When you have a file, open it here. |
+| `title.gone` | Máy này không còn giữ cuộc phiêu lưu của {name}. Nếu bố mẹ có tệp đã lưu, hãy mở tệp ở đây. | This device no longer has the adventure of {name}. If you have the saved file, open it here. |
+| `home.install` | Thêm Tre vào máy này | Add Tre to this device |
+| `home.card` | Để không mất cuộc phiêu lưu của {name}, bố mẹ thêm Tre vào màn hình chính nhé. | To keep the adventure of {name} safe, please put Tre on the home screen. |
+| `home.card.file` | Hoặc lưu cuộc phiêu lưu thành một tệp để giữ. | Or save the adventure as a file to keep. |
+| `home.step.apple.1` | Lưu cuộc phiêu lưu thành tệp trước đã. | First save the adventure as a file. |
+| `home.step.apple.2` | Trong Safari, chạm nút Chia sẻ. | In Safari, touch the Share button. |
+| `home.step.android.1` | Trong Chrome, chạm nút ba chấm. | In Chrome, touch the button with three dots. |
+| `home.step.android.2` | Chọn “Cài đặt và tạo lối tắt”, rồi “Cài đặt”. | Choose “Install and create shortcut”, then “Install”. |
+| `home.step.computer.1` | Trong Chrome, bấm nút ba chấm, rồi “Truyền, lưu và chia sẻ”. | In Chrome, press the button with three dots, then “Cast, save, and share”. |
+| `home.step.computer.2` | Chọn “Cài đặt trang dưới dạng ứng dụng”. | Choose “Install page as app”. |
+| `home.step.apple.3` | Chọn “Thêm vào Màn hình chính”. Nếu chưa thấy, chạm “Xem thêm”. | Choose “Add to Home Screen”. If it is not there, touch “More”. |
+| `home.step.apple.4` | Mở Tre từ màn hình chính, rồi mở tệp vừa lưu. | Open Tre from the home screen, and then open that file. |
+| `title.home` | Con đã chơi Tre trong Safari? Mở tệp của cuộc phiêu lưu ở đây. | Did your child play Tre in Safari? Open the file of the adventure here. |
+| `parent.code.export.note` | Sao chép mã này. Trên thiết bị khác, dán mã vào ô Nhập mã lưu. | Copy this code. On another device, paste it into the box “Import save code”. |
+| `parent.code.import.note` | Dán mã vào ô này. | Paste the code into this box. |
+| `parent.code.error.prefix` | Đây không phải mã hay tệp của Tre. | This is not a code or a file of Tre. |
+| `parent.code.error.json` | Đây không phải tệp của Tre, hoặc tệp bị hỏng. | This is not a file of Tre, or the file is damaged. |
+| `parent.code.error.format` | Đây không phải mã hay tệp của Tre. | This is not a code or a file of Tre. |
+| `research.share.file` | Lưu thành tệp | Save as a file |
+| `about.learn.lang-lieu` | hàng và cột, hình học, thời gian và phân số quanh nồi bánh chưng. | rows and columns, shapes, time, and fractions around the pot of bánh chưng. |
+| `about.free.title` | Miễn phí | It costs nothing |
+| `about.free` | Không có quảng cáo, không bán gì, không cần tài khoản. Không có dữ liệu nào rời khỏi máy này. | There are no ads, nothing to buy, and no account. No data leaves this device. |
+
+## The first story with the hands of the second one (#241)
+
+The first box of each work is shorter now, and the child does the first act after it. Please say each line aloud, as the person who speaks it.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `prob.share.box.each` | Mỗi bạn | Each |
+| `prob.share.box.rest` | Còn lại | Left over |
+| `prob.share.answer` | mỗi bạn {n}, còn lại {r} | {n} each, and {r} left over |
+| `prob.share.both` | Chia đều {n} quả cho {k} bạn. Mỗi bạn được mấy quả, và còn lại mấy quả? | Share {n} fruits equally among {k} friends. How many does each get, and how many are left over? |
+| `dlg.grandma.intro.nghe` | {name} ơi, cháu dậy rồi! Nghé con đang chờ cháu kìa. Cháu chạm vào nó đi. | {name}, you are awake! The little calf waits for you. Touch her. |
+| `dlg.grandma.intro.go` | Cụ già làng đang đợi cháu. Cháu chạm vào hình tròn có mặt cụ nhé. | The village elder waits for you. Touch the round picture with the elder's face. |
+| `dlg.elder.intro.n1` | Chào cháu {name}. Năm người tài giỏi đang cần cháu giúp. Cháu đến với ai trước cũng được. | Hello, {name}. Five people who are good at their work need your help. You can go to any of them first. |
+| `dlg.elder.trials.wait.n1` | Cháu đã giúp được vài người rồi. Đó là Năm Thử Thách của làng ta. | You helped some of them already. These are the Five Trials of our village. |
+| `dlg.elder.trials.wait.grow` | Không ai sinh ra đã là anh hùng. Như mầm tre, cháu lớn lên từng ngày. | Nobody is born a hero. Like a bamboo shoot, you grow a little each day. |
+| `dlg.teacher.trial.n1` | Các bạn trong lớp cần que tính. Con đặt {bundle} que lên chiếu nhé. | The children in my class need counting rods. Please put {bundle} rods on the mat. |
+| `dlg.teacher.trial.n1.groups` | Bó đầu tiên: {g} que. Con lấy một sợi dây ở rổ kia, rồi đặt que lên chiếu. | The first bundle: {g} rods. Take one band from that basket, then put the rods on the mat. |
+| `dlg.smith.trial.n1` | Thanh sắt đang nung trong lửa. Sắt đỏ rực thì cháu thả vào máng nước nhé. | The iron bar is in the fire. When it glows red, drop it into the water trough. |
+| `dlg.smith.trial.n1.color` | Bác cần {pieces} thanh sắt. Sắt đỏ như quả gấc thì cháu thả vào máng nước nhé. | I need {pieces} iron bars. When the iron is red like a gấc fruit, drop it into the water trough. |
+| `dlg.smith.trial.n4.fair` | Bấm nút lớn thì một thanh vào máng nước. Chạm vào cái giá thì thanh kia lên giá. | Press the big button, and one bar goes into the water trough. Tap the rack, and the other bar lies on it. |
+| `dlg.smith.trial.n1.pieces` | Bác cần {pieces} thanh sắt. Sắt đỏ rực thì cháu thả vào máng nước nhé. | I need {pieces} iron bars. When the iron glows red, drop it into the water trough. |
+| `dlg.smith.trial.n1.fair` | Hôm nay mình thử nhé. Hai thanh nóng như nhau: một thanh vào nước, một thanh lên giá. | Today we try something. Two bars are just as hot: one goes into the water, and one lies on the rack. |
+| `dlg.fisher.trial.n1` | Giúp chú bắt cá nhé. Cháu cắm tiếp cọc tới cái phao đỏ kia. | Please help me catch fish. Put stakes up to that red float. |
+| `dlg.fisher.trial.n1.half` | Giúp chú cắm cọc nhé. Từ bờ tới phao dài {x}. Mỗi khe dài một gậy rưỡi. | Please help me put the stakes. From the bank to the float is {x}. Each gap is one pole and a half long. |
+| `dlg.fisher.trial.n1.trees` | Giúp chú cắm cọc nhé. Từ bờ tới phao dài {k} gậy. Mỗi khe dài một gậy. | Please help me put the stakes. From the bank to the float is {k} poles. Each gap is one pole long. |
+| `dlg.fisher.trial.n1.measure` | Chú cắm một cọc rồi. Từ cọc này tới phao dài {k} gậy. Mỗi khe dài một gậy. | I put one stake already. From this stake to the float is {k} poles. Each gap is one pole long. |
+| `dlg.woodcutter.trial.n1` | Anh cần {parts} khúc tre dài bằng nhau. Em vạch phấn ở chỗ cần chặt nhé. | I need {parts} pieces of bamboo of the same length. Mark with chalk where I must cut. |
+| `dlg.woodcutter.trial.n1.unit` | Anh cần {part} cây tre để làm cầu. Em vạch phấn ở chỗ cần chặt nhé. | I need {part} of this bamboo for a bridge. Mark with chalk where I must cut. |
+| `dlg.woodcutter.trial.n1.equiv` | Anh cần {part} cây tre làm cầu, phần còn lại làm cọc. Em vạch phấn chỗ cần chặt nhé. | I need {part} of this bamboo for a bridge, and the rest for stakes. Mark with chalk where I must cut. |
+| `dlg.woodcutter.trial.n1.unlike` | {f:1/3} cây tre cho cái cầu, {f:1/4} cho hàng rào, phần còn lại cho bếp. Em vạch phấn nhé. | {f:1/3} of the bamboo for the bridge, {f:1/4} for the fence, and the rest for the kitchen. Mark it with chalk. |
+| `dlg.giong.north.n1` | [[an]] đã rút đi rồi, {name} ạ. Mình lên phía bắc, đến núi Sóc Sơn. Bạn đi cùng mình nhé. | The soldiers of [[an]] are gone, {name}. I ride north, to the hills of Sóc Sơn. Come with me. |
+| `share.mat.hero` | Chiếu của cháu | Your mat |
+| `share.of.hero` | chiếu của cháu | your mat |
+| `share.mat.nghe` | Chiếu của Nghé | Nghé's mat |
+| `share.of.nghe` | chiếu của Nghé | Nghé's mat |
+| `share.mat.giong` | Chiếu của Gióng | Gióng's mat |
+| `share.of.giong` | chiếu của Gióng | Gióng's mat |
+| `share.put` | {mat}: {n} bao. | {mat}: {n} sacks. |
+| `share.put.one` | {mat}: một bao. | {mat}: one sack. |
+| `share.more` | {mat} nhiều hơn. | {mat} has more. |
+| `share.more.back` | {mat} nhiều hơn. Cháu lấy một bao ở {from}, để lại trên đống nhé. | {mat} has more. Take one sack from {from} back to the pile. |
+| `share.more.move` | {mat} nhiều hơn. Cháu lấy một bao ở {from}, đặt sang {to} nhé. | {mat} has more. Take one sack from {from} to {to}. |
+| `day.meal.giong` | Cháu nhớ Gióng à? Bà cũng nhớ. Cháu ăn cơm đi, rồi bà kể chuyện Gióng nhé. | Do you miss Gióng? I miss him too. Eat your rice, and then I tell you about him. |
+| `raid.rule.five` | Đếm cột từ chỗ cháu đứng: cột này là năm. | Count the posts from where you stand: this one is five. |
+| `raid.posts.five` | Cháu đếm cột từ chỗ cháu đứng: năm, mười, mười lăm, hai mươi. | Count the posts from where you stand: five, ten, fifteen, twenty. |
+| `raid.sling.by` | Mỗi cột bấm nút lớn một lần. Cháu đếm thành tiếng nhé. | Press the big button one time for each post. Count aloud. |
+| `raid.trap.by` | Bẫy đặt ở cột {post}. Mỗi cột cháu bấm nút lớn một lần. | The trap goes at post {post}. Press the big button one time for each post. |
+| `exam.messenger.rule.table` | Có {n} câu thôi. Cháu kéo các thứ trên bàn để đếm nhé. | There are only {n} tasks. Pull the things on the table, and count with them. |
+| `scholar.tens` | {n} bó, {n} chục que. | {n} bundles: {n} tens of rods. |
+| `dlg.teacher.trial.n1.share` | Thầy có {n} que, chia đều cho {k} bàn học trò. Que thừa thì con bỏ vào hộp. | I have {n} rods. Share them equally among {k} desks of the pupils. Put the rods that are left over in the box. |
+| `dlg.teacher.trial.later.share` | Con đặt bó hay que lên từng bàn. Một bó đặt lên chiếu của thầy thì mở ra thành mười que. Xong thì đến chỗ thầy và bấm nút lớn. | Put bundles or rods on each desk. A bundle on my mat opens into ten rods. Then come to me and press the big button. |
+| `dlg.teacher.trial.n1.decimal` | Một bó lớn là mười bó, và thầy gọi nó là một. Một bó là một phần mười, một que là một phần trăm. Thầy cần {x} bó lớn. | A big bundle is ten bundles, and I call it one. A bundle is one tenth, and a rod is one hundredth. I need {x} big bundles. |
+| `dlg.teacher.trial.later.decimal` | Con buộc mười bó thành một bó lớn trên chiếu, rồi đặt bó lớn, bó và que lên bàn của thầy. Xong thì đến chỗ thầy và bấm nút lớn. | Tie ten bundles into a big bundle on the mat, then put big bundles, bundles, and rods on my table. Then come to me and press the big button. |
+| `mentor.nghe.ride` | Đường còn xa. Bạn chạm vào mình để cưỡi nhé! | It is still a long way. Touch me, and ride on my back! |

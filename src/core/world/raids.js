@@ -635,7 +635,9 @@ function tickEnemy(raid, e, dt, ctx, out) {
   // no gate, and so no torch).
   // No torch while the elder shows a throw (#151: the first torch came while a line of help was on
   // the screen).
-  if (kind.torch && raid.tools.includes('gate') && !raid.demo && e.cool <= 0 && d - gateD <= kind.torch.range && d - gateD > 1) {
+  // No torch before the enemy stood at its first post (#241): the child counts to this post first.
+  const came = !e.first || e.waited.includes(`post:${e.first}`);
+  if (kind.torch && came && raid.tools.includes('gate') && !raid.demo && e.cool <= 0 && d - gateD <= kind.torch.range && d - gateD > 1) {
     e.state = 'torch';
     e.t = kind.torch.tell;
     e.lit = raid.t;
@@ -655,7 +657,8 @@ function tickEnemy(raid, e, dt, ctx, out) {
     if (post) {
       e.waited.push(`post:${post.d}`);
       e.state = 'wait';
-      e.t = raid.stop;
+      // At its first post it stands also for the time of the far posts that it walked past: a near post is no less time.
+      e.t = raid.stop * (post.d === e.first ? 1 + raid.posts.filter((q) => q.d > e.first).length : 1);
       e.facing = faceTo(e, raid.wall);
       onLine(raid, e, post, out);
       out.push({ type: 'pause', id: e.id, post: post.d });

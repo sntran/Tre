@@ -536,3 +536,22 @@ I made these choices alone, because the release did not wait. Each one says what
 261. **A quick touch** does not take a bubble away. It must stay for a third of the time that the line needs to read. Is this right, or does a touch that does nothing feel broken?
 262. **English too.** In the English game the same page asks for an English voice. Do you want this?
 263. **Who records.** One person can record all 150 lines, and the page shows who speaks. But the numbers and the praise belong to bà, and each person of the village uses them. So the smith can say "Giỏi lắm!" with the voice of bà. Is this fine, or must only bà have recorded praise?
+
+## Choices for the save and the weak tablet (#240)
+
+264. **The card for the parents** comes one time, on the first page, when a child comes back after the first day of play. Is this the right moment, or must it wait for the end of the story?
+265. **On an iPad** the page on the home screen has its own empty storage. So the card has four steps (save the file, add the page, open it there, open the file), and not the two pictures of the issue. Is a parent willing to do four steps?
+266. **The simple picture.** On a slow tablet the game draws fewer points, fewer plants, and no shadows of people far away. It never takes a thing of a work away. Nobody tells the child. Must the parents see a word about it?
+267. **A save that is gone.** When the browser deleted the save, the first page says it kindly and asks for the file. It cannot know who deleted it. Is the line good for a family that has no file?
+
+## Choices for the first story (#241)
+
+268. **The name of Nghé** is in the first box that the child reads, and the child touches him before anybody gives a task. A press of the big button there goes on too, because some children only press. Is this right?
+269. **Ten sticks for K and grade 1.** Both bundles are made by hand: twenty sticks. From grade 2 on, one press takes the second bundle. Is the second bundle too long for a child of five?
+270. **The small faces at the edge** hide at the bridge at first, because the child must find the gap. They come after eight seconds with no act, or after five touches that lead nowhere. Is eight seconds too soon?
+271. **A post is five** in all raids from grade 3 on. The child counts "năm, mười, mười lăm" and the enemy stands at the third post. At K to grade 2 a post is one or two, as before. Is this "the numbers of the grade"?
+272. **Gióng takes off his iron armor** before he rides up the hill, and the child sees him and his horse on the way. In the old story he leaves the armor at the foot of the mountain. Is my order right?
+273. **The evening after the goodbye.** Bà says "Cháu nhớ Gióng à? Bà cũng nhớ." There is no work and no math on this evening. The drum comes on the next morning. Is one evening enough, or does a child need two?
+274. **The test of the messenger** has five tasks, each of another kind, and no shapes. The child moves the things on the table to count, and then it still types the number, because this is a test and not the village. Must the table itself be the answer?
+275. **The level in the test** starts with the best kind of task that the child did in the village. So each child has one easy start. Two mistakes do not end the test any more. Is this too kind for an exam?
+276. **A pull does an act.** The hot iron goes into the water, the chalk makes its mark, the straw rope ties the sticks, and a trap goes on the road, each with one pull. The standing bamboo and the bellows do not move: a pull there is a touch. Is there another thing that a child wants to pull?

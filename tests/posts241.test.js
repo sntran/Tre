@@ -56,3 +56,23 @@ test('from grade 3 on, a post of each raid stands for five, and the lines say it
   }
   assert.match(vi['raid.posts.five'], /năm, mười, mười lăm, hai mươi/);
 });
+
+test('a near first post gives no less time: the soldier stands there also for the far posts, and no torch flies before', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const raid = createRaid(raids, 'scouts', 1, null, [], { stop: 8, every: true, single: true, aimHold: true, seed, lastPost: 0 });
+    raid.hold = null;
+    let stood = 0;
+    let first = 0;
+    let light = null;
+    for (let i = 0; i < 120 / STEP && light === null; i++) {
+      light = stepRaid(raid, STEP, { hero: raid.wall, nghe: null })?.find?.((e) => e.type === 'light') ?? null;
+      const e = raid.enemies[0];
+      if (!e) continue;
+      first ||= e.state === 'wait' ? raid.posts.indexOf(postAt(raid, along(raid, e))) + 1 : 0;
+      if (e.state === 'wait') stood += STEP;
+    }
+    assert.ok(light, 'the torch comes at last');
+    const skipped = raid.posts.length - first;
+    assert.ok(first >= 2 && stood >= 8 * (1 + skipped) - 0.5, `seed ${seed}: post ${first}, ${stood.toFixed(1)} s before the torch`);
+  }
+});

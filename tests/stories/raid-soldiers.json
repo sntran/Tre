@@ -440,17 +440,11 @@
           }
         },
         {
-          "entity": "mat:share-nghe",
-          "gone": true
+          "entity": "mat:share-nghe"
         },
         {
           "text": {
             "shown": "share.result"
-          }
-        },
-        {
-          "hero": {
-            "holding": true
           }
         }
       ]
@@ -472,6 +466,10 @@
     },
     {
       "expect": [
+        {
+          "entity": "mat:share-nghe",
+          "gone": true
+        },
         {
           "hero": {
             "holding": true
