@@ -11,6 +11,7 @@ import { stemPlan, fracCut } from '../src/core/world/trials.js';
 import { layPlan } from '../src/core/world/zones.js';
 import { createRng } from '../src/core/rng.js';
 import { createI18n } from '../src/core/i18n.js';
+import { fracWord } from '../src/core/fracword.js';
 
 const wood = load('data/trials.json').trials.find((t) => t.id === 'woodcutter');
 const vi = createI18n(load('i18n/vi.json'), 'vi');
@@ -79,6 +80,8 @@ async function play(grade, marks, more = []) {
   });
   return { session, said, events, failures };
 }
+// The words of the part of a plan: each fraction that a plan can make has them (src/core/fracword.js).
+const words = ({ a, b }) => { const t = vi.t('woodcutter.part', { part: fracWord(a, b) }).replace(' cây tre.', ''); return t[0].toLowerCase() + t.slice(1); };
 const marksOf = (want) => want.slice(0, -1).map((_, i) => want.slice(0, i + 1).reduce((a, b) => a + b, 0));
 
 test('each grade gets its stem: the talk names the part in words, and a right cut is laid and counted, and its piece goes to the wood pile', async () => {
@@ -89,14 +92,14 @@ test('each grade gets its stem: the talk names the part in words, and a right cu
     const need = first.said.find((l) => l.key.startsWith('dlg.woodcutter.trial.n1'));
     assert.equal(need.key, `dlg.woodcutter.trial.n1.${form}`);
     assert.ok(!/\{|\d/.test(need.text), need.text);
-    assert.ok(need.text.includes(part ?? vi.t(`frac.${plan.a}.${plan.b}`)), need.text);
+    assert.ok(need.text.includes(part ?? words(plan)), need.text);
     const { session, said, events, failures } = await play(grade, marksOf(plan.want), [{ until: { event: 'chop', timeout: 40 } }, { press: { item: 'sticks' } }, { until: { event: 'pick', timeout: 10 } }, { press: { screenOf: 'woodpile' } }, { until: { event: 'trial', timeout: 120 } }]);
     assert.deepEqual(failures.map((f) => `${f.step}: ${f.message}`), [], `grade ${grade}: ${JSON.stringify(plan)}`);
     const skill = events.find((e) => e.type === 'skill');
     assert.deepEqual([skill.skill, skill.solved], [wood.levels[grade - 1].skill, true]);
     // Along the whole stem (grade 5), the line says what was counted (#138).
     const parts = said.filter((l) => l.key === 'woodcutter.part' || l.key === 'woodcutter.part.lays').map((l) => l.text);
-    const want = form === 'unlike' ? ['Khúc này đặt vừa ba lần dọc cây tre: mỗi khúc là một phần ba cây tre.', 'Khúc này đặt vừa bốn lần dọc cây tre: mỗi khúc là một phần tư cây tre.'] : [`${vi.t(`frac.${plan.a}.${plan.b}`)[0].toUpperCase()}${vi.t(`frac.${plan.a}.${plan.b}`).slice(1)} cây tre.`];
+    const want = form === 'unlike' ? ['Khúc này đặt vừa ba lần dọc cây tre: mỗi khúc là một phần ba cây tre.', 'Khúc này đặt vừa bốn lần dọc cây tre: mỗi khúc là một phần tư cây tre.'] : [`${words(plan)[0].toUpperCase()}${words(plan).slice(1)} cây tre.`];
     assert.deepEqual(parts, want, `grade ${grade}`);
     // The count of the lays: one fourth is "một, hai, ba, bốn".
     if (form === 'unit') assert.deepEqual(said.filter((l) => /^num\./.test(l.key)).map((l) => l.key), Array.from({ length: plan.b }, (_, i) => `num.${i + 1}`));

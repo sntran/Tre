@@ -66,10 +66,11 @@ export function createCarry(ctx, there) {
     if (paces >= PACE) paces = 0;
     if (calls && foot && !quiet && !ctx.voice()) call();
   }
+  // The target is no thing, so that no soft light lies on the cakes.
   function act(add) {
     const h = ctx.hero()?.position;
     if (!on() || !h || !getEntity(ctx.world(), POLE)) return;
-    add({ act: 'call', icon: 'talk', target: POLE, at: { ...h }, rank: 9, run: () => { calls = Math.min(CALLS, calls + 1); } }, 1);
+    add({ act: 'call', icon: 'talk', target: CALL, at: { ...h }, rank: 9, run: () => { calls = Math.min(CALLS, calls + 1); } }, 1);
   }
   function tick(dt) {
     if (!on()) { if (trail.length) clear(); return; }
