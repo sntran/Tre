@@ -13,7 +13,7 @@ export const DREAM = 'giac-mo';
 export const NIGHT = 19.6; // the hour when the two go to sleep
 export const MORNING = 30.2; // the first light of the next day
 const AT = Object.freeze({ child: [-3.6, 2.6], host: [4.8, 2.6], look: [0, 10] }); // in the evening and in the morning
-const VIEW = Object.freeze([[-8.2, 0], [8.2, 0], [0, -4.6, 6.6], [0, 10.6]]);
+export const VIEW = Object.freeze([[-8.2, 0], [8.2, 0], [0, -4.6, 6.6], [0, 10.6]]);
 // The dream: its mat, the two who look up, and the one who speaks, on a cloud before the sun. up: half blocks.
 const BED = Object.freeze({ at: [0, 3], size: [16.4, 16] });
 const FAIR = Object.freeze({ at: [0, 4.8], size: [16.4, 12.4] });
@@ -46,10 +46,27 @@ export function foodsOf(rng) {
   return list;
 }
 
+// The room for the night: the mat, the lamp, and the two places. Each night at his house is the same (#237).
+export const ROOM = Object.freeze({ person: LIEU, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, lamps: [[7.6, 9]], mat: BED, light: [[0, 2, 12, 0.95, 0.6]] });
+// The button for the bed: a press, or a touch on the place of the child on the mat, and the two lie down.
+export function toBed(table, then) {
+  table.begin({
+    key: 'sleep', act: 'rest', icon: 'mat', one: true, ask: LINES.sleep, told: LINES.sleep, show: () => 'bed',
+    spots: () => [{ id: 'bed', u: AT.child[0], v: AT.child[1] + 1.4, r: 3 }],
+    pick() { this.press(); return true; },
+    press() {
+      table.wait();
+      for (const [id, p] of [['hero', [AT.child[0] + 2.2, AT.child[1]]], [LIEU, AT.host]]) table.seat(id, ...p, { sit: false, lie: true, asleep: true, to: AT.look });
+      table.drop('lamp0');
+      then();
+    },
+  });
+}
+export const getUp = (table) => { for (const [id, p] of [['hero', AT.child], [LIEU, AT.host]]) table.seat(id, ...p, { to: AT.look }); };
+
 export function createDream(ctx) {
   let run = null;
-  const table = createTable(ctx, { id: DREAM, person: LIEU, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: () => (run?.asleep ? DREAM_VIEW : VIEW), lamps: [[7.6, 9]], mat: BED,
-    light: [[0, 2, 12, 0.95, 0.6]] });
+  const table = createTable(ctx, { id: DREAM, ...ROOM, view: () => (run?.asleep ? DREAM_VIEW : VIEW) });
   const { put, fly, say, begin, wait, later, after } = table;
   const ent = (id) => getEntity(ctx.world(), id);
   const cheer = (id, hops = 1) => { const e = ent(id); if (e) e.cheer = { t: 0, hops, wave: true, hop: 0.4 }; };
@@ -61,17 +78,9 @@ export function createDream(ctx) {
     table.open();
     wait();
     say(LINES.tired);
-    after(3.2, () => begin({
-      key: 'sleep', act: 'rest', icon: 'mat', one: true, ask: LINES.sleep, told: LINES.sleep, show: () => 'bed',
-      spots: () => [{ id: 'bed', u: AT.child[0], v: AT.child[1] + 1.4, r: 3 }],
-      pick() { this.press(); return true; },
-      press() {
-        wait();
-        for (const [id, p] of [['hero', [AT.child[0] + 2.2, AT.child[1]]], [LIEU, AT.host]]) table.seat(id, ...p, { sit: false, lie: true, asleep: true, to: AT.look });
-        table.drop('lamp0');
-        later(1.2, () => { run.to = 1; });
-        later(1.2 + RISE / 2, dream); // the paper covers the world now
-      },
+    after(3.2, () => toBed(table, () => {
+      later(1.2, () => { run.to = 1; });
+      later(1.2 + RISE / 2, dream); // the paper covers the world now
     }));
   }
 
@@ -181,7 +190,7 @@ export function createDream(ctx) {
     run.asleep = false;
     for (const k of ['troi', 'dat', 'laid0', 'laid1']) table.drop(k);
     put('mat', tetKey('chieu-lon', ...BED.size), ...BED.at, { turn: Math.PI / 4 });
-    for (const [id, p] of [['hero', AT.child], [LIEU, AT.host]]) table.seat(id, ...p, { to: AT.look });
+    getUp(table);
     const e = ent(run.light);
     if (e) e.hidden = true;
     table.rise(run.light);

@@ -21,7 +21,7 @@ export const PEOPLE = Object.freeze({
   // The prince: at the boat in the morning, and at his house in his own land.
   'lang-lieu': {
     greet: 'none', voice: 'man', nameKey: 'npc.lang-lieu.name', when: { flags: ['lang.way'], notFlags: ['lang.carry'] },
-    talk: [['lang.house', 'house'], ['lang.rice', 'rice'], ['lang.dream', 'night'], ['lang.first', 'first'], ['lang.wrap', 'wrap'], ['lang.pot', 'pot'], ['lang.round', 'pound'], ['lang.monkeys', 'monkeys'], ['lang.carry', 'go']]
+    talk: [['lang.house', 'house'], ['lang.rice', 'rice'], ['lang.dream', 'night'], ['lang.first', 'first'], ['lang.wrap', 'wrap'], ['lang.pot', 'pot'], ['lang.round', 'pound'], ['lang.monkeys', 'monkeys'], ['lang.slept', 'sleep'], ['lang.carry', 'go']]
       .map(([flag, id]) => ({ when: { notFlags: [flag] }, dialogue: `lieu.${id}` })),
   },
   // At the hall of the king.
@@ -89,7 +89,9 @@ export const QUESTS = Object.freeze([
   { id: 'lang-rice', titleKey: 'quest.lang.title', when: { flags: ['lang.way'], away: LAND }, steps: [
     { id: 'house', goalKey: 'quest.lang.house', done: { flags: ['lang.house'] }, target: 'lang-lieu' },
     { id: 'rice', goalKey: 'quest.lang.rice', done: { flags: ['lang.rice'] }, target: 'lang-lieu' },
-    ...[['night', 'dream'], ['first', 'first'], ['wrap', 'wrap'], ['pot', 'pot'], ['pound', 'round'], ['monkeys', 'monkeys'], ['go', 'carry']].map(([id, flag]) => ({ id, goalKey: `quest.lang.${id}`, done: { flags: [`lang.${flag}`] }, target: 'lang-lieu' })),
+    // A save from before the second night had a bed (#237) goes on without it.
+    ...[['night', 'dream'], ['first', 'first'], ['wrap', 'wrap'], ['pot', 'pot'], ['pound', 'round'], ['monkeys', 'monkeys'], ['sleep', 'slept', 'carry'], ['go', 'carry']]
+      .map(([id, flag, later]) => ({ id, goalKey: `quest.lang.${id === 'sleep' ? 'night' : id}`, done: later ? { any: [{ flags: [`lang.${flag}`] }, { flags: [`lang.${later}`] }] } : { flags: [`lang.${flag}`] }, target: 'lang-lieu' })),
     { id: 'court', goalKey: 'quest.lang.court', done: { flags: ['lang.choice'] }, target: 'hung-king' },
     { id: 'back', goalKey: 'quest.lang.back', done: { flags: ['lang.back'] }, target: 'lang-lieu-hill' },
   ] },
@@ -125,7 +127,8 @@ export const DIALOGUES = Object.freeze([
   talk('lieu.pot', line('lang-lieu', 'dlg.lang.pot.n1', { effects: act('pot') })),
   talk('lieu.pound', line('lang-lieu', 'dlg.lang.pound.n1', { mood: 'happy', effects: act('pound') })),
   talk('lieu.monkeys', line('lang-lieu', 'dlg.lang.monkey.n1', { mood: 'surprised' }), line('lang-lieu', 'dlg.lang.monkey.n2', { effects: act('monkeys') })),
-  talk('lieu.monkeys.won', line('lang-lieu', 'dlg.lang.monkey.won.n1', { mood: 'happy' }), line('lang-lieu', 'dlg.lang.monkey.won.n2', { effects: act('night') })),
+  talk('lieu.monkeys.won', line('lang-lieu', 'dlg.lang.monkey.won.n1', { mood: 'happy' }), line('lang-lieu', 'dlg.lang.monkey.won.n2', { effects: act('sleep') })),
+  talk('lieu.sleep', line('lang-lieu', 'dlg.lang.monkey.won.n2', { effects: act('sleep') })),
   // The day of the offering.
   talk('lieu.go', line('lang-lieu', 'dlg.lang.go.n1', { mood: 'happy' }), line('lang-lieu', 'dlg.lang.go.n2', { effects: act('carry', { set: 'lang.carry' }) })),
   talk('guard.go', line('king-guard', 'dlg.lang.guard.go', { mood: 'happy' })),

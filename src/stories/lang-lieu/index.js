@@ -10,6 +10,7 @@ import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAY
 import { createGuest, GUEST } from './guest.js';
 import { createChonGao } from './chon-gao/index.js';
 import { createDream, DREAM } from './dream.js';
+import { createSleep, SLEEP } from './sleep.js';
 import { createFirst, FIRST } from './first.js';
 import { createPound, POUND } from './pound.js';
 import { createOffer, OFFER } from './offer.js';
@@ -25,8 +26,6 @@ const WRAP = 'goi-banh';
 const POT = 'noi-banh';
 const RAID = 'monkeys';
 const DUSK = 17.6; // the hour when the monkeys come
-const DAWN = 30.3; // the morning after them
-const DARK = 21; // the sky at the middle of the short night
 const NOTES = Object.freeze({ 'lang.dream': 'lang:dream', 'lang.choice': 'lang:offer' }); // the prints of the notebook
 const MEETS = [-2.4, 1.2]; // half blocks from the child at the landing: bà stands there
 const MEET_TIME = 30; // seconds: then she walks home
@@ -45,7 +44,7 @@ export const langLieu = Object.freeze({
   dialogues: DIALOGUES,
   mats: [CENTRE, COURT, BED],
   things: THINGS,
-  works: { [GUEST]: createGuest, [RICE]: createChonGao, [DREAM]: createDream, [FIRST]: createFirst, [POUND]: createPound, [OFFER]: createOffer, [SEED]: createSeed },
+  works: { [GUEST]: createGuest, [RICE]: createChonGao, [DREAM]: createDream, [SLEEP]: createSleep, [FIRST]: createFirst, [POUND]: createPound, [OFFER]: createOffer, [SEED]: createSeed },
   create(ctx) {
     const is = (flag) => ctx.flag(flag);
     const set = (flag) => { ctx.profile.flags[flag] = true; ctx.save('story'); ctx.refresh(); ctx.hud(); };
@@ -109,7 +108,7 @@ export const langLieu = Object.freeze({
       pot: () => ctx.queue(() => ctx.works.open(POT, withLieu())),
       pound: () => play(POUND, 'lang.round'),
       monkeys: () => ctx.queue(() => sun(DUSK, 1.5, () => { if (!is('lang.monkeys')) ctx.raid(RAID); })),
-      night: () => ctx.queue(() => sun(DARK, 2, () => sun(DAWN, 3))),
+      sleep: () => play(SLEEP, 'lang.slept', { sun }),
       carry: () => { set('lang.carry'); carry.start(); },
       offer: () => play(OFFER, 'lang.choice'),
       tet: () => ctx.queue(() => tetOpen()),

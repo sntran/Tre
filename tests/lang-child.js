@@ -107,7 +107,7 @@ export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, 
 }
 
 // The flags of the story in their order: a child who came so far has them all.
-export const FLAGS = Object.freeze(['drum', 'king', 'guest', 'way', 'house', 'rice', 'dream', 'first', 'wrap', 'pot', 'round', 'monkeys', 'carry', 'hill', 'choice', 'back', 'given', 'seed', 'eve', 'night', 'end']);
+export const FLAGS = Object.freeze(['drum', 'king', 'guest', 'way', 'house', 'rice', 'dream', 'first', 'wrap', 'pot', 'round', 'monkeys', 'slept', 'carry', 'hill', 'choice', 'back', 'given', 'seed', 'eve', 'night', 'end']);
 export const flagsTo = (last) => Object.fromEntries(FLAGS.slice(0, FLAGS.indexOf(last) + 1).map((f) => [`lang.${f}`, true]));
 // A child who came so far, in the place of the next step.
 export function childAfter(last, { grade = 2, tet = null, now = 0 } = {}) {
@@ -136,6 +136,7 @@ const NEXT = {
       g.run(0.5);
     }
   },
+  slept: (g) => sit(g, LIEU, 'ngu-lai', 'slept'),
   carry(g) { g.run(8); g.meet(LIEU, () => g.done('carry'), { sec: 120 }); },
   hill: (g) => g.meet('npc:hung-king', () => g.done('hill'), { sec: 400 }),
   choice(g) {

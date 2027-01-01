@@ -24,7 +24,7 @@ const small = (id, at) => ({ at, clock: 540, steps: [{ do: { type: 'event', id }
 
 // Each work and each side work: where the child stands when it starts, and when it is done.
 // The things of the works at a mat.
-export const MAT = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao|lang-khach|giac-mo|banh-dau|gia-banh|dang-banh|gieo-thoc):/;
+export const MAT = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao|lang-khach|giac-mo|ngu-lai|banh-dau|gia-banh|dang-banh|gieo-thoc):/;
 
 export const WORKS = {
   'goi-banh': visit('goi-banh'),
