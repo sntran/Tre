@@ -5,6 +5,7 @@
 // A folder has index.js with one object, the story. Each part is optional but id and create:
 //   id              the name of the folder
 //   over(flags)     is the story over?
+//   on(flags)       is the child in the story now? Then the evenings are for it, and bà has no riddle
 //   mend(profile)   a save from an older game becomes a save of this one
 //   people          { <id>: a person as in data/npcs.json }; for a person who is there already: `when` is one more time
 //                   when the person is on the map, and the rules of `talk` come first
@@ -38,6 +39,9 @@ export const STORIES = Object.freeze([giong, langLieu]);
 
 // The days of the village start when the first story is over.
 export const daysOpen = (flags = {}) => STORIES[0].over(flags);
+
+// Is the child in a story that takes the evenings?
+export const storyOn = (flags = {}) => STORIES.some((s) => Boolean(s.on?.(flags)));
 
 // Put the people, the steps, and the talks of the stories into the data of the game, before the world is made.
 export function joinStories(data, stories = STORIES) {

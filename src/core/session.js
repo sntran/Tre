@@ -64,7 +64,7 @@ import { guideWay, GUIDE_FAILS, GUIDE_PRESSES, GUIDE_HINT } from './guide.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint, nextPlank } from './world/zones.js';
 import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS, TIGHT_GO } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
-import { viewSize, inView, VIEW } from '../world/view.js';
+import { viewSize, inView, inSafe, figureBox, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
 import { costOf } from '../world/stand.js';
 import { createEventGround } from './eventground.js';
@@ -379,6 +379,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     command: (c) => worldCommand(state, c), goTo: (p) => goTo(p, null, null, p, { exact: true }), screen: () => screen,
     calm: () => !raidOn() && !legend && !growing && !workKey() && !taskHere() && !puzzles.here() && !holdingPlank(),
     inSight: (p) => onScreen(p, hero().position) && !covered(p),
+    // The whole body is in the part of the screen that the buttons do not cover, so a finger finds it (#236).
+    inReach: (p) => inSafe(figureBox({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 }), { x: hero().position.x / 2, y: (hero().position.y ?? 0) / 2, z: hero().position.z / 2 }, { az: viewAz, size: NOTE_SCREEN }) && !covered(p),
   });
   // The folk riddles of the evening and the trick questions of the children (#103,
   // docs/RIDDLES.md): optional, and nothing in the story waits for them.
@@ -1844,6 +1846,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The end of the day (#213, dinnerScene in src/core/legend.js): bà, the hero, and Nghé at the mat with a lamp,
   // the food of the day, and the sleep in view. A child far from the house comes home first.
   const HOME_IN_VIEW = 60; // half blocks: the yard is on the screen, and its land is awake
+  let alone = null; // in the night of the sleep: each other person who comes into the yard goes again
   const YARD = [-3.4, 3.4]; // half blocks from the door of the house to the middle of the mat
   function supper() {
     const mat = { x: map.spawn.x * 2 + YARD[0], z: map.spawn.y * 2 + YARD[1] };
@@ -1869,12 +1872,23 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const eve = Math.max(from, midnight - DAY_MINUTES + (day.dusk[0] + (day.dusk[1] - day.dusk[0]) * DUSK_LIGHT) * 60);
     const night = Math.max(eve, midnight - 60);
     const { food, gift, line } = mealOf(profile.days?.done ?? [], dayDefs, { fish: Boolean(profile.days?.fish) });
-    // The small animals of the yard are not on the mat.
-    const away = query(state, 'position').filter((e) => /^(life|gift|home|event):/.test(e.id) && !e.hidden && distHb(e.position, mat) < MAT_CLEAR);
-    for (const e of away) e.hidden = true;
+    // The small animals of the yard are not on the mat, and only the family is in the yard (#236: a dark man stood at the
+    // jar while the child slept).
+    const family = new Set(['hero', 'npc:grandma', 'friend:nghe']);
+    const body = (e) => Boolean(e.person || e.schedule || e.folkChild) || /^(npc|folk|villager|way|event|title):/.test(e.id);
+    const away = new Set();
+    alone = () => {
+      for (const e of query(state, 'position')) {
+        if (e.hidden || family.has(e.id) || distHb(e.position, mat) >= (body(e) ? HOME_IN_VIEW : /^(life|gift|home):/.test(e.id) ? MAT_CLEAR : 0)) continue;
+        e.hidden = true;
+        away.add(e);
+      }
+    };
+    alone();
     const grandma = getEntity(state, 'npc:grandma') ?? addEntity(state, { id: 'npc:grandma', look: 'grandma', position: { x: mat.x, y: groundHb(mat.x, mat.z), z: mat.z, facing: 0 } });
     startScene(dinnerScene({ at: mat, hero: { ...hero().position }, camera: viewAz, clock: { from, eve, night, dawn: midnight + day.dawn[0] * 60, wake }, food, gift, line, ground: groundHb, ids: { grandma: grandma.id, nghe: nghe?.position ? nghe.id : null } }), () => {
       clearScene();
+      alone = null;
       for (const e of away) delete e.hidden;
       for (const e of [hero(), grandma, nghe]) for (const k of ['pose', 'sits', 'lie', 'asleep', 'arm', 'carry']) if (e && !(k === 'carry' && e.hands?.holds)) delete e[k];
       if (nghe?.follow) nghe.follow.trail = [];
@@ -3065,7 +3079,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The lines of a talk that come during the work, each one at the moment when it helps (#216: five or six boxes
   // came before the first act, "So much talk"). during: [{ on, n, zone, grade, textKey, names }] in the talk. on:
-  // 'put' (the n-th thing on a zone), 'skill' (the n-th try), or 'hold' (the first thing in the hands).
+  // 'put' (the n-th thing on a zone), 'kind' (a second kind of leaf is in the basket, and the healer said its count),
+  // 'skill' (the n-th try), or 'hold' (the first thing in the hands).
   // grade: { min, max }.
   let laterLines = null;
   const view0 = (def) => Object.values(def.nodes).find((n) => n.speaker && n.speaker !== 'narrator')?.speaker ?? null;
@@ -3089,8 +3104,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
   }
+  // First the count, then the next step (#236: "Xong thì cháu chạm vào bà" came after two bunches of three). With a
+  // second kind in the basket the child is done with the first one, and the line does not say if its number is right.
+  const KIND_WAIT = 2; // seconds after the count
+  const ONE_KIND = 5; // bunches of one kind: more than most baskets want, so the child needs the next step
+  let kindAt = 0;
   function stepLater() {
-    if (laterLines?.left.length && !screen && !busy && holding()) laterLine('hold');
+    if (!laterLines?.left.length || screen || busy) return;
+    if (holding()) laterLine('hold');
+    if (kindAt && state.tick >= kindAt) {
+      kindAt = 0;
+      laterLine('kind', { zone: 'basket' });
+    }
   }
   // The scene of a talk (scene: { up, beside }, #113: "Gióng talks!! … But Gióng is not here with
   // us, only his picture in the box."): the person who speaks gets up and stands beside the other
@@ -4459,7 +4484,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const hops = [];
       for (let k = 0; k < ducks.length; k += per) hops.push(ducks.slice(k, k + per));
       queue(() => openScreen({ screen: 'say' }, { speaker: def.person, textKey: def.lines.counted, params: { list }, ...(hops.length ? { hops } : {}) }));
-    } else say(def.lines.done, {}, null, def.person);
+    } else if (!works.has(id)) say(def.lines.done, {}, null, def.person); // a work says its own last line (#236)
     queue(() => { if (works.has(id)) works.end(id); else clearEvent(id); });
   }
   // The ferries of the map (layers.ferries): a boat that waits at the landing of side a. The boat
@@ -7258,6 +7283,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (what === 'put') {
       const n = basketCount(kind.slice(5));
       emit({ type: 'open', screen: 'callout', id: healer.id, textKey: oneKey('healer.count.kind', n), params: { n: { key: `num.${Math.min(150, n)}` }, herb: { key: `herb.name.${kind.slice(5)}` } } });
+      if ((basketKinds() === 2 || n >= ONE_KIND) && laterLines?.left.some((x) => x.on === 'kind')) kindAt ||= state.tick + Math.round(KIND_WAIT / STEP);
       // After three counts in a row, she also says the whole basket when it holds more than one kind
       // (#9: now each press puts a bunch, and the child hears only counts; the whole basket is what the
       // child compares with the recipe).
@@ -7371,13 +7397,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   let enough = null; // { key, at }
   function eventEnough(ev) {
     const z = SUMS.has(ev.zone) ? zoneOf(ev.zone)?.zone : null;
-    if (!z || !guideOn(z.task) || eventSum(z) !== getEntity(state, `zone:${z.task}`)?.zone.need) return;
+    if (!z || !(guideOn(z.task) || works.full(z.task.replace(/^trial-event-/, ''))) || eventSum(z) !== getEntity(state, `zone:${z.task}`)?.zone.need) return;
     const key = z.task.replace(/^trial-/, '');
     mentoring.hush(key);
     enough = { key, at: state.tick + Math.round(ENOUGH_WAIT / STEP) };
   }
   function stepEnough() {
-    if (!enough || screen || state.tick < enough.at) return;
+    if (!enough || screen || pending.length || verdicts.length || state.tick < enough.at) return;
     const { key } = enough;
     enough = null;
     const z = zoneOf(`${key}-place`)?.zone;
@@ -10394,7 +10420,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The person gave the extra things back, and the place holds the right number: the next press asks
       // the person again (#203: at the market the press put the extra rice on the mat again, for ever).
       const place = ev.type === 'roll' ? zoneOf(`event-${id}-place`)?.zone : null;
-      if (place && eventSum(place) === getEntity(state, `zone:${place.task}`)?.zone.need) readyFinish.add(place.task);
+      if (place && eventSum(place) === getEntity(state, `zone:${place.task}`)?.zone.need) {
+        readyFinish.add(place.task);
+        eventEnough({ zone: place.id });
+      }
       if (key) verdicts.push({ key, params: ev.n ? { n: { key: `num.${Math.min(150, ev.n)}` } } : {}, person: def.person, script: `script:event-${id}`, place: `event-${id}-place`, items: itemsAt(`event-${id}-place`) });
     }
     // The raid: the talks of the phases of the boss, the rice at the gate, and the end.
@@ -10687,6 +10716,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepAnvilSide();
     stepNearHeap();
     stepFaces();
+    alone?.();
     stepRooms();
     stepAfter();
     stepCame();

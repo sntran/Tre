@@ -3,7 +3,7 @@
 import { getEntity } from '../../core/world/state.js';
 import { task, putLine } from './rules.js';
 import { LINES, ROLL } from './data.js';
-import { cartAt, wayOut, rollStep } from './view.js';
+import { cartAt, lift, wayOut, rollStep } from './view.js';
 
 const ID = 'cart';
 const KEY = `event-${ID}`;
@@ -43,15 +43,20 @@ export function createCart(ctx) {
       const r = hole()?.rect;
       return r ? [{ x: (r.x0 + r.x1) / 2, y: ctx.env().groundY(r.x0 / 2, r.z0 / 2), z: (r.z0 + r.z1) / 2 }] : null;
     },
-    // The end: the cart rolls away, and then all its things go.
+    // The right stones lift the wheel, and the man comes at once, with no touch (#236: after the seventh stone there was
+    // silence, and the child had to find out that she must touch the man).
+    full: () => active() && sum() === work().need,
+    // The end: the cart rolls away with the words of the man, and then all its things go.
     end() {
       const c = cart();
       const m = man();
       const way = c && m && ctx.hero() ? wayOut(c.position, ctx.walkable) : null;
       if (!way || way.d < 4) {
-        ctx.clear(ID);
+        ctx.say(LINES.done, {}, null, man()?.person?.ref ?? 'carter');
+        ctx.queue(() => ctx.clear(ID));
         return;
       }
+      ctx.callout(m.id, LINES.done, {}, { happened: true });
       const from = { ...c.position };
       const at = (d) => ({ x: from.x + Math.sin(way.a) * d, y: from.y, z: from.z + Math.cos(way.a) * d });
       rolling = { t: 0, from, to: at(way.d), a: way.a, man: { ...m.position } };
@@ -62,6 +67,8 @@ export function createCart(ctx) {
       ctx.emit({ type: 'cartGoes', id: c.id, sound: 'clatter' });
     },
     tick(dt) {
+      // The wheel comes up with each stone, and it goes down when a stone leaves the hole.
+      if (active() && cart()) lift(cart(), sum() / work().need, ctx.env().groundY, dt);
       if (!rolling || ctx.busy()) return;
       rolling.t += dt;
       if (!cart() || !man() || rolling.t >= ROLL.time) {

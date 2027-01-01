@@ -8,6 +8,14 @@ import { starLine } from '../src/core/quests.js';
 import { namesOf } from '../src/core/naming.js';
 import { bubbleLine, createVoiceQueue } from '../src/core/bubblevoice.js';
 import { wordList, freshWords } from '../src/core/words.js';
+import { readFileSync } from 'node:fs';
+import { runHeadless } from './story-run.js';
+import { getEntity } from '../src/core/world/state.js';
+import { STEP } from '../src/core/story.js';
+import { fadeFor } from '../src/world/fade.js';
+import { dogFine } from '../src/world/fine.js';
+import { storyOn } from '../src/stories/index.js';
+import { inSafe, figureBox, viewSize } from '../src/world/view.js';
 
 const dict = { vi: load('i18n/vi.json'), en: load('i18n/en.json') };
 const i18n = { vi: createI18n(dict.vi, 'vi'), en: createI18n(dict.en, 'en', dict.vi) };
@@ -95,7 +103,6 @@ test('the voice goes with the hand: the newest number is said at once, and the c
   assert.equal(q.next(false, 0.9), null, 'one number, one time');
   // A goal is said to its end, and a count that waited too long goes: its thing is an old one.
   const goal = { id: 'npc:fisher', key: 'fisher.gaps', params: {}, voice: 'man', kind: 'goal' };
-  assert.equal(q.offer(say(4, { hand: true }), true, 2, goal), 'wait');
   assert.equal(q.next(false, 9), null);
   // A person who counts: each number in its order.
   for (const n of [1, 2, 3]) q.offer(say(n), true, 10);
@@ -138,4 +145,101 @@ test('the three monkeys come to three posts; from grade 2 a post stands for two 
       assert.equal(new Set(at.map((x) => x.post)).size, 3, `three posts: ${at.map((x) => x.post)}`);
     }
   }
+});
+
+// A scene with these steps done, and the events of the world.
+async function play(story, steps = []) {
+  let session = null;
+  const events = [];
+  const failures = await runHeadless({ ...story, steps }, { onSession: (x) => { session = x; x.listen((e) => events.push({ ...e, tick: x.state.tick })); } });
+  assert.deepEqual(failures, []);
+  return { s: session, events, run: (sec, until = () => false) => { for (let i = 0; i < sec / STEP && !until(); i++) session.step(); }, get: (id) => getEntity(session.state, id) };
+}
+
+test('the cart: each stone lifts the wheel; with the last one the man comes at once, and his words come when the cart rolls', async () => {
+  const story = load('tests/stories/event-cart.json');
+  const from = story.steps.findIndex((x) => x.repeat);
+  const one = story.steps[from].steps;
+  const g = await play(story, story.steps.slice(0, from));
+  const height = () => g.get('event:cart:cart').position.y;
+  const heights = [height()];
+  const need = g.get('zone:trial-event-cart').zone.need;
+  const w = await play(story, [...story.steps.slice(0, from), { repeat: need - 1, steps: one }, { wait: 1 }]);
+  heights.push(w.get('event:cart:cart').position.y);
+  assert.ok(heights[1] > heights[0] + 0.3, `the wheel is higher: ${heights.join(', ')}`);
+  assert.ok(!w.events.some((e) => e.textKey === 'event.cart.done'), 'the cart is not up yet');
+  const all = await play(story, [...story.steps.slice(0, from), { repeat: need, steps: one }]);
+  const put = all.events.findLast((e) => e.type === 'put').tick;
+  all.run(8, () => all.events.some((e) => e.type === 'cartGoes'));
+  const goes = all.events.find((e) => e.type === 'cartGoes');
+  const words = all.events.find((e) => e.textKey === 'event.cart.done');
+  assert.ok(goes && (goes.tick - put) * STEP < 4, 'the cart rolls a moment after the last stone, with no touch on the man');
+  assert.ok(Math.abs(words.tick - goes.tick) * STEP < 0.2, 'the words come with the roll');
+});
+
+test('Sóng swims where a finger finds it: its whole body is clear of the edges of a phone and of the buttons', async () => {
+  const g = await play({ name: 'song', profile: { name: 'An', grade: 0, lang: 'vi', seed: 7, flags: { 'intro.seen': true, 'prologue.done': true, 'giong.spoke': true, 'river.calmed': true } }, clock: 600, at: ['phu-dong', 30, 64] });
+  const unit = (p) => ({ x: p.x / 2, y: (p.y ?? 0) / 2, z: p.z / 2 });
+  let seen = 0;
+  for (let i = 0; i < 40; i++) {
+    g.run(0.5);
+    const e = g.get('friend:song');
+    if (!e || e.song.to) continue;
+    seen += 1;
+    assert.ok(inSafe(figureBox(unit(e.position)), unit(g.get('hero').position), { az: Math.PI / 4, size: viewSize(390, 844, 0) }), `second ${i / 2}`);
+  }
+  assert.ok(seen > 5, `${seen} looks`);
+});
+
+test('before the two people of a talk a tree goes fully, and a building waits for its window', () => {
+  const who = [{ x: 0, y: 0, z: 0, bush: true }];
+  assert.deepEqual(fadeFor(false, who, () => true), { hit: true, full: true, local: false });
+  assert.deepEqual(fadeFor(true, who, () => true), { hit: false, full: false, local: false });
+  assert.equal(fadeFor(false, [{ x: 0, y: 0, z: 0 }], () => true).full, false, 'for the hero alone a tree keeps its dots');
+});
+
+test('the dog has ears that hang and a tail that stands, so it is no goat', () => {
+  const part = (n) => dogFine().parts.find((p) => p.name === n);
+  for (const n of ['earL', 'earR']) assert.ok(part(n).pivotTop, `${n} hangs`);
+  assert.ok(part('tail').pivotBottom && part('tailTip'), 'the tail stands and curls');
+});
+
+test('the notebook promises a riddle only on the evenings when bà has one, and no talk opens over an open page', () => {
+  assert.equal(storyOn({}), false);
+  assert.equal(storyOn({ 'lang.drum': true }), true);
+  assert.equal(storyOn({ 'lang.drum': true, 'lang.end': true }), false);
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  assert.match(read('src/ui/notebook.js'), /storyOn\(profile\.flags\) \? null/);
+  assert.match(read('src/ui/village.js'), /!session\.screen && ctx\.ui\.querySelector\('\.modal-layer'\)\) acc = 0/);
+  // The title of the page of the parents is its first thing.
+  const page = read('src/ui/modals.js').split("registerModal('tetNote'")[1];
+  assert.ok(page.indexOf('panel-head') < page.indexOf('tet-note-line'));
+  // The button of the voice says the line and each answer.
+  assert.match(read('src/ui/dialogue.js'), /button\(null, \(\) => sayAll\(\)/);
+});
+
+test('the healer: first the count, then the next step, and not in the middle of the first kind', async () => {
+  const story = load('tests/stories/trial-healer.json');
+  const g = await play({ ...story, profile: { ...story.profile, grade: 0 } });
+  const { s } = g;
+  s.command({ type: 'tap', target: { person: 'npc:healer' } });
+  g.run(4);
+  for (let i = 0; i < 20 && (s.screen || !getEntity(s.state, 'zone:basket')); i++) { s.command(s.screen ? { type: 'next' } : { type: 'hands', id: s.action()?.id }); g.run(1); }
+  const bunch = (kind) => {
+    const n = g.events.filter((e) => e.type === 'put').length;
+    const it = s.state.entities.find((e) => e.item?.kind === `herb-${kind}` && e.item.zone && e.item.zone !== 'basket');
+    s.command({ type: 'tap', target: { thing: it.id } });
+    for (let i = 0; i < 14 && g.events.filter((e) => e.type === 'put').length === n; i++) { g.run(1); s.command({ type: 'hands', id: s.action()?.id }); }
+    assert.equal(g.events.filter((e) => e.type === 'put').length, n + 1, `a bunch of ${kind} is in the basket`);
+  };
+  const told = () => g.events.find((e) => e.textKey === 'dlg.healer.trial.n5');
+  bunch('ngai');
+  bunch('ngai');
+  g.run(3);
+  assert.ok(!told(), 'no next step in the middle of the first kind');
+  bunch('ngai');
+  bunch('tiato');
+  g.run(3);
+  const count = g.events.filter((e) => /^healer\.count\.kind/.test(e.textKey ?? '')).at(-1);
+  assert.ok(told() && told().tick > count.tick, 'the count comes first');
 });

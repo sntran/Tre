@@ -7,6 +7,7 @@ import { speak } from './speak.js';
 import { portraitCanvas } from './portraits.js';
 import { printFraming } from '../world/figures.js';
 import { endSection } from './storyend.js';
+import { storyOn } from '../stories/index.js';
 import { notebookOf, notebookCount, printArt, sentSkills } from '../core/notebook.js';
 
 // The print of an entry: the figure of its look, the picture of a place, or of a subject.
@@ -53,11 +54,12 @@ function riddlePage(profile, { speakOnTap, curriculum }) {
   const r = profile.riddles ?? {};
   const say = (key) => (speakOnTap ? button(t('note.riddle.say'), () => speak('riddle.again', { riddle: { key } }, { force: true }), { cls: 'btn paper small' }) : null);
   const open = r.open ? h('div', { class: 'note-riddle open' }, [h('p', { class: 'note-riddle-head', text: t('note.riddle.open') }), h('p', { class: 'note-riddle-text', text: t(`riddle.${r.open.id}`) }), say(`riddle.${r.open.id}`)])
-    : h('p', { class: 'note-riddle-none', text: t('note.riddle.none') });
+    : storyOn(profile.flags) ? null : h('p', { class: 'note-riddle-none', text: t('note.riddle.none') }); // no promise in a story (#236)
   const found = (r.found ?? []).map((f) => h(speakOnTap ? 'button' : 'div', { class: 'note-card riddle', ...(speakOnTap ? { type: 'button', onclick: () => speak(`riddle.${f.id}.name`, {}, { force: true }) } : {}) }, [
     h('span', { class: 'note-name', text: t(`riddle.${f.id}.name`) }),
     curriculum ? h('span', { class: 'note-skill', text: t(`note.riddle.${f.how}`) }) : null,
   ]));
+  if (!open && !found.length) return null;
   return h('section', { class: 'note-page riddles' }, [h('h3', {}, [t('note.riddles')]), open, found.length ? h('div', { class: 'note-grid' }, found) : null]);
 }
 

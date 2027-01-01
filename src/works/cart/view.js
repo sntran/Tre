@@ -5,7 +5,16 @@ import { ROLL } from './data.js';
 
 // The cart in the mud at a spot of the road ([x, y] in cells).
 export function cartAt(id, [x, y], day, ground, chunk) {
-  return { id: `event:${id}:cart`, chunk, dayEvent: { id, day, at: [x, y] }, position: { x: x * 2 + 1, y: ground - 0.5, z: y * 2 + 1, facing: 0.3 }, solid: { r: 2.2 }, look: 'cart' };
+  return { id: `event:${id}:cart`, chunk, dayEvent: { id, day, at: [x, y] }, position: { x: x * 2 + 1, y: ground - SUNK, z: y * 2 + 1, facing: 0.3 }, solid: { r: 2.2 }, look: 'cart' };
+}
+
+// How deep the wheel is in the mud: with no stone SUNK half blocks, and with the right stones it stands on them.
+const SUNK = 0.5;
+const LIFT = 1.2; // half blocks a second
+export function lift(cart, part, groundY, dt) {
+  const up = groundY(cart.position.x / 2, cart.position.z / 2) - SUNK * (1 - Math.max(0, Math.min(1, part)));
+  const d = up - cart.position.y;
+  cart.position.y += Math.sign(d) * Math.min(Math.abs(d), LIFT * dt);
 }
 
 // The way with the most open ground, and then the smallest turn of the cart: { a (its angle), d (half blocks) }.
@@ -28,7 +37,7 @@ export function rollStep(r, cart, man, hero, dt, groundY) {
   const spin = Math.atan2(Math.sin(r.a - r.from.facing), Math.cos(r.a - r.from.facing));
   const x = r.from.x + (r.to.x - r.from.x) * k;
   const z = r.from.z + (r.to.z - r.from.z) * k;
-  Object.assign(cart.position, { x, z, y: Math.max(groundY(x / 2, z / 2) - (k < 0.15 ? 0.5 * (1 - k / 0.15) : 0), 0), facing: r.from.facing + spin * turned });
+  Object.assign(cart.position, { x, z, y: groundY(x / 2, z / 2), facing: r.from.facing + spin * turned });
   if (r.t < ROLL.wave) {
     // The place of the man: at the left side of the cart, one step behind its middle.
     const beside = { x: x + Math.cos(r.a) * 2.6 - Math.sin(r.a) * 1, z: z - Math.sin(r.a) * 2.6 - Math.cos(r.a) * 1 };

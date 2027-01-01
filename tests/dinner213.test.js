@@ -181,3 +181,25 @@ test('a touch on the pot of bà in the evening starts the dinner, and a child fa
   far.run(1);
   assert.equal(far.s.legend()?.id, 'dinner');
 });
+
+test('in the night only the family is in the yard: a person at the jar goes home, and is there again in the morning (#236)', async () => {
+  const { addEntity } = await import('../src/core/world/state.js');
+  const w = await evening(['loco', 'cart']);
+  const { s, h } = w;
+  const at = { ...h.position };
+  addEntity(s.state, { id: 'npc:guard', person: { ref: 'guard' }, look: 'soldier', keep: true, position: { x: at.x - 4, y: at.y + 2, z: at.z - 4, facing: 0 } });
+  const family = new Set(['hero', 'npc:grandma', 'friend:nghe']);
+  const view = () => s.state.entities.filter((e) => e.position && !e.hidden && (e.person || /^(npc|folk|villager|way|event):/.test(e.id)) && !family.has(e.id) && Math.hypot(e.position.x - at.x, e.position.z - at.z) < 40).map((e) => e.id);
+  assert.ok(view().includes('npc:guard'), 'the man is there before the meal');
+  s.command({ type: 'tap', target: { person: 'npc:grandma' } });
+  w.run(12, () => s.action()?.act === 'talk' && !h.route);
+  if (!s.legend()) s.command({ type: 'hands', id: s.action()?.id });
+  w.run(3, () => Boolean(s.legend()));
+  assert.ok(s.legend(), 'the meal');
+  for (let i = 0; i < 60 && s.legend(); i++) {
+    assert.deepEqual(view(), [], `second ${i / 2} of the evening`);
+    w.run(0.5);
+  }
+  assert.equal(s.legend(), null);
+  assert.ok(!getEntity(s.state, 'npc:guard')?.hidden, 'in the morning he is there again');
+});

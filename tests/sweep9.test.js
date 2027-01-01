@@ -159,21 +159,16 @@ test('the cart and the flood: a put says only the number before the help, and wi
   assert.equal(load('i18n/vi.json')['event.flood.put.over'], '{n} thùng. Thừa rồi!');
   assert.equal(putLine(LINES, 5, 4, true), 'event.cart.put.over');
   assert.equal(putLine(LINES, 5, 4, false), 'event.cart.put');
-  // The story brings three stones, and then two more for a hole of four. With the help on, the fourth stone is the end:
-  // the carter comes, and no stone goes in after "Đủ rồi!" (#230).
+  // The story brings three stones, and then one more for a hole of four: the fourth stone is the end, with the help and
+  // with no help (#230, #236). Only with the help does the carter say that it is enough.
   for (const helped of [false, true]) {
     const keys = [];
-    const failures = await runHeadless(load('tests/stories/event-cart.json'), { onSession: (x) => x.listen((e) => {
+    assert.deepEqual(await runHeadless(load('tests/stories/event-cart.json'), { onSession: (x) => x.listen((e) => {
       if (helped && e.type === 'pick') getEntity(x.state, 'zone:trial-event-cart').zone.helped = true;
       if (e.type === 'open' && /^event\.cart\.(put|done)/.test(e.textKey ?? '')) keys.push(e.textKey);
-    }) });
-    if (helped) {
-      assert.deepEqual(keys.slice(-2), ['event.cart.put.enough', 'event.cart.done']);
-      continue;
-    }
-    assert.deepEqual(failures, []);
-    const puts = keys.filter((k) => k !== 'event.cart.done');
-    assert.ok(puts.length >= 5 && puts.every((k) => k === 'event.cart.put'), keys.join(' '));
+    }) }), []);
+    assert.deepEqual(keys.slice(-2), [helped ? 'event.cart.put.enough' : 'event.cart.put', 'event.cart.done']);
+    assert.ok(keys.length >= 5 && keys.slice(0, -2).every((k) => k === 'event.cart.put'), keys.join(' '));
   }
 });
 
@@ -237,7 +232,10 @@ test('the full ferry riddle: a press with nothing in the boat takes the nearest 
 
 test('the staffs: the presser, who listens to the count after two same answers, makes the staffs with no loop of fails', async () => {
   const story = load('tests/stories/staffs-star.json');
-  const out = await playScene(story, { scene: 'staffs-star', kind: 'presser', commands: 80 });
-  assert.deepEqual(out.findings.map((f) => `${f.law}: ${f.detail}`), []);
-  assert.ok(out.lines.some((l) => /^dlg\.woodcutter\.staffs\.done/.test(l.key)), 'the staffs are done');
+  // Three robots with other cuts (#236: one robot with 80 presses was a matter of luck).
+  for (const seed of [1, 2, 3]) {
+    const out = await playScene(story, { scene: 'staffs-star', kind: 'presser', seed });
+    assert.deepEqual(out.findings.map((f) => `${f.law}: ${f.detail}`), []);
+    assert.ok(out.lines.some((l) => /^dlg\.woodcutter\.staffs\.done/.test(l.key)), `the staffs are done, robot ${seed}`);
+  }
 });

@@ -14,7 +14,11 @@
     }
   },
   "clock": 540,
-  "at": ["phu-dong", 14.5, 80.5],
+  "at": [
+    "phu-dong",
+    14.5,
+    80.5
+  ],
   "steps": [
     {
       "do": {
@@ -88,7 +92,11 @@
         }
       ]
     },
-    { "press": { "entity": "event:cart" } },
+    {
+      "press": {
+        "entity": "event:cart"
+      }
+    },
     {
       "until": {
         "event": "open",
@@ -124,7 +132,7 @@
       "read": true
     },
     {
-      "repeat": 2,
+      "repeat": 1,
       "steps": [
         {
           "press": {
@@ -150,39 +158,10 @@
         }
       ]
     },
-    { "press": { "entity": "event:cart" } },
     {
       "until": {
-        "event": "open",
-        "with": {
-          "screen": "say"
-        },
-        "timeout": 30
-      }
-    },
-    {
-      "expect": [
-        {
-          "text": {
-            "shown": "event.cart.over"
-          }
-        },
-        {
-          "event": "roll"
-        }
-      ]
-    },
-    {
-      "read": true
-    },
-    { "press": { "entity": "event:cart" } },
-    {
-      "until": {
-        "event": "open",
-        "with": {
-          "screen": "say"
-        },
-        "timeout": 30
+        "event": "cartGoes",
+        "timeout": 8
       }
     },
     {
@@ -209,9 +188,6 @@
           }
         }
       ]
-    },
-    {
-      "read": true
     },
     {
       "expect": [

@@ -21,8 +21,9 @@ registerModal('tetNote', (ctx, cmd = {}) => new Promise((resolve) => {
   const voice = speaker ? voiceOf(speaker.replace(/^npc:/, ''), { npcs: ctx.data.npcs?.npcs, friends: ctx.data.friends?.friends, voices: ctx.data.game?.voices }, ctx.profile) : null;
   const say = () => speak(line, null, { voice, force: true });
   layer.append(h('div', { class: 'panel tet-note' }, [
-    line ? h('button', { class: 'tet-note-line', type: 'button', onclick: say }, [portraitCanvas(ctx, ctx.data.figures.figures.grandma, { size: 64 }), h('span', { text: t(line) })]) : null,
+    // The title is the top of the page (#236: under the line of bà it lay over her box).
     h('div', { class: 'panel-head' }, [h('h2', { text: t('parent.tet.title') })]),
+    line ? h('button', { class: 'tet-note-line', type: 'button', onclick: say }, [portraitCanvas(ctx, ctx.data.figures.figures.grandma, { size: 64 }), h('span', { text: t(line) })]) : null,
     ...tetLines(ctx.profile, cmd.cakes).map((text) => h('p', { text })),
     button(t('ui.ok'), close, { cls: 'btn big red' }),
   ]));

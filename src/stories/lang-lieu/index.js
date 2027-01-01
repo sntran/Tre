@@ -37,6 +37,7 @@ const SOW_RANK = -28; // the field around the place is never the act of the butt
 export const langLieu = Object.freeze({
   id: 'lang-lieu',
   over: (flags) => Boolean(flags['lang.end']),
+  on: (flags) => Boolean(flags['lang.drum']) && !flags['lang.end'],
   parent: { practice: ['chon-gao', 'goi-banh', 'noi-banh', 'cat-banh'] },
   people: PEOPLE,
   places: PLACES,

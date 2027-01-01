@@ -39,6 +39,7 @@
 //   seatLeft()      the place of the child at the mat while the child stands away from it (its star is there), or null
 //   after(id)       another work is done, and this work opened it: true when this work goes on from there (#223)
 //   festive()       is it Tết in the village now? Then no rain falls (#228)
+//   full()          is the thing right now, so that the person comes at once (#236)?
 //   end(why)        the end: 'done', 'away', or 'stop'
 //   state()         where the work is now, for the tests and the robots; it changes nothing
 //   save()          what a save keeps of the open work, or null; load(saved) brings it back
@@ -93,6 +94,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     takers: (id) => list.flatMap((w) => (w.sits?.() ? w.takers?.(id) ?? [] : [])),
     place: (id, p) => works.get(id)?.place?.(p) ?? null,
     drag: (from, to) => list.some((w) => w.sits?.() && Boolean(w.drag?.(from, to))),
+    full: (id) => Boolean(works.get(id)?.full?.()),
     commit: (id) => works.get(id)?.commit?.() ?? null,
     event: (ev) => { for (const w of list) w.event?.(ev); },
     help: (by = 'hand') => Boolean(now()?.[1].help?.(by)),

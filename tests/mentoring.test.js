@@ -24,15 +24,30 @@ test('every move is logged with the outcome of the next commit', async () => {
   assert.equal(end.profile.mentors['event-cart'].worked.stuck.demo, 1);
 });
 
-test('a hole that is right after the stones over the need rolled back gets no example (#230)', async () => {
+test('a hole that is right after the stones over the need rolled back gets no example, and the cart rolls (#230, #236)', async () => {
   const seen = [];
+  let session = null;
+  let quick = false;
+  // A quick child: the hole is right, and before the man comes one more stone is in it.
+  const more = (ev) => {
+    if (ev.type === 'open') seen.push(ev.textKey);
+    if (ev.type !== 'put' || quick) return;
+    const place = getEntity(session.state, 'zone:event-cart-place').zone;
+    const pile = getEntity(session.state, 'zone:event-cart-pile').zone;
+    const sum = place.items.reduce((a, id) => a + getEntity(session.state, id).item.size, 0);
+    if (sum !== getEntity(session.state, 'zone:trial-event-cart').zone.need) return;
+    quick = true;
+    const id = pile.items.pop();
+    getEntity(session.state, id).item.zone = place.id;
+    place.items.push(id);
+  };
   const all = { ...story('mentor-cart') };
   const from = all.steps.findIndex((s) => s.repeat);
-  const every = { repeat: 7, steps: all.steps[from].steps.map((s) => (s.press?.item ? { press: { item: 'stones' } } : s)) };
-  all.steps = [...all.steps.slice(0, from), every, { press: { entity: 'event:cart' } }, { until: { event: 'open', with: { screen: 'say' }, timeout: 30 } }, { read: true }, { wait: 12 },
-    { press: { entity: 'event:cart' } }, { until: { event: 'open', with: { screen: 'say' }, timeout: 30 } }, { expect: [{ text: { shown: 'event.cart.over' } }, { text: { shown: 'event.cart.done' } }] }];
-  assert.deepEqual(await runHeadless(all, { onSession: (s) => s.listen((ev) => { if (ev.type === 'open') seen.push(ev.textKey); }) }), []);
-  assert.ok(!seen.includes('mentor.demo'), 'no second cart after a work that is right');
+  const one = (size) => all.steps[from].steps.map((s) => (s.press?.item ? { press: { item: 'stones', size } } : s));
+  all.steps = [...all.steps.slice(0, from), ...one(5), ...one(5), ...one(2), ...one(2), { press: { entity: 'event:cart' } }, { until: { event: 'open', with: { screen: 'say' }, timeout: 30 } }, { read: true },
+    { until: { event: 'cartGoes', timeout: 12 } }, { expect: [{ text: { shown: 'event.cart.over' } }, { text: { shown: 'event.cart.done' } }] }];
+  assert.deepEqual(await runHeadless(all, { onSession: (s) => { session = s; s.listen(more); } }), []);
+  assert.ok(quick && !seen.includes('mentor.demo'), 'no second cart after a work that is right');
 });
 
 test('a wave before any try gets "try first" and no hint; the ask is logged', async () => {

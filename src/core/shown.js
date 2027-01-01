@@ -3,7 +3,7 @@
 //
 // deps: profile, world(), env(), emit, hero(), view() (the angle of the view), command(cmd), goTo(point),
 // calm() (no raid, no work, and no riddle here), screen() (the open screen, or null), inSight(point) (on the
-// screen, and not behind a house).
+// screen, and not behind a house), inReach(point) (the whole body is clear of the edges and the buttons).
 
 import { addEntity, removeEntity, getEntity } from './world/state.js';
 import { STEP } from './world/step.js';
@@ -67,10 +67,11 @@ export function createShown(deps) {
         // Not behind the hero, and not in front of the hero (the hero covers it, or it covers the hero).
         const side = Math.abs((q.x - h.x) * Math.cos(deps.view()) - (q.z - h.z) * Math.sin(deps.view()));
         if (side < 3 || !deps.inSight(q)) continue;
-        out.push({ ...q, r });
+        out.push({ ...q, r, reach: deps.inReach(q) });
       }
     }
-    return out;
+    // First the places where a finger finds it (#236: at the edge and under the stick, two of three touches missed).
+    return out.some((q) => q.reach) ? out.filter((q) => q.reach) : out;
   }
   const facing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
   let talk = false; // Sóng is in a talk now
@@ -83,7 +84,7 @@ export function createShown(deps) {
     const spots = songSpots();
     const h = hero().position;
     let e = getEntity(world(), SONG);
-    if (!e || dist(e.position, h) > SONG_SPOTS.at(-1) || !deps.inSight(e.position)) {
+    if (!e || dist(e.position, h) > SONG_SPOTS.at(-1) || !deps.inSight(e.position) || (!deps.inReach(e.position) && spots[0]?.reach)) {
       const q = spots[0] ?? null;
       if (!q) return;
       if (e) removeEntity(world(), SONG);
@@ -167,7 +168,7 @@ export function createShown(deps) {
     const next = songSpots().filter((q) => dist(q, e.position) > 3 && straight(e.position, q)).sort((a, b) => a.r - b.r || dist(a, e.position) - dist(b, e.position))[0];
     if (next) s.to = { x: next.x, z: next.z };
     // The hero went on along the river, and Sóng is out of the view: it comes up beside the hero.
-    else if (!deps.inSight(e.position)) removeEntity(st, SONG);
+    else if (!deps.inSight(e.position) || (!deps.inReach(e.position) && songSpots()[0]?.reach)) removeEntity(st, SONG);
   }
   // A tap on Sóng: a jump, a splash, and a happy sound.
   function tapSong() {

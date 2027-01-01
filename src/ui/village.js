@@ -1229,6 +1229,9 @@ export async function mountVillage(ctx, params = {}) {
     acc += dt * (book?.speed ?? 1);
     // The finger of the storybook moves to a tap: the world waits for it.
     if (book?.hold) acc = 0;
+    // A page that the child opened (the menu, the notebook) lies over the village: the world waits for it, so that no
+    // talk box opens over the page (#236).
+    if (!session.screen && ctx.ui.querySelector('.modal-layer')) acc = 0;
     while (acc >= STEP && alive) {
       acc -= STEP;
       session.step();
@@ -1357,8 +1360,11 @@ export async function mountVillage(ctx, params = {}) {
     // the person of a talk too.
     const heroBody = heroWin.open || talkWin.open ? bodyPoints(heroAt).slice(1) : [];
     if (heroWin.open || talkWin.open) heroAt = { ...heroAt, work: true };
-    const talker = talkWin.open ? talkPerson() : null;
-    const told = talker ? [...bodyPoints(talker), ...heroBody] : heroBody;
+    // In each talk nothing stands before the two people (#236: the bamboo beside the house of bà stood over her and the
+    // child as dots). A roof still waits for its window.
+    const talker = talkPerson();
+    const told = [...(talker ? (talkWin.open ? bodyPoints(talker) : [{ ...talker, bush: true }]) : []), ...heroBody];
+    if (talker || box || session.work()) heroAt = { ...heroAt, bush: true };
     if (!r || r.result) {
       // At a task, the points of the work and its person: what is in front of them fades fully
       // (#87: the roof of the small house covered the mat of the teacher as dots).

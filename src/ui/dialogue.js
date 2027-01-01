@@ -186,6 +186,7 @@ function leave(layer) {
 // voice(items, params): the voice of the village says the lines of the box in its queue, after the
 // lines that wait there (#106: the line of a result came before the last numbers of a count). With
 // no voice, the box says its lines at once.
+const AGAIN = 25; // seconds
 export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
   const layer = h('div', { class: 'dialogue-layer' });
   const box = h('div', { class: 'dialogue', role: 'dialog', 'aria-live': 'polite' });
@@ -196,6 +197,7 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
   // box after the line showed, and not in the first moment (#42: the tap of the big button that
   // opened a talk also closed it, before the child could read it). The box is made one time and
   // shows many lines, so both go again with each line.
+  let again = null; // the timer of the answers that the voice says one more time
   let openedAt = performance.now();
   let downOnLine = false;
   let faceEnd = null; // the end of the words about a face
@@ -244,7 +246,7 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
     box.append(body);
     const tools = h('div', { class: 'dialogue-tools' }, [
       otherLineOn(ctx) ? button(otherLang().toUpperCase(), () => otherOnce(ctx, lineEl, line.textKey, params, voice), { cls: 'icon-btn other-lang', aria: t('ui.otherLine') }) : null,
-      button(null, () => speak(line.textKey, params, { force: true, voice }), { cls: 'icon-btn', icon: 'ui/speak', aria: t('ui.listen') }),
+      button(null, () => sayAll(), { cls: 'icon-btn', icon: 'ui/speak', aria: t('ui.listen') }),
     ]);
     box.append(tools);
     const choices = line.choices ?? [];
@@ -263,8 +265,13 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
       };
     }
     const spoken = spokenOf(line, voiceData(ctx), ctx.profile, { gloss });
-    if (say) say(spoken, params);
-    else {
+    // The line and each answer. The button of the voice says all of them again too, for a child who cannot read must
+    // hear each answer (#236: a touch on it said the line only, and the answers that waited were lost).
+    function sayAll() {
+      if (say) {
+        say(spoken, params);
+        return;
+      }
       // The choice that the voice says lights up: at the end of the item before it (#139).
       spoken.forEach((x, i) => {
         const nextChoice = spoken[i + 1]?.choice;
@@ -273,6 +280,10 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
         else speak(x.key, params, { voice: x.voice, queue: i > 0, onEnd });
       });
     }
+    sayAll();
+    // A child who waits hears the answers one more time.
+    clearTimeout(again);
+    if (choices.length) again = setTimeout(sayAll, AGAIN * 1000);
   }
 
   // The choice that the voice says now has a light (null: none).
@@ -281,6 +292,7 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
   }
 
   function close() {
+    clearTimeout(again);
     stop();
     leave(layer);
   }

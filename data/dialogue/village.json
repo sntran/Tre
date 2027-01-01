@@ -159,7 +159,7 @@
         "tap": { "speaker": "healer", "textKey": "dlg.healer.trial.tap", "names": ["zone:bed-ngai", "zone:bed-tiato", "zone:bed-rauma"] }
       },
       "during": [
-        { "on": "put", "zone": "basket", "n": 2, "textKey": "dlg.healer.trial.n5", "names": ["npc:healer"] }
+        { "on": "kind", "zone": "basket", "textKey": "dlg.healer.trial.n5", "names": ["npc:healer"] }
       ]
     },
     {

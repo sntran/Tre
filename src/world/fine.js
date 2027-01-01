@@ -429,7 +429,8 @@ export function buffaloFine() {
   return { ...ngheFine({ body: 'ash', leg: 'ink', horn: 'paperDeep', muzzle: 'ashLight' }, 'long'), scale: 0.6 };
 }
 
-// A dog of the village: ochre, with a muzzle, ears that stand, and a tail up.
+// A dog of the village: ochre, with a pale muzzle, ears that hang, and a tail that curls up (#236: with ears that stood and
+// a tail that hung, it was a goat in the notebook).
 export function dogFine() {
   const parts = [...bevel('trunk', [3, 2.75, 6], 'ochre', [0, 5, 0])];
   const legs = [['FL', -1, 2], ['FR', 1, 2], ['BL', -1, -2], ['BR', 1, -2]];
@@ -443,11 +444,15 @@ export function dogFine() {
   parts.push(P('nose', [0.6, 0.5, 0.05], 'ink', [0, -0.2, 3.4], { parent: 'head', mark: true }));
   for (const s of [-1, 1]) {
     const n = s > 0 ? 'R' : 'L';
-    parts.push(P(`ear${n}`, [0.75, 1.5, 0.5], 'wood', [s * 1, 2, 0.5], { parent: 'head' }));
+    parts.push(P(`ear${n}`, [0.5, 2, 1.25], 'wood', [s * 1.75, 1.9, 0.1], { parent: 'head', pivotTop: true }));
+    parts.push(P(`side${n}`, [0.05, 0.5, 0.5], 'ink', [s * 1.52, 0.75, 1.5], { parent: 'head', mark: true }));
     parts.push(P(`eyeW${n}`, [0.7, 0.7, 0.05], 'diep', [s * 0.7, 0.6, 2.28], { parent: 'head', mark: true }));
     parts.push(P(`eye${n}`, [0.35, 0.45, 0.06], 'ink', [s * 0.62, 0.55, 2.3], { parent: 'head', mark: true }));
   }
-  parts.push(P('tail', [0.5, 2.5, 0.5], 'wood', [0, 6, -3], { pivotTop: true, hang: 'tail' }));
+  // The tail stands up and curls over the back.
+  parts.push(P('tail', [0.75, 2.5, 0.75], 'ochre', [0, 6, -3], { pivotBottom: true, hang: 'tail' }));
+  parts.push(P('tailTip', [0.75, 0.75, 1.5], 'yellowPale', [0, 2.1, 0.6], { parent: 'tail' }));
+  parts.push(P('tongue', [0.6, 0.9, 0.25], 'vermilion', [0, -1.35, 3.2], { parent: 'head', mark: true }));
   return { kind: 'quadruped', parts, scale: 0.39, grid: 0.25, height: 9, shadow: 3 };
 }
 

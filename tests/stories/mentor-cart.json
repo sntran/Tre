@@ -255,17 +255,9 @@
       ]
     },
     {
-      "press": {
-        "entity": "event:cart"
-      }
-    },
-    {
       "until": {
-        "event": "open",
-        "with": {
-          "screen": "say"
-        },
-        "timeout": 30
+        "event": "cartGoes",
+        "timeout": 8
       }
     },
     {
@@ -283,9 +275,6 @@
           }
         }
       ]
-    },
-    {
-      "read": true
     }
   ]
 }

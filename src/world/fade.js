@@ -102,9 +102,10 @@ function rayRange(b, o, d) {
 // the hero shows through it (#87). It fades only for a point of the work or of its person, and only
 // near the lines of sight of those points (local), so that the rest of the roof is drawn whole (#94:
 // a roof showed as dots over half of the screen). Another thing (a tree, a stack) fades for the
-// hero, and fully for a point of the work.
+// hero, and fully for a point of the work. bush: a person of a talk: each tree and stack in front goes fully, and a building
+// waits for its window (#236).
 export function fadeFor(building, points, covers) {
-  const full = points.some((p) => p.work && covers(p));
+  const full = points.some((p) => (p.work || (p.bush && !building)) && covers(p));
   if (building) return { hit: full, full, local: full };
   return { hit: full || points.some((p) => !p.work && covers(p)), full, local: false };
 }
