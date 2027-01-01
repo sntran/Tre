@@ -1621,3 +1621,20 @@ Bà says one of the lines `lang.wait…` in the morning while a step of the stor
 | `lang.wait.seed` | Bà đang đợi xem thóc giống của cháu đấy. | Grandma waits to see your seed rice. |
 | `lang.wait.sow` | Thóc giống đang đợi cháu gieo ngoài ruộng đấy. | The seed rice waits for you in the paddy. |
 | `lang.wait.tet` | Tối nay nhà mình gói bánh chưng đấy. | Tonight we wrap the cakes at home. |
+
+## The dream and the yard of the king (#234)
+
+Lang Liêu speaks to the child as an older brother ("ta", "em"). The king says "ta" and "cháu". The people answer the drum with one short word.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `dlg.lang.house.father` | Cha ta là vua Hùng đấy. Ta muốn dâng cha một món thật ngon. | King Hùng is my father. I want to give him a very good dish. |
+| `lang.carry.king` | Cha ta đang đợi trên kia. | My father waits for us up there. |
+| `lang.cat.ask.2` | Mình cắt bằng lạt nhé. Một phần mời vua, một phần của hai anh em mình. | Let us cut it with strings. One part for the king, and one part for the two of us. |
+| `lang.cat.first` | Em mời vua ăn trước nhé. | Give the king his piece first, please. |
+| `lang.king.drum` | Ai nói xong, cháu gõ một tiếng trống nhé! | When someone has spoken, beat the drum one time! |
+| `lang.king.shout.0` | Đúng rồi! | That is right! |
+| `lang.king.shout.1` | Hay quá! | Very good! |
+| `lang.king.shout.2` | Hoan hô! | Hurrah! |
+
+For a check of history: the dishes of the brothers (a large fish with shells, a peacock, and a boar) are not from one source. The old book says only "sơn hào hải vị". The small drum on the mat has the form of a Đông Sơn drum; the real ones were mostly larger, and people beat them with a pole from above. "Hoan hô" is a newer word, as the other words of our stories.

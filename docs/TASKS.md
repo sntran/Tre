@@ -1266,3 +1266,13 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 - **The thing of the work first.** While a work goes on, a person who is not of the work has no first place on the big button.
 - **The story that waits.** A step of a story can have `wait`, the line of the morning. Then bà says only this line, and a step with `beside` has the large face at the edge (`src/core/stars.js`).
 - **A person who comes.** `ctx.come(id, seconds)` of a story brings a person to the child from far away.
+
+## The dream and the yard of the king (#234)
+
+- **The stage.** A work can have `dream()`: `{ k, cast, sun, feet }`. `k` is how far the world went away (0 to 1), `cast(id)` says who is in the picture. The view then draws only the cast (`stage` in `src/render/voxel.js`). `veil(k)` in `src/world/dreamsky.js` says when the paper covers the change.
+- **The king eats first.** A host of a cut can have `first` (the guest of honour), `two` (the persons of the first cake), and `offer` (the line). Then the child gives the first piece, with a touch or with the button, and the rest of the pieces goes around by itself. In the cake for two, the part of the child goes into two halves, and one half is for Lang Liêu.
+- **The drum of the long talk** (`drumming` in `offer.js`). After each word of the king, of Lang Liêu, or of a brother, a press is one beat. The first beat after a word brings one answer of all the people ("Đúng rồi!", "Hay quá!", "Hoan hô!"). The next word waits for the end of this answer, and it comes also when nobody beats the drum. The drum gives no help and no score.
+- **One voice at a time.** The king waits until the box of the narrator is closed. A talk box speaks when it opens: the words of the bubbles that went do not hold its line (`yieldsToTalk` in `src/core/bubblevoice.js`).
+- **The place beside a person.** `src/world/stand.js` gives the cost of each place around a person: the steps to it, and how much one body covers another one in the picture. So a walk ends one step beside the person, in the whole game.
+- **With the pole nobody rides.** `afoot()` of a story takes the ride away (the button, the star walk, and the way home).
+- **Tools.** `tests/king234.test.js`; the scenes `lang-dream` and `lang-offer`.

@@ -98,9 +98,9 @@ export const KING_THINGS = {
   // its stick.
   trong: () => {
     const sun = (r, n) => Array.from({ length: n * 2 }, (_, i) => { const a = (Math.PI * i) / n; const q = i % 2 ? r * 0.5 : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
-    const rays = sun(0.72, 7);
+    const rays = sun(0.72, 8);
     return still([...slab('foot', round(1.25), 0, 0.9, 'bronze'), ...slab('waist', round(1.02), 0.9, 1.35, 'bronze'), ...slab('chest', round(1.5), 1.35, 2.05, 'bronze'), ...slab('top', round(1.42), 2.05, 2.2, 'gold'), ...slab('ring', round(1.1), 2.2, 2.24, 'ochre'), ...slab('in', round(0.98), 2.24, 2.27, 'gold'),
-      ...Array.from({ length: 7 }, (_, i) => slab(`ray${i}`, [[0, 0], rays[(i * 2 + 13) % 14], rays[i * 2], rays[i * 2 + 1]], 2.27, 2.3, 'diep')).flat()], 2.3);
+      ...Array.from({ length: 8 }, (_, i) => slab(`ray${i}`, [[0, 0], rays[(i * 2 + 15) % 16], rays[i * 2], rays[i * 2 + 1]], 2.27, 2.3, 'diep')).flat()], 2.3);
   },
   dui: () => still([box('stick', -0.11, 0.11, 0, 2.4, -0.11, 0.11, 'wood'), box('head', -0.26, 0.26, -0.3, 0.25, -0.26, 0.26, 'vermilion'), box('tie', -0.28, 0.28, 0.2, 0.32, -0.28, 0.28, 'yellow')], 2.4),
   // The small bag with the seed rice.

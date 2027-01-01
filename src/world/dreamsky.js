@@ -29,7 +29,7 @@ export const WIDE = 9.5; // a cloud that leaves on one side comes back on the ot
 export const DRIFT = 0.12; // blocks a second
 export const driftOf = (x, t) => ((((x + t * DRIFT + WIDE) % (WIDE * 2)) + WIDE * 2) % (WIDE * 2)) - WIDE;
 // The cloud under the feet of the one who speaks.
-export const SEAT = Object.freeze({ size: 1.2, down: 0.8 });
+export const SEAT = Object.freeze({ size: 1.15, down: 0.95 });
 // While the world goes away, k goes from 0 to 1: first the paper comes over the world, and then the dream comes out of
 // the paper. { paper: how much the paper covers, dream: is the picture under it the dream? }
 export const veil = (k) => ({ paper: k <= 0 || k >= 1 ? 0 : Math.min(1, (1 - Math.abs(k * 2 - 1)) * 1.6), dream: k >= 0.5 });

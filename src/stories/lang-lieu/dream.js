@@ -17,7 +17,7 @@ const VIEW = Object.freeze([[-8.2, 0], [8.2, 0], [0, -4.6, 6.6], [0, 10.6]]);
 // The dream: its mat, the two who look up, and the one who speaks, on a cloud before the sun. up: half blocks.
 const BED = Object.freeze({ at: [0, 3], size: [16.4, 16] });
 const FAIR = Object.freeze({ at: [0, 4.8], size: [16.4, 12.4] });
-const SKY = Object.freeze({ at: [0, -1.4], feet: 3.8, sun: 7.3, high: 16, top: 14.9 });
+const SKY = Object.freeze({ at: [0, -1.4], feet: 4.5, sun: 7.8, high: 16.5, top: 15.4 });
 const PAIR = Object.freeze({ hero: [[-5.7, 3.1], [1, 7]], [LIEU]: [[5.6, 3.1], [-1, 7]] });
 const DREAM_VIEW = Object.freeze([[-8.5, 0], [8.5, 0], [...SKY.at, SKY.top], [0, 12]]);
 const PLATES = Object.freeze([[-4.95, 7.3], [-1.65, 7.3], [1.65, 7.3], [4.95, 7.3]]);
