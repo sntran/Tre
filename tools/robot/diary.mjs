@@ -5,12 +5,11 @@
 // --all: each line of the diary. The tool only reads.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { readDiary, checkDiary, isTouch, changedNothing, whatOf, sumDiary, DEAD } from '../../src/core/playdiary.js';
+import { readDiary, checkDiary, isTouch, changedNothing, whatOf, sumDiary, DEAD, SLOW } from '../../src/core/playdiary.js';
 import { LAWS, failStep, sayNow } from './robot.mjs';
 import { createI18n } from '../../src/core/i18n.js';
 
 const vi = createI18n(JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8')), 'vi');
-const SLOW = 15; // frames each second: under it, the place is slow
 const LOST = 60; // touches one after the other that lead nowhere
 const clock = (t) => `${String(Math.floor(t / 60)).padStart(2, ' ')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const textOf = (key) => (key && vi.has(key) ? `${key} (${vi.raw?.(key) ?? vi.t(key)})` : key ?? '-');

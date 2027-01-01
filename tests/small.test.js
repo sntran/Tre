@@ -109,17 +109,20 @@ test('the right quench sizzles: the hiss of the iron has the sound of hot iron i
 
 test('the lines about the round marks with a face show the marks, and the close button of the notebook stays on the screen', () => {
   const talks = load('data/dialogue/prologue.json').dialogues;
-  let n = 0;
+  const told = [];
   for (const d of talks) {
     for (const [id, node] of Object.entries(d.nodes)) {
       if (!/mặt người/.test(vi[node.textKey] ?? '')) continue;
-      n += 1;
+      told.push(d.id);
       assert.equal(node.marks, true, `${d.id}.${id}`);
       const talk = createDialogue({ ...d, start: id }, { flags: {} });
       assert.equal(talk.view().marks, true, `${d.id}.${id}: the view of the line`);
     }
   }
-  // The grandmother, and the elder before a task and while the child does the tasks (#100).
-  assert.equal(n, 4);
+  // The elder says it when the child goes out of the house for the first time, and again while Gióng waits (#100). Bà says
+  // it no more: at most five boxes come before the first act of the hands, and the faces come by themselves when a child
+  // stands still (#241).
+  assert.equal(new Set(told).size, 2, told.join(' '));
+  assert.ok(told.every((id) => id.startsWith('elder.')), told.join(' '));
   assert.match(source('styles/main.css'), /\.notebook-panel \.panel-head \{ position: sticky;/);
 });

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tre: what one play tells</title>
+<!-- I open the file of a play diary here (#242). It is not a part of the game. The file stays on this device. -->
+<style>
+  :root { --ink: #1f1b17; --paper: #efe3c8; --diep: #f7f0df; --vermilion: #b3412a; --indigo: #2f4668; --leaf: #56793f; --gold: #deae3c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1, h2 { font-family: Georgia, serif; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin-top: 22px; }
+  p { margin: 4px 0; }
+  label.open { display: block; margin: 12px 0; padding: 18px; border: 2px dashed var(--ink); background: var(--diep); text-align: center; cursor: pointer; }
+  label.open.over { background: var(--gold); }
+  .play { margin: 18px 0; padding: 14px 16px; border: 2px solid var(--ink); background: var(--diep); }
+  .top { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 10px 0; }
+  .top div { border: 2px solid var(--ink); padding: 8px 10px; background: var(--paper); }
+  .top b { display: block; font-size: 26px; line-height: 1.2; }
+  .top .bad { background: var(--vermilion); color: var(--diep); }
+  .last { border-left: 6px solid var(--vermilion); padding-left: 12px; font-size: 18px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #b9ab8a; vertical-align: top; }
+  td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .no { color: var(--vermilion); font-weight: 700; }
+  .yes { color: var(--leaf); font-weight: 700; }
+  code { color: var(--indigo); font-size: 13px; }
+  svg { width: 100%; height: 64px; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What one play tells</h1>
+  <p>Open the file that a parent saved ("Lưu nhật ký"). The file stays on this device.</p>
+  <label class="open" id="drop">Choose the files, or drop them here<br><input id="files" type="file" accept=".txt,text/plain" multiple></label>
+  <div id="out"></div>
+</main>
+<script type="module" src="diary.js"></script>
+</body>
+</html>

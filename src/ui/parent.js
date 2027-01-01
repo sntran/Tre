@@ -20,7 +20,7 @@ import { currentRollups, weekOf } from '../core/learnlog.js';
 import { weeklyNote, actSentences, checkSentence } from '../core/weekly.js';
 import { namesOf } from '../core/naming.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
-import { t, lang, setFigures, setNumbers, shownNumber } from './i18n.js';
+import { t, has, lang, setFigures, setNumbers, shownNumber } from './i18n.js';
 import { NUMBER_STYLES, numberStyle } from '../core/numberstyle.js';
 import { practiceLinks } from '../core/practice.js';
 import { storyLines, mathGroup, MATH_GROUPS } from '../core/storylines.js';
@@ -150,6 +150,21 @@ function diaryLink() {
   ]);
 }
 
+// What a family can do for the game (#242): the same words as on the paper (docs/play/PARENTS.vi.md, docs/play/PARENTS.md).
+export const HELP_PARTS = Object.freeze(['before', 'while', 'after', 'send']);
+function drawHelp(body, openDiary) {
+  const lines = (part) => [1, 2, 3, 4].map((n) => `help.${part}.${n}`).filter(has);
+  body.append(h('div', { class: 'help-us' }, [
+    h('h3', { text: t('help.open') }),
+    h('p', { text: t('help.why') }),
+    ...HELP_PARTS.map((part) => h('section', {}, [
+      h('h4', { text: t(`help.${part}.title`) }),
+      h('ul', {}, lines(part).map((key) => h('li', { text: t(key) }))),
+      part === 'before' ? button(t('parent.tab.playdiary'), openDiary, { cls: 'btn small' }) : null,
+    ])),
+  ]));
+}
+
 // opts: { tab, profile, action }: open a tab, and an action (rename, export, delete) on a profile.
 async function parentArea(ctx, opts = {}) {
   const { data } = ctx;
@@ -175,9 +190,9 @@ async function parentArea(ctx, opts = {}) {
     // in the settings draws them again (#58).
     const drawTabs = () => {
       head.replaceChildren(h('h2', { text: t('parent.title') }), button(null, close, { cls: 'icon-btn', icon: 'ui/close', aria: t('ui.close') }));
-      foot.replaceChildren(diaryLink());
+      foot.replaceChildren(button(t('help.open'), () => show('help'), { cls: 'btn small paper' }), diaryLink());
       tabBar.replaceChildren(...tabs.map((id) => {
-        const b = button(t(`parent.tab.${id}`), () => { tab = id; drawTabs(); draw(); }, { cls: 'btn small paper' });
+        const b = button(t(`parent.tab.${id}`), () => show(id), { cls: 'btn small paper' });
         b.setAttribute('aria-pressed', String(id === tab));
         return b;
       }));
@@ -186,8 +201,15 @@ async function parentArea(ctx, opts = {}) {
     layer.append(panel);
     ctx.ui.append(layer);
 
+    const show = (id) => {
+      tab = id;
+      drawTabs();
+      draw();
+      panel.scrollTop = 0;
+    };
     const draw = () => {
       body.replaceChildren();
+      if (tab === 'help') drawHelp(body, () => show('playdiary'));
       if (tab === 'week') drawWeek();
       if (tab === 'progress') drawProgress();
       // The same notebook as the child sees (#8).

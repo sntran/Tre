@@ -58,15 +58,17 @@ jobs:
           # The version of the game (src/core/version.js) is the commit.
           sed -i "s/'dev'/'${GITHUB_SHA:0:12}'/" _site/src/core/version.js
           grep -q "${GITHUB_SHA:0:12}" _site/src/core/version.js
-          # The stories (?story=<name>) and the reference pages, so that the owner can open them on a device.
+          # The stories (?story=<name>) and the reference pages, so that I can open them on a device.
           mkdir -p _site/tests _site/docs
           cp -r tests/stories _site/tests/
           cp -r docs/reference _site/docs/
           # The diary of the making of Tre (diary.html reads its Markdown files).
           cp -r docs/devlog _site/docs/
+          # The sheets of paper for the people who look at the game (docs/play/index.html prints their Markdown files).
+          cp -r docs/play _site/docs/
           mkdir _site/content
           cp content/LICENSE _site/content/
-          find _site -name '*.md' -not -path '_site/docs/devlog/*' -delete
+          find _site -name '*.md' -not -path '_site/docs/devlog/*' -not -path '_site/docs/play/*' -delete
       - if: steps.newest.outputs.yes == 'true'
         uses: actions/configure-pages@v5
       # A new name for each try of the job: two packages with one name stop the deploy.

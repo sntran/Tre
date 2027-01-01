@@ -15,6 +15,7 @@ export const DEAD = 3; // so many touches one after the other that change nothin
 const SETTLE = 2.5; // seconds: a touch that changed nothing until then changed nothing
 const WALK_SETTLE = 12; // seconds: a press that waits for a walk
 const FRAMES = 10; // seconds of one line of the frames
+export const SLOW = 15; // frames each second: under it, the picture is slow
 const STILL = 5; // seconds with no frame: the world is not on the screen
 export const MAX_BYTES = 1024 * 1024; // all the diaries of the device
 export const MAX_DAYS = 7;
@@ -391,6 +392,60 @@ export function sumDiary(text) {
     fps: fps.length ? { mean: fps.reduce((a, r) => a + r.mean, 0) / fps.length, low: Math.min(...fps.map((r) => r.low)) } : null,
     errors: list.filter((r) => r.kind === 'error').length,
     touches: list.filter(isTouch).length,
+  };
+}
+
+// A diary for me, in one look (#242, docs/reference/diary.html): { start, seconds (without the time away), touches, nothing
+// (how many of them changed nothing), ended (did the play end by itself?), last (where the child was at the end: { t, goal, task,
+// near, map, x, y, said }), ten (the last ten touches), dead (each row of three or more touches that changed nothing, with its
+// place), works (each work and raid: { id, t, tries, right, first (right at the first try?) }), stops (each one, the longest
+// first), steps (the goals with the seconds of each), errors, slow (the seconds with a slow picture) }.
+export function lookDiary(text) {
+  const list = readDiary(text).filter((r) => r.bad === undefined);
+  const now = { goal: null, task: null, near: null, map: null, x: null, y: null, said: null };
+  const works = new Map();
+  const steps = [];
+  const dead = [];
+  const stops = [];
+  for (const r of list) {
+    if (r.kind === 'goal') {
+      now.goal = r.key;
+      if (!r.part) steps.push({ key: r.key, t: r.t });
+    } else if (r.kind === 'place') Object.assign(now, { map: r.map ?? null, x: r.x ?? null, y: r.y ?? null, near: r.near ?? null });
+    else if (r.kind === 'task') now.task = r.id ?? null;
+    else if (r.kind === 'line' && r.key !== 'text') now.said = r.key;
+    else if (r.kind === 'dead') dead.push({ ...now, t: r.t, n: r.n, what: r.what });
+    else if (r.kind === 'stop') stops.push({ ...now, t: r.t, s: r.s });
+    else if (r.kind === 'result') {
+      const id = r.raid ?? r.task ?? r.of;
+      const w = works.get(id) ?? works.set(id, { id, of: r.of, t: r.t, tries: 0, right: 0, first: null }).get(id);
+      const ok = (r.won ?? r.ok) === '1';
+      // The last line of a raid says only who won; its shots are the tries.
+      if (r.of === 'raid') w.won = ok;
+      else {
+        w.tries += 1;
+        w.right += ok ? 1 : 0;
+        w.first ??= ok;
+      }
+    }
+  }
+  const end = list.at(-1)?.t ?? 0;
+  const away = list.filter((r) => r.kind === 'back').reduce((a, r) => a + (r.s ?? 0), 0);
+  const touches = list.filter(isTouch);
+  return {
+    start: list.find((r) => r.kind === 'start') ?? null,
+    seconds: Math.max(0, end - away),
+    touches: touches.length,
+    nothing: touches.filter(changedNothing).length,
+    ended: list.at(-1)?.kind === 'end',
+    last: { ...now, t: end },
+    ten: touches.slice(-10),
+    dead,
+    works: [...works.values()],
+    stops: stops.sort((a, b) => b.s - a.s),
+    steps: steps.map((g, i) => ({ ...g, s: (steps[i + 1]?.t ?? end) - g.t })),
+    errors: list.filter((r) => r.kind === 'error'),
+    slow: list.filter((r) => r.kind === 'fps' && r.mean < SLOW).length * FRAMES,
   };
 }
 

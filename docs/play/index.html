@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tre: the sheets of paper</title>
+<!-- The sheets for the people who look at Tre before strangers do (#242). Each one prints on one sheet of A4 (two sides). -->
+<style>
+  @page { size: A4; margin: 10mm 11mm; }
+  :root { --ink: #1f1b17; --diep: #f7f0df; --vermilion: #b3412a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 10.5pt/1.35 system-ui, sans-serif; }
+  nav { padding: 12px; background: var(--diep); border-bottom: 2px solid var(--ink); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  nav a { color: var(--vermilion); padding: 6px 10px; border: 2px solid var(--ink); background: #fff; }
+  nav button { font: inherit; font-weight: 700; padding: 8px 16px; border: 2px solid var(--ink); background: var(--vermilion); color: #fff; }
+  main { max-width: 190mm; margin: 0 auto; padding: 8px; }
+  h1 { font: 700 17pt/1.2 Georgia, serif; margin: 0 0 4px; }
+  h2 { font: 700 12.5pt/1.2 Georgia, serif; margin: 9px 0 3px; }
+  p, ul { margin: 3px 0 5px; }
+  ul { padding-left: 18px; }
+  table { border-collapse: collapse; width: 100%; }
+  th { text-align: left; font-size: 9pt; }
+  th, td { border: 1px solid var(--ink); padding: 3px 5px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  img { display: block; width: 100%; height: auto; }
+  .asks td:nth-child(1) { width: 7mm; }
+  .asks td:nth-child(2) { width: 42mm; padding: 2px; }
+  .asks td:nth-child(4) { width: 40mm; line-height: 1.75; }
+  .asks img { height: 28mm; object-fit: cover; }
+  .notes td:first-child { width: 48mm; height: 15mm; }
+  .notes thead { display: none; }
+  .steps img { height: 52mm; object-fit: cover; object-position: top; }
+  @media print { nav { display: none; } main { padding: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<nav><a href="?PARENTS.vi">Bố mẹ</a><a href="?PARENTS">Parents</a><a href="?TEACHER.vi">Thầy cô</a><a href="?HISTORY.vi">Người hiểu chuyện xưa</a><button type="button">In / Print</button></nav>
+<main></main>
+<script type="module">
+  import { markdownToHtml } from '../../src/core/markdown.js';
+  const NAMES = ['PARENTS.vi', 'PARENTS', 'TEACHER.vi', 'HISTORY.vi'];
+  const name = NAMES.find((n) => location.search === `?${n}`) ?? NAMES[0];
+  const main = document.querySelector('main');
+  document.documentElement.lang = name === 'PARENTS' ? 'en' : 'vi';
+  main.innerHTML = markdownToHtml(await fetch(`${name}.md`).then((r) => r.text()));
+  for (const t of main.querySelectorAll('table')) t.className = t.rows[0].cells.length === 4 ? 'asks' : t.rows[0].cells.length === 2 ? 'notes' : 'steps';
+  document.querySelector('nav button').addEventListener('click', () => print());
+</script>
+</body>
+</html>

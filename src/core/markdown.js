@@ -1,5 +1,6 @@
 // A small renderer of the Markdown that the entries of the diary use (docs/devlog/, #40): headings,
-// paragraphs, lists (two levels), tables, links, bold, italics, and code in a line. It makes an HTML
+// paragraphs, lists (two levels), tables, links, bold, italics, code in a line, and, for the sheets of paper (docs/play/, #242),
+// pictures and a new line in a cell. It makes an HTML
 // string; all text is escaped. link(href): { href, external } for each link (external: the link opens
 // in a new tab). Pure: no DOM.
 
@@ -11,6 +12,9 @@ export function inline(text, link = (href) => ({ href, external: false })) {
   const keep = (html) => `\u0000${kept.push(html) - 1}\u0000`;
   let s = String(text);
   s = s.replace(/`([^`]+)`/g, (all, code) => keep(`<code>${escape(code)}</code>`));
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (all, alt, src) => keep(`<img src="${escape(src)}" alt="${escape(alt)}">`));
+  s = s.replace(/<(https:[^>\s]+)>/g, (all, href) => keep(`<a href="${escape(href)}" target="_blank" rel="noopener">${escape(href)}</a>`));
+  s = s.replace(/<br>/g, () => keep('<br>'));
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (all, label, href) => {
     const to = link(href);
     const attrs = to.external ? ' target="_blank" rel="noopener"' : '';
