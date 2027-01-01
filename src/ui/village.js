@@ -939,7 +939,9 @@ export async function mountVillage(ctx, params = {}) {
       const still = Math.hypot(p.x - hold.sx, p.y - hold.sy) < 14;
       const wasHeld = hold.held && !still;
       hold = null;
-      if (wasHeld || e.type !== 'pointerup' || busy) return;
+      // With a thing in the hands, a finger that pulls lets go at the place of the thing, as a touch there (#236: a
+      // stake pulled to the ring went in half a space before it).
+      if ((wasHeld && !session.carried()) || e.type !== 'pointerup' || busy) return;
       onTap(p);
     }
   }

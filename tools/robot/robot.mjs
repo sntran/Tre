@@ -41,6 +41,9 @@ const KEY_IN_TEXT = /(^|[\s"(“])[A-Za-z][\w-]*\.[A-Za-z0-9][\w-]*(\.[\w-]+)*(?
 // The count words, and the lines of a count (a count says the same words when the same thing goes
 // in and out again).
 const COUNT_WORD = /^num\.|^ord\.|\.count(\.|$)/;
+// A call that is the answer to one press each time, as a count word is (#236: each press on the way with the pole is one
+// "Dô ta!"). In place of the law of the same line it has its own: never more calls than presses.
+const CALL_WORD = 'lang.carry.call';
 // The events that do not show a change to a child.
 const QUIET_EVENTS = new Set(['sound', 'hud', 'tapfx', 'goalShow', 'view', 'workView', 'names']);
 // The lines of a fail of a work (#183: the same fail again with presses only).
@@ -96,6 +99,7 @@ export const LAWS = {
   deadPress: 'a press that changes nothing, three times in a row',
   noWay: 'sixty touches with no act of the big button, no result, and no new goal',
   sameLine: 'the same line five times in twelve lines',
+  freeCall: 'a call that no press of the child made',
   silentTalk: 'a talk with a person in reach that says no line',
   keyInText: 'a text with a key in it',
   noMorning: '60 commands at night with no morning, out of a work and a raid',
@@ -216,8 +220,10 @@ export async function playScene(story, { kind = 'star', night = false, commands 
   // A press of the act of the button. A press that the button refused (a picture that changed a
   // moment ago takes no press, SETTLE in src/core/session.js) is no press of an act.
   // A press of the act a of the button (the id that the view sends with a press).
+  let called = 0;
   const hands = (a) => {
     mine.set(a.id, a.act);
+    if (a.act === 'call') called += 1;
     session.command({ type: 'hands', id: a.id });
   };
   const press = () => {
@@ -523,7 +529,9 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     // The texts of the lines of this command.
     for (const l of lines.slice(linesBefore)) if (KEY_IN_TEXT.test(l.text)) find('keyInText', l.text);
     // The same line again and again.
-    const last = lines.slice(-12).filter((l) => !COUNT_WORD.test(l.key) && l.tapped < l.command - 1);
+    const calls = lines.filter((l) => l.key === CALL_WORD).length;
+    if (calls > called) find('freeCall', `${calls} calls, ${called} presses`);
+    const last = lines.slice(-12).filter((l) => !COUNT_WORD.test(l.key) && l.key !== CALL_WORD && l.tapped < l.command - 1);
     const by = new Map();
     for (const l of last) by.set(l.text, (by.get(l.text) ?? 0) + 1);
     for (const [text, n] of by) if (n >= 5) find('sameLine', text);

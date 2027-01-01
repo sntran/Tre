@@ -3161,9 +3161,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const dx = h.position.x - by.position.x;
     const dz = h.position.z - by.position.z;
     const n = Math.hypot(dx, dz) || 1;
-    // A step to the side of the other person, across the way to the hero.
-    const x = by.position.x - (dz / n) * 2;
-    const z = by.position.z + (dx / n) * 2;
+    // A step to the side of the other person, across the way to the hero: on open ground, else on the other side, or
+    // a little before or behind it (#236: Gióng stood up in the wall).
+    const sides = [1, -1, 0.7, -0.7, 0.4, -0.4].map((k) => ({ x: by.position.x - (dz / n) * 2 * k - (dx / n) * 2 * Math.sqrt(1 - k * k), z: by.position.z + (dx / n) * 2 * k - (dz / n) * 2 * Math.sqrt(1 - k * k) }));
+    const { x, z } = sides.find((q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2))) ?? sides[0];
     Object.assign(up.position, { x, y: env.groundY(x / 2, z / 2), z, facing: Math.atan2(h.position.x - x, h.position.z - z) });
     dropWay(up);
     delete up.lie;
@@ -8447,13 +8448,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const awayFromHole = (z) => z.zone.rule === 'exact' && Boolean(z.zone.rect) && ![z.id, ...z.zone.items].includes(chosen?.id) && distHb(nearIn(z, hero().position), hero().position) > REACH + 2;
   let rowOut = null; // the stake in the hands that the child took out of the rows of a paddy
   let wayTalk = null; // the person of the way with whom the child talks from the back of Nghé
+  const getOff = () => worldCommand(state, { type: 'ride', id: 'hero' });
   function action() {
     const h = hero();
     if (screen || busy || h.fall || growing || legend) return null;
     if (raidOn()) return raidAction();
     const chooses = callingAct();
     if (chooses) return chooses;
-    const getOff = () => worldCommand(state, { type: 'ride', id: 'hero' });
     if (h.riding) {
       // At night the sleep comes first, also on Nghé (#164: the button was the get off): the hero
       // gets down and sleeps beside Nghé.
