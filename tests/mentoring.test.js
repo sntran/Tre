@@ -122,8 +122,8 @@ test('a raise never makes the round in progress bigger: the heap and the goal st
       { do: { type: 'mentor', key: 'trial-scholar', move: 'raise' } },
       { wait: 3 },
       { expect: [{ event: 'call', with: { key: 'mentor.scholar.raise' }, not: true }, { count: { entities: 'rod', min: 24, max: 24 } }] },
-      // The second bundle is one press (#206).
-      bundle, ...tie, { press: { entity: 'zone:mat' } }, { until: { event: 'tie', timeout: 10 } },
+      // The child makes both bundles stick by stick (#241).
+      bundle, ...tie, bundle, ...tie,
       // Fewer than ten rods are left: the round ends with the line of the bigger task, and the next
       // round is bigger.
       { until: { event: 'open', with: { screen: 'say', textKey: 'mentor.scholar.raise' }, timeout: 10 } },

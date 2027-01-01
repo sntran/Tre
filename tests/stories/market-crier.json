@@ -4,7 +4,7 @@
     "vi": "Hôm nay là phiên chợ của xóm phía đông: bà ở làng chào em và nói có chợ. Em đi về phía đông, tới sân của xóm, và người bán hàng đang đợi ở đó.",
     "en": "Today is the market day of the hamlet to the east: grandma in the village greets the hero and says that there is a market. The hero walks east to the yard of the hamlet, and the seller waits there."
   },
-  "profile": { "name": "An", "grade": 2, "lang": "vi", "seed": 7, "flags": { "intro.seen": true } },
+  "profile": { "name": "An", "grade": 2, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "trial.scholar.done": true } },
   "clock": 540,
   "at": ["phu-dong", 10.5, 31],
   "steps": [

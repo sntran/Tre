@@ -4,59 +4,14 @@
    "id": "grandma.intro",
    "start": "n1",
    "nodes": {
-    "n1": {
-     "speaker": "narrator",
-     "textKey": "dlg.grandma.intro.n1",
-     "next": "n2"
-    },
-    "n2": {
-     "speaker": "narrator",
-     "textKey": "dlg.grandma.intro.n2",
-     "next": "n3"
-    },
-    "n3": {
+    "n1": { "speaker": "narrator", "textKey": "dlg.grandma.intro.n1", "next": "nghe" },
+    "nghe": { "speaker": "grandma", "textKey": "dlg.grandma.intro.nghe", "mood": "happy", "names": ["friend:nghe"], "next": "go", "mark": null },
+    "go": {
      "speaker": "grandma",
-     "textKey": "dlg.grandma.intro.n3",
+     "textKey": "dlg.grandma.intro.go",
      "mood": "happy",
-     "next": "nghe1",
-     "mark": null
-    },
-    "n4": {
-     "speaker": "grandma",
-     "textKey": "dlg.grandma.intro.n4",
+     "effects": [{ "open": "nameFriend", "id": "nghe" }, { "set": "intro.seen" }],
      "marks": true,
-     "mark": null
-    },
-    "nghe1": {
-     "speaker": "grandma",
-     "textKey": "dlg.grandma.intro.nghe1",
-     "names": ["friend:nghe"],
-     "next": "nghe2",
-     "mark": null
-    },
-    "ride": {
-     "speaker": "grandma",
-     "textKey": "dlg.grandma.intro.ride",
-     "names": ["friend:nghe"],
-     "effects": [{ "set": "intro.seen" }],
-     "next": "n4",
-     "mark": null
-    },
-    "nghe2": {
-     "speaker": "nghe",
-     "textKey": "dlg.grandma.intro.nghe2",
-     "choices": [
-      {
-       "textKey": "dlg.grandma.intro.nghe2.c1",
-       "effects": [
-        {
-         "open": "nameFriend",
-         "id": "nghe"
-        }
-       ],
-       "next": "ride"
-      }
-     ],
      "mark": null
     }
    },
@@ -70,37 +25,10 @@
      "speaker": "elder",
      "textKey": "dlg.elder.intro.n1",
      "mood": "happy",
-     "next": "five"
-    },
-    "five": {
-     "speaker": "elder",
-     "textKey": "dlg.elder.intro.five",
      "faces": ["teacher", "smith", "fisher", "healer", "woodcutter"],
-     "next": "qtieuphu"
-    },
-    "qtieuphu": { "if": { "grade": { "max": 2 }, "notFlags": ["word.tieuphu"] }, "then": "wtieuphu", "else": "n2" },
-    "wtieuphu": { "speaker": "narrator", "textKey": "word.tieuphu", "effects": [{ "set": "word.tieuphu" }], "next": "n2" },
-    "n2": {
-     "speaker": "elder",
-     "textKey": "dlg.elder.intro.n2",
-     "next": "n3"
-    },
-    "n3": {
-     "speaker": "elder",
-     "textKey": "dlg.elder.intro.n3",
-     "next": "n4"
-    },
-    "n4": {
-     "speaker": "hero",
-     "textKey": "dlg.elder.intro.n4",
-     "effects": [
-      {
-       "set": "prologue.started"
-      }
-     ],
-     "next": "any"
-    },
-    "any": { "speaker": "elder", "textKey": "dlg.elder.intro.any", "mood": "happy", "marks": true }
+     "effects": [{ "set": "prologue.started" }],
+     "marks": true
+    }
    }
   },
   {
@@ -121,8 +49,9 @@
     "n1": {
      "speaker": "elder",
      "textKey": "dlg.elder.trials.wait.n1",
-     "marks": true
-    }
+     "next": "grow"
+    },
+    "grow": { "speaker": "elder", "textKey": "dlg.elder.trials.wait.grow", "mood": "happy", "marks": true }
    }
   },
   {

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const n = (from, to, name) => Array.from({ length: to - from + 1 }, (_, i) => `${name}.${i + from}`);
 const all = (base, names) => names.split(' ').map((x) => `${base}.${x}`);
 export const GROUPS = [
-  ['Bà', 'Lời đầu tiên, bà đón cháu', ['title.hi.grandma', 'dlg.grandma.intro.n4', 'dlg.grandma.morning.n1', 'dlg.grandma.day.n1', 'dlg.grandma.home.n1']],
+  ['Bà', 'Lời đầu tiên, bà đón cháu', ['title.hi.grandma', 'dlg.grandma.intro.go', 'dlg.grandma.morning.n1', 'dlg.grandma.day.n1', 'dlg.grandma.home.n1']],
   ['Bà', 'Đếm cùng cháu, rõ và chậm', n(1, 20, 'num')],
   ['Bà', 'Khen cháu, vui và ấm', [...n(1, 5, 'praise'), 'tet.goi.parts.good', 'tet.goi.square.good', 'tet.goi.neat', 'tet.cat.good', 'tet.noi.good.water', 'tet.noi.good.done']],
   ['Người kể chuyện', 'Ném trúng, reo lên', ['raid.hit']],
@@ -32,8 +32,8 @@ export const GROUPS = [
   ['Bà', 'Sáng Tết, cả làng sang chơi', ['tet.day.morning', 'tet.day.evening', 'tet.day.cut', 'tet.day.more', 'tet.cat.open', 'tet.cat.ask.24', 'tet.story.year', 'tet.story.learn', 'tet.story.both']],
   ['Chàng Liêu', 'Làm bánh cùng em', ['lang.goi.start', 'lang.noi.start', 'lang.noi.fire', 'lang.noi.sleep', 'lang.sleep.morning', 'dlg.lang.pound.n1', 'lang.pound.start', 'lang.pound.smooth', 'lang.pound.end', 'lang.carry.0', 'lang.carry.1', 'lang.carry.2']],
   ['Bà', 'Trang cuối của truyện', ['story.end.giong.top', 'story.end.giong.line', 'story.end.year', 'story.end.lang-lieu.line', 'story.end.bamboo']],
-  ['Cụ già làng', 'Năm người tài chờ cháu', ['dlg.elder.intro.n2', 'dlg.elder.intro.n3', 'dlg.elder.intro.five', 'dlg.elder.trials.done.n1']],
-  ['Thầy giáo', 'Ở chỗ chiếu, hiền', ['dlg.teacher.trial.n1', 'scholar.ten']],
+  ['Cụ già làng', 'Năm người tài chờ cháu', ['dlg.elder.trials.wait.n1', 'dlg.elder.trials.wait.grow', 'dlg.elder.trials.done.n1']],
+  ['Thầy giáo', 'Ở chỗ chiếu, hiền', ['dlg.teacher.trial.come', 'scholar.ten', 'dlg.teacher.trial.done.n1']],
 ];
 export function recordLines() {
   const vi = JSON.parse(readFileSync(new URL('../i18n/vi.json', import.meta.url), 'utf8'));

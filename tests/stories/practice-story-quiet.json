@@ -44,15 +44,6 @@
    "read": true
   },
   {
-   "expect": [
-    {
-     "text": {
-      "shown": "dlg.woodcutter.trial.n2"
-     }
-    }
-   ]
-  },
-  {
    "press": {
     "entity": "npc:elder"
    }

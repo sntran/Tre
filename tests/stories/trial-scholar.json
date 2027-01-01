@@ -36,6 +36,9 @@
       }
     },
     {
+      "read": true
+    },
+    {
       "expect": [
         {
           "text": {
@@ -43,9 +46,6 @@
           }
         }
       ]
-    },
-    {
-      "read": true
     },
     {
       "until": {
@@ -162,8 +162,24 @@
       ]
     },
     {
+      "repeat": 10,
+      "steps": [
+        {
+          "press": {
+            "item": "rod"
+          }
+        },
+        {
+          "until": {
+            "event": "put",
+            "timeout": 10
+          }
+        }
+      ]
+    },
+    {
       "press": {
-        "entity": "zone:mat"
+        "entity": "npc:teacher"
       }
     },
     {

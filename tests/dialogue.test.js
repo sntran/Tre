@@ -8,8 +8,8 @@ test('a node can have its own seal: the help line of grandma has no seal of a le
   const def = load('data/dialogue/prologue.json').dialogues.find((d) => d.id === 'grandma.intro');
   const run = createDialogue(def, { flags: {} });
   assert.equal(run.view().mark, 'legend', 'the narrator tells the legend');
-  for (let n = 0; n < 10 && run.view()?.textKey !== 'dlg.grandma.intro.n4'; n++) run.next(0);
-  assert.equal(run.view().textKey, 'dlg.grandma.intro.n4');
+  for (let n = 0; n < 10 && run.view()?.textKey !== 'dlg.grandma.intro.go'; n++) run.next(0);
+  assert.equal(run.view().textKey, 'dlg.grandma.intro.go');
   assert.equal(run.view().mark, null, 'a line about the controls is not a legend');
 });
 

@@ -8,7 +8,7 @@ import { runHeadless } from './story-run.js';
 import { addEntity, getEntity } from '../src/core/world/state.js';
 
 const story = JSON.parse(readFileSync(new URL('./stories/trial-scholar.json', import.meta.url)));
-const WAY = { x: 18824.02, z: 12541.18 }; // the way out, between the wall and the post
+const WAY = { x: 18824.4, z: 12541.4 }; // the middle of the way out, between the wall and the post: no body goes past the teacher (#241)
 const IN = { x: 18828.41, z: 12540.31 }; // the small place
 
 test('a person who shuts the child in steps aside, and one touch on a bundle brings the child to it', async () => {

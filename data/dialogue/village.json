@@ -12,14 +12,15 @@
     },
     {
       "id": "teacher.trial",
-      "_about": "#67: short lines, one new word in each line, with its thing shown (names).",
+      "_about": "#241: one box before the first act, with its things shown (names); the other lines (during) come at the moment when they help. On \"still\": the hands did nothing for a while after the box.",
       "start": "n1",
       "nodes": {
-        "n1": { "speaker": "teacher", "textKey": "dlg.teacher.trial.n1", "mood": "happy", "next": "n2", "effects": [{ "open": "trial", "id": "scholar", "now": true }] },
-        "n2": { "speaker": "teacher", "textKey": "dlg.teacher.trial.n2", "names": ["zone:rods"], "next": "n3" },
-        "n3": { "speaker": "teacher", "textKey": "dlg.teacher.trial.n3", "names": ["zone:mat"], "next": "n4" },
-        "n4": { "speaker": "teacher", "textKey": "dlg.teacher.trial.n4" }
-      }
+        "n1": { "speaker": "teacher", "textKey": "dlg.teacher.trial.n1", "mood": "happy", "names": ["zone:mat"], "effects": [{ "open": "trial", "id": "scholar", "now": true }] }
+      },
+      "during": [
+        { "on": "hold", "grade": { "min": 4, "max": 4 }, "textKey": "dlg.teacher.trial.later.share", "names": ["zone:mat"] },
+        { "on": "hold", "grade": { "min": 5 }, "textKey": "dlg.teacher.trial.later.decimal", "names": ["zone:mat"] }
+      ]
     },
     {
       "id": "teacher.trial.done",
@@ -52,13 +53,13 @@
     },
     {
       "id": "smith.trial",
-      "_about": "#67, #216: two boxes before the first act, one new word in each, with its thing shown (names); the other lines (during) come at the moment when they help.",
+      "_about": "#241: one box before the first act, with its things shown (names); the other lines (during) come at the moment when they help. On \"still\": the hands did nothing for a while after the box.",
       "start": "n1",
       "nodes": {
-        "n1": { "speaker": "smith", "textKey": "dlg.smith.trial.n1", "names": ["zone:forge", "iron:smith-demo"], "next": "n4", "effects": [{ "open": "trial", "id": "smith", "now": true }] },
-        "n4": { "speaker": "smith", "textKey": "dlg.smith.trial.n4", "names": ["zone:trough", "iron:smith-demo"] }
+        "n1": { "speaker": "smith", "textKey": "dlg.smith.trial.n1", "names": ["zone:forge", "zone:trough", "iron:smith-demo"], "effects": [{ "open": "trial", "id": "smith", "now": true }] }
       },
       "during": [
+        { "on": "still", "grade": { "min": 5 }, "textKey": "dlg.smith.trial.n4.fair", "names": ["zone:trough", "rack:smith"] },
         { "on": "skill", "n": 1, "grade": { "min": 3 }, "textKey": "dlg.smith.trial.colors", "names": ["iron:smith"] },
         { "on": "skill", "n": 2, "grade": { "min": 3 }, "textKey": "dlg.smith.trial.anvil", "names": ["anvil:smith"] }
       ]
@@ -109,11 +110,10 @@
     },
     {
       "id": "fisher.trial",
-      "_about": "#67, #216: two boxes before the first act, one new word in each, with its thing shown (names); the other lines (during) come at the moment when they help.",
+      "_about": "#241: one box before the first act, with its things shown (names); the other lines (during) come at the moment when they help. On \"still\": the hands did nothing for a while after the box.",
       "start": "n1",
       "nodes": {
-        "n1": { "speaker": "fisher", "textKey": "dlg.fisher.trial.n1", "names": ["stake:fisher:a", "stake:fisher:b", "zone:line"], "next": "n4", "effects": [{ "open": "trial", "id": "fisher", "now": true }] },
-        "n4": { "speaker": "fisher", "textKey": "dlg.fisher.trial.n4", "names": ["pole:fisher", { "id": "mark:fisher:end", "act": "bob" }] }
+        "n1": { "speaker": "fisher", "textKey": "dlg.fisher.trial.n1", "names": ["stake:fisher:a", "stake:fisher:b", "zone:line", "pole:fisher", { "id": "mark:fisher:end", "act": "bob" }], "effects": [{ "open": "trial", "id": "fisher", "now": true }] }
       },
       "during": [
         { "on": "hold", "grade": { "max": 2 }, "textKey": "dlg.fisher.trial.n5", "names": ["stake:fisher:a", "stake:fisher:b"] },
@@ -152,13 +152,13 @@
     },
     {
       "id": "healer.trial",
-      "_about": "#67, #216: two boxes before the first act, one new word in each, with its thing shown (names); the other lines (during) come at the moment when they help.",
+      "_about": "#241: one box before the first act, with its things shown (names); the other lines (during) come at the moment when they help. On \"still\": the hands did nothing for a while after the box.",
       "start": "n1",
       "nodes": {
-        "n1": { "speaker": "healer", "textKey": "dlg.healer.trial.n1", "names": ["zone:basket"], "next": "tap", "effects": [{ "open": "trial", "id": "healer", "now": true }] },
-        "tap": { "speaker": "healer", "textKey": "dlg.healer.trial.tap", "names": ["zone:bed-ngai", "zone:bed-tiato", "zone:bed-rauma"] }
+        "n1": { "speaker": "healer", "textKey": "dlg.healer.trial.n1", "names": ["zone:basket"], "effects": [{ "open": "trial", "id": "healer", "now": true }] }
       },
       "during": [
+        { "on": "still", "textKey": "dlg.healer.trial.tap", "names": ["zone:bed-ngai", "zone:bed-tiato", "zone:bed-rauma"] },
         { "on": "kind", "zone": "basket", "textKey": "dlg.healer.trial.n5", "names": ["npc:healer"] }
       ]
     },
@@ -201,11 +201,10 @@
     },
     {
       "id": "woodcutter.trial",
-      "_about": "#67, #216: two boxes before the first act, one new word in each, with its thing shown (names); the other lines (during) come at the moment when they help.",
+      "_about": "#241: one box before the first act, with its things shown (names); the other lines (during) come at the moment when they help. On \"still\": the hands did nothing for a while after the box.",
       "start": "n1",
       "nodes": {
-        "n1": { "speaker": "woodcutter", "textKey": "dlg.woodcutter.trial.n1", "names": ["stem:woodcutter", "sample:woodcutter:0", "sample:woodcutter:1", "sample:woodcutter:2", "sample:woodcutter:3"], "next": "n2", "effects": [{ "open": "trial", "id": "woodcutter", "now": true }] },
-        "n2": { "speaker": "woodcutter", "textKey": "dlg.woodcutter.trial.n2", "names": ["tool:woodcutter:chalk"] }
+        "n1": { "speaker": "woodcutter", "textKey": "dlg.woodcutter.trial.n1", "names": ["stem:woodcutter", "sample:woodcutter:0", "sample:woodcutter:1", "sample:woodcutter:2", "sample:woodcutter:3", "tool:woodcutter:chalk"], "effects": [{ "open": "trial", "id": "woodcutter", "now": true }] }
       }
     },
     {

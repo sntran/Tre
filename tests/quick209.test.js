@@ -33,7 +33,10 @@ for (const grade of [0, 1, 2]) {
         run(1);
         const mat = () => E('zone:mat').zone.items.length;
         const heap = E('zone:rods').position;
-        Object.assign(E('hero').position, { x: heap.x + dx, z: heap.z + dz });
+        // The places behind the mat (dx 13 and more) are measured from the corner of the mat: the large mat of K and
+        // grade 1 lies in another place from the heap (#241).
+        const m = E('zone:mat').zone;
+        Object.assign(E('hero').position, dx < 13 ? { x: heap.x + dx, z: heap.z + dz } : { x: m.x - 6.9 + dx, z: m.z + 0.8 + dz });
         run(0.2);
         const from = mat();
         const goal = Math.min(from + 6, 9);

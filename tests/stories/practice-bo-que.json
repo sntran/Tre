@@ -73,7 +73,7 @@
       ]
     },
     {
-      "repeat": 1,
+      "repeat": 2,
       "steps": [
         {
           "repeat": 10,
@@ -103,9 +103,7 @@
           }
         },
         {
-          "press": {
-            "entity": "zone:mat"
-          }
+          "wait": 1
         }
       ]
     },

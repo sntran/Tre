@@ -119,7 +119,8 @@ test('the cards and the words: the card fits the screen, the pupil says who they
 
 test('a tap on a pulsing face during its line goes on to the next line', () => {
   const village = source('src/ui/village.js');
-  assert.match(village, /if \(busy\) \{\n\s+if \(marksLine\) send\(\{ type: 'next' \}\);/);
+  // #241: the tap itself goes to the session, which shows the next line, and starts the walk after the last line.
+  assert.match(village, /if \(busy && !\(marksLine && session\.touches\(\{ ground: [^\n]+\)\)\) return;/);
 });
 
 test('the time of a press is the time of the touch: the jump and the hold use the times of the events', () => {

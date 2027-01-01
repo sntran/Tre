@@ -23,6 +23,7 @@ export const LATER = /^(Xong|Đủ|Khi) |\. (Xong|Đủ|Khi) /;
 // src/core/session.js). page: a line on a page or a sheet of its own, where the things to touch are.
 export const TOUCH = {
   'calling.row': 'box',
+  'mentor.nghe.ride': 'world',
   'lang.rice.sort.help': 'world',
   'lang.rice.count.ask': 'world',
   'lang.rice.enough': 'world',

@@ -185,7 +185,7 @@ test('a rod taken back from the mat in a practice is no "go back": the visit goe
       { press: { thing: 'rod:scholar:0' } }, { until: { event: 'pick', timeout: 10 } },
       { press: { zone: 'mat' } }, { until: { event: 'put', timeout: 10 } },
       { press: { on: 'mat' } }, { until: { event: 'pick', timeout: 10 } },
-      { press: { zone: 'rods' } }, { until: { event: 'put', with: { zone: 'rods' }, timeout: 10 } },
+      { press: { screenOf: 'rods' } }, { until: { event: 'put', with: { zone: 'rods' }, timeout: 10 } },
       { wait: 2 },
       { expect: [{ zone: 'trial-scholar', state: 'open' }, { hero: { near: 'npc:teacher', within: 12 } }] },
     ],

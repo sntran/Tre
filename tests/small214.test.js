@@ -61,7 +61,9 @@ test('grade 3: the teacher asks for the first bundle, and says the number of the
   const r = await playSigns('scholar', 3, { seed: 7 });
   assert.ok(r.done);
   const lines = r.lines;
-  assert.ok(vi['dlg.teacher.trial.n3.groups'].length < 40 && !/\{n\}/.test(vi['dlg.teacher.trial.n3.groups']));
+  // #241: the one box before the first act has the first bundle as its first short sentence, and never the number of bundles.
+  assert.ok(vi['dlg.teacher.trial.n1.groups'].split(/(?<=\.) /)[0].length < 40 && !/\{n\}/.test(vi['dlg.teacher.trial.n1.groups']));
+  assert.equal(load('data/trials.json').trials.find((t) => t.id === 'scholar').levels[2].talk['dlg.teacher.trial.n1'], 'dlg.teacher.trial.n1.groups');
   const more = lines.indexOf('scholar.bundles');
   assert.ok(more > 0, lines.join(' '));
   const first = r.heard.findIndex((e) => e.type === 'tie' || e.type === 'tied' || (e.type === 'solid' && /mat/.test(e.id ?? '')));

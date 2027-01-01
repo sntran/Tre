@@ -24,7 +24,7 @@
 export const WRITES = ['work', 'zone', 'item', 'position', 'hidden', 'look', 'keep', 'glow', 'follow', 'solid', 'slide', 'events'];
 
 import { query, getEntity, addEntity, removeEntity, takeWork } from '../state.js';
-import { REACH, nearestPoint, BASKET_FLOOR, ROLL_STEP, ROLL_TIME, LAY_STEP, springTime, layTime, cutCount, badPiece, layCount, SHORT_SHOW, CUT_STAY, CUT_STAY_RIGHT, DIFF_SHOW } from '../zones.js';
+import { REACH, nearestPoint, BASKET_FLOOR, MAT_BIG, ROLL_STEP, ROLL_TIME, LAY_STEP, springTime, layTime, cutCount, badPiece, layCount, SHORT_SHOW, CUT_STAY, CUT_STAY_RIGHT, DIFF_SHOW } from '../zones.js';
 import { taskOf, basketPlan, rodsPlan, rowPlan, rowAtFloat, boatResult, stemPlan, fracCut, colorAt, colorRight, fairResult, MODEL_DOSES, tieResult, tightSlot, allowedSlots, nearSlot, evenSlots, takeBackSlot, glowAt, quenchResult, stakeResult, basketResult, cutResult, staffResult, trialSkill, feedResult, tenResult, hearthResult, shareResult } from '../trials.js';
 import { exactResult } from '../days.js';
 import { GUIDE_FAILS } from '../../guide.js';
@@ -211,15 +211,20 @@ export function setupTrial(world, def, level, env, opts = {}) {
     // the mat chooses the mat (#47): 8 columns 0.7 apart, a rod as long as about one half block.
     const h = P(def.places.heap);
     const tens = plan.form === 'share' || plan.form === 'decimal';
-    const rods = heap('rods', { ...h, x: Math.min(h.x, m.x - 1 - 1 - 1 - 7 * 0.7) }, tens ? ['rod', 'rodbundle', 'bigbundle'] : 'rod', { cols: 8, step: 0.7 });
+    // K and grade 1 (level 0): large sticks in 5 columns, and a large mat (#241).
+    const big = level <= 0 ? MAT_BIG : 1;
+    const grid = big > 1 ? { cols: 5, step: 0.9, over: BIG_ARM } : { cols: 8, step: 0.7 };
+    const rods = heap('rods', big > 1 ? { x: m.x + BIG_HEAP.x, y: m.y, z: m.z + BIG_HEAP.z } : { ...h, x: Math.min(h.x, m.x - 1 - 1 - 1 - (grid.cols - 1) * grid.step) }, tens ? ['rod', 'rodbundle', 'bigbundle'] : 'rod', grid);
     // Grades 4 and 5 (#101): the rods lie as bundles of ten and loose rods.
     if (tens) addRods(world, rods.zone, 'rodbundle', plan.form === 'share' ? plan.tens : plan.bundles, owner, tz);
-    things(rods, 'rod', plan.form === 'share' ? plan.ones : plan.form === 'decimal' ? plan.rods : plan.n);
+    things(rods, 'rod', plan.form === 'share' ? plan.ones : plan.form === 'decimal' ? plan.rods : plan.n, big > 1 ? 'rod-big' : 'rod');
     const size = plan.g ?? task.bundle;
     // The mat of grade 4 opens a bundle into ten rods; the mat of grade 5 ties ten bundles into a
     // big bundle.
     const accepts = plan.form === 'share' ? ['rod', 'rodbundle'] : plan.form === 'decimal' ? 'rodbundle' : 'rod';
-    addEntity(world, { id: 'zone:mat', keep: true, zone: { id: 'mat', task: owner, rule: 'bundle', accepts, items: [], x: m.x, y: m.y, z: m.z, tied: 0, bundle: size, shown: tens && opts.again !== undefined, untie: plan.form === 'share', oneMove: !tens, rect: rect(m, 7.5, 3) }, position: { x: m.x - 1.5, y: m.y, z: m.z + 1.6, facing: 0 } });
+    addEntity(world, { id: 'zone:mat', keep: true, zone: { id: 'mat', task: owner, rule: 'bundle', accepts, items: [], x: m.x, y: m.y, z: m.z, tied: 0, bundle: size, shown: tens && opts.again !== undefined, untie: plan.form === 'share', oneMove: !tens, ...(big > 1 ? { big } : {}), rect: rect(m, big > 1 ? BIG_WIDE : 7.5, 3 * big) }, position: { x: m.x - 1.5, y: m.y, z: m.z + 1.6, facing: 0 } });
+    // A pot of the yard steps aside for the large mat.
+    if (big > 1) for (const e of query(world, 'position')) if (e.kind === 'pot' && e.solid && e.position.x > m.x - 1 && e.position.x < m.x + BIG_WIDE + 2 && e.position.z > m.z - 1 && e.position.z < m.z + 3 * big) e.position = { ...e.position, x: m.x + BIG_WIDE + 2.2 };
     // The desks of the pupils around the heap on open ground, each at most 3 cells from it, so that
     // a trip is short (#107: 66 rods were 12 long trips), each with a mat of its own color, so that
     // the child knows each desk after a turn of the view; and the box of the teacher by the heap
@@ -235,7 +240,7 @@ export function setupTrial(world, def, level, env, opts = {}) {
     // above it fades, as the representation fades inside a skill (#69). Equal bundles of g (grade 3)
     // have a frame of g places.
     // The mat is solid: the hero stands beside it, not on the rods (#69).
-    addEntity(world, { id: 'mat:scholar', keep: true, position: { x: m.x, y: m.y, z: m.z, facing: 0 }, look: plan.g ? `mat-frame-${plan.g}` : level <= 0 ? 'mat-frame' : 'mat', solid: { rect: { x0: m.x + 0.1, x1: m.x + 7.1, z0: m.z + 0.2, z1: m.z + 2.8 } } });
+    addEntity(world, { id: 'mat:scholar', keep: true, position: { x: m.x, y: m.y, z: m.z, facing: 0 }, look: plan.g ? `mat-frame-${plan.g}` : level <= 0 ? 'mat-frame' : 'mat', solid: { rect: { x0: m.x + 0.1, x1: m.x + (big > 1 ? BIG_WIDE - 0.1 : 7.1), z0: m.z + 0.2, z1: m.z + 2.8 * big } } });
     if (plan.form === 'groups') {
       // A basket of bands by the teacher, and the row of the bands that the child took, beside the
       // mat: a press at the basket takes one band to the row (the prediction of the child: one band
@@ -249,7 +254,7 @@ export function setupTrial(world, def, level, env, opts = {}) {
     }
     // A coil of straw rope by the mat: only a picture. The tie is at the teacher (the finish of the
     // task), so the coil is no target of a tap (#47).
-    addEntity(world, { id: 'band:scholar', keep: true, position: { x: m.x + 8.3, y: m.y, z: m.z + 1.5, facing: 0 }, look: 'band' });
+    addEntity(world, { id: 'band:scholar', keep: true, position: { x: m.x + (big > 1 ? BIG_WIDE + 0.9 : 8.3), y: m.y, z: m.z + (big > 1 ? 4 : 1.5), facing: 0 }, look: 'band' });
   } else if (def.task === 'forge') {
     // The quench is the skill of this trial (#34): the fire burns when the child comes. The ore is
     // in the forge and the water is in the trough. The smith quenches one piece himself first (the
@@ -660,21 +665,42 @@ export const MAT_FRAME = MAT_ROW * MAT_GAP; // half blocks: the length of the fr
 const MAT_SIDE = MAT_FRAME + 0.9; // half blocks from the start of the mat: the rods over ten
 const MAT_SIDE_GAP = 1.0;
 const MAT_Z = 0.7; // half blocks from the north edge of the mat to the middle of the first row
+// The large mat of K and grade 1 (MAT_BIG, #241): the stick lies at the
+// right of its place, so that the number of the place shows at the left of it.
+export const BIG_WIDE = 8.4; // half blocks: the length of the large mat, with the place of the sticks over ten
+const BIG_OVER = { x: 7.9, z: 0.9, step: 1.1 }; // the sticks over ten lie across, one under the other
+const BIG_HEAP = { x: 5.8, z: 6.4 }; // the heap from the corner of the large mat: under it, so that both are near on a phone held upright
+const BIG_ARM = 5; // half blocks over REACH: the child stands beside the large mat and takes each stick from there, with no step between two sticks
+const BIG_SIDE = -0.36; // half blocks from the middle of a place to its stick
+const NUM_SIDE = 0.26; // half blocks from the middle of a place to its number: on the side of the camera, so that no stick covers it
 // The place of the rod i on the mat: two rows of five (a frame of ten, #69), and the rods over ten
 // outside the frame, beside it, in two columns (#87, #98: the rods looked stacked, and a child could
 // not count them). Between two rods there is a space wider than a rod.
 export function matSlot(zone, i) {
+  const big = zone.big ?? 1;
+  const side = big > 1 ? BIG_SIDE : 0;
   if (i >= MAT_TEN) {
     const k = i - MAT_TEN;
+    if (big > 1) return { x: zone.x + BIG_OVER.x, z: zone.z + BIG_OVER.z + k * BIG_OVER.step, facing: Math.PI / 2 };
     return { x: zone.x + MAT_SIDE + (k % 2) * MAT_SIDE_GAP, z: zone.z + MAT_Z + Math.floor(k / 2) * MAT_ROW_GAP };
   }
-  return { x: zone.x + MAT_GAP / 2 + (i % MAT_ROW) * MAT_GAP, z: zone.z + MAT_Z + Math.floor(i / MAT_ROW) * MAT_ROW_GAP };
+  return { x: zone.x + (MAT_GAP / 2 + (i % MAT_ROW) * MAT_GAP) * big + side, z: zone.z + (MAT_Z + Math.floor(i / MAT_ROW) * MAT_ROW_GAP) * big };
+}
+// The numbers on the large mat (#241): one at each place where a stick lies now, [{ x, y, z, n }] (half blocks). The picture
+// draws them (src/render/folk3d.js), so the numbers are the count of the sticks that one sees.
+export function matNumbers(world) {
+  const zone = zoneEnt(world, 'mat')?.zone;
+  if (!zone?.big || zone.big <= 1) return [];
+  return zone.items.slice(0, MAT_TEN).map((id, i) => {
+    const p = matSlot(zone, i);
+    return { x: p.x - BIG_SIDE + NUM_SIDE, y: zone.y + 0.2, z: p.z + 0.15, n: i + 1 };
+  });
 }
 function packMat(world, zone) {
   zone.items.forEach((id, i) => {
     const e = getEntity(world, id);
     const p = matSlot(zone, i);
-    if (e) e.position = { x: p.x, y: zone.y + 0.15, z: p.z, facing: 0 };
+    if (e) e.position = { x: p.x, y: zone.y + 0.15, z: p.z, facing: p.facing ?? 0 };
   });
 }
 
@@ -1011,6 +1037,8 @@ export function canTakeWork(world, thing) {
   // The thing of an example that a person shows (the first step) is the person's until the person
   // takes it back: a press of the child during the example never takes it (#61).
   if (query(world, 'script').some((e) => e.script.put?.includes(thing.id))) return false;
+  // The teacher says how many tens there are (#241): the sticks that are left stay on the heap.
+  if (thing.item.kind === 'rod' && trialZone(world, 'scholar')?.zone.ending) return false;
   if (thing.item.zone === 'forge') return false;
   if (thing.item.task === 'trial-share' && trialZone(world, 'share')?.zone.leave !== null) return false;
   if (thing.item.zone === 'hearth') return trialZone(world, 'horse')?.zone.heat === null;
@@ -1315,6 +1343,7 @@ function dealHand(world, e, tz, thing, hand, tapped = null) {
 // decides how many bundles, rounds, and doses, and one too many still shows in the world.
 //   { kind (tie, round, open, dose), look (the picture of the button), ids (the things), to (their zones) }
 const GROUP_TASKS = new Set(['scholar', 'healer', 'share']);
+const BY_HAND = 2; // the bundles that a child of K or grade 1 makes stick by stick
 const GROUP_TIME = 0.55; // seconds: the things of a group go to their places
 const GROUP_FAR = REACH + 6; // half blocks from the hero to the things or to one of the places
 export function groupOf(world, trial) {
@@ -1348,7 +1377,8 @@ function scholarGroup(world, tz) {
     // bundle (or what the mat still needs), and ties them.
     const need = mat.bundle - mat.items.length;
     const from = freeThings(world, heap, plan.form === 'decimal' ? 'rodbundle' : 'rod');
-    if (!mat.shown || need <= 0 || from.length < need) return null;
+    // K and grade 1: the child makes the first two bundles stick by stick (#241: "Huh? Did I do that?").
+    if (!mat.shown || need <= 0 || from.length < need || (mat.big > 1 && mat.tied < BY_HAND)) return null;
     return { kind: 'tie', look: plan.form === 'decimal' ? 'rod-bigbundle' : 'rod-bundle', ids: idsOf(from.slice(-need)), to: ['mat'] };
   }
   // The desks (grade 4). Only while they are equal: a round never hides a desk that has more.
@@ -1507,6 +1537,11 @@ function tieBundle(world, tz, fast = false) {
       say(world, 'bands', mat.id, { left: row.zone.items.length, loose: 0, g: size, end: true });
       tz.zone.ending = { t: 0, at: { ...bundle.position } };
     } else finish(world, tz, bundle.position);
+  } else if (mat.zone.big > 1 && loose < size) {
+    // K and grade 1 (#241): the bundles lie side by side, and he says how many tens they are. Then the work ends.
+    tell('scholar.tens', k + 1);
+    world.events.push({ type: 'glowThings', ids: Array.from({ length: k + 1 }, (_, i) => `bundle:scholar:${i}`) });
+    tz.zone.ending = { t: 0, least: TENS_SHOW, at: { ...bundle.position } };
   } else if (!row && loose < size) finish(world, tz, bundle.position);
   else if (row && k === 0) {
     // Equal bundles: after the first one he says how many he needs, and the next thing glows (#214: "I need
@@ -3186,11 +3221,12 @@ function tickSlash(world, tz, dt, env) {
 // The trial of the teacher waits for his count of the bundles and of the tie that is left, and then
 // it is done (#192). ENDING_MOST: never longer than this, with no count too.
 const ENDING_MOST = 14;
+const TENS_SHOW = 3; // seconds: the bundles side by side, with their line (#241)
 function tickEnding(world, tz, dt) {
   const end = tz.zone.ending;
   if (!end) return;
   end.t += dt;
-  if (end.t < 0.5 || (end.t < ENDING_MOST && getEntity(world, `script:${tz.zone.id}`))) return;
+  if (end.t < (end.least ?? 0.5) || (end.t < ENDING_MOST && getEntity(world, `script:${tz.zone.id}`))) return;
   delete tz.zone.ending;
   finish(world, tz, end.at);
 }

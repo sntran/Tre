@@ -41,6 +41,9 @@ function tie(session, n) {
     session.command({ type: 'hands' });
     session.events();
     run(session, 1.2);
+    // A press during the walk back to the mat is one more stick (#209), so this child waits for the end of the walk.
+    run(session, 6, () => !getEntity(session.state, 'hero').route);
+    run(session, 0.5);
   }
   assert.equal(mat(session), n, 'the rods on the mat before the tie');
   session.command({ type: 'tap', target: { person: 'npc:teacher' } });
@@ -81,7 +84,7 @@ test('too few rods: the empty places glow and the teacher says the mat has room,
   const { lines, off } = listenLines(session);
   let glows = 0;
   run(session, 30, () => {
-    glows = Math.max(glows, session.state.entities.filter((e) => e.look === 'place-glow' && !e.hidden).length);
+    glows = Math.max(glows, session.state.entities.filter((e) => /^place-glow(-big)?$/.test(e.look) && !e.hidden).length);
     return lines.length > 3 && quiet(session);
   });
   off();

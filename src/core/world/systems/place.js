@@ -154,7 +154,7 @@ function pick(world, e, thing, env, dt, hand = false, pull = false) {
   const nearPlace = working && Math.min(dist(e.position, zoneEnt.position), dist(e.position, nearestPoint(zoneEnt, e.position))) <= REACH + 2;
   // A pile is long: the hands reach a plank of it a little farther, as a put on it (#71: the plank of
   // the chosen length can lie in the back row).
-  const pileReach = zoneEnt?.zone.rule === 'pile' ? PILE_REACH : 0;
+  const pileReach = zoneEnt?.zone.rule === 'pile' ? PILE_REACH : zoneEnt?.zone.over ?? 0;
   if (dist(e.position, at) > REACH + (thing.item.size ?? 0) / 2 + pileReach && !nearPlace && !pull) return say(world, 'far', e.id);
   // The time that the child took to choose this plank, from the last action on its gap.
   const task = getEntity(world, `zone:${thing.item.task}`);

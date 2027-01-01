@@ -99,9 +99,9 @@ test('each grade gets its forge: the colors from grade 3, with no glow sound and
     assert.deepEqual(failures, []);
     assert.equal(zone.form, form, `grade ${grade}`);
     if (grade >= 3) {
-      const n4 = said.find((l) => l.key.startsWith('dlg.smith.trial.n4'));
-      assert.ok(n4.key.endsWith(form === 'fair' ? '.fair' : '.color'), n4.key);
-      assert.ok(!/\{|\d/.test(n4.text), n4.text);
+      const box = said.find((l) => l.key.startsWith('dlg.smith.trial.n1'));
+      assert.ok(box.key.endsWith(form === 'fair' ? '.fair' : '.color'), box.key);
+      assert.ok(!/\{|\d/.test(box.text), box.text);
     }
   }
   const { zone, events, said } = await play(3, ['cherry', 'cherry', 'cherry']);

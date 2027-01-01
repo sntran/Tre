@@ -90,7 +90,7 @@ test('no line of the smith says "anh đào", and the colors are things of the vi
     if (!/smith/.test(k)) continue;
     assert.ok(!/anh đào/.test(v), `${k}: ${v}`);
   }
-  assert.match(lines['dlg.smith.trial.n4.color'], /quả gấc/);
+  assert.match(lines['dlg.smith.trial.n1.color'], /quả gấc/);
 });
 
 test('grade 3: the first quench shows the gấc next to the hot iron; each bar gets its word; the pips of the bars and the iron of the gift are two counts', async () => {

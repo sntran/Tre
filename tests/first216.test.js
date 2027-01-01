@@ -3,6 +3,7 @@
 // that have an answer, and the hop on Nghé. The room between the figures: tests/apart216.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createProfile } from '../src/core/profile.js';
 import { createSession } from '../src/core/session.js';
 import { createTerrain } from '../src/world/terrain.js';
@@ -18,7 +19,7 @@ const data = await loadGameData();
 const STEP = 1 / 30;
 const opens = (events) => events.filter((e) => e.type === 'open');
 
-test('the first talk: the ride first, and the circle with the face last; a touch on the circle ends the talk, and the hero walks', () => {
+test('the first talk: Nghé first, and the circle with the face last; a touch on the circle ends the talk, and the hero walks', () => {
   const profile = createProfile({ id: 'p', name: 'Su', seed: 7 });
   const session = createSession({ data, profile, terrainOf: (map, tiles) => createTerrain(map, data.tiles.types, tiles), save: () => {} });
   session.start();
@@ -26,12 +27,12 @@ test('the first talk: the ride first, and the circle with the face last; a touch
   for (let i = 0; i < 30; i++) {
     const last = opens(session.events()).at(-1);
     if (last?.textKey) seen.push(last.textKey);
-    if (seen.at(-1) === 'dlg.grandma.intro.n4') break;
+    if (seen.at(-1) === 'dlg.grandma.intro.go') break;
     if (session.screen === 'nameFriend') session.command({ type: 'closed' });
     else session.command(last?.choices?.length ? { type: 'choose', n: 0 } : { type: 'next' });
   }
-  assert.equal(seen.at(-1), 'dlg.grandma.intro.n4');
-  assert.equal(seen.at(-2), 'dlg.grandma.intro.ride');
+  assert.equal(seen.at(-1), 'dlg.grandma.intro.go');
+  assert.equal(seen.at(-2), 'dlg.grandma.intro.nghe');
   const from = { ...getEntity(session.state, 'hero').position };
   const star = { type: 'tap', target: { person: 'npc:elder' } };
   assert.ok(session.touches(star.target), 'the talk takes the touch on the circle');
@@ -42,14 +43,23 @@ test('the first talk: the ride first, and the circle with the face last; a touch
   assert.ok(Math.hypot(to.x - from.x, to.z - from.z) > 3, 'the hero walks to the elder');
 });
 
+test('the view sends the touch on the circle itself, so that one touch ends the talk and starts the walk (#241)', () => {
+  const src = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
+  const tap = src.slice(src.indexOf('const starTap = '), src.indexOf('const tappable = '));
+  assert.match(tap, /marksLine && session\.touches\(/);
+  assert.ok(!/type: 'next'/.test(tap), 'not only the next line');
+});
+
 test('the elder says at the end that each of them can be first', () => {
   const vi = load('i18n/vi.json');
   const d = load('data/dialogue/prologue.json').dialogues.find((x) => x.id === 'elder.intro');
   let at = d.nodes[d.start ?? 'n1'];
+  const ends = (x) => /(^|\. )Cháu đến với ai trước cũng được\.$/.test(x);
   while (at.next || at.else) at = d.nodes[at.next ?? at.else];
   assert.equal(at.speaker, 'elder');
   assert.ok(at.marks, 'a touch on a circle ends it');
-  assert.equal(vi[at.textKey], 'Cháu đến với ai trước cũng được.');
+  assert.ok(ends(vi[at.textKey]), vi[at.textKey]);
+  assert.equal(at.faces.length, 5, 'the five faces show');
 });
 
 // The big button alone from the talk to the first act (as a child who does each thing that it shows), and on for
@@ -89,11 +99,11 @@ async function helper(kind, grade, npc = kind) {
 }
 
 for (const kind of ['smith', 'healer', 'woodcutter', 'fisher']) {
-  test(`${kind}: at most two boxes come before the first act, at each grade`, async () => {
+  test(`${kind}: one box comes before the first act, at each grade (#241)`, async () => {
     for (const grade of [0, 1, 2, 3, 4, 5]) {
       const h = await helper(kind, grade);
       assert.ok(h.acted, `grade ${grade}: an act`);
-      assert.ok(h.boxes >= 1 && h.boxes <= 2, `grade ${grade}: ${h.boxes} boxes`);
+      assert.ok(h.boxes === 1, `grade ${grade}: ${h.boxes} boxes`);
     }
   });
 }
@@ -171,4 +181,36 @@ test('on Nghé the button of the jump gives a hop, and quick presses do not hold
     most = Math.max(most, getEntity(s.state, 'friend:nghe').hop?.t ?? 0);
   }
   assert.ok(most >= 0.45, `the hop comes to its end (${most.toFixed(2)} s)`);
+});
+
+// "Con đi theo thầy ra chỗ chiếu nhé": the teacher stood still for the seconds of a talk, and a child who touched him again
+// and again never came to the mat (#241, the robot child found it).
+test('the person who says "come with me" leads at once, also when the child touches the person each second', async () => {
+  const raw = load('tests/stories/trial-scholar.json');
+  let s;
+  const lines = [];
+  await runHeadless({ ...raw, at: ['phu-dong', 30, 30], steps: [{ wait: 0.5 }] }, { onSession: (x) => { s = x; x.listen((e) => { if (e.textKey) lines.push(e.textKey); }); } });
+  const teacher = getEntity(s.state, 'npc:teacher');
+  const hero = getEntity(s.state, 'hero');
+  // The teacher is away from his mat, next to the child.
+  teacher.schedule.scene = { x: hero.position.x + 3, z: hero.position.z, until: s.state.tick + 90 };
+  Object.assign(teacher.position, { x: hero.position.x + 3, z: hero.position.z });
+  const run = (t) => { for (let i = 0; i < t / STEP; i++) { s.step(); s.events(); } };
+  s.command({ type: 'tap', target: { person: 'npc:teacher' } });
+  run(0.5);
+  s.command({ type: 'hands' });
+  run(0.5);
+  assert.ok(lines.includes('dlg.teacher.trial.come'), lines.join(' '));
+  const from = { ...teacher.position };
+  for (let k = 0; k < 30 && !s.screen; k++) {
+    s.command({ type: 'tap', target: { person: 'npc:teacher' } });
+    s.command({ type: 'hands' });
+    run(1);
+    if (k === 2) assert.ok(Math.hypot(teacher.position.x - from.x, teacher.position.z - from.z) > 3, 'he walks');
+  }
+  assert.equal(s.screen, 'dialogue', 'the talk opens');
+  const mat = getEntity(s.state, 'zone:mat');
+  assert.ok(mat, 'the mat is there');
+  const off = Math.hypot(hero.position.x - mat.position.x, hero.position.z - mat.position.z);
+  assert.ok(off < 20, `${off.toFixed(1)} half blocks from the mat`);
 });

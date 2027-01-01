@@ -7,10 +7,10 @@ window.RECORD_LINES = [
   "text": "Cháu đấy à? Vào đây với bà."
  },
  {
-  "key": "dlg.grandma.intro.n4",
+  "key": "dlg.grandma.intro.go",
   "who": "Bà",
   "moment": "Lời đầu tiên, bà đón cháu",
-  "text": "Chạm vào chỗ muốn đến, hoặc chạm vào hình tròn có mặt người."
+  "text": "Cụ già làng đang đợi cháu. Cháu chạm vào hình tròn có mặt cụ nhé."
  },
  {
   "key": "dlg.grandma.morning.n1",
@@ -865,22 +865,16 @@ window.RECORD_LINES = [
   "text": "Cháu nhìn kìa, tre nhà mình lên một đốt nữa!"
  },
  {
-  "key": "dlg.elder.intro.n2",
+  "key": "dlg.elder.trials.wait.n1",
   "who": "Cụ già làng",
   "moment": "Năm người tài chờ cháu",
-  "text": "Mỗi người đang cần giúp một việc. Đó là Năm Thử Thách. Cháu hãy giúp cả năm người nhé."
+  "text": "Cháu đã giúp được vài người rồi. Đó là Năm Thử Thách của làng ta."
  },
  {
-  "key": "dlg.elder.intro.n3",
+  "key": "dlg.elder.trials.wait.grow",
   "who": "Cụ già làng",
   "moment": "Năm người tài chờ cháu",
-  "text": "Không ai sinh ra đã là anh hùng. Như mầm tre, cháu sẽ lớn lên từng ngày."
- },
- {
-  "key": "dlg.elder.intro.five",
-  "who": "Cụ già làng",
-  "moment": "Năm người tài chờ cháu",
-  "text": "Đó là thầy giáo, bác thợ rèn, chú đánh cá, bà lang và anh tiều phu."
+  "text": "Không ai sinh ra đã là anh hùng. Như mầm tre, cháu lớn lên từng ngày."
  },
  {
   "key": "dlg.elder.trials.done.n1",
@@ -889,15 +883,21 @@ window.RECORD_LINES = [
   "text": "Cháu đã giúp cả năm người! Cháu có đầu óc sáng và tấm lòng tốt."
  },
  {
-  "key": "dlg.teacher.trial.n1",
+  "key": "dlg.teacher.trial.come",
   "who": "Thầy giáo",
   "moment": "Ở chỗ chiếu, hiền",
-  "text": "À, một học trò mới! Các bạn trong lớp cần que tính."
+  "text": "Con đi theo thầy ra chỗ chiếu nhé."
  },
  {
   "key": "scholar.ten",
   "who": "Thầy giáo",
   "moment": "Ở chỗ chiếu, hiền",
   "text": "Đầy khung rồi. Con buộc lại nhé."
+ },
+ {
+  "key": "dlg.teacher.trial.done.n1",
+  "who": "Thầy giáo",
+  "moment": "Ở chỗ chiếu, hiền",
+  "text": "Cảm ơn con! Giờ thầy đếm que nhanh lắm, cứ từng bó một. Con đếm que giỏi lắm!"
  }
 ];

@@ -26,7 +26,7 @@ test('one line in the other language: the whole sentence, also a number in it, a
   assert.equal(otherLine(vi, en, 'woodcutter.equal', { n }), 'Two pieces of the same length.');
   assert.equal(otherLine(en, vi, 'woodcutter.equal', { n }), `${capitalize(vi.t('num.2'))} khúc dài bằng nhau.`);
   // The name that the child gave to the calf stays in the line of the other language.
-  const line = otherLine(vi, en, 'dlg.grandma.intro.ride', {}, { nghecalf: 'Mướp' });
+  const line = otherLine(vi, en, 'way.ride.come', {}, { nghecalf: 'Mướp' });
   assert.match(line, /Mướp/);
   assert.ok(!/\[\[/.test(line), line);
   // The voice uses the text for the voice of the other language when it has one.

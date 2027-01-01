@@ -35,9 +35,9 @@ test('each region has a way of speaking and a way of naming for its era; the nor
 test('the same line of a person: "đâu" in a region of the north, "mô" in a region of the center', () => {
   const i18n = createI18n(vi, 'vi');
   i18n.setSpeech(speechTable(speech, speechWay(regions, 'giong')));
-  assert.match(i18n.t('dlg.grandma.intro.nghe1'), /Cháu đi đâu, nghé theo đó\./);
+  assert.match(i18n.t('event.market.short'), /Chưa đủ gạo đâu cháu\./);
   i18n.setSpeech(speechTable(speech, speechWay(regions, 'tay-son')));
-  assert.match(i18n.t('dlg.grandma.intro.nghe1'), /Cháu đi mô, nghé theo đó\./);
+  assert.match(i18n.t('event.market.short'), /Chưa đủ gạo mô cháu\./);
   assert.match(i18n.t('dlg.giong.speaks.n2'), /^Mạ ơi, mạ mời/, 'a capital letter stays');
   i18n.setSpeech(speechTable(speech, 'south'));
   assert.match(i18n.t('dlg.giong.speaks.n2'), /^Má ơi, má mời/);

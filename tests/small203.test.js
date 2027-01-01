@@ -99,7 +99,7 @@ test('the teacher says "con" in each of his lines, and he tells who puts the res
     assert.ok(enDict[`${key}.con`], key);
   }
   for (const [key, text] of Object.entries(viDict)) if (/^(dlg\.teacher|teacher|scholar|mentor\.scholar|calling\.scholar)\./.test(key) || key.endsWith('.con')) assert.ok(!/cháu/i.test(text), `${key}: ${text}`);
-  assert.match(viDict['dlg.teacher.trial.n3.share'], /Que thừa thì con bỏ vào hộp\./);
+  assert.match(viDict['dlg.teacher.trial.n1.share'], /Que thừa thì con bỏ vào hộp\./);
 });
 
 test('from grade 3, the box shows figures, and the voice reads the words', () => {

@@ -29,6 +29,14 @@ test('each line of a talk that asks for a touch names its things, and it is the 
       if (next && !LATER.test(vi[n.textKey]) && !asks(next.textKey)) wrong.push(`${d.id} ${id}: the line ${n.next} comes between the ask and the touch`);
     }
   }
+  // The lines that come during the work name their things too (#241).
+  for (const d of dialogues) {
+    for (const x of d.during ?? []) {
+      if (!asks(x.textKey)) continue;
+      found += 1;
+      if (!x.names?.length) wrong.push(`${d.id} during ${x.textKey}: no names`);
+    }
+  }
   assert.ok(found >= 5, `${found} lines`);
   assert.deepEqual(wrong, []);
 });
@@ -36,7 +44,7 @@ test('each line of a talk that asks for a touch names its things, and it is the 
 test('each line of a level that asks for a touch names its things, and each other line is in the list TOUCH', () => {
   const talks = load('data/trials.json').trials.flatMap((t) => t.levels ?? []).flatMap((l) => Object.values(l.talk ?? {}));
   const levels = new Map(talks.filter((x) => typeof x === 'object').map((x) => [x.key, x]));
-  const inTalk = new Set(dialogues.flatMap((d) => Object.values(d.nodes).flatMap((n) => [n.textKey, ...(n.choices ?? []).map((c) => c.textKey)])));
+  const inTalk = new Set(dialogues.flatMap((d) => Object.values(d.nodes).flatMap((n) => [n.textKey, ...(n.choices ?? []).map((c) => c.textKey)]).concat((d.during ?? []).map((x) => x.textKey))));
   const wrong = [];
   for (const key of new Set([...Object.keys(vi), ...Object.keys(en)])) {
     if (!asks(key) || PAGES.test(key) || inTalk.has(key) || TOUCH[key]) continue;

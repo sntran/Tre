@@ -74,7 +74,8 @@ test('a talk that starts at the well walks to the beds first, and each thing tha
     session.command({ type: 'next' });
   }
   // At most two boxes come before the first act (#216); each of them was looked at above.
-  assert.equal(lines, 2, `${lines} lines of the talk`);
+  // One box since #241: the other lines come when the child needs them.
+  assert.equal(lines, 1, `${lines} lines of the talk`);
   // The talk is at the beds: the hero and the healer stand at the place of the work.
   const beds = getEntity(session.state, 'zone:bed-tiato').zone;
   for (const e of [hero, healer]) assert.ok(Math.hypot(e.position.x - beds.x, e.position.z - beds.z) < 14, `${e.id} at the beds`);

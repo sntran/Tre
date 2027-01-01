@@ -10,6 +10,8 @@ const MAX = 160;
 const LINE = 0.1; // world units: the width of a line of the court
 const HANDS = 0.75; // world units: the height of the hands that hold the rope
 const SWING = 0.85; // world units: how far the middle of the rope goes from the line of the hands
+const MAT_NUM = 0.37; // world units: the height of a number on the mat of the teacher
+const MAT_CHALK = 0.05; // world units: the width of its lines
 const CHALK = 0.07; // world units: the width of a line of a chalk numeral
 // The parts of a numeral of seven parts (a top, b top right, c bottom right, d bottom, e bottom left,
 // f top left, g middle), for each digit.
@@ -41,7 +43,7 @@ export function createFolkLayer(scene) {
     put((a.x + b.x) / 2, y + 0.012, (a.z + b.z) / 2, w, 0.02, len + w, c, Math.atan2(b.x - a.x, b.z - a.z));
   };
   // A number in chalk on the ground, in the middle c, read up the court (d up, s to the right).
-  const numeral = (value, c, d, s, y, size) => {
+  const numeral = (value, c, d, s, y, size, chalk = CHALK) => {
     const digits = String(value);
     const w = size * 0.42;
     const gap = size * 0.2;
@@ -52,7 +54,7 @@ export function createFolkLayer(scene) {
       const r = l + w;
       const top = size / 2;
       const ends = { a: [[l, top], [r, top]], b: [[r, top], [r, 0]], c: [[r, 0], [r, -top]], d: [[l, -top], [r, -top]], e: [[l, 0], [l, -top]], f: [[l, top], [l, 0]], g: [[l, 0], [r, 0]] };
-      for (const part of DIGIT[Number(ch)] ?? '') line(at(...ends[part][0]), at(...ends[part][1]), y + 0.004, 'ink', CHALK);
+      for (const part of DIGIT[Number(ch)] ?? '') line(at(...ends[part][0]), at(...ends[part][1]), y + 0.004, 'ink', chalk);
     });
   };
 
@@ -60,8 +62,10 @@ export function createFolkLayer(scene) {
     // One frame. court: { squares: [{ x, y, z, side, row }], rest, dir, size, first } (half blocks, as
     // the entity folk:court); rope: { a, b, turn, still } (half blocks), and the ground y of the rope;
     // az: the angle of the view, so that the number of the first square reads from the camera.
-    draw({ court = null, rope = null, ropeY = 0, az = null }) {
+    draw({ court = null, rope = null, ropeY = 0, az = null, numbers = [] }) {
       n = 0;
+      // The numbers of the places on the large mat of the teacher (#241), read from the camera.
+      for (const q of numbers) numeral(q.n, { x: q.x / 2, z: q.z / 2 }, { x: -Math.sin(az), z: -Math.cos(az) }, { x: Math.cos(az), z: -Math.sin(az) }, q.y / 2, MAT_NUM, MAT_CHALK);
       if (court) {
         const d = court.dir;
         const s = { x: -d.z, z: d.x };

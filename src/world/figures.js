@@ -8,7 +8,7 @@ import { P, PLANK_TONES, heldItem, TOOLS } from './parts.js';
 const BENT_STEPS = 5;
 const BENT_STEP = 0.22;
 import { carriedParts } from './carry.js';
-import { BASKET_FLOOR } from '../core/world/zones.js';
+import { BASKET_FLOOR, MAT_BIG } from '../core/world/zones.js';
 import { tetLook, tetThing } from './tetthings.js';
 
 const BASKET_WALL = 1; // blocks: the back wall of the basket of the healer (#89)
@@ -689,6 +689,8 @@ export function unitGlow() {
 
 // The things of the Five Trials (src/core/world/systems/work.js). Plain things with flat colors
 // (rule 9 of the design: the content object is plain; the village is rich). Units: half blocks.
+// The same thing, k times as large (k: on the ground, h: up).
+const larger = (parts, k = 1, h = 1) => (k === 1 && h === 1 ? parts : parts.map((p) => ({ ...p, size: [p.size[0] * k, p.size[1] * h, p.size[2] * k], at: [p.at[0] * k, p.at[1] * h, p.at[2] * k] })));
 const still = (parts, height, shadow = 0) => ({ kind: 'still', parts, scale: 1, height, shadow });
 const catchBasket = () => [P('basket', [2.2, 0.9, 1.9], 'ochre', [0, 0.45, 0]), P('rim', [2.4, 0.2, 2.1], 'yellow', [0, 0.9, 0])];
 // The row of the stones in the hole of a cart, in blocks: ROW_STEP and ROW_LONG of
@@ -734,7 +736,9 @@ export function thingLook(key) {
   if (m) return { kind: 'ditch', level: Number(m[1]) };
   // The mat of the teacher with the places of a frame of ten (grade 1 and below, #69), and the glow
   // of an empty place after a count.
-  if (k === 'mat-frame') return { kind: 'mat', frame: true };
+  if (k === 'mat-frame') return { kind: 'mat', frame: true, big: MAT_BIG };
+  if (k === 'place-glow-big') return { kind: 'place-glow', big: MAT_BIG };
+  if (k === 'rod-big') return { kind: 'rod', big: MAT_BIG };
   // A frame of g places for equal bundles of g (grade 3, #101).
   m = /^mat-frame-(\d+)$/.exec(k);
   if (m) return { kind: 'mat', frame: true, n: Number(m[1]) };
@@ -979,7 +983,7 @@ export function workThing(look) {
       return still(parts, 0.18);
     }
     // A counting rod: thin as a que tính, and long enough to count on a phone (#138).
-    case 'rod': return still([P('stick', [0.25, 0.2, 1.0], 'yellow', [0, 0.1, 0]), P('endA', [0.25, 0.2, 0.1], 'ochre', [0, 0.1, 0.55]), P('endB', [0.25, 0.2, 0.1], 'ochre', [0, 0.1, -0.55])], 0.22);
+    case 'rod': return still(larger([P('stick', [0.25, 0.2, 1.0], 'yellow', [0, 0.1, 0]), P('endA', [0.25, 0.2, 0.1], 'ochre', [0, 0.1, 0.55]), P('endB', [0.25, 0.2, 0.1], 'ochre', [0, 0.1, -0.55])], look.big, look.big), 0.22 * (look.big ?? 1));
     // Ten rods tied with a red band.
     // A big bundle of ten bundles (grade 5, #101), a box for the rods that are left, and the low
     // table of the teacher.
@@ -1015,7 +1019,9 @@ export function workThing(look) {
       // The mat (#98): the frame of ten is 5 half blocks long (a rod in the middle of each place,
       // MAT_GAP in src/core/world/systems/work.js), and the rods over ten lie beside it, at x 5.9 and
       // 6.9.
-      const parts = [P('mat', [7.9, 0.08, 3.6], 'yellowPale', [3.55, 0.04, 1.5]), P('edgeN', [7.9, 0.1, 0.2], 'ochre', [3.55, 0.05, -0.3]), P('edgeS', [7.9, 0.1, 0.2], 'ochre', [3.55, 0.05, 3.3])];
+      // The large mat (K and grade 1, #241) has one column over ten, where the sticks lie across.
+      const [wide, mid] = look.big ? [6.6, 2.9] : [7.9, 3.55];
+      const parts = [P('mat', [wide, 0.08, 3.6], 'yellowPale', [mid, 0.04, 1.5]), P('edgeN', [wide, 0.1, 0.2], 'ochre', [mid, 0.05, -0.3]), P('edgeS', [wide, 0.1, 0.2], 'ochre', [mid, 0.05, 3.3])];
       // A frame of ten (#69): two rows of five places (matSlot in src/core/world/systems/work.js),
       // so that a child sees the empty places and the full rows. A rod over ten lies outside it.
       if (look.frame && look.n) {
@@ -1031,10 +1037,10 @@ export function workThing(look) {
         parts.push(P('mid', [5, 0.1, 0.1], 'ochre', [2.5, 0.09, 1.5]));
         parts.push(P('top', [5, 0.1, 0.1], 'ochre', [2.5, 0.09, -0.1]), P('bottom', [5, 0.1, 0.1], 'ochre', [2.5, 0.09, 3.1]));
       }
-      return still(parts, 0.1);
+      return still(larger(parts, look.big), 0.1);
     }
     // The glow of an empty place of the mat after a count (#69): a ring of light around the place.
-    case 'place-glow': return still([P('n', [0.9, 0.12, 0.1], 'vermilion', [0, 0.12, -0.75]), P('s', [0.9, 0.12, 0.1], 'vermilion', [0, 0.12, 0.75]), P('w', [0.1, 0.12, 1.6], 'vermilion', [-0.42, 0.12, 0]), P('e', [0.1, 0.12, 1.6], 'vermilion', [0.42, 0.12, 0])], 0.15);
+    case 'place-glow': return still(larger([P('n', [0.9, 0.12, 0.1], 'vermilion', [0, 0.12, -0.75]), P('s', [0.9, 0.12, 0.1], 'vermilion', [0, 0.12, 0.75]), P('w', [0.1, 0.12, 1.6], 'vermilion', [-0.42, 0.12, 0]), P('e', [0.1, 0.12, 1.6], 'vermilion', [0.42, 0.12, 0])], look.big), 0.15);
     // A coil of straw rope.
     case 'band': return still([P('coil', [0.9, 0.3, 0.9], 'ochre', [0, 0.15, 0]), P('hole', [0.4, 0.32, 0.4], 'wood', [0, 0.16, 0]), P('end', [0.2, 0.2, 0.6], 'ochre', [0.5, 0.1, 0.4])], 0.35);
     // A lump of iron ore; red hot in the forge.

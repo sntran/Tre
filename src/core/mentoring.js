@@ -279,7 +279,11 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     const r = z.zone.rect;
     if (z.zone.rule === 'line') return [{ x: z.zone.x, y, z: z.zone.z }, { x: z.zone.x + z.zone.length, y, z: z.zone.z }];
     if (z.zone.stem) return [{ x: z.zone.stem.x, y, z: z.zone.stem.z }, { x: z.zone.stem.x + z.zone.stem.length, y, z: z.zone.stem.z }];
+    // All four corners of the large mat and of its heap (#241): a stick at the edge of the phone is hard to pull.
+    const box = (q) => [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]].map(([x, c]) => ({ x, y, z: c }));
+    if (z.zone.big > 1) return box(r);
     if (r) return [{ x: r.x0, y, z: r.z0 }, { x: r.x1, y, z: r.z1 }];
+    if (z.zone.id === 'rods') return box({ x0: z.zone.x, x1: z.zone.x + (z.zone.cols - 1) * z.zone.step, z0: z.zone.z, z1: z.zone.z + 3 });
     return [z.position];
   }
   function workPoints(key) {
@@ -1976,7 +1980,7 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
         s.say(t + 0.3, lines.room);
         for (let i = total; i < target; i++) {
           const p = matSlot(task.place.zone, i);
-          s.steps.push({ at: t, spawn: { look: 'place-glow', x: p.x, z: p.z } });
+          s.steps.push({ at: t, spawn: { look: task.place.zone.big > 1 ? 'place-glow-big' : 'place-glow', x: p.x, z: p.z } });
         }
       }
       return t + 3.5;

@@ -130,8 +130,12 @@ test('Nghé is the friend of the hero from the start; Sóng is the friend of the
   assert.deepEqual(p.party, ['nghe']);
   assert.equal(p.flags['friend.nghe'], true);
   const intro = byId.get('grandma.intro');
-  const introChoices = Object.values(intro.nodes).flatMap((n) => n.choices ?? []);
-  assert.ok(introChoices.some((c) => (c.effects ?? []).some((e) => e.open === 'nameFriend' && e.id === 'nghe')), 'the player names Nghé');
+  // #241: the touch on Nghé opens the page of the name, before anybody gives a task.
+  const nodes = Object.values(intro.nodes);
+  const names = (n) => (n.effects ?? []).some((e) => e.open === 'nameFriend' && e.id === 'nghe');
+  const before = nodes.find((n) => intro.nodes[n.next] && names(intro.nodes[n.next]));
+  assert.ok(nodes.some(names), 'the player names Nghé');
+  assert.deepEqual(before?.names, ['friend:nghe'], 'the line before it asks for the touch');
   // After the river raid: Sóng can join, and the player can say no.
   const after = raids.river.win.after.map((id) => byId.get(id));
   assert.ok(after.every(Boolean), 'the dialogues after the river raid exist');

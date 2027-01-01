@@ -28,13 +28,15 @@ export const REACH = 5; // half blocks: how near the hero must be to pick up or 
 // hearth. Without it, the press at the far side only took the thing, and the next tap on
 // the heap put it back, without an end.
 const OVER = { bundle: 4, basket: 6, hearth: 4 };
-export const putReach = (zone) => REACH + (OVER[zone.rule] ?? 2);
+export const putReach = (zone) => REACH + (OVER[zone.rule] ?? 2) + (zone.over ?? 0);
 export const PILE_REACH = 4; // half blocks: a pile is long and deep, and the hands reach this much farther there
 // The floor of the basket of the healer over the ground (half blocks): the basket is a woven giỏ
 // on the ground (#89; on a low stand in #64, it looked like a table). The figure
 // (src/world/figures.js) and the places of the bunches in it (src/core/world/systems/work.js) use
 // it.
 export const BASKET_FLOOR = 0.15;
+// The first work of a child of K or grade 1 (#241): the sticks of the teacher and the mat of ten places are this much larger.
+export const MAT_BIG = 1.4;
 // The space between two planks of a row, and between two rows (#85: on a phone the three lengths
 // of the pile looked the same).
 export const PILE_GAP = 2; // half blocks between two things in a row of a pile

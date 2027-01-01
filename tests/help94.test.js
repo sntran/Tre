@@ -96,7 +96,7 @@ test('a break at the bridge: the hero sits and eats a rice ball, Nghé comes for
 test('the line of the hero in a talk with one choice is said in the voice of the hero, after the line (#94)', () => {
   const data = { npcs: {}, friends: {}, voices: { speakers: {} } };
   const girl = { hero: { gender: 'girl' } };
-  assert.deepEqual(spokenOf({ speaker: 'nghe', textKey: 'dlg.grandma.intro.nghe2', choices: ['dlg.grandma.intro.nghe2.c1'] }, data, girl).map((x) => [x.key, x.voice]), [['dlg.grandma.intro.nghe2', 'narrator'], ['dlg.grandma.intro.nghe2.c1', 'girl']]);
+  assert.deepEqual(spokenOf({ speaker: 'nghe', textKey: 'dlg.teacher.practice.n1', choices: ['dlg.teacher.practice.n1.c1'] }, data, girl).map((x) => [x.key, x.voice]), [['dlg.teacher.practice.n1', 'narrator'], ['dlg.teacher.practice.n1.c1', 'girl']]);
   // Two choices: the voice says each of them in the voice of the hero, with its index, so that the
   // box lights the choice that it says (#139).
   assert.deepEqual(spokenOf({ speaker: 'narrator', textKey: 'a', choices: ['b', 'c'] }, data, girl).map((x) => [x.key, x.voice, x.choice]), [['a', 'narrator', undefined], ['b', 'girl', 0], ['c', 'girl', 1]]);

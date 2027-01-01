@@ -54,7 +54,7 @@ test('grade 3: the bands are the prediction; when they run out the teacher count
     { wait: 14 }, press('band', 1), ...again, { until: { event: 'trial', timeout: 20 } },
   ]);
   assert.deepEqual(failures.map((f) => `${f.step}: ${f.message}`), [], said.join(' '));
-  assert.ok(said.includes('dlg.teacher.trial.n3.groups'));
+  assert.ok(said.includes('dlg.teacher.trial.n1.groups'));
   assert.ok(said.includes('skill:math.div.10:false'), 'the prediction of the bands');
   const g = plan.g;
   const nums = said.filter((k) => /^num\./.test(k)).map((k) => Number(k.slice(4)));
@@ -116,7 +116,7 @@ function hands(session) {
 test('grade 4: the bundles and rods are shared among the desks, a bundle opens on the mat, the rods are dealt, the rest goes into the box, and the check counts each desk', async () => {
   const { session, said, plan } = await play(4);
   assert.equal(plan.form, 'share');
-  assert.ok(said.includes('dlg.teacher.trial.n3.share'));
+  assert.ok(said.includes('dlg.teacher.trial.n1.share'));
   const h = hands(session);
   const heard = [];
   const eachDesk = [];
@@ -200,7 +200,7 @@ test('grade 4: desks that are not equal: the teacher counts each desk and says s
 test('grade 5: ten bundles tie into a big bundle; the table makes the number, and a wrong table is counted in parts and in words', async () => {
   const { session, said, plan } = await play(5);
   assert.equal(plan.form, 'decimal');
-  assert.ok(said.includes('dlg.teacher.trial.n3.decimal'));
+  assert.ok(said.includes('dlg.teacher.trial.n1.decimal'));
   const h = hands(session);
   const heard = [];
   session.listen((e) => { if (e.type === 'open' && e.textKey) heard.push(e.textKey); });

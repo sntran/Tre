@@ -2423,12 +2423,9 @@ export async function mountVillage(ctx, params = {}) {
     e.stopPropagation();
     const m = e.currentTarget.mark;
     if (!m || !alive) return;
-    // During the line about the round marks with a face, a tap on a face goes on to the next line
-    // (#81: the children tapped the face as grandma said, and nothing happened).
-    if (busy) {
-      if (marksLine) send({ type: 'next' });
-      return;
-    }
+    // During the line about the round marks with a face, a tap on a face is the tap of the line (#81): the talk goes
+    // on, and at its end the hero walks (#241: the box closed, and the child stood there and touched again).
+    if (busy && !(marksLine && session.touches({ ground: { x: m.x, y: m.y } }))) return;
     ctx.log('action', { kind: 'star' });
     const r = e.currentTarget.getBoundingClientRect();
     const base = canvas.getBoundingClientRect();
@@ -3226,7 +3223,7 @@ export async function mountVillage(ctx, params = {}) {
       horn: ngheAt ? { x: ngheAt.x, y: ngheAt.y + ngheAt.height, z: ngheAt.z } : null,
     });
     const rope = getEntity(state, 'folk:rope');
-    folkLayer.draw({ court: getEntity(state, 'folk:court')?.folkCourt ?? null, rope: rope?.folkRope ?? null, ropeY: rope?.position.y ?? 0, az: view.angle });
+    folkLayer.draw({ court: getEntity(state, 'folk:court')?.folkCourt ?? null, rope: rope?.folkRope ?? null, ropeY: rope?.position.y ?? 0, az: view.angle, numbers: session.matNumbers() });
     const hp = hero().position;
     const hm = hero().motion;
     const speed = Math.hypot(hm?.vx ?? 0, hm?.vz ?? 0) || 1;

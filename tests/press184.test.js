@@ -59,9 +59,10 @@ test('bà lang: three presses during the walk to a bed each put a bunch in the b
   assert.deepEqual(h.lost(), []);
 });
 
+// From far away the press needs two walks, and no press is lost between them (#241).
 // The way to the heap can end on the side away from the mat: then each press has its own short walk to the mat (#209).
 test('the teacher: three presses during the walk to the rods each put a rod on the mat, from each side', async () => {
-  for (const [dx, dz] of [[16, 8], [-14, -6], [-14, 6], [-4, -14], [-4, 14]]) {
+  for (const [dx, dz] of [[16, 8], [-14, -6], [-14, 6], [-20, -8], [-20, 8], [-6, -20], [-6, 20]]) {
     const h = await playTo('trial-scholar', (steps) => [...steps.slice(0, steps.findIndex((x) => x.read === true) + 1), { until: { event: 'call', with: { key: 'mentor.first.you' }, timeout: 90 } }], 1);
     const s = h.session;
     h.run(1);
@@ -72,10 +73,10 @@ test('the teacher: three presses during the walk to the rods each put a rod on t
     const before = mat.items.length;
     s.command({ type: 'tap', target: { thing: heap.zone.items[0] } });
     h.run(0.3);
-    assert.ok(getEntity(s.state, 'hero').route, `the hero walks from ${dx},${dz}`);
     for (let i = 0; i < 3; i++) {
       h.press();
       h.run(0.3);
+      if (!i) assert.ok(getEntity(s.state, 'hero').route, `the hero walks from ${dx},${dz}`);
     }
     h.run(12);
     assert.equal(mat.items.length - before, 3, `one rod for each press, from ${dx},${dz}`);

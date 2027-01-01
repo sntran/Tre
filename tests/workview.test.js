@@ -187,15 +187,15 @@ test('each thing that a line of the fisher names is in the world, glows, and is 
   const named = lines.filter((n) => n.points.length && !String(n.line).startsWith('word.'));
   // The line of the tide comes when the tide rises (#130), not in the start talk. The line of the space comes
   // with the first stake in the hands (#216): it names the same two stakes.
-  assert.deepEqual(named.map((n) => n.line), ['dlg.fisher.trial.n1', 'dlg.fisher.trial.n4']);
-  assert.deepEqual(named.map((n) => n.ids), [['stake:fisher:a', 'stake:fisher:b'], ['mark:fisher:end']]);
+  assert.deepEqual(named.map((n) => n.line), ['dlg.fisher.trial.n1']);
+  assert.deepEqual(named.map((n) => n.ids), [['stake:fisher:a', 'stake:fisher:b', 'mark:fisher:end']]);
   assert.equal(named[0].spots.length, 1, 'the row of the trap glows as a rim on the ground');
   const space = load('data/dialogue/village.json').dialogues.find((d) => d.id === 'fisher.trial').during.find((x) => x.on === 'hold');
   assert.deepEqual([space.textKey, space.names], ['dlg.fisher.trial.n5', ['stake:fisher:a', 'stake:fisher:b']]);
   for (const id of space.names) assert.ok(world.entities.some((e) => e.id === id), `${id} is in the world`);
   for (const n of named) assert.equal(n.point?.act, 'point', `${n.line}: the fisher points`);
-  assert.deepEqual(named.map((n) => n.tide), ['tide-0', 'tide-0']);
-  assert.deepEqual(named.map((n) => n.bobs), [[], ['mark:fisher:end']], 'the red float bobs');
+  assert.deepEqual(named.map((n) => n.tide), ['tide-0']);
+  assert.deepEqual(named.map((n) => n.bobs), [['mark:fisher:end']], 'the red float bobs');
   assert.deepEqual(lines.at(-1).points, [], 'the end of the talk ends the glow');
   const { terrain } = planeOf(story.profile.seed, { blocks: load('data/world/blocks.json'), places: ['phu-dong'] });
   const wu = (p) => ({ x: p.x / 2, y: p.y / 2, z: p.z / 2 });

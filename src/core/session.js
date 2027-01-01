@@ -62,7 +62,7 @@ import { ground } from './world/systems/ground.js';
 import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
 import { guideWay, GUIDE_FAILS, GUIDE_PRESSES, GUIDE_HINT } from './guide.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint, nextPlank } from './world/zones.js';
-import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS, TIGHT_GO } from './world/systems/work.js';
+import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, matNumbers, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS, TIGHT_GO } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, inSafe, figureBox, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
@@ -1097,6 +1097,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The world stands still while a talk box is open, so Nghé steps out of the way of a named thing when its
   // line opens (#209: she stood on the bar of the smith while the line named it).
   function clearNamed(things) {
+    // The child too (#241: "Thép là sắt nung lâu trong lửa than", and the child stood in front of the blade).
+    const h = hero();
+    const small = things.filter((e) => !e.zone && e.item && e.id !== holding()).map((e) => e.position).filter((p) => distHb(p, h.position) <= SIGHT_NEAR);
+    if (small.length && !h.riding && !h.aboard && small.every((p) => seeThrough([{ id: h.id, position: h.position, size: FIGURES.person }], [p], viewAz, VIEW.elevation, () => -1).size)) stepAside(h, small, [1.5, 2.5, 4], () => true, FIGURES.person);
     const nghe = getEntity(state, 'friend:nghe');
     if (!nghe?.position || nghe.hidden || nghe.follow?.goal || nghe.aboard || hero().riding || things.includes(nghe)) return;
     const size = sizeOf(nghe);
@@ -1814,11 +1818,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return true;
   }
   // The job with a helper: the trial again, with new numbers. The child knows its things, so the person
-  // says what is new, and the talk starts at the line of the work.
+  // says what is new, and then the one box of the work.
+  let dayJob = null; // the trial that is set up before its talk: the talk does not start it a second time
   function openDayJob(id) {
     const def = trialDef(id);
     const old = trialZone(id);
     if (!old || old.zone.done) startTrial(id);
+    dayJob = id;
     const more = trialZone(id)?.zone.more;
     const list = dayDefs.fresh[id];
     if (!profile.days.fresh?.[id]) profile.days = { ...profile.days, fresh: { ...profile.days.fresh, [id]: { k: (profile.days.count[id] ?? 0) % list.length } } };
@@ -1826,7 +1832,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     bandLine(def.npc);
     say(freshOf(id).line, {}, null, def.npc);
     if (more) say(`day.${id}.more`, {}, null, def.npc);
-    talk(`${def.npc}.trial`, def.npc, dayDefs.jobs[id].from);
+    talk(`${def.npc}.trial`, def.npc);
   }
   // The end of the job: thanks, and the first time a gift that shows by the house of bà or on the belt.
   function dayTrialDone(def) {
@@ -3085,7 +3091,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // npc: the person of the talk. A talk with no line left for now (all its lines are said, and
   // their conditions are past) gives the greeting of the person, so that a talk on the button
   // always says a line (#150, #174: the robot pressed the talk of Gióng and nothing came).
-  // from: the node where the talk starts (a job that the child knows).
   // After the title, each person of the village says one line about the yellow band of the child, at the
   // first talk (#209: bà said her old line in the morning, and a girl said "She didn't see my ribbon!").
   function bandLine(npc) {
@@ -3094,7 +3099,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     profile.flags[key] = true;
     say(key, {}, null, npc);
   }
-  function talk(id, npc = null, from = null) {
+  function talk(id, npc = null) {
     if (!id) return;
     bandLine(npc);
     // A talk that opens before the walk to its place ends (a press on the person) does not open again.
@@ -3106,7 +3111,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (!def) return;
       if (def.scene) sceneOf(def.scene);
       laterLines = def.during ? { id, who: view0(def), left: def.during.map((x) => ({ ...x, seen: 0 })) } : null;
-      const d = { screen: 'dialogue', id, who: npc, runner: createDialogue(from ? { ...def, start: from } : def, cond()), opens: [] };
+      const d = { screen: 'dialogue', id, who: npc, runner: createDialogue(def, cond()), opens: [] };
       const view = d.runner.view();
       showLine(d, view);
       const words = !view && npc ? greetWords(npc) : null;
@@ -3116,7 +3121,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The lines of a talk that come during the work, each one at the moment when it helps (#216: five or six boxes
   // came before the first act, "So much talk"). during: [{ on, n, zone, grade, textKey, names }] in the talk. on:
   // 'put' (the n-th thing on a zone), 'kind' (each kind of leaf is in the basket, and the healer said the count),
-  // 'skill' (the n-th try), or 'hold' (the first thing in the hands).
+  // 'skill' (the n-th try), 'hold' (the first thing in the hands), or 'still' (no act for STILL_WAIT seconds after the
+  // box: the child who knows what to do never hears it, #241).
   // grade: { min, max }.
   let laterLines = null;
   const view0 = (def) => Object.values(def.nodes).find((n) => n.speaker && n.speaker !== 'narrator')?.speaker ?? null;
@@ -3144,10 +3150,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // comes when each kind has a bunch (#237: after two of three kinds the child gave the basket, and the leaves came out),
   // and it does not say if a number is right.
   const KIND_WAIT = 2; // seconds after the count
+  const STILL_WAIT = 5; // seconds
+  let stillAt = { deeds: 0, tick: 0 }; // the last act
   const ONE_KIND = 5; // bunches of one kind and another part is empty: she says which one, and never "done"
   let kindAt = 0;
   function stepLater() {
+    if (screen || busy || stillAt.deeds !== deeds || walking()) stillAt = { deeds, tick: state.tick };
     if (!laterLines?.left.length || screen || busy) return;
+    if ((state.tick - stillAt.tick) * STEP >= STILL_WAIT) laterLine('still');
     if (holding()) laterLine('hold');
     if (kindAt && state.tick >= kindAt) {
       kindAt = 0;
@@ -3427,7 +3437,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     // A trial is work in the village: its things lie in the world, and no screen opens.
     if (c.open === 'trial') {
-      startTrial(c.id);
+      if (dayJob !== c.id) startTrial(c.id);
+      dayJob = null;
       return;
     }
     // The planting of Xóm Ruộng: a set of plots (docs/PLANTING.md).
@@ -3455,6 +3466,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (c.open === 'practice-stay' || c.open === 'practice-back') {
       practiceChoice(c.open === 'practice-stay');
       return;
+    }
+    // The touch on Nghé of a new child (#241): she hops and calls, and then she gets her name.
+    if (c.open === 'nameFriend') {
+      const friend = getEntity(state, `friend:${c.id}`);
+      if (friend) friend.cheer = { t: 0, hops: 1, wave: false, hop: CHEER.hop };
+      if (c.id === 'nghe') {
+        emit({ type: 'sound', sound: 'moo' });
+        // The child touched her: after the talk the button is her ride.
+        if (friend) chosen = { id: friend.id, along: null };
+      }
     }
     syncSave();
     openScreen({ screen: c.open, cmd: c }, { cmd: c });
@@ -3825,6 +3846,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // the hero): on the side of the hero, else the other side. A row (line) and a gap (span) keep
   // their stand, and so does a stand in the rect (the hero works inside it).
   const standOf = (wz) => {
+    // The heap of the large mat (#241): the child works from beside the mat.
+    if (wz.zone.over && wz.zone.id === 'rods' && zoneOf('mat')) return standOf(zoneOf('mat'));
     const st = wz.zone.stand ?? wz.position;
     const r = wz.zone.rect;
     if (!r || wz.zone.rule === 'line' || wz.zone.rule === 'span') return st;
@@ -4286,6 +4309,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function marketLine() {
     const def = eventDef('market');
     if (!def?.every || visit.things['market.told'] === today()) return null;
+    // A new child hears nothing of a market before the first work is done (#241).
+    if (!Object.keys(profile.flags).some((k) => /^trial\..+\.done$/.test(k) && profile.flags[k])) return null;
     const c = heroCell();
     const frame = (map.source?.def?.frames ?? []).map((f) => ({ f, at: data.world.at(f.id, f.cell[0], f.cell[1]) })).find(({ at }) => Math.hypot(at[0] - c.x, at[1] - c.y) < 60);
     if (!frame || !map.land) return null;
@@ -4712,8 +4737,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // A talk that starts a trial far from the place of its work (#125: the healer talked at the well,
   // and her beds and baskets lay behind a house while she named them): the person says one line and
   // walks to the place, the hero walks after, and the talk opens there, with its things in view.
-  const COME_AWAY = 24; // half blocks from the middle of the places of the trial
-  const COME_NEAR = 9; // half blocks: the hero and the person are at the place
+  const COME_AWAY = 16; // half blocks from the middle of the places of the trial: nearer, the view shows the things with the person (#241)
+  const COME_NEAR = 14; // half blocks: the hero and the person are at the place (the walk of the hero ends at twelve, #241)
   const COME_WAIT = 60; // seconds: a child who walks away ends the wait
   let comeTalk = null;
   function trialOfTalk(id) {
@@ -4763,6 +4788,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A walk to another work that did not end: its person gets the own place back first (#209).
     dropCome();
     comeTalk = { id, then, npc: person.id, mid, t: 0 };
+    // The person leads at once (#241: "Con đi theo thầy", and the teacher stood there for the seconds of a talk; a child
+    // who touched him again and again never came to the mat).
+    delete person.talkStop;
+    delete person.schedule.scene;
     borrow(person, 'come', spot);
     emit({ type: 'open', screen: 'callout', id: person.id, textKey: `dlg.${npc}.trial.come`, params: {} });
     walkToThing({ x: spot.x / 2 + Math.sin(a0) * 1.5, y: spot.z / 2 + Math.cos(a0) * 1.5 });
@@ -4809,6 +4838,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function interact(who, at) {
     log('action', { kind: 'talk' });
     worldCommand(state, { type: 'face', id: 'hero', x: at.x * 2, z: at.y * 2 });
+    // The person leads the child to the work now: a touch on the person is the same walk again.
+    if (who.kind === 'npc' && comeTalk?.npc === `npc:${who.id}`) {
+      const c = comeTalk;
+      if (comeFirst(c.id, who.id, c.then)) return;
+    }
     if (who.kind === 'npc' || who.kind === 'way') haltFor(at.entity ?? (who.kind === 'way' ? `way:${who.id}` : `npc:${who.id}`));
     if (who.kind === 'npc' && callingOpen() && callingOf(who.id)) {
       callingMeet(who.id);
@@ -6795,6 +6829,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (thing.item.kind === 'culm') return goTo(thing.position, thing.id, null, { x: thing.position.x + 2, z: thing.position.z });
     const tz = thing.item.kind === 'iron' ? trialZone(thing.item.task.slice(6)) : null;
     if (tz?.zone.anvil) return goTo(tz.zone.anvil, thing.id, null, anvilStand(tz.zone.anvil));
+    // A stick of the large mat (#241): the hero stands beside the mat, and a hero who is near enough stays there.
+    const heapZ = zoneOf(thing.item.zone);
+    // With a stick in the hands, the touch is on the heap: the stick goes back there.
+    if (heapZ?.zone.over) return goTo(m, holding() ? heapZ.id : thing.id, null, distHb(hero().position, m) <= REACH + heapZ.zone.over ? hero().position : standOf(heapZ));
     goTo(m, thing.id);
   }
 
@@ -7880,7 +7918,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // empty hands takes from it, and a thing comes back from a place only after a tap on the thing
     // itself (#47). The things of the heap are in reach, not only its point.
     const heapNear = (task) => query(state, 'zone').some((h) => (h.zone.rule === 'heap' || h.zone.rule === 'pile') && (task === null ? h.zone.task?.startsWith('trial-') && !trialZone(h.zone.task.slice(6))?.zone.done : h.zone.task === task)
-      && h.zone.items.some((id) => { const t = getEntity(state, id); return t?.position && !t.item.held && distHb(hp, middleOf(t)) <= REACH + 2; }));
+      && h.zone.items.some((id) => { const t = getEntity(state, id); return t?.position && !t.item.held && distHb(hp, middleOf(t)) <= REACH + 2 + (h.zone.over ?? 0); }));
     // The person of the next step of the story (the goal), near the hero: the talk is with that
     // person, and the talks of the others, which send the child to find that person, wait for a
     // tap (#113: with the envoy next to the hero, the button talked to the elder again).
@@ -8227,7 +8265,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // so that a child who counts the presses counts the things. Only with the thing in reach:
         // out of reach, the press walks to the heap (a walk to the place never comes nearer to it).
         const size = (e.item.size ?? 0) / 2;
-        const into = openTask(e.item.task) && distHb(hp, middleOf(e)) - size <= REACH ? oneMovePlace(e) : null;
+        // The sticks of the large mat of K and grade 1 (#241): the arm is longer there (zone.over).
+        const arm = REACH + (zone?.zone.over ?? 0);
+        const into = openTask(e.item.task) && distHb(hp, middleOf(e)) - size <= arm ? oneMovePlace(e) : null;
         if (into) {
           const ghost = { look: e.look, x: into.position.x, y: into.position.y, z: into.position.z, facing: 0 };
           // The one move has its own picture: a thing that goes from the heap to the place (#64: the
@@ -8236,7 +8276,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
             oneMove = e.id;
             worldCommand(state, { type: 'pick', id: 'hero', item: e.id });
             worldCommand(state, { type: 'put', id: 'hero', zone: into.zone.id });
-          } }, REACH);
+          } }, arm);
           continue;
         }
         // The child carried a thing like it to a place before (the table of the teacher):
@@ -8248,10 +8288,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
             oneMove = e.id;
             carryNext = { item: e.id, zone: same.id, t: state.tick };
             worldCommand(state, { type: 'pick', id: 'hero', item: e.id });
-          } }, REACH);
+          } }, arm);
           continue;
         }
-        add({ act: 'pick', icon: 'hand-pick', target: e.id, keys, at: middleOf(e), size, rank: 1, work: openTask(e.item.task) || (openSpan(e.item.task) && (zoneOf(e.item.task).zone.items.length > 0 || mentoring.activeKey() === 'bridge')), run: () => takeHand(e) }, REACH + (rule === 'pile' ? PILE_REACH : 0));
+        add({ act: 'pick', icon: 'hand-pick', target: e.id, keys, at: middleOf(e), size, rank: 1, work: openTask(e.item.task) || (openSpan(e.item.task) && (zoneOf(e.item.task).zone.items.length > 0 || mentoring.activeKey() === 'bridge')), run: () => takeHand(e) }, arm + (rule === 'pile' ? PILE_REACH : 0));
       }
       // Take back: the thing that the child tapped on a place (the opposite of a put), from where
       // the hero stands to put. Only after a tap on the thing itself, with the heap in reach or
@@ -8458,7 +8498,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at: z.position, rank: 4, work: noPlace || lessRow, run: () => {
           put(null);
           if (oreBack) horseSay('horse.back');
-        } }, REACH + 2);
+        } }, REACH + 2 + (zone.over ?? 0));
       } else if (zone.rule === 'road') {
         continue;
       } else {
@@ -9047,6 +9087,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // of the press, and the walk is not the walk to a tapped thing (a tap chooses the thing in view: a
   // tap on bà lang and a press give the basket, #169), else true.
   const farFrom = (p) => (p.from && distHb(p.from, hero().position) > FAR_COMMIT && !p.tapped ? 'far' : true);
+  // The act of a press that waited. When it is one more walk, the other presses wait for the end of that walk too
+  // (#241: three presses from far away put one stick).
+  function actOfWait(a, p) {
+    runAct(a, p.id, farFrom(p));
+    if (a.go && pendingPress && pendingPress !== p) pendingPress.n += p.n;
+  }
   function stepPending() {
     if (!pendingPress || walking()) return;
     pendingPress.t ??= state.tick;
@@ -9063,7 +9109,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The act is of the child (a press of the child): the next picture is a change of the child
       // and is the act at once (#68: after a pick at the end of a walk, the next press did nothing).
       lastChild = state.tick;
-      runAct(a, p.id, farFrom(p));
+      actOfWait(a, p);
       return;
     }
     // The act of the picture is not here (#184: seven presses during the walk to a bed of the
@@ -9084,7 +9130,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         p.t = state.tick;
         if (p.n <= 0) pendingPress = null;
         lastChild = state.tick;
-        runAct(next, p.id, farFrom(p));
+        actOfWait(next, p);
         return;
       }
     }
@@ -9365,7 +9411,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       else touchSign(target);
       return;
     }
-    if (stepOut(() => tap(target))) return;
+    // The presses during the hop wait for the end of the walk of the tap (#241).
+    if (stepOut(() => { const p = pendingPress; tap(target); if (p && walking()) pendingPress = p; })) return;
     standUp();
     if (inDays() && giftTap(target)) return;
     // The thing of an open riddle, anywhere: the tap finds it (#103). The tap still does what a tap
@@ -9874,6 +9921,22 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const q = detour.points[0];
     const d = Math.hypot(q.x * 2 - c.x, q.y * 2 - c.z) || 1;
     return { ...cmd, dx: (q.x * 2 - c.x) / d, dz: (q.y * 2 - c.z) / d, run: false };
+  }
+  // The ride, said by Nghé on the first long way on foot (#241: it was a line of bà before anybody walked).
+  const RIDE_IDEA = 4; // seconds of one walk
+  let footT = 0;
+  function stepRideIdea() {
+    if (profile.flags['ride.idea'] || practice || !profile.flags['intro.seen']) return;
+    if (hero()?.riding) { profile.flags['ride.idea'] = true; return; }
+    const nghe = getEntity(state, 'friend:nghe');
+    if (!walking() || screen || busy || raidOn() || taskOn() || stories.afoot() || !nghe?.follow || nghe.hidden || distHb(nghe.position, hero().position) > RIDE_FROM) {
+      footT = 0;
+      return;
+    }
+    footT += STEP;
+    if (footT < RIDE_IDEA) return;
+    profile.flags['ride.idea'] = true;
+    emit({ type: 'open', screen: 'callout', id: nghe.id, textKey: 'mentor.nghe.ride', params: {} });
   }
   const ngheNear = () => {
     const nghe = getEntity(state, 'friend:nghe');
@@ -10860,6 +10923,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     stepBridgeOpen();
     stepHold();
     stepComeTalk();
+    stepRideIdea();
     stepAnvilSide();
     stepNearHeap();
     stepFaces();
@@ -11058,6 +11122,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         trialZone('scholar').zone.saidOpen = true;
         emit({ type: 'open', screen: 'callout', id: mentoring.personOf('trial-scholar'), textKey: 'scholar.open', params: {} });
         glowing = [bundleToOpen(state)];
+      }
+      // K and grade 1 (#241: "I count well, but I did not count"): the teacher counts each stick that lies down.
+      if (ev.type === 'put' && ev.id === 'hero' && ev.zone === 'mat' && zoneOf('mat')?.zone.big > 1) {
+        emit({ type: 'open', screen: 'callout', id: mentoring.personOf('trial-scholar') ?? 'hero', textKey: `num.${Math.min(30, zoneOf('mat').zone.items.length)}`, params: {}, hand: true });
       }
       // The mat of ten places is full (#217: ten rods lay there, and nobody spoke).
       if (ev.type === 'put' && ev.id === 'hero' && ev.zone === 'mat' && matTen()) emit({ type: 'open', screen: 'callout', id: mentoring.personOf('trial-scholar'), textKey: trialZone('scholar').zone.plan.form === 'decimal' ? 'scholar.ten.bundles' : 'scholar.ten', params: {} });
@@ -11366,6 +11434,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The finger pulls from a thing of a work to a point of the ground (half blocks); null: the finger is up.
     workPull: (from, to) => works.drag(from, to),
     // The same in the open world: can the hand pull this thing, and where is the finger now (null: it goes back)?
+    // The numbers on the mat of the teacher: one at each stick that lies there.
+    matNumbers: () => matNumbers(state),
     canPull: (id) => !screen && !busy && handPull.can(id),
     pullTo: (id, p) => (p ? handPull.move(id, p) : handPull.back()),
     pullTakers: (id) => handPull.takers(id).map((z) => ({ id: z.id, at: { ...nearestPoint(z, hero().position) }, rect: z.zone.rect ?? null, x: z.position.x, y: z.position.y, z: z.position.z })),

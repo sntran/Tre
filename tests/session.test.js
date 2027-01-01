@@ -35,31 +35,24 @@ test('a new profile: the intro opens as lines; the choice and the next screen co
   const t0 = session.state.clock.minutes;
   session.step();
   assert.equal(session.state.clock.minutes, t0);
-  let seen = [];
-  for (let i = 0; i < 20 && session.screen === 'dialogue'; i++) {
-    const last = opens(session.events()).at(-1);
-    if (last) seen.push(last);
-    session.command(last?.choices?.length ? { type: 'choose', n: 0 } : { type: 'next' });
-  }
-  seen = [...seen, ...opens(session.events())];
+  // The child touches Nghé before anybody gives a task (#241): her line is the second one.
+  session.command({ type: 'next' });
+  const ask = opens(session.events()).at(-1);
+  assert.equal(ask.textKey, 'dlg.grandma.intro.nghe');
+  assert.ok(session.touches({ pet: 'friend:nghe' }), 'the line takes the touch on Nghé');
+  session.command({ type: 'pet', id: 'friend:nghe' });
   // The name of Nghé comes before the next line (#37): the talk waits while the screen is open.
-  assert.equal(session.screen, 'nameFriend', 'the talk asks for the name of Nghé');
-  assert.ok(seen.some((e) => e.choices.length), 'a line with a choice');
-  assert.ok(!seen.some((e) => e.textKey === 'dlg.grandma.intro.ride' || e.textKey === 'dlg.grandma.intro.n4'), 'no line after the naming yet');
+  assert.equal(session.screen, 'nameFriend', 'the touch opens the page of the name');
+  const touched = session.events();
+  assert.ok(touched.some((e) => e.type === 'sound' && e.sound === 'moo'), 'Nghé answers the touch');
+  assert.ok(!opens(touched).some((e) => e.textKey === 'dlg.grandma.intro.go'), 'no line after the naming yet');
   session.step();
   assert.equal(session.screen, 'nameFriend');
-  // The view closes the name screen: the talk goes on with its next line.
+  // The view closes the name screen: the talk goes on with its last line, the circle with the face (#216).
   session.command({ type: 'closed' });
   assert.equal(session.screen, 'dialogue');
-  // Grandma says how to ride the calf (#60), with the calf named (#66). The line about the circle with the
-  // face comes after it, as the last line (#216: the child touched the circle at once, nobody walked, and
-  // the talk about the ride began).
-  assert.equal(opens(session.events()).at(-1).textKey, 'dlg.grandma.intro.ride');
+  assert.equal(opens(session.events()).at(-1).textKey, 'dlg.grandma.intro.go', 'the circle is the last line');
   assert.ok(profile.flags['intro.seen']);
-  // A tap on the calf that the line names shows the last line and chooses the calf (#66: two taps on
-  // the calf did nothing while the box was open).
-  session.command({ type: 'pet', id: 'friend:nghe' });
-  assert.equal(opens(session.events()).at(-1).textKey, 'dlg.grandma.intro.n4', 'the circle is the last line');
   session.command({ type: 'next' });
   // The talk ended: the world goes on.
   assert.equal(session.screen, null);
