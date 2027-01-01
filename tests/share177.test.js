@@ -81,7 +81,7 @@ test('a tap on the mat of Gióng and a press put the sack there, also from besid
   assert.equal(getEntity(h.session.state, 'zone:share-giong').zone.items.length, 1);
   const line = h.said.slice(from).find((l) => l.key === 'share.put.one');
   assert.ok(line, h.said.slice(from).map((l) => l.key).join(', '));
-  assert.equal(vi['share.put'].replace('{who}', vi['share.who.giong']).replace('{n}', vi['num.2']), 'Chiếu của Gióng: hai bao.');
+  assert.equal(vi['share.put'].replace('{mat}', vi['share.mat.giong']).replace('{n}', vi['num.2']), 'Chiếu của Gióng: hai bao.');
 });
 
 test('with no tap, the press puts the sack on the first mat with the fewest sacks, also when the hero faces another mat (#206)', async () => {

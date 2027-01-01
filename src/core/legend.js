@@ -181,6 +181,15 @@ export function bambooScene({ giong, foe, foeId, clump, dir, ground, seat, ids, 
 // The farewell: he gets on his horse, rides up the slope to the top and on into the sky, and the
 // clouds close. Then the clouds go, and the hero looks up for a moment.
 // ctx: { giong, hero (positions), top (the top of the hill: { x, z }), giongId, ground, seat, look, ids }.
+// The place of the iron horse beside Gióng on the hill, before the goodbye and at its start.
+const upOf = (giong, top) => {
+  const n = Math.hypot(top.x - giong.x, top.z - giong.z) || 1;
+  return { x: (top.x - giong.x) / n, z: (top.z - giong.z) / n };
+};
+export function farewellHorse(giong, top) {
+  const up = upOf(giong, top);
+  return { x: giong.x - up.z * 4, z: giong.z + up.x * 4 };
+}
 export function farewellScene({ giong, hero, top, giongId, ground, seat, look, ids }) {
   const UP = 3.2; // he rides up the slope
   const AIR = 5; // he leaves the top
@@ -188,13 +197,10 @@ export function farewellScene({ giong, hero, top, giongId, ground, seat, look, i
   const HIDE = 8.6; // they are over him
   const AWAY = 9.6; // they go
   const time = 12.4;
-  const dirUp = (() => {
-    const n = Math.hypot(top.x - giong.x, top.z - giong.z) || 1;
-    return { x: (top.x - giong.x) / n, z: (top.z - giong.z) / n };
-  })();
+  const dirUp = upOf(giong, top);
   const side = { x: -dirUp.z, z: dirUp.x };
   // The horse waits at his side, and he gets on it with one jump.
-  const horse = { x: giong.x + side.x * 4, z: giong.z + side.z * 4 };
+  const horse = farewellHorse(giong, top);
   const sky = { x: top.x + dirUp.x * 5, z: top.z + dirUp.z * 5, y: ground(top.x, top.z) + 12 };
   const puffs = [[-13, 1, 1.5], [13, -1, -1.5], [-9, 6, -2], [10, 5.5, 2], [0, 12, 0]];
   return {

@@ -62,7 +62,7 @@ import { ground } from './world/systems/ground.js';
 import { rainOf, nightAt, sky as skyStep, DEFAULT_DAY } from './world/systems/sky.js';
 import { guideWay, GUIDE_FAILS, GUIDE_PRESSES, GUIDE_HINT } from './guide.js';
 import { REACH, putReach, PILE_REACH, learnerRecord, canPut, canTake, spanSlot, nearestPoint, nextPlank } from './world/zones.js';
-import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, matNumbers, DESK_COLORS, marksFor, backHome, HAMMER, HAMMER_HITS, TIGHT_GO } from './world/systems/work.js';
+import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, hasRoom, giveReady, groupOf, groupNear, matNumbers, DESK_COLORS, marksFor, canRestem, backHome, HAMMER, HAMMER_HITS, TIGHT_GO } from './world/systems/work.js';
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, inSafe, figureBox, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
@@ -94,7 +94,7 @@ import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
-import { blow, whipScene, bambooScene, farewellScene, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
+import { blow, whipScene, bambooScene, farewellScene, farewellHorse, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
 import { createRaid, raidLevel, raidTools, toolLine, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn, POST_STEP } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
@@ -508,7 +508,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const onThisMap = profile.world.map === map.id;
     visit = (profile.maps[map.id] ??= { first: Math.round(profile.world.clock.minutes), things: {} });
     terrain.loadEdits?.(visit.chunks ?? {});
-    env = envFor(tileMap, { places: placesOf(map, tileMap), homes: terrain.homes ?? {}, fords: fordsOf(map), day: data.day, zones: data.zones, trials: data.trials, switches, joys: data.life?.joys ?? null, here: (task) => inTaskArea(task, hero()?.position), view: () => viewAz, rider: () => Boolean(profile.flags['giong.follow'] && personOf('giong-hero')), grade: () => Number(profile.grade ?? 1) });
+    env = envFor(tileMap, { places: placesOf(map, tileMap), homes: terrain.homes ?? {}, fords: fordsOf(map), day: data.day, zones: data.zones, trials: data.trials, switches, joys: data.life?.joys ?? null, here: (task) => inTaskArea(task, hero()?.position), view: () => viewAz, rider: () => Boolean(withChild() && personOf('giong-hero')), grade: () => Number(profile.grade ?? 1) });
 
     // The world state of this map. The save keeps the hero, and the kept entities of each chunk; the
     // rest comes from the map and the seed.
@@ -732,7 +732,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // gets on the horse in the yard), and then he speaks from the horse. After "Có!" he rides behind
   // the child on the map of the village. A person with a mount (data/npcs.json) is on it whenever
   // the person is out of the house, and not in a raid (the raid has its own companion).
-  const LEGEND = { away: 40, looks: ['giong-boy-5', 'giong-grow-1', 'giong-grow-2', 'giong-hero'], step: 1.1, walk: 1.8, ride: 0.8, behind: 5, ahead: 7, pace: 8 };
+  const LEGEND = { away: 26, sky: 24, skyTime: 4, looks: ['giong-boy-5', 'giong-grow-1', 'giong-grow-2', 'giong-hero'], step: 1.1, walk: 1.8, ride: 0.8, behind: 5, ahead: 7, pace: 8 };
   let growing = null;
   const personOf = (ref) => query(state, 'person').find((e) => e.person.ref === ref) ?? null;
   const pointAt = (p, facing = 0) => ({ x: p.x, y: env.groundY(p.x / 2, p.z / 2), z: p.z, facing });
@@ -839,6 +839,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // After "Có!" (the flag giong.follow), Gióng rides with the hero on the map of the village: he
   // keeps the pace of the hero, and he jumps near the hero when he is far (after a ferry or a ride).
+  // From the battle to the goodbye he stays with the child too (#241: "Gióng is gone in the moment when the sacks are
+  // shared"): withChild.
   // He is the biggest figure of the game, so he keeps out of the work as Nghé does (#146: "Gióng's
   // big horse is standing on top of the duck pen"): no part of him and his horse is on a place of a
   // task or between the camera and a point of the work or the hero. When no spot near the hero is
@@ -864,10 +866,46 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return null;
   }
   const RIDER_FAST = 30; // half blocks per second
+  const withChild = () => Boolean(profile.flags['giong.follow'] || profile.flags['era1.boss.won']);
+  // The hill of the goodbye (#241): he rides with the child to Sóc Sơn. Near the top he rides ahead to his place, takes
+  // off his armor (the flag giong.sky: the person giong-sky), and his iron horse stands beside him.
+  let skyT = 0;
+  const skyItem = () => map.npcs.find((n) => n.id === 'giong-sky') ?? null;
+  const skyNear = () => {
+    const at = skyItem();
+    const h = hero()?.position;
+    return Boolean(at && h && profile.flags['era1.boss.won'] && !profile.flags['giong.farewell'] && Math.hypot(h.x - at.x * 2, h.z - at.y * 2) <= LEGEND.sky);
+  };
+  function stepSky() {
+    if (legend) return;
+    const sky = profile.flags['giong.farewell'] ? null : personOf('giong-sky');
+    const steed = getEntity(state, 'steed:sky');
+    if (!sky && steed) removeEntity(state, 'steed:sky');
+    const top = env.places['soc-top'] ?? null;
+    if (sky && !steed) {
+      const at = farewellHorse(sky.position, top ?? { x: sky.position.x, z: sky.position.z - 10 });
+      addEntity(state, { id: 'steed:sky', position: pointAt(at, Math.PI / 2), look: 'iron-steed' });
+    }
+    if (profile.flags['giong.sky'] || !skyNear()) {
+      skyT = 0;
+      return;
+    }
+    skyT += STEP;
+    const g = personOf('giong-hero');
+    const at = skyItem();
+    // He is there before the child is (a child on Nghé is fast).
+    const first = distHb(hero().position, { x: at.x * 2, z: at.y * 2 }) > LEGEND.sky / 2;
+    if (g && first && skyT < LEGEND.skyTime && Math.hypot(g.position.x - at.x * 2, g.position.z - at.y * 2) > 3) return;
+    profile.flags['giong.sky'] = true;
+    emit({ type: 'sound', sound: 'clatter' });
+    refreshPeople();
+    stepMounts();
+    stepSky(); // his horse at his side in the same moment
+  }
   function stepRider() {
     const g = personOf('giong-hero');
     const h = hero();
-    if (!g?.schedule || !h || !profile.flags['giong.follow'] || growing) return;
+    if (!g?.schedule || !h || !withChild() || growing) return;
     if (profile.flags['giong.place'] !== 'follow') profile.flags['giong.place'] = 'follow';
     // He goes with the hero: his chunk is the chunk of the hero, so that he never sleeps with the
     // land behind (#142: on the long road he was gone).
@@ -903,7 +941,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // At the staffs, he waits beside the clump, on the side away from the camera (#161: on his
     // horse he stood behind the hero as a big pale shape).
     const clump = by ? null : staffsWait();
-    const lead = by || clump ? null : leadPoint();
+    const sky = !by && skyNear() ? skyItem() : null;
+    const lead = by || clump ? null : sky ? { x: sky.x, y: sky.y } : leadPoint();
     const ahead = lead ? Math.hypot(lead.x * 2 - h.position.x, lead.y * 2 - h.position.z) : 0;
     // Ahead of the hero by the walk until the next look.
     const more = hs * every * STEP;
@@ -1199,6 +1238,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // A person with a mount rides it whenever the person is out of the house (and the mount stands
   // under the person); in a raid the raid has its own companion, so the person waits out of sight.
   function stepMounts() {
+    for (const m of query(state, 'position')) {
+      if (String(m.id).startsWith('mount:') && !personOf(m.id.slice(6))) removeEntity(state, m.id);
+    }
     for (const e of query(state, 'person')) {
       const def = data.npcs.npcs[e.person.ref];
       if (!def?.mount) continue;
@@ -2052,6 +2094,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!g) return done();
     const from = { ...g.position };
     const place = env.places['soc-top'] ?? { x: from.x, z: from.z - 10 };
+    removeEntity(state, 'steed:sky'); // the scene has his horse now
     emit({ type: 'farewell', on: true, x: from.x / 2, y: from.z / 2 });
     return startScene(farewellScene({ giong: from, hero: { ...hero().position }, top: { x: place.x, z: place.z }, giongId: g.id, ground: groundHb, seat: steedSeat(), look: g.look, ids: { giong: 'farewell:giong', steed: 'farewell:steed' } }), done);
   }
@@ -2765,11 +2808,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Gióng rides with the hero after "Có!" (#142: on the long road he was gone): he is there
     // wherever the hero is.
     // The helpers of the row by the teacher come from the whole village (#198).
-    const rides = (kind, item) => kind === 'npc' && ((item.id === 'giong-hero' && Boolean(profile.flags['giong.follow'])) || (callingOpen() && Boolean(callingOf(item.id))) || (comers.get(item.id) ?? -1) > state.tick);
+    const rides = (kind, item) => kind === 'npc' && ((item.id === 'giong-hero' && withChild()) || (callingOpen() && Boolean(callingOf(item.id))) || (comers.get(item.id) ?? -1) > state.tick);
     // The next group of the enemy waits out of the view while a raid or its share goes on (#197: "a
     // soldier stays on the road" after the raid of the soldiers).
     const later = (kind, item) => kind === 'encounter' && calmRoad() && item.raid !== getEntity(state, 'raid')?.raid?.id;
     const present = (kind, item) => !later(kind, item) && (inLive(item.x, item.y) || rides(kind, item)) && (kind === 'npc' ? Boolean(npcs[item.id]) && (isPresent(npcs[item.id], profile) || practice?.person === item.id) : isPresent(item, profile) && !(back(item) > state.clock.minutes));
+    // A game that starts on the hill of the goodbye: Gióng is at his place.
+    if (skyNear() && !personOf('giong-hero')) profile.flags['giong.sky'] = true;
     const before = new Set(state.entities.map((e) => e.id));
     syncPeople(state, map, env, present, data.life.people, data.people);
     wayPeople();
@@ -5810,6 +5855,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The voice of the share: Nghé, by the mats (else the narrator in a callout of the hero).
   const shareVoice = () => (getEntity(state, 'friend:nghe') ? 'friend:nghe' : 'hero');
+  // "Your mat", and never "the mat of you" (#241). part: mat at the start of a sentence, of in it.
+  const matName = (who, part = 'mat') => ({ key: `share.${part}.${who}` });
   const SHARE_WHO = { hero: 'share.who.hero', nghe: 'share.who.nghe', giong: 'share.who.giong' };
   // A tap on a mat of the share says its count (#138: "I cannot see who has how many bags.").
   function shareCount(id) {
@@ -5866,7 +5913,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!z || !SHARE_WHO[who]) return;
     const owner = who === 'nghe' ? getEntity(state, 'friend:nghe') : who === 'giong' ? (personOf('giong-hero') ?? getEntity(state, 'by:share-giong')) : null;
     const id = owner && !owner.hidden ? owner.id : shareVoice();
-    emit({ type: 'open', screen: 'callout', id, textKey: z.items.length === 1 ? 'share.put.one' : 'share.put', params: { who: { key: SHARE_WHO[who] }, n: { key: `num.${Math.min(150, z.items.length)}` } } });
+    emit({ type: 'open', screen: 'callout', id, textKey: z.items.length === 1 ? 'share.put.one' : 'share.put', params: { mat: matName(who), n: { key: `num.${Math.min(150, z.items.length)}` } } });
   }
   // A share that is not equal: which mat has more (#138), and what to do next (#167: a boy of
   // grade 2 heard "Chiếu của Nghé nhiều hơn." again and again, and carried sacks for about 100
@@ -5881,7 +5928,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const who = def.who[counts.indexOf(most)];
     const to = def.who[counts.indexOf(least)];
     const move = most - least >= 2;
-    emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: move ? 'share.more.move' : 'share.more.back', params: { who: { key: SHARE_WHO[who] }, to: { key: SHARE_WHO[to] } } });
+    emit({ type: 'open', screen: 'callout', id: shareVoice(), textKey: move ? 'share.more.move' : 'share.more.back', params: { mat: matName(who), from: matName(who, 'of'), to: matName(to, 'of') } });
     emit({ type: 'glowSeq', ids: [`mat:share-${who}`, move ? `mat:share-${to}` : 'zone:loot'] });
   }
   let shareAfter = [];
@@ -5897,6 +5944,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'gift', from: 'hero', give: { rice: sacks }, delay: 0.3 });
     }
     save('share');
+    // Nobody goes away while the voice counts (#241: Gióng and the mats were gone, and the voice said "Three sacks on each
+    // mat."): the things and the people stay until the child closed the line.
+    queue(shareAway);
+  }
+  function shareAway() {
+    const rest = zoneOf('loot')?.zone.items.length ?? 0;
     const matsAt = ['hero', 'nghe', 'giong'].map((w) => getEntity(state, `mat:share-${w}`)?.position).filter(Boolean).map((p) => ({ ...p }));
     for (const e of [...state.entities]) {
       if (e.item?.task === 'trial-share' || e.zone?.task === 'trial-share' || e.id === 'zone:trial-share' || String(e.id).startsWith('mat:share-') || String(e.id).startsWith('by:share-')) removeEntity(state, e.id);
@@ -10952,6 +11005,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     shown202.step(triggers.list);
     stepFind();
     stepRider();
+    stepSky();
     stepMounts();
     stepCheer();
     checkSteps();

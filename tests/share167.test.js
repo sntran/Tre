@@ -84,7 +84,7 @@ test('one sack more on the mat of Nghé, and the pile cannot even it: the line s
   const l = h.said.slice(from).find((x) => /^share\.more/.test(x.key));
   assert.ok(l, h.said.slice(from).map((x) => x.key).join(', '));
   assert.equal(l.key, 'share.more.back');
-  assert.equal(l.params.who.key, 'share.who.nghe');
+  assert.equal(l.params.mat.key, 'share.mat.nghe');
   assert.ok(h.events.some((e) => e.type === 'glowSeq' && e.ids.join() === 'mat:share-nghe,zone:loot'));
 });
 
@@ -99,7 +99,7 @@ test('two sacks more on one mat than on another: the line says to move one sack 
   const l = h.said.slice(from).find((x) => /^share\.more/.test(x.key));
   assert.ok(l, h.said.slice(from).map((x) => x.key).join(', '));
   assert.equal(l.key, 'share.more.move');
-  assert.equal(l.params.to.key, 'share.who.nghe');
+  assert.equal(l.params.to.key, 'share.of.nghe');
 });
 
 test('each mat shows the face of its owner, and the sacks are bigger', () => {

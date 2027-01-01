@@ -431,10 +431,19 @@
           "giong.grown"
         ],
         "notFlags": [
-          "era1.boss.won"
+          "giong.sky",
+          "giong.farewell"
         ]
       },
       "talk": [
+        {
+          "when": {
+            "flags": [
+              "era1.boss.won"
+            ]
+          },
+          "dialogue": "giong.north"
+        },
         {
           "when": {
             "flags": [
@@ -515,7 +524,8 @@
       "nameKey": "npc.giong-hero.name",
       "when": {
         "flags": [
-          "era1.boss.won"
+          "era1.boss.won",
+          "giong.sky"
         ],
         "notFlags": [
           "giong.farewell"
