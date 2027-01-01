@@ -1256,3 +1256,13 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 - **The evening of Tết belongs to one story at a time.** Bà does not offer her own evening while the story has one (`tet()` of a story).
 - **Good stops.** The save keeps each step, and the offering also keeps its part. A child can stop after the dream (the morning), after the pot (the morning), after the monkeys (the night), and after the choice.
 - **Tools.** The tests `lang-tet*.test.js` play this half at each grade with taps, `robots225*.test.js` let the robots play it, and the scenes `lang-dream`, `lang-first`, `lang-pound`, `lang-monkeys`, `lang-carry`, `lang-offer`, `lang-seed`, and `lang-tet` start at each step.
+
+## The boat of a story and the old works (#233)
+
+- **A landing of its own.** The boat to Dữu Lâu, its bench, and its people stand at cell 70 to 76 of the river, more than ten cells from each work of the village. `tests/clear233.test.js` collects each place where a child works (the posts, the zones, the events, the raids, the ferry, the practices), and looks at each step of each later story: nothing of the story is there, and nothing covers it in the four turns of the view. A new story needs no new test.
+- **The gap that is too wide** (`showGap` in `src/core/world/systems/work.js`). The fisherman walks to it first, and he says "Chỗ này còn rộng" when he is there. The frame of the gap blinks, and a red fish swims through it four times.
+- **The right place.** `nearSlot` moves a post that is one half step beside the right place. `evenSlots` makes the gaps of the praised row equal. Both are in `src/core/world/trials.js`.
+- **The signs of a work** (`why:<work>:…`) are points of the view and of the people: the view holds them, and a person who covers one steps aside.
+- **The thing of the work first.** While a work goes on, a person who is not of the work has no first place on the big button.
+- **The story that waits.** A step of a story can have `wait`, the line of the morning. Then bà says only this line, and a step with `beside` has the large face at the edge (`src/core/stars.js`).
+- **A person who comes.** `ctx.come(id, seconds)` of a story brings a person to the child from far away.

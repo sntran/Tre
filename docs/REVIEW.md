@@ -1604,3 +1604,20 @@ A press with no choice asks a short question. A cake that leans says to which si
 | `tet.goi.string.over` | Dài quá, thừa cả một khúc! | Too long! A whole piece is left over! |
 | `tet.goi.leans` | Bánh nghiêng sang bên này rồi. Cháu kéo lại bên kia nhé! | It leans to this side now. Pull it back to the other side! |
 | `lang.goi.leans` | Bánh nghiêng sang bên này rồi. Em kéo lại bên kia nhé! | It leans to this side now. Pull it back to the other side! |
+
+## The boat and the story that waits (#233)
+
+Bà says one of the lines `lang.wait…` in the morning while a step of the story waits. When she is far away, the narrator says it. So each line must be right for both voices.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `fisher.even` | Chú xê cọc một chút, cho các khe đều nhau nhé. | I move the posts a little, so that the gaps are equal. |
+| `dlg.lang.boatman.home` | Chàng Liêu đang chờ cháu đấy. Cháu về thăm bà một lát thôi nhé? | Liêu waits for you. Do you go home to grandma for a short time? |
+| `dlg.lang.boatman.home.stay` | Cháu ở lại với chàng Liêu | I stay with Liêu |
+| `dlg.lang.boatman.home.go` | Cháu về thăm bà một lát | I visit grandma for a short time |
+| `dlg.lang.visit` | Cháu về thăm bà à? Chàng Liêu vẫn đợi cháu ở bến sông đấy. | You come to see me? Liêu still waits for you at the river. |
+| `lang.wait.king` | Trống đình gọi cháu đấy. Cháu ra đình xem nào. | The drum of the hall calls you. Go and see. |
+| `lang.wait.boat` | Chàng Liêu đang đợi cháu ở bến sông đấy. | Liêu waits for you at the landing of the river. |
+| `lang.wait.seed` | Bà đang đợi xem thóc giống của cháu đấy. | Grandma waits to see your seed rice. |
+| `lang.wait.sow` | Thóc giống đang đợi cháu gieo ngoài ruộng đấy. | The seed rice waits for you in the paddy. |
+| `lang.wait.tet` | Tối nay nhà mình gói bánh chưng đấy. | Tonight we wrap the cakes at home. |
