@@ -9272,8 +9272,26 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const at = target.ground ?? (() => { const p = getEntity(state, target.person ?? target.thing ?? target.pet ?? target.sleeper ?? target.animal ?? '')?.position; return p ? { x: p.x / 2, y: p.z / 2 } : null; })();
     if (at) emit({ type: 'tapfx', x: at.x, y: at.y, h: groundY(at.x, at.y) });
   }
+  // The star of a work of a story starts this work (#237: on Nghé, a touch on the star of the seed bed did nothing). The child
+  // comes near, gets off, and the work begins; another touch or the stick ends this wish.
+  let starWork = null; // the star (cells)
+  function beginStarWork() {
+    if (!starWork || screen || busy || works.sits()) return false;
+    const h = hero();
+    let job = null;
+    stories.act((c, reach = REACH) => { if (!job && distHb(c.at, { x: starWork.x * 2, z: starWork.y * 2 }) <= 2) job = { ...c, reach }; }, REACH);
+    if (!job) { starWork = null; return false; }
+    if (distHb(job.at, h.position) > job.reach) return false;
+    starWork = null;
+    if (h.riding) { getOff(); delete h.riding; }
+    worldCommand(state, { type: 'stop', id: 'hero' });
+    deed();
+    job.run();
+    return true;
+  }
   function tap(target) {
     tapTick = state.tick;
+    starWork = null;
     if (target.thing) noteDesk();
     placeTap = target.ground ? workPlaceAt({ x: target.ground.x * 2, z: target.ground.y * 2 }) : null;
     emit({ type: 'sound', sound: 'tap' });
@@ -9551,6 +9569,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // In a raid a star does not lead away from the wall (#86).
       if (raidOn()) return;
       starWalkAt = state.tick;
+      starWork = { x: hit.x, y: hit.y };
+      if (beginStarWork()) return;
       // A tap on a face during a folk game ends the game, and the hero walks to that person (#81:
       // in the middle of the hopscotch, a tap on the face of the smith did nothing).
       // The star of rest (#199: 15 taps on it did nothing, because the hero stood there already): a tap
@@ -11025,6 +11045,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         stepBackIfShut();
       }
     }
+    beginStarWork();
     mentoring.tick();
     stepEnough();
     stepFull();
@@ -11232,6 +11253,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // A walk with the stick or the keys ends a walk of a tap.
       if (type === 'move' && cmd.strength) {
         arrivals.clear();
+        starWork = null;
         chosen = null;
         pendingPress = null;
         deskBy = null; // the child goes to another desk
