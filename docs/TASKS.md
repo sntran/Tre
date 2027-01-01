@@ -1247,8 +1247,8 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 
 ## The second story: the dream and the day of the offering (#225)
 
-- **The steps** (flags): `lang.dream`, `lang.first`, `lang.wrap`, `lang.pot`, `lang.round`, `lang.monkeys`, `lang.carry`, `lang.hill`, `lang.choice` (in the land of the king), then `lang.back`, `lang.given`, `lang.seed`, and `lang.end` (in the village).
-- **The files** are in `src/stories/lang-lieu/`: `dream.js`, `first.js`, `pound.js`, `carry.js`, `offer.js`, and `home.js`. `host.js` has the people and the places at the mat for the works of part 1.
+- **The steps** (flags): `lang.dream`, `lang.first`, `lang.wrap`, `lang.pot`, `lang.round`, `lang.monkeys`, `lang.carry`, `lang.hill`, `lang.choice` (in the land of the king), then `lang.back`, `lang.given`, `lang.seed`, and, for the morning of Tết (#235), `lang.eve`, `lang.night`, and `lang.end` (in the village).
+- **The files** are in `src/stories/lang-lieu/`: `dream.js`, `first.js`, `pound.js`, `carry.js`, `offer.js`, `seed.js` (the bed of rice), and `tet.js` (the morning at home, #235). `host.js` has the people and the places at the mat for the works of part 1.
 - **A work of part 1 has a host.** `goi-banh`, `noi-banh`, and `cat-banh` take `host` when they open: the person beside the child, the words of that person, the place, and the guests. The work itself is the same code. With Lang Liêu the need is one step harder than with bà (`harder` in `host.js`), and no higher than the grade of the child.
 - **The test of the king** is four short looks at what the child can do: the grains, the leaves in the frame, the marks on the torch, and the cut for the whole hall. They are the works themselves with one round. A child who does not know gets the same help as before, so the test opens the door and does not close it.
 - **The raid of the monkeys** is a raid with its own words (`lines` in `data/raids.json`): the ball is soft fruit, the shield is a flag of straw, and a monkey that comes through takes one handful of rice.
@@ -1276,3 +1276,14 @@ The three works of the cakes are one line now: the wrap in the afternoon, the po
 - **The place beside a person.** `src/world/stand.js` gives the cost of each place around a person: the steps to it, and how much one body covers another one in the picture. So a walk ends one step beside the person, in the whole game.
 - **With the pole nobody rides.** `afoot()` of a story takes the ride away (the button, the star walk, and the way home).
 - **Tools.** `tests/king234.test.js`; the scenes `lang-dream` and `lang-offer`.
+
+## The second story ends on the morning of Tết (#235)
+
+- **One Tết, and one work.** The story opens the work `tet` with `story` (`src/stories/lang-lieu/tet.js`). The evening has one cake, the night is the next level of `noi-banh` (`nextNight`), and the morning is the yard with all the people. Each of the three parts ends with a flag, so a child can stop after each one.
+- **Lang Liêu comes** after the guests are on the mat. He goes from the landing to his place, holds the red paper in two hands, and the child takes it. He gets a piece too.
+- **The short end.** When `tet.done` of the profile is a day of the season of today, the child already had the morning with bà (the flag `lang.short`). Then there is no evening and no night: Lang Liêu comes, they eat, and the page opens. The days come from `data/world/tet.json`.
+- **The page of the end.** `src/world/endpages.js` has the persons and the things of each page, `src/ui/storyend.js` shows it, and `src/render/portrait.js` draws it with the figures of the game. The cake in the middle has the crooked string of the cake of this child. The page is in the notebook ("Những truyện đã hết"), and in the parent area it goes into an image file.
+- **The seed rice lives.** The bed is in the real paddy (`src/stories/lang-lieu/seed.js`). The child sows three furrows with the finger, with touches, or with the button, and each place shows its grains. The rice is one step taller on each morning that the child plays. On the fifth one it is gold and has a star. The child cuts it, and bà asks for an evening on the next day.
+- **The day waits** while the yard is open (`ending()` of a story). A friend brings the child to the true court of lò cò (the event `visit`), and a touch on bà begins the day.
+- **The goal bar keeps its promise.** `planDay` takes the first open job of the evening before as the first job of the morning.
+- **Tools.** `tests/morning235.test.js`; the scenes `lang-seed` and `lang-tet`.

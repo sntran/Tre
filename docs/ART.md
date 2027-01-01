@@ -389,5 +389,11 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - **The things** are in `src/world/kingthings.js`: the first cake (closed, open, its leaf, its short string), the mortar and the pestles, the round cakes, the dishes of the brothers on white cloths (the large fish with shells, the peacock with its open fan and its eyes, and the boar of the forest), the small bronze drum and its stick, the hat of the king, the seed rice, the flag of straw, the small paddy, the bamboo, and the bronze drum. The drum has a sun with eight rays, because a star with four rays looked like a cross.
 - **The monkeys** are light brown with a pale face, small, and round. They hop, they never bite, and each one goes away with one potato in its arms.
 - **The hall is full.** The feast has a place for each guest, and at the choice of the king everybody goes back to it, so that nobody stands in front of the king. The king is whole in each picture of the yard, from his feathers to his feet, with the one he speaks to (`TALK` and `GREAT` in `offer.js`). Nobody stands in a dish or behind another person. The music stops for the moment in which nobody speaks. At the crown seven people are in the picture, and the others come back after it.
-- **The bamboo** at the end is large and stands in front of the house: the new section grows while the child looks. The bamboo of the title screen has the same number of sections (`src/core/bamboo.js`).
+- **The bamboo** of the title screen grows one section for each story that is over (`src/core/bamboo.js`). The page of the end says it (#235).
 - **The boat home** has a heap of green leaves.
+
+## The page of the end and the rice of the child (#235)
+
+- **The page is a picture of the game.** The same figures and things stand on one flat stage before a light sun, with a culm of bamboo on each side. The child is in the middle with its own clothes, and the cake is the largest thing. The picture has one light and no moving part, so it can become an image file.
+- **The rice** (`lua` in `src/world/kingthings.js`) has six looks: the grains on the mud, and then one look for each morning. It is taller each time, and on the fifth morning it is gold and bends. The bed lies a little over the water, so that one sees the grains.
+- **The red paper** lies on both hands of Lang Liêu, and then beside the child.

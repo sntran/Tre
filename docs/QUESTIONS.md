@@ -485,3 +485,12 @@ I made these choices alone, because the release did not wait. Each one says what
 225. **Each cake for the king.** The child gives the first piece to the king in each cut in the yard, not only in the first one. In the larger cuts one touch gives all his pieces. Is one time enough?
 226. **The half for Lang Liêu.** "Một phần mời vua, một phần của hai anh em mình": after the cut, the part of the child goes into two halves, and one half flies to the bowl of Lang Liêu. The child does nothing for it. I left the math of the halves out, because the work at K is only "two equal parts". Do you want it?
 227. **The place beside a person.** A walk to a person now ends at the side of the person in the picture, so it can be one or two steps longer than before. When people stand close to each other (the brothers), a small part of one can still be behind another. Is it enough?
+
+## Choices for the morning of Tết (#235)
+
+228. **A child who ended the story before this change.** The story stays ended for this child, and the morning of Tết does not come again by itself. The page of the end is in the notebook, and the rice that the child gave to bà grows from today. Is this right, or shall the yard come one time for them too?
+229. **Five mornings for the rice.** The rice grows on each morning that the child plays, and not on the days of the calendar. So a child who stays away for a week loses nothing and misses nothing. Is this good?
+230. **The true lò cò.** "Ra chơi lò cò với tớ đi!" closes the yard, and the child stands at the court of the village with the friends. After the game the child is there, and the day begins. I did not bring the child back to the mat. Is this good?
+231. **The short end.** In the days of the real Tết, a child who had the morning with bà gets only the last part: Lang Liêu, the red paper, one cake, and the page. That is about one minute. Is it too short for the end of a large story?
+232. **The promise of the goal bar.** An open job of the evening is always the first job of the next morning, also when the child does not want it and closes the game each evening. It stays the first one until the child does it. Is this too strict?
+233. **The place of Lang Liêu.** He sits beside the child, near the edge of the mat, and not at the place of honour. He said that he wants to be "a child of the house". Is this polite to a king?
