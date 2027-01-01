@@ -89,6 +89,10 @@ Tre là một thế giới isometric sống động duy nhất. Trẻ đi lại,
 
 **Truyện phải giữ lời.** Điều mọi người nhắc đi nhắc lại thì phải đến: truyện đã nói "về nhà ăn Tết" thì kết thúc vào sáng mùng Một, và có một trang riêng báo rằng truyện đã hết (#235).
 
+**Thấy câu hỏi rồi mới trả lời.** Một cái chạm chỉ tính là câu trả lời khi ngón tay đặt xuống đúng câu trả lời ấy. Có bạn bảy tuổi bấm nút lớn để nói chuyện, và chính cái bấm đó bấm luôn câu trả lời thứ hai của một khung chữ bạn chưa kịp thấy. Bạn rời khỏi truyện mà không hiểu vì sao (#237).
+
+**Một chuyến đi là một bước khi lưu.** Trẻ tắt trò chơi lúc đang ngồi thuyền, thì mở lại là ở bến mà thuyền đang tới, có việc để làm và có ngôi sao dẫn đường. Máy tính bảng tự khóa lúc nào nó muốn (#237).
+
 **Phong cách tranh in voxel** (các quy tắc làm cho khối trông như tranh khắc gỗ, không giống Minecraft):
 
 - **Khối ở nơi trẻ đếm, đường cong ở nơi thế giới chảy.** Bốn tầng. Khối đủ cỡ: mặt đất, bờ đê, tường, tấm ván, cọc, mọi thứ được đặt hay được đếm; lưới chính là toán. Nửa khối: nhà cửa, hàng rào, đồ đạc, đồ vật của làng. Một phần tư khối: nhân vật và đồ nhỏ trẻ cầm trong tay. Mặt cong mượt với các tông màu phẳng và nét mực ở đường bao, như mái nhà hiện nay: mọi thứ sống và tròn (tán cây, tre, lá chuối, đống rơm, sen, khói, mây, mặt nước). Đá vẫn vuông. Người cao xấp xỉ cột nhà sàn.
@@ -703,8 +707,8 @@ Bản phát hành đầu tiên không phải là một câu chuyện. Đó là m
 | Truyện | Trẻ giúp ai | Phần toán | Tình trạng |
 | --- | --- | --- | --- |
 | Thánh Gióng | một ngôi làng trước giặc giã | đếm, nhóm, bốn phép tính, phân số đầu tiên | đã xong |
-| Lang Liêu và bánh chưng ([kế hoạch](BANHCHUNG.md)) | một hoàng tử không có ai giúp | hình khối, đo lường, thời gian, dữ liệu, phân số | đã làm xong; đoạn kết vào sáng mùng Một Tết là bước tiếp theo (#235); phần Tết ra mắt ngày 30 tháng 1 năm 2027 |
-| Mai An Tiêm và quả dưa hấu | một gia đình đơn độc trên đảo | hàng và cột, độ dài và diện tích, cây cần gì để sống, biểu đồ của một mùa | sau đó |
+| Lang Liêu và bánh chưng ([kế hoạch](BANHCHUNG.md)) | một hoàng tử không có ai giúp | hình khối, đo lường, thời gian, dữ liệu, phân số | đã xong, kết thúc vào sáng mùng Một Tết; phần Tết ra mắt ngày 30 tháng 1 năm 2027 |
+| Mai An Tiêm và quả dưa hấu | một gia đình đơn độc trên đảo | hàng và cột, độ dài và diện tích, cây cần gì để sống, biểu đồ của một mùa | đã có [kế hoạch](MAIANTIEM.md) (#243 đến #249) |
 
 **Ngoài các câu chuyện, những gì làm nên một trò chơi trọn vẹn**
 
@@ -714,6 +718,10 @@ Bản phát hành đầu tiên không phải là một câu chuyện. Đó là m
 - Một người am hiểu lịch sử xem lại, một giáo viên xem lại tiếng Việt, và một lần chơi trên điện thoại thật và máy tính bảng thật.
 
 **Trẻ em thật quyết định tốc độ.** Sau mỗi truyện, trẻ em thật chơi trước khi truyện tiếp theo hoàn thành, và nhật ký chơi cho biết các em dừng ở đâu. Một truyện mà các em không muốn chơi lại thì phải sửa trước khi làm truyện mới.
+
+**Ngoài các câu chuyện, bản phát hành còn cần gì** (#238 đến #242): trang đầu và tấm thẻ liên kết cho thấy thế giới của trò chơi; giọng đọc đúng trên mọi máy, vì trẻ năm tuổi chưa biết đọc; bản lưu mà trình duyệt không xóa mất; không lấy tệp nào từ trang khác; truyện thứ nhất có cùng cách dùng tay như truyện thứ hai; và ba tờ giấy cho ba người: cha mẹ, giáo viên, và người am hiểu lịch sử.
+
+**Ngày ra mắt.** Phần Tết ở sân nhà bà bắt đầu ngày 30 tháng 1 năm 2027, còn mùng Một là ngày 6 tháng 2. Bản phát hành có thể ra trước ngày ấy với hai truyện đã xong, khi #237 đến #242 đã đóng và trẻ em thật đã chơi. Truyện thứ ba ra khi nào đủ hay, trước Tết hay sau Tết đều được.
 
 ## Câu hỏi còn mở
 

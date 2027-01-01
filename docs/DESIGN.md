@@ -89,6 +89,10 @@ Tre is one living isometric world. The child walks, builds, and defends in the s
 
 **A story keeps its promise.** What the people say again and again must come: a story that says "home for Tết" ends on the morning of Tết, and a page of its own says that it is over (#235).
 
+**A question is seen before it is answered.** A touch counts for an answer only when it went down on this answer. A child of seven pressed the big button to talk, and the same touch pressed the second answer of a box that he had not seen yet. He left the story and did not know why (#237).
+
+**A way is one step for the save.** When a child closes the game in a boat, it opens at the landing where the boat goes, with a goal and a star. A tablet locks itself when it wants (#237).
+
 **The voxel print style** (the rules that make blocks look like a woodblock print, not like Minecraft):
 
 - **Blocks where the child counts, curves where the world flows.** Four tiers. Full blocks: the ground, dikes, walls, planks, stakes, anything placed or counted; the grid is the math. Half blocks: houses, fences, furniture, the things of the village. Quarter blocks: the figures and the small props the child handles. Smooth meshes in the flat tones with ink at the silhouette, as the roofs are: everything living and round (tree crowns, bamboo, banana leaves, haystacks, lotus, smoke, clouds, water). Rocks stay blocky. People are about as tall as the posts under a house.
@@ -705,8 +709,8 @@ The first public release is not one story. It is one time: the sixth Hùng King 
 | Story | The child helps | The math | State |
 | --- | --- | --- | --- |
 | Thánh Gióng | a village before a war | counting, groups, the four operations, first fractions | built |
-| Lang Liêu and the bánh chưng ([plan](BANHCHUNG.md)) | a prince whom nobody helps | shapes, measures, time, data, fractions | built; its end on the morning of Tết comes next (#235); the Tết part is live on 30 January 2027 |
-| Mai An Tiêm and the watermelon | a family alone on an island | rows and columns, length and area, plants and what they need, graphs of a season | after that |
+| Lang Liêu and the bánh chưng ([plan](BANHCHUNG.md)) | a prince whom nobody helps | shapes, measures, time, data, fractions | built, with its end on the morning of Tết; the Tết part is live on 30 January 2027 |
+| Mai An Tiêm and the watermelon ([plan](MAIANTIEM.md)) | a family alone on an island | rows and columns, length and area, plants and what they need, graphs of a season | planned (#243 to #249) |
 
 **What makes it whole, besides the stories**
 
@@ -716,6 +720,10 @@ The first public release is not one story. It is one time: the sixth Hùng King 
 - A check by a person who knows the history, a check of the Vietnamese by a teacher, and a play on a real phone and a real tablet.
 
 **Real children decide the speed.** After each story, real children play it before the next one is finished, and the play diary shows where they stop. A story that they do not want to play again comes before a new story.
+
+**What the release needs besides the stories** (#238 to #242): a first page and a link card that show the world; a voice that is right on each device, for a child of five cannot read; a save that the browser does not delete; no file from another site; a first story with the same rules for the hands as the second one; and three sheets of paper for three people, a parent, a teacher, and a person who knows the history.
+
+**The date.** The Tết of bà begins on 30 January 2027, and Tết is on 6 February. The release can go out before it with the two stories that are ready, when #237 to #242 are closed and real children have played. The third story comes when it is good, before or after Tết.
 
 ## Open questions
 
