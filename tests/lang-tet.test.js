@@ -81,6 +81,22 @@ test('the monkeys: a child who knows the slingshot hears of the flag from Lang L
   assert.deepEqual(keysOf(g).filter((k) => k.startsWith('raid.tool.')), []);
 });
 
+test('the monkeys: a child who knows the slingshot and throws one step each time sees the count, and then Nghé helps', () => {
+  for (const grade of [0, 3, 5]) {
+    const g = childAfter('round', { grade });
+    for (const k of ['raid.tool.sling', 'raid.tool.gate']) g.s.profile.flags[k] = true;
+    g.s.profile.flags['raid.used.sling'] = 6;
+    g.meet('npc:lang-lieu', () => g.s.raiding(), { sec: 120 });
+    for (let i = 0; i < 60 && !g.done('monkeys'); i++) {
+      if (g.box) { g.read(); continue; }
+      g.s.command({ type: 'hands' });
+      g.run(6);
+    }
+    assert.ok(g.said('raid.monkeys.look') || g.done('monkeys'), `grade ${grade}: Lang Liêu shows the count`);
+    assert.ok(g.done('monkeys'), `grade ${grade}: the story goes on`);
+  }
+});
+
 test('while the sun goes down, no talk starts again', () => {
   const g = childAfter('round');
   g.meet('npc:lang-lieu', () => g.said('dlg.lang.monkey.n2') > 0);

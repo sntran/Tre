@@ -5099,7 +5099,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     raid.slingAfter = slingAfter;
     slingPull = null;
     trapPull = null;
-    raidTeach = { sling: teach.includes('sling') || Boolean(profile.flags[`raid.${id}.again`]), singles: 0, demo: null, shown: false, misses: 0, time: 0, help: null };
+    // A raid that nobody can lose has no other end: it shows the count and helps too, also for a child who knows the
+    // slingshot (#236: a child who threw one step each time stood at the monkeys for ever).
+    raidTeach = { sling: teach.includes('sling') || raid.allow >= NO_LOSS || Boolean(profile.flags[`raid.${id}.again`]), singles: 0, demo: null, shown: false, misses: 0, time: 0, help: null };
     setupRaid(state, raid, def, env, { helpers: data.raids.helperLooks, companion: data.raids.companions?.[def.companion] });
     placeHero(def.wall[0], def.wall[1]);
     worldCommand(state, { type: 'face', id: 'hero', x: raid.wall.x + raid.dir.x * 10, z: raid.wall.z + raid.dir.z * 10 });
@@ -5426,6 +5428,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const DEMO_LOOK = 1.2; // seconds of "Xem ông này." before the elder looks for an enemy at a post
   const RAID_HELP_MISSES = 4;
   const RAID_HELP_TIME = 180; // seconds in the raid
+  const NO_LOSS = 99; // a raid that forgives so many losses (data/raids.json: allow) is never lost
   // The elder takes the slingshot for one shot at a post with no enemy, and presses fast while he
   // says the count: the ring goes to the third post, and the stone flies there. No numeral shows.
   // The throw of the elder is a whole example on the real enemy (#151: "So the soldier is at post 3."
