@@ -17,6 +17,8 @@ const SONG_SPEED = 3.2; // half blocks a second: a slow swim
 const SONG_REST = 3; // seconds at a place of the bank before the next place
 const SONG_HOP = 1.6; // seconds between two jumps of Sóng while it talks
 const ROOM = 1.6; // half blocks of water around the middle of Sóng
+const BOAT = [7, 2.6]; // half blocks from the middle of a boat to its end, and to its side
+const POST = 0.8; // half blocks: a post, a stone, or another thing in the water
 const SIT_TIME = 6; // seconds of the child on the iron horse
 const SIT_SEAT = 2; // blocks: the back of the iron horse (the seat of Gióng, data/npcs.json)
 const SIT_NEAR = 7; // half blocks
@@ -31,10 +33,23 @@ export function createShown(deps) {
 
   // Sóng ------------------------------------------------------------------------
 
+  // A boat or a thing that stands in the water there: Sóng swims around it (#233: it waited inside the boat).
+  function blocked(q) {
+    for (const e of world().entities) {
+      if (!e.position || e.id === SONG || e.steer || e.motion || e.hidden) continue;
+      const [dx, dz] = [q.x - e.position.x, q.z - e.position.z];
+      if (Math.abs(dx) > BOAT[0] + ROOM || Math.abs(dz) > BOAT[0] + ROOM) continue;
+      if (e.look === 'ferry' || /^boat/.test(e.look ?? '')) {
+        const [s, c] = [Math.sin(e.position.facing ?? 0), Math.cos(e.position.facing ?? 0)];
+        if (Math.abs(dx * s + dz * c) < BOAT[0] + ROOM && Math.abs(dx * c - dz * s) < BOAT[1] + ROOM) return true;
+      } else if (Math.hypot(dx, dz) < POST + ROOM && deps.env().canEnter('water', e.position, e.position)) return true;
+    }
+    return false;
+  }
   // Water around a point, so that the whole body of Sóng is in the river.
   function wet(q) {
     const env = deps.env();
-    return [[0, 0], [ROOM, 0], [-ROOM, 0], [0, ROOM], [0, -ROOM]].every(([dx, dz]) => {
+    return !blocked(q) && [[0, 0], [ROOM, 0], [-ROOM, 0], [0, ROOM], [0, -ROOM]].every(([dx, dz]) => {
       const p = { x: q.x + dx, z: q.z + dz };
       return env.canEnter('water', p, p);
     });
