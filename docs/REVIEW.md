@@ -1784,7 +1784,7 @@ The greetings of the friends on the first page, the page for the parents, and th
 | `about.true.title` | Chuyện nào thật, chuyện nào kể | What is true and what is a legend |
 | `about.true.legend` | Dấu này là truyện kể, như ngựa sắt bay lên trời. | This seal is for a story that people tell, such as the iron horse that flies to the sky. |
 | `about.true.history` | Dấu này là chuyện có thật, có sách vở hoặc đồ vật làm chứng. | This seal is for what is true, with books or old things that show it. |
-| `about.free.title` | Không mất tiền | It costs nothing |
+| `about.free.title` | Miễn phí | It costs nothing |
 | `about.free` | Không có quảng cáo, không bán gì, không cần tài khoản. | There are no ads, nothing to buy, and no account. |
 | `about.home.title` | Thêm Tre vào màn hình chính | Put Tre on the home screen |
 | `about.home` | Lần sau con mở nhanh hơn, và chơi được cả khi không có mạng. | Then it opens faster, and your child can play with no network. |

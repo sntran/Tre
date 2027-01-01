@@ -1915,6 +1915,7 @@
   "research.share": "Share a learning summary",
   "research.share.note": "This makes a small file with the numbers above, rounded: the grade, not the age, and no name. You see all of it first. The game sends nothing; you can save it or copy it, for example into a discussion of the project.",
   "research.share.make": "Make the summary",
+  "research.share.file": "Save as a file",
   "research.share.size": "The summary: about {kb} KB.",
   "dlg.teacher.trial.done.who": "A pupil is a person who learns with a teacher.",
   "dlg.smith.trial.done.who": "A smith is a person who makes things of iron.",

@@ -139,7 +139,7 @@ export function drawLearning(body, ctx) {
             area.select();
           }
         }, { cls: 'btn small' }),
-        button(t('parent.code.file'), () => {
+        button(t('research.share.file'), () => {
           const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
           const a = h('a', { href: url, download: 'tre-learning-summary.json' });
           document.body.append(a);
