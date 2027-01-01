@@ -127,7 +127,10 @@ test('a press at once after a tap on another bed takes from that bed', async () 
   assert.ok(picks.length && picks.every((id) => id.startsWith('herb-ngai')), picks.join(', '));
 });
 
-test('a line of the talk that names a bed makes the sign of the bed glow', async () => {
+// The talk has one box (#241). The line of the beds comes at the moment when it helps: the hands did nothing for a while.
+test('the line that names the beds comes when the hands do nothing, and makes each bed glow', async () => {
   const h = await atHealer(1);
-  for (const k of ['ngai', 'tiato', 'rauma']) assert.ok(h.names.includes(`sign:healer:bed-${k}`), h.names.join(', '));
+  h.run(30);
+  assert.ok(h.said.includes('dlg.healer.trial.tap'), h.said.join(', '));
+  for (const k of ['ngai', 'tiato', 'rauma']) assert.ok(h.names.includes(`zone:bed-${k}`), h.names.join(', '));
 });

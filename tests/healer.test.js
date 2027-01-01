@@ -156,14 +156,15 @@ test('a tap next to the basket never chooses a bunch in it; a tap on the bunch d
   assert.ok(!inIt(tapOff), `a tap next to the basket: ${JSON.stringify(tapOff)}`);
 });
 
-test('the first lines show the tap on a bed, with the beds glowing', () => {
+test('the line of the touch on a bed comes at the work, with the beds glowing', () => {
   const vi = load('i18n/vi.json');
   const talk = load('data/dialogue/village.json').dialogues.find((d) => d.id === 'healer.trial');
-  const keys = [];
-  for (let id = talk.start; id; id = talk.nodes[id].next) keys.push(id);
-  const tap = talk.nodes.tap;
-  // The line that asks for the touch is the last one: the touch starts the work (#208).
-  assert.equal(keys.at(-1), 'tap', keys.join(' '));
+  // One box before the first act (#241), and it starts the work. The line that asks for the touch comes at the beds, when the
+  // hands do nothing for a while (before: the last box of a long talk, #208).
+  const first = talk.nodes[talk.start];
+  assert.equal(first.next, undefined, 'one box');
+  assert.ok(first.effects.some((e) => e.open === 'trial' && e.now));
+  const tap = talk.during.find((d) => d.on === 'still');
   assert.equal(vi[tap.textKey], 'Chạm vào luống nào, cháu lấy lá luống đó.');
   assert.deepEqual(tap.names, ['zone:bed-ngai', 'zone:bed-tiato', 'zone:bed-rauma']);
 });
