@@ -25,7 +25,7 @@ export const LINES = Object.freeze({
   fresh: 'tet.noi.torch.new', freshSix: 'tet.noi.torch.new.six',
   late: { water: 'tet.noi.late.water', both: 'tet.noi.late.water', done: 'tet.noi.late.done' },
   name: ['tet.noi.name.0', 'tet.noi.name.1', 'tet.noi.name.2', 'tet.noi.name.3'], // what the four pictures of the youngest show
-  past: 'tet.noi.past', help: { card: 'tet.noi.help.card', notch: 'tet.noi.help.notch', all: 'tet.noi.help.all' },
+  past: 'tet.noi.past', how: { card: 'tet.noi.how.card', notch: 'tet.noi.how.notch' }, help: { card: 'tet.noi.help.card', notch: 'tet.noi.help.notch', all: 'tet.noi.help.all' },
   morning: 'tet.noi.morning', open: 'tet.noi.open', rice: 'tet.noi.rice', iron: 'tet.noi.iron', taste: 'tet.noi.taste',
   small: { fisher: ['tet.noi.small.fisher'], owl: ['tet.noi.small.owl'], mother: ['tet.noi.small.mother.s1', 'tet.noi.small.mother.s2', 'tet.noi.small.mother.s3'], nghe: ['tet.noi.small.nghe'] },
   star: 'tet.noi.star',

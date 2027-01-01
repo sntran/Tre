@@ -37,6 +37,7 @@ export const FACE = Object.freeze([0, 5]); // where the persons look, so that th
 export const LINES = Object.freeze({
   open: 'tet.cat.open',
   ask: { 2: 'tet.cat.ask.2', 3: 'tet.cat.ask.3', 4: 'tet.cat.ask.4', guests: 'tet.cat.ask.guests', other: 'tet.cat.ask.other', eight: 'tet.cat.ask.eight', 34: 'tet.cat.ask.34', 38: 'tet.cat.ask.38' },
+  how: { eat: 'tet.cat.how.eat', eight: 'tet.cat.how.eight' },
   help: { 2: 'tet.cat.help.2', 3: 'tet.cat.help.3', 4: 'tet.cat.help.4', 8: 'tet.cat.help.8', give: 'tet.cat.help.give', lay: 'tet.cat.help.lay' },
   touch: 'tet.cat.touch', follow: 'tet.cat.follow', bigger: 'tet.cat.bigger', empty: 'tet.cat.empty', left: 'tet.cat.left', fewer: 'tet.cat.fewer', more: 'tet.cat.more', same: 'tet.cat.same',
   good: 'tet.cat.good', both: 'tet.cat.both', eight: 'tet.cat.eight', each: 'tet.cat.each',

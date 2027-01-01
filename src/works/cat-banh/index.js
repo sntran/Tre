@@ -178,6 +178,10 @@ export function createCat(ctx) {
     const key = round.cakes > 1 ? asks[`3${round.people}`] : round.kind === 'eight' ? asks.eight : round.guests ? asks.guests : round.other ? asks.other : asks[round.people];
     const cakeSpot = (c) => ({ id: `cake${c}`, u: run.set.at[c][0], v: run.set.at[c][1], up: TOP, r: SIDE * run.set.unit * 0.72, fixed: true, look: buttonDoes() === 'cut' ? pieceOf(piecesOf([[12, 60], [36, 84]])[0], [0, 0], 0.35).look : 'tet:lat-pile' });
     begin({
+      // The first help counts the bowls of this cut; for the eight parts it shows the middle of the cake (#237).
+      how: () => (round.kind === 'eight'
+        ? { at: [[...run.set.at[0], TOP]], line: [LINES.how.eight] }
+        : { at: run.eaters.map((i) => [...run.seats[i].bowl, 0.6]), count: true, line: [LINES.how.eat, { n: { key: `num.${run.eaters.length}` } }] }),
       key: 'strings', act: 'string', ask: was ? null : [key], question: [LINES.touch], now: () => (buttonDoes() ? `cake${run.pale?.c ?? 0}` : null), told: [LINES.help[round.parts] ?? LINES.help[8]],
       icon: () => (buttonDoes() === 'cut' ? 'hand-pick' : 'rope'),
       spots: () => {

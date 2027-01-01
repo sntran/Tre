@@ -4,7 +4,7 @@ import { LETTER } from './data.js';
 
 const letters = (layers) => layers.map((l) => LETTER[l]).join('') || '0';
 
-// The open frame. grid: 0 a green floor, 1 the floor with its squares, 2 only the marks at two sides, 3 no floor yet,
+// The open frame. grid: 0 a green floor, 1 the floor with its squares, 4 pale lines on the floor with no square yet, 2 lines only at two sides, 3 no floor yet,
 // 10 + h: the marks also for h blocks up. gap: 1 the frame does not close, and rice runs
 // out there; 2 it is open at the side of the child (the cake of bà).
 export const frameKey = (w, d, layers = [], grid = 0, gap = 0) => tetKey('khung', w, d, letters(layers), grid, gap);

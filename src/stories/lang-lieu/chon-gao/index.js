@@ -61,7 +61,10 @@ export function createChonGao(ctx) {
     if (short) {
       let time = 0;
       for (const i of r.sacks.keys()) time = Math.max(time, hisRow(i, 0.08));
-      later(time, () => part(0));
+      later(time, () => {
+        say(...rowsSay());
+        after(3.4, () => part(0));
+      });
       return;
     }
     say(LINES.start);
@@ -132,6 +135,7 @@ export function createChonGao(ctx) {
       next(p, time);
     };
     begin({
+      how: () => ({ at: left().slice(0, 4).map((i) => at(i)), line: [LINES.sort.how] }),
       key: 'sort', act: 'sort', icon: 'hand-give', keep: two, choices: () => (grain === null ? left().map((i) => ({ id: `h${i}` })) : rowSpots()), ask: two ? LINES.sort.two : LINES.sort.one, told: LINES.sort.help, show: () => `h${nextOne()}`,
       spots: () => [
         ...left().map((i) => ({ id: `h${i}`, u: at(i)[0], v: at(i)[1], r: 1.25, name: grains[i] ? LINES.name.good : LINES.name.broken })),
@@ -219,6 +223,7 @@ export function createChonGao(ctx) {
       if (table.step().helped || fit === 'over') while (have() > sack.cells) back();
     }
     begin({
+      how: () => ({ at: [0, 1, 2].map((i) => cellAt(row, i)), count: run.round.scale === 1, line: [LINES.lay.how[run.round.scale > 1 ? 1 : 0], params] }),
       key: 'lay', act: 'put', icon: 'hand-give', ask: [LINES.lay.ask, params], askAt: `sack${p.sack}`, of: `sack${p.sack}`, told: [LINES.lay.help, params], now: () => (row.ids.length ? 'heap' : null), choices: () => [{ id: 'heap' }, { id: 'halves' }].slice(0, half ? 2 : 1), keep: true, still: check, right: () => have() === sack.cells,
       show: () => (sack.cells - have() === 0.5 ? 'halves' : 'heap'),
       spots: () => [
@@ -292,6 +297,7 @@ export function createChonGao(ctx) {
       if (fit === 'over') while (n > need) back();
     }
     begin({
+      how: () => ({ at: [cellAt(short, Math.max(0, short.ids.length - 1)), cellAt(long, Math.max(0, long.ids.length - 1))], line: [LINES.more.how] }),
       key: 'more', act: 'put', icon: 'hand-give', ask: LINES.more.ask, askAt: last(long), told: LINES.more.help, now: () => (n ? (long.ids.length ? 'long' : 'host') : null), choices: () => [{ id: last(long) }], keep: true, still: check, right: () => n === need,
       // All that is too much lies in the bowl (or the whole row, from a child who only presses): now he looks at it.
       show: () => (n < need && long.ids.length ? 'long' : 'host'),
@@ -307,6 +313,8 @@ export function createChonGao(ctx) {
   }
 
   // ---------------------------------------------------------------- The choice, and the cake
+  // What a row is (#237): before the king the rows lie there with no word, and a child asks "what are these?".
+  const rowsSay = () => [LINES.choose.how[run.round.scale > 1 ? 1 : 0], { n: num(run.round.scale) }];
   function choose(p) {
     const out = new Set();
     const sacks = () => [...run.round.sacks.keys()].filter((s) => !out.has(s));
@@ -347,6 +355,7 @@ export function createChonGao(ctx) {
     }
     function open() {
       begin({
+        how: () => ({ at: sacks().map((s) => cellAt(rowOf(s), 1)), line: rowsSay() }),
         key: 'choose', act: 'give', icon: 'hand-give', ask: LINES.choose.ask, question: LINES.choose.touch, told: LINES.choose.help, show: () => `sack${run.round.best}`,
         spots: () => [...sacks().map((s) => ({ id: `sack${s}`, u: at(s)[0], v: at(s)[1], r: 1.6, name: LINES.name.sack })), ...sacks().map((s) => ({ id: `row${s}`, u: PLACES.row + 4.5 * PLACES.cell, v: rowOf(s).v, r: 1.2, thing: `sack${s}`, fixed: true, name: LINES.name.sack }))],
         goal: (id) => (/^sack/.test(id) ? { id: 'here', u: room().cake[0], v: room().cake[1], r: 3 } : null),

@@ -324,8 +324,12 @@ export function createTable(ctx, o) {
   //   askAt    the thing that this line points at ("cái này")
   //   show()   the place that the help shows
   //   told     the line of the help (or a function that gives it)
+  //   how()    the first help of the hand button (#237): { at: the places [u, v, up] that a pale hand touches, one after
+  //            another, count: with a number at each one, line: [key, params] after them }. With none, the hand goes
+  //            over the things that the child can choose, and the person asks again
   function begin(part) {
     letGo();
+    endHow();
     step = { fails: 0, idle: 0, blind: 0, helped: false, asked: false, ...part };
     chosen = null;
     if (part.ask) {
@@ -336,6 +340,31 @@ export function createTable(ctx, o) {
   }
   // The world shows something: nothing can be chosen, and the button waits.
   const wait = (key = 'wait') => begin({ key, spots: () => [], press() {} });
+  // The hand button shows how, and then where (#237: the first press did nothing that one saw, and the second one gave the
+  // answer away: "hand button = free answer!"). A touch of the child ends it.
+  const EACH = 0.7; // seconds of the hand at one place
+  const MOST = 4; // places that it touches, when the part says none
+  const WAY_HAND = tetKey('ban-tay');
+  let tour = null;
+  function showHow() {
+    const how = step.how?.() ?? null;
+    const places = how?.at ?? (step.choices?.() ?? spotsNow()).map((s) => spotOf(s.id) ?? s).filter((s) => !s.who).map((s) => [s.u, s.v, s.up ?? 0]).slice(0, MOST);
+    endHow();
+    const mine = tour = {};
+    const live = (fn) => () => { if (tour === mine) fn(); };
+    places.forEach(([u, v, up = 0], i) => later(0.05 + i * EACH, live(() => {
+      if (!things.has('way-hand')) put('way-hand', WAY_HAND, u, v, { up: up + HAND_UP, turn: Math.PI / 4 });
+      else fly('way-hand', u, v, { t: EACH * 0.5, up: up + HAND_UP, arc: 0.7 });
+      sound('notch');
+      if (how?.count) ctx.callout(o.person, `num.${i + 1}`, {}, { asked: true, hand: true });
+    })));
+    const line = how?.line ?? (step.question ? [].concat(typeof step.question === 'function' ? step.question() : step.question) : null) ?? (step.ask ? [].concat(step.ask) : null);
+    if (how?.count) after(0.3 + places.length * EACH, live(() => say(...line)));
+    else if (line) say(...line);
+    later(1.2 + places.length * EACH, live(endHow));
+  }
+  const HAND_UP = 0.5; // half blocks over the thing
+  function endHow() { tour = null; if (things.has('way-hand')) drop('way-hand'); }
   const askNow = () => { say(...[].concat(step.ask)); if (step.askAt) told = { id: step.askAt, until: now + TELL }; };
   const spotsNow = () => (step?.spots?.() ?? []);
   const extrasNow = () => o.extras?.() ?? [];
@@ -361,6 +390,7 @@ export function createTable(ctx, o) {
   // whose drawn body is under the finger, see dropOver in src/world/hit.js) } }.
   function touch(id, { at: p = null, drop: to = null } = {}) {
     answer = true;
+    endHow();
     // A thing beside the work answers a touch, also while another work has the child (a gift, #229).
     const more = spotOf(id) ? null : extrasNow().find((s) => s.id === id);
     if (more) { sound('tap'); more.touch(); return true; }
@@ -445,6 +475,7 @@ export function createTable(ctx, o) {
   // The finger is at a point now ({ x, z }), or it is up (null).
   function drag(id, p) {
     if (!sits || !step) return false;
+    if (p) endHow();
     if (!p) { step.drag?.(id, null); letGo(); return true; }
     if (step.drag) return step.drag(id, onThing(id, p));
     const s = spotOf(id);
@@ -504,6 +535,7 @@ export function createTable(ctx, o) {
     const s = spotNow();
     if (!s) { ask(); return; }
     answer = true;
+    endHow();
     step.idle += 1;
     step.blind = 0;
     const was = step;
@@ -540,19 +572,19 @@ export function createTable(ctx, o) {
   // A wave asks for help: the line again, and at the second time the hand of the person shows the place.
   function wave() {
     if (!on || !sits || !step) return false;
-    if (step.asked && step.show && !step.helped) help();
+    if (step.asked && step.show && !step.helped) { endHow(); help(); }
     else if (step.helped && step.told) {
       const s = helpSpot();
       if (s) point(s.u, s.v);
       say(...toldNow());
-    } else if (step.ask) askNow();
+    } else showHow();
     step.asked = true;
     return true;
   }
   // A child who stood up comes back: it sits down again, and hears again what to do.
   function again() {
     if (!sit()) return false;
-    wave();
+    if (step?.ask) askNow();
     return true;
   }
   // The skill of a part: solved, and right at the first try with no help.

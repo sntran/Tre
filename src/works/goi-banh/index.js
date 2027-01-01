@@ -4,6 +4,7 @@
 import { createTable } from '../table.js';
 import { PERSON, CENTRE, CAKES, PLACES, MAT, VIEW, LINES } from './data.js';
 import { taskOf, offOf, covers, placeOf, openOf, nextPart, PLACES_OF, nextLayer, LAYERS } from './rules.js';
+import { UNIT, FRAME_HIGH } from '../../world/tetthings.js';
 import { frameKey, cakeKey, partKey, bowlKey, spillKey, handfulKey, trayKey, fillKey, fillSteps, roundKey, wideAt } from './view.js';
 
 const ID = 'goi-banh';
@@ -37,6 +38,15 @@ export function createGoi(ctx) {
     const first = table.step();
     if (hear) after(hear, () => { if (table.step() === first && !table.chosen()) say(...ask); });
   }
+  // The first help of the hand button (#237): a pale hand goes along the rows of the frame, or along the sides of the cake.
+  const onFloor = (x, z, up = 0.2) => [cu + (x - z) * Math.SQRT1_2, cv + (x + z) * Math.SQRT1_2, up];
+  const midOf = (n, i) => (i - (n - 1) / 2) * UNIT;
+  function howOf(task) {
+    const { n } = task;
+    const params = { n: num(n), h: num(task.h ?? 1) };
+    if (task.kind === 'string') { const r = (n * UNIT) / 2; return { at: [[0, -r], [r, 0], [0, r], [-r, 0]].map(([x, z]) => onFloor(x, z, 1.4)), count: true, line: [LINES.string.how, params] }; }
+    return { at: Array.from({ length: n }, (_, i) => onFloor(0, midOf(n, i))), count: true, line: [LINES[task.kind].how, params] };
+  }
   function askOf(task) {
     if (task.kind === 'parts') return [LINES.parts.ask[run.n % 2]];
     if (task.kind === 'string') return [LINES.order];
@@ -53,7 +63,7 @@ export function createGoi(ctx) {
       put(`frame-${c.id}`, frameKey(c.w, c.d), ...spots[c.id]);
     });
     begin({
-      key: 'frame', act: 'frame', icon: 'hand-move', ask, question: askOf(task), told: [LINES.square.help],
+      key: 'frame', act: 'frame', icon: 'hand-move', ask, question: askOf(task), how: () => ({ at: task.choices.map((c) => [...spots[c.id], FRAME_HIGH]), line: [LINES.square.how] }), told: [LINES.square.help],
       spots: () => task.choices.map((c) => ({ id: c.id, thing: `frame-${c.id}`, name: LINES.name.frame, u: spots[c.id][0], v: spots[c.id][1], look: frameKey(c.w, c.d), r: 3 })),
       goal, show: () => task.right, lies: () => Object.fromEntries(Object.entries(spots).map(([id, p]) => [`frame-${id}`, p])),
       press(id) {
@@ -140,7 +150,7 @@ export function createGoi(ctx) {
     const inside = { id: 'cake', u: cu, v: cv, r: 3 };
     const nextOf = () => { const list = free(); return list[nextPart(list.map((c) => c.shape), laid)]?.id ?? 'cake'; };
     begin({
-      key: 'parts', act: 'part', ask, question: askOf(task), goal, one: () => covers(laid), now: () => (ready() ? 'cake' : null), choices: () => free().map((c) => ({ id: c.id })),
+      key: 'parts', how: () => ({ at: [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, z]) => onFloor((x * 2 - 1) * FOURTH, (z * 2 - 1) * FOURTH)), line: [LINES.parts.how] }), act: 'part', ask, question: askOf(task), goal, one: () => covers(laid), now: () => (ready() ? 'cake' : null), choices: () => free().map((c) => ({ id: c.id })),
       told: () => (covers(laid) || nextOf() !== 'cake' ? [LINES.parts.help] : [LINES.parts.out]),
       icon: () => (ready() ? 'check' : 'hand-move'),
       spots() {
@@ -205,9 +215,9 @@ export function createGoi(ctx) {
     const wide = task.kind === 'rows' ? [] : wideAt(task, PLACES.wide);
     const lay = (full = null) => task.choices.forEach((c, i) => put(c.id, trayKey(task, c, c.id !== full), ...at(i), { up: string ? 0.1 : 0.4, turn: Math.PI / 4 }));
     lay();
-    if (!string) put('cake', frameKey(task.n, task.n, [], task.kind === 'blocks' ? 10 + task.h : 2), cu, cv);
+    if (!string) put('cake', frameKey(task.n, task.n, [], { rows: 4, cover: 2, blocks: 10 + task.h }[task.kind]), cu, cv);
     begin({
-      key: task.kind, act: string ? 'string' : 'tray', icon: 'hand-move', ask, question: string ? [lines.again] : askOf(task), told: [lines.help],
+      key: task.kind, how: () => howOf(task), act: string ? 'string' : 'tray', icon: 'hand-move', ask, question: string ? [lines.again] : askOf(task), told: [lines.help],
       spots: () => task.choices.map((c, i) => ({ id: c.id, name: string ? LINES.name.string : task.kind === 'blocks' ? LINES.name.rice : LINES.name.tray, u: at(i)[0], v: at(i)[1], look: trayKey(task, c), r: 3 })),
       goal, show: () => task.right, lies: () => Object.fromEntries(task.choices.map((c, i) => [c.id, at(i)])),
       press(id) {
@@ -264,7 +274,7 @@ export function createGoi(ctx) {
     if (!table.has('cake')) put('cake', frameKey(task.n, task.n), cu, cv);
     showBowls(true);
     begin({
-      key: 'layers', act: 'layer', icon: 'hand-move', ask: null, question: () => LINES.layer[run.layers.length % 2], told: [LINES.orderHelp],
+      key: 'layers', how: () => ({ at: [[...PLACES.model, 1]], line: [LINES.order] }), act: 'layer', icon: 'hand-move', ask: null, question: () => LINES.layer[run.layers.length % 2], told: [LINES.orderHelp],
       spots: () => ['rice', 'bean', 'meat'].map(bowlSpot),
       goal, show: () => nextLayer(run.layers),
       press(kind, { chose }) {

@@ -20,12 +20,12 @@ export const SMALL = Object.freeze({ loose: [7.1, 9.7], cake: PLACES.cake, mat: 
 const L = 'lang.rice';
 export const LINES = Object.freeze({
   start: `${L}.start`, mine: `${L}.mine`,
-  sort: { two: `${L}.sort.two`, one: `${L}.sort.one`, help: `${L}.sort.help`, broken: `${L}.sort.broken`, whole: `${L}.sort.whole`, good: `${L}.sort.good` },
+  sort: { how: `${L}.sort.how`, two: `${L}.sort.two`, one: `${L}.sort.one`, help: `${L}.sort.help`, broken: `${L}.sort.broken`, whole: `${L}.sort.whole`, good: `${L}.sort.good` },
   count: { ask: `${L}.count.ask`, broken: `${L}.count.broken`, is: `${L}.count.is` },
   key: `${L}.key`,
-  lay: { ask: `${L}.lay.ask`, short: `${L}.lay.short`, over: `${L}.lay.over`, help: `${L}.lay.help`, good: `${L}.lay.good`, enough: `${L}.enough` },
-  more: { ask: `${L}.more.ask`, short: `${L}.more.short`, over: `${L}.more.over`, help: `${L}.more.help`, good: `${L}.more.good`, scaled: `${L}.more.scaled` },
-  choose: { ask: `${L}.choose.ask`, touch: `${L}.choose.touch`, help: `${L}.choose.help`, bad: `${L}.choose.bad`, again: `${L}.choose.again`, good: `${L}.choose.good` },
+  lay: { how: [`${L}.lay.how`, `${L}.lay.how.many`], ask: `${L}.lay.ask`, short: `${L}.lay.short`, over: `${L}.lay.over`, help: `${L}.lay.help`, good: `${L}.lay.good`, enough: `${L}.enough` },
+  more: { how: `${L}.more.how`, ask: `${L}.more.ask`, short: `${L}.more.short`, over: `${L}.more.over`, help: `${L}.more.help`, good: `${L}.more.good`, scaled: `${L}.more.scaled` },
+  choose: { how: [`${L}.choose.how`, `${L}.choose.how.many`], ask: `${L}.choose.ask`, touch: `${L}.choose.touch`, help: `${L}.choose.help`, bad: `${L}.choose.bad`, again: `${L}.choose.again`, good: `${L}.choose.good` },
   name: { sack: `${L}.name.sack`, good: `${L}.name.good`, broken: `${L}.name.broken`, half: `${L}.name.half`, bowl: `${L}.name.bowl` },
   end: `${L}.end`,
 });

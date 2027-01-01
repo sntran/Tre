@@ -188,6 +188,9 @@ export function createNoi(ctx) {
     const under = (at) => { const k = places.map((x) => ({ x, d: Math.hypot(spotAt(x)[0] - at[0], (spotAt(x)[1] - at[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0]; return k && k.d <= 3.4 ? k.x : null; };
     const placeSpot = (k) => ({ id: `n${k}`, u: spotAt(k)[0], v: spotAt(k)[1], up: run.cards ? 0 : 1, r: run.cards ? 2 : 0.8, fixed: true, ...(run.cards ? { thing: `card${k}`, look: pictureKey(k), name: LINES.name[k] } : { look: MARK }) });
     begin({
+      // The first help says how to count, and not how far (#237): the hand goes over the pictures, or over the first notches
+      // after the flame, and it stops before the right one.
+      how: () => ({ at: (run.cards ? places : places.slice(0, Math.max(1, Math.min(2, need[0] - first)))).map((k) => [...spotAt(k), run.cards ? 0 : 1]), count: !run.cards, line: [LINES.how[run.cards ? 'card' : 'notch']] }),
       key: 'mark', act: 'mark', ask, told: [LINES.help[round.all ? 'all' : run.cards ? 'card' : 'notch']],
       icon: () => (round.all && !table.step()?.helped ? 'check' : 'rope'), now: () => (round.all && marks.size ? 'pot' : null), choices: () => places.map(placeSpot),
       spots: () => [...(round.all ? [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 2.4, fixed: true }] : []), ...places.map(placeSpot),

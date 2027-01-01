@@ -74,6 +74,8 @@ const THINGS = {
     const [X, Z] = [num(x), num(z)];
     return still([box('n', -X, X, 0, 0.1, -Z, -Z + 0.2, 'paper'), box('s', -X, X, 0, 0.1, Z - 0.2, Z, 'paper'), box('w', -X, -X + 0.2, 0, 0.1, -Z + 0.2, Z - 0.2, 'paper'), box('e', X - 0.2, X, 0, 0.1, -Z + 0.2, Z - 0.2, 'paper')], 0.12);
   },
+  // The pale hand of the help: its finger points down at a place (#237).
+  'ban-tay': () => still([box('finger', -0.17, 0.17, 0, 1, 0.02, 0.36, 'skin1'), box('palm', -0.62, 0.62, 0.9, 1.6, -0.3, 0.3, 'skin1'), ...[-0.44, 0.44].map((x, i) => box(`fold${i}`, x - 0.17, x + 0.17, 0.62, 0.95, 0.04, 0.36, 'skin1')), box('thumb', -0.9, -0.62, 1, 1.4, -0.18, 0.18, 'skin1'), box('sleeve', -0.5, 0.5, 1.6, 2, -0.36, 0.36, 'paper')], 2),
   'la-dong': () => still(leaf('leaf', 0, 0, 0, 3.6, 1.3, 'x'), 0.2),
   'la-pile': (n = 4) => still(Array.from({ length: Number(n) }, (_, i) => leaf(`l${i}`, (i % 2) * 0.2, i * 0.1, (i % 3) * 0.12, 3.6, 1.3, 'x', i % 2 ? 'greenDeep' : 'green')).flat(), 0.2 + n * 0.1),
   'lat-pile': () => still([...[-0.5, -0.25, 0, 0.25, 0.5].map((z, i) => box(`s${i}`, -1.9 + i * 0.12, 1.9 + (i % 2) * 0.2, 0, 0.12, z - 0.07, z + 0.07, i % 2 ? 'yellowPale' : 'paperDeep')), box('tie', -0.12, 0.12, 0, 0.2, -0.62, 0.62, 'ochre')], 0.3),
@@ -101,7 +103,7 @@ const THINGS = {
     const z = Number(d) * UNIT;
     return still([...leaf('n', 0, 0, -z * 0.55, z * 1.1 + 1, x * 0.92, 'z', 'greenDeep'), ...leaf('s', 0, 0, z * 0.55, z * 1.1 + 1, x * 0.92, 'z', 'green'), ...leaf('w', -x * 0.55, 0.05, 0, x * 1.1 + 1, z * 0.92, 'x', 'green'), ...leaf('e', x * 0.55, 0.05, 0, x * 1.1 + 1, z * 0.92, 'x', 'greenDeep')], 0.2);
   },
-  // The open frame of leaves. grid: 1 squares on the floor, 2 marks at two sides, 3 no floor yet, 10 + h: marks at two
+  // The open frame of leaves. grid: 1 squares on the floor, 4 pale lines on the floor with no square yet, 2 lines at two sides, 3 no floor yet, 10 + h: marks at two
   // sides and h blocks up. gap: 1 the wall on the right does not close; 2 the two sides to the child are open, so that
   // one sees all the layers (the cake of bà).
   khung: (w = 4, d = 4, layers = '0', grid = 0, gap = 0) => {
@@ -122,11 +124,13 @@ const THINGS = {
     if (Number(gap) === 2) parts.push(box('flapS', -W - WALL, W, 0, 0.1, D, D + 1, 'green'), box('flapE', W, W + 1, 0, 0.1, -D, D, 'greenDeep'));
     else parts.push(box('ws', -W - WALL, W + (Number(gap) ? -1 : WALL), 0.1, top, D, D + WALL, 'green'), box('we', W, W + WALL, 0.1, top, -D, D - (Number(gap) ? 1 : 0), 'greenDeep'));
     if (g && g !== 3 && !fill.length) {
-      const inside = g === 1;
-      for (let i = 1; i < Number(w); i++) parts.push(inside ? box(`gx${i}`, -W + i * UNIT - 0.03, -W + i * UNIT + 0.03, 0.2, 0.23, -D, D, 'greenDeep', { mark: true }) : box(`gx${i}`, -W + i * UNIT - 0.06, -W + i * UNIT + 0.06, FRAME_HIGH - 0.02, FRAME_HIGH + 0.05, -D - WALL - 0.05, -D + 0.05, 'yellow', { mark: true }));
-      for (let i = 1; i < Number(d); i++) parts.push(inside ? box(`gz${i}`, -W, W, 0.2, 0.23, -D + i * UNIT - 0.03, -D + i * UNIT + 0.03, 'greenDeep', { mark: true }) : box(`gz${i}`, -W - WALL - 0.05, -W + 0.05, FRAME_HIGH - 0.02, FRAME_HIGH + 0.05, -D + i * UNIT - 0.06, -D + i * UNIT + 0.06, 'yellow', { mark: true }));
+      const inside = g === 1 || g === 4;
+      const line = g === 4 ? 'paper' : 'greenDeep';
+      const thin = g === 4 ? 0.05 : 0.03;
+      for (let i = 1; i < Number(w); i++) parts.push(inside ? box(`gx${i}`, -W + i * UNIT - thin, -W + i * UNIT + thin, 0.2, 0.23, -D, D, line, { mark: true }) : box(`gx${i}`, -W + i * UNIT - 0.07, -W + i * UNIT + 0.07, 0.16, FRAME_HIGH + 0.05, -D - WALL - 0.05, -D + 0.05, 'yellowPale', { mark: true }));
+      for (let i = 1; i < Number(d); i++) parts.push(inside ? box(`gz${i}`, -W, W, 0.2, 0.23, -D + i * UNIT - thin, -D + i * UNIT + thin, line, { mark: true }) : box(`gz${i}`, -W - WALL - 0.05, -W + 0.05, 0.16, FRAME_HIGH + 0.05, -D + i * UNIT - 0.07, -D + i * UNIT + 0.07, 'yellowPale', { mark: true }));
       // The floor of a tray work is dark: no square lies there yet.
-      if (!inside) parts[0] = box('floor', -W, W, 0.1, 0.16, -D, D, 'ochre');
+      if (g !== 1) parts[0] = box('floor', -W, W, 0.1, 0.16, -D, D, 'ochre');
       const h = g - 10;
       for (let k = 1; k < h; k++) {
         const up = 0.2 + ((FRAME_HIGH - 0.2) * k) / h;
