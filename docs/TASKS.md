@@ -1138,7 +1138,7 @@ A child who only pressed the big button was right at the first try in five works
 - **The find of each grade**, before the first leaf: K: which frame is a square. Grade 1: leaves that cover the frame. A leaf goes to the first free place where it fits, and a leaf with no place stays on the mat. Each cover with no gap is right (#227): two large leaves, two triangles, four small ones, or a large one and two small ones. Grade 2: the tray with the rows and the squares of the frame. Grade 3: how many squares of leaf cover the bottom. Grade 4: the string that goes once around the cake, with two marks for the knot (after the layers, because it goes around the cake). Grade 5: the tray of rice blocks that fills the frame.
 - **The world shows what does not fit**: the long frame does not close and rice runs out; a tray leaves a row open, or hangs over the side; blocks stand over the rim; a string ends before the knot, and red points show the part that is missing. Bà puts it back, and the child tries again. After two such tries bà points at the right one, and the red circle marks it. Then it is no first try.
 - **Bà shows it** at both cakes on her own small frame beside the child. It is open at the side of the child, so that one sees each layer.
-- **The look of a cake** stays: neat, or a little crooked after a slip (`profile.tet`). Bà likes the two.
+- **The look of a cake** stays: neat, or leaning to the side of the pull, when the child leaves it so (`profile.tet`, #232). Bà likes the two.
 - **The lines** follow docs/BANHCHUNG.md. Bà asks a real question where the act of the child is the answer ("Khay lá nào vừa khít cái khung?", #230); the other lines ask the child to choose.
 
 ## The hand decides at a mat (#227)
@@ -1158,6 +1158,17 @@ One rule for all works where a child sits (`src/works/table.js`):
 - **The finger** (`fingerPull` in `tools/robot/taps.mjs`) pulls on the screen, as a child does, and it can go up 20 pixels beside its target in each direction (`off`). `tests/true231.test.js` plays each work with it.
 - **What takes a thing is what one sees.** A work names its takers (`takers`), and `dropOver` in `src/world/hit.js` looks at the drawn body under the finger: the whole pot with its steam, and a person from the head to the feet. The body in front is first.
 - **The angle of the camera** is one number (`LOW` in `table.js`, from `VIEW` in `src/world/view.js`): a place one half block over the mat is two half blocks lower on the mat. The old number was 1.7, so the string lay 8 to 13 pixels beside the finger.
+
+## Nothing chooses for the child (#232)
+
+- **A part of a work says what there is to choose.** `choices()` are the things, and `question` is the short line that asks for one. Before a choice nothing has a ring or a light, and the button is the bubble of speech (`ask` in `src/works/table.js`). A press then asks again, all the things hop one after the other, and nothing is done.
+- **The help** (`help()`) comes after three presses with no choice (two at K) or after two wrong tries. The pale hand and the circle show the right thing, and then the touch and the button both do it. It is no find of the child.
+- **`one`**: there is only one thing to do. It glows with no circle (`glows()`), and the first touch or the first press does it.
+- **`now()`**: the child chose a piece or a grain before, and the button gives one more of the same.
+- **No trick finds the right thing.** `trays` in `src/works/goi-banh/rules.js` gives the right thing a random rank in size and a random place. For the leaves of grade 1, `leavesOf` takes only heaps in which at most one simple rule ("always the largest") covers the frame. `tests/choose232.test.js` tries the simple rules over 300 seeds for each work and grade.
+- **The cake leans from the pull** (`tight(side)` in `src/works/goi-banh/index.js`): to the left, to the right, or not at all. A pull to the other side or a touch makes it straight, and the button keeps it. A wrong layer leaves no mark.
+- **Only the round stick stands the child up.** At a mat each other touch with no work makes a small sign (`touchSign` in `src/core/session.js`).
+- **A box that closes keeps its place** for 0.8 seconds, with the place of its buttons (`leave` in `src/ui/dialogue.js`), so the next touch on the arrow does not go to the world.
 
 ## The view at a mat (#228)
 

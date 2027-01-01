@@ -1432,7 +1432,7 @@ These lines are new or changed since the section above. I have not checked them 
 - Grade 1: `tet.goi.parts.ask.0`: Cháu xếp lá cho kín đáy khung nhé. `tet.goi.parts.ask.1`: Lần này cháu xếp kiểu khác nhé. `tet.goi.parts.miss`: Còn hở một chỗ, gạo chảy ra kìa. `tet.goi.parts.help`: Lá này vừa chỗ đấy. `tet.goi.parts.full`: Hết chỗ rồi. `tet.goi.parts.fit`: Lá này không vừa chỗ còn hở đâu. `tet.goi.parts.out`: Lấy bớt lá trong khung ra, rồi mình xếp lại. `tet.goi.parts.good`: Kín khung rồi, vuông quá!
 - Grade 2: `tet.goi.rows.ask`: Cháu đếm hàng, đếm ô của khung, rồi chọn khay lá vừa khít nhé. `tet.goi.rows.short`: Còn hở một hàng kìa. `tet.goi.rows.over`: Dư lá rồi, thò cả ra ngoài. `tet.goi.rows.help`: Khay này có số hàng và số ô bằng cái khung. `tet.goi.rows.good`: Vừa khít! {n} hàng, mỗi hàng {n} ô.
 - Grade 3: `tet.goi.cover.ask`: Cháu chọn khay vừa đủ ô lá để kín đáy khung nhé. `tet.goi.cover.short`: Còn hở mấy ô kìa.
-- Grade 4: `tet.goi.string.ask`: Lạt đi một vòng quanh bánh, thêm hai gang để buộc nút. Cháu chọn sợi vừa đủ nhé. `tet.goi.string.short`: Hai đầu lạt chưa gặp nhau. Còn thiếu chừng kia kìa. `tet.goi.string.over`: Sợi này dài quá, vướng cả tay. `tet.goi.string.help`: Bốn cạnh bánh, rồi thêm hai gang cho cái nút. Sợi này này. `tet.goi.string.good`: Hai đầu lạt gặp nhau rồi, vừa đủ để buộc nút!
+- Grade 4: `tet.goi.string.ask`: Lạt đi một vòng quanh bánh, thêm hai gang để buộc nút. Cháu chọn sợi vừa đủ nhé. `tet.goi.string.short`: Hai đầu lạt chưa gặp nhau. Còn thiếu chừng kia kìa. `tet.goi.string.over`: Dài quá, thừa cả một khúc! `tet.goi.string.help`: Bốn cạnh bánh, rồi thêm hai gang cho cái nút. Sợi này này. `tet.goi.string.good`: Hai đầu lạt gặp nhau rồi, vừa đủ để buộc nút!
 - Grade 5: `tet.goi.blocks.ask`: Khung dài {n} gang, rộng {n} gang, cao {h} gang. Cháu chọn khay gạo vừa đầy khung nhé. `tet.goi.blocks.short`: Gạo chưa đầy khung. Còn thiếu cả một lớp kìa. `tet.goi.blocks.over`: Gạo cao hơn khung rồi, tràn mất thôi. `tet.goi.blocks.help`: Đếm một lớp trước, rồi xem khung cao mấy lớp. Khay này này. `tet.goi.blocks.good`: Đầy vừa khung! {h} lớp, lớp nào cũng như nhau.
 - The end of the practice: `dlg.grandma.practice.end.n1`: Bánh cháu làm đẹp lắm, {name}! Cháu ở lại chơi tiếp, hay về thì chọn nhé.
 - **For the person who knows the food: the marks of the string.** A string has a mark at each hand span (gang) only so that a child can count; a real lạt has no marks. The five layers and the four strings are the usual ones. Is the word "gang" right for the bà of a village?
@@ -1591,3 +1591,16 @@ The person asks for a portion, and asks again with both hands when the leaf is f
 | `tet.noi.early.both` | Chưa có củi, cũng chưa có nước. | No wood yet, and no water. |
 | `tet.noi.torch.new` | Mình thắp đuốc mới, đếm lại từ đầu nhé. | We light a new torch and count again from its start. |
 | `tet.noi.torch.new.six` | Mình thắp đuốc mới, đếm lại từ sáu giờ tối nhé. | We light a new torch and count again from six in the evening. |
+
+## Nothing chooses for the child (#232)
+
+A press with no choice asks a short question. A cake that leans says to which side to pull. A string that is too long has its own line.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `tet.goi.layer.0` | Giờ mình xếp gì nào? | What comes next? |
+| `tet.goi.layer.1` | Lớp tiếp theo là gì nhỉ? | And what is the next layer? |
+| `tet.goi.string.again` | Sợi nào vừa đủ? | Which string is just right? |
+| `tet.goi.string.over` | Dài quá, thừa cả một khúc! | Too long! A whole piece is left over! |
+| `tet.goi.leans` | Bánh nghiêng sang bên này rồi. Cháu kéo lại bên kia nhé! | It leans to this side now. Pull it back to the other side! |
+| `lang.goi.leans` | Bánh nghiêng sang bên này rồi. Em kéo lại bên kia nhé! | It leans to this side now. Pull it back to the other side! |
