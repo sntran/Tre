@@ -2862,6 +2862,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!q.lie) q.position.facing = faceTo(q.position, at, viewAz);
     const facing = faceTo(at, q.position, viewAz);
     const time = to ? Math.min(FACES.time, distHb(to, h.position) / FACES.speed) : STEP;
+    // The rest of the speed of a walk turned the hero away from the person (#234).
+    if (h.motion) Object.assign(h.motion, { vx: 0, vz: 0 });
     faces = { from: { ...h.position }, to: { ...(to ?? h.position), facing }, t: 0, time, who: q.id };
   }
   // No figure of a talk is inside another one, and no figure hides another one (#216: at the start the hero stood
