@@ -8,7 +8,7 @@ import { createLangAsk } from '../core/langask.js';
 import { loadData } from './data.js';
 import { createSeen } from '../core/fresh.js';
 import { joinSeen } from '../core/speech.js';
-import { saveProfile, loadProfile, listProfiles, isMemoryOnly, getMeta, setMeta } from './storage.js';
+import { saveProfile, loadProfile, listProfiles, isMemoryOnly, setMeta } from './storage.js';
 import { linkIdOf, activityOf } from '../core/practice.js';
 import { h, button, img } from './dom.js';
 import { createBus } from '../core/events.js';
@@ -20,6 +20,7 @@ import { reviewOf } from '../core/review.js';
 import { createExperiments } from '../core/experiments.js';
 import { createLogger } from '../core/logger.js';
 import { mountTitle } from './title.js';
+import { firstLanguage } from './first.js';
 import { connectAudio } from './audio.js';
 import { startPlayDiary } from './playdiary.js';
 import { startTimer, isTimeOver } from './rest.js';
@@ -48,14 +49,13 @@ registerScene('create', mountCreate);
 registerScene('village', mountVillage);
 const MOUNT = scenes;
 
-export async function startApp(root) {
+// first: the first page that is on the screen already, with the same ctx (src/ui/first.js), or null.
+export async function startApp(root, first = null) {
   const ui = root.querySelector('#ui');
   // The canvas of the voxel world (WebGL).
   const voxel = root.querySelector('#voxel');
-  ui.replaceChildren(h('div', { class: 'screen loading' }, [h('div', { class: 'progress-bar' }, [h('span', { style: { width: '5%' } })])]));
-  const bar = ui.querySelector('.progress-bar span');
-
-  const data = await loadData((f) => { bar.style.width = `${Math.round(5 + f * 90)}%`; });
+  if (!first) ui.replaceChildren(h('div', { class: 'screen loading' }, [h('div', { class: 'progress-bar' }, [h('span', { style: { width: '5%' } })])]));
+  const data = await loadData((f) => { for (const bar of ui.querySelectorAll('.loading .progress-bar span, .first-wait .progress-bar span')) bar.style.width = `${Math.round(5 + f * 90)}%`; });
   setVoiceProfiles(data.game.voices);
   // Load the two fonts before the first screen, so that the Canvas can use them too.
   await Promise.all([
@@ -428,9 +428,7 @@ export async function startApp(root) {
   await ctx.playDiary.load();
   // The game context, for automatic tests of the whole game in a browser.
   window.tre = ctx;
-  const saved = await getMeta('lang').catch(() => null);
-  const browser = navigator.language?.toLowerCase().startsWith('vi') ? 'vi' : 'en';
-  await ctx.setLanguage(saved ?? browser);
+  await ctx.setLanguage(first ? first.lang() : await firstLanguage());
   // ?story=<name> opens a story of the storybook (with &play, the story plays; with
   // &clock=<minutes of the day>, at another hour).
   const query = new URLSearchParams(location.search);
@@ -451,7 +449,19 @@ export async function startApp(root) {
     if (activity && !(await listProfiles()).some((p) => !p.damaged)) await ctx.go('create');
     return ctx;
   }
-  await ctx.go('title');
+  if (!first) {
+    await ctx.go('title');
+    return ctx;
+  }
+  // The page is there already: the game takes it as it is, and does what the child touched while the game loaded.
+  for (const k of ['practiceLink', 'practiceNote', 'langChosen']) ctx[k] = first.ctx[k];
+  for (const k of Object.keys(ctx)) Object.defineProperty(first.ctx, k, { get: () => ctx[k], set: (v) => { ctx[k] = v; }, configurable: true, enumerable: true });
+  machine.send('title');
+  current = first.screen();
+  bus.emit('scene', 'title');
+  for (const el of ui.querySelectorAll('.first-wait')) el.remove();
+  const wish = first.wish();
+  if (wish) await ctx[wish.name](...wish.args);
   return ctx;
 }
 

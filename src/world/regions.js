@@ -10,6 +10,7 @@ import { createRoutes } from './travel.js';
 import { createLandPlane, LETTER, TILE } from '../core/gen/tiles.js';
 import { createPlane, frameOrigins } from '../core/gen/plane.js';
 import { thingsOf } from '../core/origins.js';
+import { eraOf } from '../core/eras.js';
 
 // The size of the plane (cells): an index of a cell is y * PLANE_SIZE + x.
 export const PLANE_SIZE = 65536;
@@ -247,7 +248,7 @@ export function createWorld(world, defs, geo = null) {
     regionOf: (mapId) => regionOf.get(mapId) ?? null,
     // The text key of the name of the era of a map (the era of its region; the start region for an
     // unknown map). The profile cards and the parent area show it.
-    eraOf: (mapId) => regions.get(regionOf.get(mapId) ?? startRegion).eraKey,
+    eraOf: (mapId) => eraOf(world, regionOf.get(mapId)),
     // A map (the id of a region, or of one of its places). With a seed: the whole map, with the land
     // of the seed. Without: the stamps and the story data, with no land.
     map(id, seed = null) {

@@ -1,26 +1,23 @@
-// The title screen: the bamboo grows one section for each era that the player completes.
-import { h, img, button } from './dom.js';
+// The first page (#238): the friends of this child before the sun of the drum, and the large button to play. It works with the few
+// files of src/ui/first.js; what needs the whole game waits in ctx.
+import { h, button } from './dom.js';
 import { t, lang } from './i18n.js';
 import { listProfiles } from './storage.js';
-import { portraitCanvas, heroLookOf } from './portraits.js';
 import { speak } from './speak.js';
 import { newAdventure } from '../core/restore.js';
 import { dateOf, seasonOf } from '../core/tet.js';
 import { activityOf } from '../core/practice.js';
-import { thingLook } from '../world/figures.js';
+import { eraOf } from '../core/eras.js';
+import { titlePicture } from './titlepic.js';
+import { openAbout } from './about.js';
 import { bambooSections } from '../core/bamboo.js';
 
 const LONG_PRESS = 600; // milliseconds: a long press on a profile card opens its sheet
 
-export function bambooStack(sections) {
-  const box = h('div', { class: 'bamboo-grow', 'aria-hidden': 'true' });
-  if (sections <= 0) {
-    box.append(img('title/bamboo-shoot', 'shoot'));
-    return box;
-  }
-  box.append(img('title/bamboo-top'));
-  for (let i = 0; i < sections; i++) box.append(img('title/bamboo-section'));
-  box.append(img('title/bamboo-shoot', 'shoot'));
+// The face of a hero on a card. The code of the figures comes after the page.
+function face(ctx, hero) {
+  const box = h('span', { class: 'mini-face' });
+  Promise.all([import('./portraits.js'), ctx.figuresReady]).then(([m]) => box.append(m.portraitCanvas(ctx, m.heroLookOf(ctx, hero), { size: 56 })));
   return box;
 }
 
@@ -31,12 +28,12 @@ export function bambooStack(sections) {
 function profileCard(ctx, p, main = false) {
   const sections = bambooSections(p.profile);
   const card = h('button', { class: main ? 'profile-card main' : 'profile-card', type: 'button' }, [
-    h('span', { class: 'mini-portrait' }, [portraitCanvas(ctx, heroLookOf(ctx, p.hero), { size: 56 })]),
+    h('span', { class: 'mini-portrait' }, [face(ctx, p.hero)]),
     h('span', { class: 'profile-text' }, [
       h('span', { text: t('title.play', { name: p.name }) }),
       h('span', { class: 'profile-where' }, [
         h('span', { class: 'mini-bamboo', 'aria-hidden': 'true' }, Array.from({ length: sections + 1 }, (_, i) => h('i', { class: i === sections ? 'shoot' : '' }))),
-        h('span', { text: t(ctx.data.world.eraOf(p.profile.world?.map)) }),
+        h('span', { text: t(eraOf(ctx.data.regions, p.profile.world?.map)) }),
       ]),
     ]),
   ]);
@@ -69,20 +66,14 @@ function openSheet(ctx, p) {
   ctx.ui.append(layer);
 }
 
-// In the days of Tết (#223) the title screen shows the pot in the yard of bà with its fire. A press goes there: with one
-// player at once, with more players after the choice of who plays, and with none after a short start.
-function tetCard(ctx, good) {
-  const open = () => {
-    ctx.practiceLink = activityOf(ctx.data.practice, 'tet');
-    if (good.length === 1) return ctx.playProfile(good[0].id);
-    if (!good.length) return ctx.go('create');
-    ctx.practiceNote = { key: 'practiceLink.pick', params: { title: { key: ctx.practiceLink.titleKey } } };
-    return ctx.go('title');
-  };
-  return h('button', { class: 'title-tet', type: 'button', onclick: open }, [
-    h('span', { class: 'title-tet-pot' }, [portraitCanvas(ctx, thingLook('tet:yard'), { framing: 'print', size: 132 })]),
-    h('span', { text: t('title.tet') }),
-  ]);
+// In the days of Tết (#223) the pot of bà stands on the land, and a button names it. A press goes to her yard: with one player at
+// once, with more players after the choice of who plays, and with none after a short start.
+function openTet(ctx, good) {
+  ctx.practiceLink = activityOf(ctx.data.practice, 'tet');
+  if (good.length === 1) return ctx.playProfile(good[0].id);
+  if (!good.length) return ctx.go('create');
+  ctx.practiceNote = { key: 'practiceLink.pick', params: { title: { key: ctx.practiceLink.titleKey } } };
+  return ctx.go('title');
 }
 
 export async function mountTitle(ctx) {
@@ -105,8 +96,6 @@ export async function mountTitle(ctx) {
     return b;
   }));
 
-  // One picture only: the bamboo, which grows with the progress of the player.
-  // The seal logo is the icon of the app.
   text.append(
     h('h1', { class: 'game-name', text: t('app.name') }),
     h('p', { class: 'tagline', text: t('app.tagline') }),
@@ -119,12 +108,13 @@ export async function mountTitle(ctx) {
     text.append(h('p', { class: 'practice-note', role: 'status', text: t(note.key, note.params) }));
     if (!ctx.practiceLink) ctx.practiceNote = null;
   }
-  if (seasonOf(ctx.data.tet, dateOf(Date.now())) && !ctx.practiceLink) text.append(tetCard(ctx, good));
+  const tet = Boolean(seasonOf(ctx.data.tet, dateOf(Date.now())));
   if (good.length) {
     const list = h('div', { class: 'profiles' });
     good.forEach((p, i) => list.append(profileCard(ctx, p, i === 0)));
     text.append(list);
   }
+  const pot = tet && !ctx.practiceLink ? () => openTet(ctx, good) : null;
   // A new adventure is always there. With the profiles full, one line says so, and the parent gate
   // opens: a parent can remove one there.
   const fresh = newAdventure(good.length, ctx.data.game.maxProfiles);
@@ -137,19 +127,20 @@ export async function mountTitle(ctx) {
     line.hidden = false;
     ctx.openParent({ tab: 'games' });
   }, { cls: good.length ? 'btn small paper' : 'btn big red' }), line);
+  if (pot) text.append(button(t('title.tet'), pot, { cls: 'btn small title-tet' }));
   text.append(langSwitch);
 
-  wrap.append(bambooStack(bambooSections(latest)), text);
+  const picture = titlePicture(ctx, { flags: latest?.flags, hero: latest?.hero, sections: bambooSections(latest), tet, onPot: pot });
+  wrap.append(picture.el, text);
   screen.append(wrap);
-  // A small red flag on the lock: a card for the parents waits on the parent page (#229).
+  // The page for the parents needs no lock (#238); its button opens the locked part. A small red flag: a card for the parents
+  // waits in that part (#229).
   const waits = (list) => list.some((p) => !p.damaged && p.profile.tet?.tet?.card === 'new');
   const lock = button(null, async () => {
-    await ctx.openParent();
+    await openAbout(ctx, { card: waits(good) });
     lock.classList.toggle('has-card', waits(await listProfiles()));
   }, { cls: waits(good) ? 'icon-btn has-card' : 'icon-btn', icon: 'ui/lock', aria: t('ui.parents') });
-  screen.append(h('div', { class: 'corner' }, [
-    lock,
-  ]));
+  screen.append(h('div', { class: 'corner' }, [lock]));
   ctx.ui.append(screen);
-  return { unmount() { screen.remove(); } };
+  return { unmount() { picture.stop(); screen.remove(); } };
 }

@@ -43,12 +43,13 @@ async function loadDict(lang) {
   return dicts[lang];
 }
 
-export async function setLanguage(lang) {
+// alone: the first page does not wait for the other language (#238).
+export async function setLanguage(lang, { alone = false } = {}) {
   const dict = await loadDict(lang);
   // Use the other language only when a key is missing. A test makes sure this does not occur.
   const other = lang === 'vi' ? 'en' : 'vi';
   // The other language is ready too: the child can hear one line in it (#82).
-  await loadDict(other).catch(() => null);
+  if (!alone) await loadDict(other).catch(() => null);
   active = createI18n(dict, lang, dicts[other] ?? null);
   words = null;
   active.setSpeech(speech);

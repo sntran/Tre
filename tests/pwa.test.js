@@ -113,7 +113,9 @@ test('three.js is the one file from another site, at a fixed version, and the se
   assert.ok(map, 'the page has an import map');
   assert.deepEqual(JSON.parse(map[1]), { imports: { three: url } });
   assert.ok(html.indexOf('type="importmap"') < html.indexOf('type="module"'), 'the import map comes before the first module');
-  assert.deepEqual([...new Set(html.match(/https:\/\/[^\s"';]+/g))].sort(), ['https://cdn.jsdelivr.net', url].sort());
+  // The address of the game itself is only in the tags for the card of a link (#238): a browser loads nothing from them.
+  const loads = html.replace(/<meta (?:property="og:(?:url|image)") content="https:\/\/sntran\.github\.io\/Tre\/(?:art\/card\.jpg)?">/g, '');
+  assert.deepEqual([...new Set(loads.match(/https:\/\/[^\s"';]+/g))].sort(), ['https://cdn.jsdelivr.net', url].sort());
   assert.ok(sw.includes(`const THREE = '${url}';`));
   // The policy of the page permits the import map by its hash only.
   const hash = createHash('sha256').update(map[1]).digest('base64');
