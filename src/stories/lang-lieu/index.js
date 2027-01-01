@@ -59,7 +59,7 @@ export const langLieu = Object.freeze({
         if (!isPresent(t, ctx.profile)) { if (old) removeEntity(ctx.world(), t.id); continue; }
         if (old) continue;
         const p = ctx.at(t.map, t.x, t.y);
-        addEntity(ctx.world(), { id: t.id, keep: false, look: t.look, position: { x: p.x * 2, y: ctx.env().groundY(p.x, p.y) + (t.up ?? 0), z: p.y * 2, facing: t.facing } });
+        addEntity(ctx.world(), { id: t.id, keep: false, look: t.look, ...(t.solid ? { solid: { r: t.solid } } : {}), position: { x: p.x * 2, y: ctx.env().groundY(p.x, p.y) + (t.up ?? 0), z: p.y * 2, facing: t.facing } });
       }
       // The one whom the king chose wears the feathers of the kings.
       const heir = is('lang.choice') || ctx.works.state(OFFER)?.crowned ? getEntity(ctx.world(), HILL_LIEU) : null;
@@ -125,6 +125,8 @@ export const langLieu = Object.freeze({
       // The rest of the day waits while the king decides.
       ending: () => Boolean(ctx.works.state(OFFER)),
       waits: () => Boolean(sweep),
+      // With the pole on the shoulder nobody rides (#234): Nghé walks beside the two.
+      afoot: () => carry.on(),
       tet: () => is('lang.back') && !is('lang.end'),
       supper(done) {
         // The evening of Tết with bà is the end of the story, also for a child who comes to her for the supper.

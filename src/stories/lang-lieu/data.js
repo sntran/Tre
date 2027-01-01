@@ -1,6 +1,6 @@
 // The story of Lang Liêu (#224, #225; docs/BANHCHUNG.md, "Part 2"): the people, where they stand, the steps, and the
 // talks. The texts are in i18n/. No DOM.
-import { COURT, FEAST_PLACES } from './host.js';
+import { COURT, FEAST_PLACES, DISHES } from './host.js';
 
 export const LAND = 'van-lang'; // the region of the story (data/world/regions.json)
 export const WAIT_DAYS = 3; // the drum comes in the morning of this plan of the days (src/core/daywork.js)
@@ -70,7 +70,7 @@ export const THINGS = Object.freeze([
   { map: 'phu-dong', id: 'lang:boat', look: 'ferry', x: 74, y: 67.4, facing: Math.PI / 2, up: FLOAT, when: { flags: ['lang.guest'] } },
   { map: 'phu-dong', id: 'lang:bench', look: 'bamboo-bench', x: 73.4, y: 63.8, facing: 0, when: { flags: ['lang.guest'] } },
   { map: 'du-lau', id: 'lang:boat', look: 'ferry', x: 28.6, y: 47.4, facing: Math.PI / 2, up: FLOAT },
-  ...[[-4.2, 1], [4, 0], [7.8, 2]].map(([u, dish], i) => ({ map: 'nghia-linh', id: `lang:dish${i}`, look: `tet:tiec:${dish}`, ...yardAt(u, -11), facing: Math.PI / 4, when: FEAST })),
+  ...DISHES.map(([u, v, dish], i) => ({ map: 'nghia-linh', id: `lang:dish${i}`, look: `tet:tiec:${dish}`, ...yardAt(u, v), facing: Math.PI / 4, solid: 2.2, when: FEAST })),
   ...[-7.4, 7.4].map((u, i) => ({ map: 'nghia-linh', id: `lang:flag${i}`, look: 'tet:co-hoi', ...yardAt(u, -19.5), facing: Math.PI / 4, when: FEAST })),
   { map: 'nghia-linh', id: 'lang:drum', look: 'tet:trong-dong', ...yardAt(0, -20), facing: Math.PI / 4, when: FEAST },
   { map: 'phu-dong', id: 'lang:paddy', look: 'tet:o-gieo', ...PADDY, facing: 0, when: { flags: ['lang.back'], notFlags: ['lang.seed'] } },
@@ -106,7 +106,7 @@ export const DIALOGUES = Object.freeze([
   talk('boatman.wait', line('boatman', 'dlg.lang.boatman.wait')),
   talk('boatman.there', line('boatman', 'dlg.lang.boatman.there', { choices: [{ textKey: 'dlg.lang.boat.go', icon: 'boat', effects: boat(LAND) }, { textKey: 'dlg.lang.boat.later', icon: 'back' }] })),
   talk('boatman.home', line('boatman', 'dlg.lang.boatman.home', { choices: [{ textKey: 'dlg.lang.boatman.home.stay', icon: 'back' }, { textKey: 'dlg.lang.boatman.home.go', icon: 'boat', effects: boat('home') }] })),
-  talk('lieu.house', line('lang-lieu', 'dlg.lang.house.n1', { mood: 'happy' }), line('lang-lieu', 'dlg.lang.house.n2'), line('lang-lieu', 'dlg.lang.house.n3', { effects: [{ set: 'lang.house' }, { open: 'story', act: 'rice' }] })),
+  talk('lieu.house', line('lang-lieu', 'dlg.lang.house.n1', { mood: 'happy' }), line('lang-lieu', 'dlg.lang.house.father'), line('lang-lieu', 'dlg.lang.house.n2'), line('lang-lieu', 'dlg.lang.house.n3', { effects: [{ set: 'lang.house' }, { open: 'story', act: 'rice' }] })),
   talk('lieu.rice', line('lang-lieu', 'dlg.lang.house.n3', { effects: [{ open: 'story', act: 'rice' }] })),
   // The night, the first cake, the works again, the round cake, and the monkeys (#225).
   talk('lieu.night', line('lang-lieu', 'dlg.lang.night.n1', { mood: 'happy', choices: [{ textKey: 'dlg.lang.night.go', icon: 'mat', effects: act('dream') }, { textKey: 'dlg.lang.night.later', icon: 'back' }] })),

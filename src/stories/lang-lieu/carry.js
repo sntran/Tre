@@ -1,7 +1,7 @@
 // The way up the hill (#225): the child has one end of the pole, and Lang Liêu has the other one. He walks behind the
 // child, where the child went, and the basket with the cakes hangs between the two. No DOM.
 import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
-import { COURT } from './host.js';
+import { COURT, LIEU } from './host.js';
 
 const WALKER = 'lang:walker';
 const POLE = 'lang:pole';
@@ -9,7 +9,7 @@ const LONG = 7; // half blocks between the two
 const STEP = 0.8; // half blocks between two points of the trail
 const SHOULDER = 2.9; // half blocks over the ground
 const THERE = 13; // half blocks from the mat in the yard of the king
-const LINES = Object.freeze([[0.05, 'lang.carry.0'], [0.4, 'lang.carry.1'], [0.82, 'lang.carry.2']]);
+const LINES = Object.freeze([[0.05, 'lang.carry.0'], [0.32, 'lang.carry.1'], [0.56, 'lang.carry.king'], [0.82, 'lang.carry.2']]);
 
 // The point that is so far back on the trail (points from the oldest to the newest), and the way that it looks.
 export function behind(trail, long) {
@@ -36,11 +36,20 @@ export function createCarry(ctx, there) {
     trail = [];
     for (const id of [WALKER, POLE]) if (getEntity(ctx.world(), id)) removeEntity(ctx.world(), id);
   }
-  function start() { told = 0; from = 0; trail = []; }
+  const house = () => { const e = getEntity(ctx.world(), LIEU); return e && !e.hidden ? e : null; };
+  function start() {
+    told = 0;
+    from = 0;
+    // He takes the pole where he stands, and he does not jump to another place.
+    const [p, h] = [house()?.position, ctx.hero()?.position];
+    trail = p && h ? [{ x: p.x, z: p.z }, { x: h.x, z: h.z }] : [];
+  }
   function tick(dt) {
     if (!on()) { if (trail.length) clear(); return; }
     const h = ctx.hero()?.position;
-    if (!h) return;
+    // He is at his house until the talk is over: never two of him (#234).
+    if (!h || house()) return;
+    if (ctx.hero().riding) ctx.command({ type: 'ride', id: 'hero' });
     if (!trail.length) trail = [{ x: h.x - Math.sin(h.facing ?? 0) * LONG, z: h.z - Math.cos(h.facing ?? 0) * LONG }, { x: h.x, z: h.z }];
     const last = trail.at(-1);
     const jump = Math.hypot(h.x - last.x, h.z - last.z);
@@ -63,5 +72,5 @@ export function createCarry(ctx, there) {
     clear();
     there();
   }
-  return { start, tick };
+  return { start, tick, on };
 }

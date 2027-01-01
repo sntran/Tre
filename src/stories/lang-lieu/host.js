@@ -19,6 +19,9 @@ export const ownWords = () => [...OWN];
 export const HOUSE = Object.freeze({ id: 'lang', person: LIEU, centre: CENTRE, words });
 export const YARD = Object.freeze({
   id: 'lang', person: HILL_LIEU, centre: COURT, words,
+  // The king eats first, and the child gives him his piece (#234). two: who eats the first cake before grade 1: the king, and
+  // the child for the two friends.
+  first: 'npc:hung-king', two: ['npc:hung-king', 'hero'], offer: 'lang.cat.first',
   people: ['hero', HILL_LIEU, 'npc:hung-king', 'npc:brother-sea', 'npc:court-old', 'npc:brother-hill', 'npc:court-girl', 'npc:court-lady'],
   give: { 'npc:hung-king': 'lang.cat.give.king', 'npc:brother-sea': 'lang.cat.give.brother' },
   lay: { 'npc:hung-king': 'lang.cat.lay.king', 'npc:brother-sea': 'lang.cat.lay.brother' },
@@ -30,6 +33,9 @@ export const YARD = Object.freeze({
 export const harder = (grade) => ({ grade: Math.min(5, Number(grade ?? 1) + 1), hard: Number(grade ?? 1) >= 5 });
 // Where the people of the feast stand in the yard of the king, on the plane of the mat (u to the right, v down the picture).
 export const FEAST_PLACES = Object.freeze({
-  'hung-king': [0, -13], 'brother-sea': [-4.2, -13.4], 'brother-hill': [4, -13.4], 'brother-east': [7.6, -12.6],
-  'court-lady': [-8.8, -13], 'court-old': [-7, -16.4], 'court-man': [-2.4, -17], 'court-girl': [2.2, -17], 'court-boy': [6.8, -16.4],
+  'hung-king': [0, -13], 'brother-sea': [-7.7, -12.8], 'brother-hill': [-4.1, -13.4], 'brother-east': [7.7, -12.8],
+  'court-girl': [4, -13.4], 'court-lady': [6.4, -17.6], 'court-old': [-6.4, -17.6], 'court-man': [-2.2, -17.8], 'court-boy': [2.2, -17.8],
 });
+// The dishes of the brothers stand in a row of their own before them, so that nobody stands in a dish (#234): the place on
+// the mat plane, and the dish (kingthings.js, tiec).
+export const DISHES = Object.freeze([[-7.6, -7.4, 1], [-3.7, -7.4, 0], [7.6, -7.4, 2]]);

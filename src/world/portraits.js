@@ -114,12 +114,15 @@ export function createLru(max = CACHE_SIZE) {
 
 // The look of a speaker of the dialogue data. figures: data/figures.json (figures); flags: the
 // flags of the profile (Gióng grows); heroLook: the look of the hero of the profile. Return a look,
-// or null for the narrator.
+// or null for the narrator. A figure that changes in a story has the next look in `then`: { flag: figure } (#234: the heir
+// wears the crown in the talk box too).
 export function speakerLook(speaker, { figures, flags = {}, hero = null }) {
   if (!speaker || speaker === 'narrator') return null;
   if (speaker === 'hero') return hero;
   if (speaker === 'giong') return figures[flags['giong.grown'] ? 'giong-hero' : 'giong-boy'] ?? null;
-  return figures[speaker] ?? null;
+  const look = figures[speaker] ?? null;
+  const next = Object.keys(look?.then ?? {}).findLast((f) => flags[f]);
+  return next ? figures[look.then[next]] : look;
 }
 
 // The mesh of one prop of src/world/props/ on its own, on flat ground: { positions, colors, indices,

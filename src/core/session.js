@@ -8243,7 +8243,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // Beside the children of a folk game the talk wins (#217: a press on the talk put a child on Nghé): only a tap
       // on her is a ride there.
       const kids = query(state, 'folkChild', 'position').some((e) => !e.hidden && !works.holds(e.id) && distHb(e.position, hp) <= KIDS_NEAR);
-      if (nghe && !hero().riding && !raidOn() && !taskOn() && (!kids || chosen?.id === nghe.id)) add({ act: 'ride', icon: 'ride', target: nghe.id, at: nghe.position, rank: 6, run: () => worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id }) }, REACH + 2);
+      if (nghe && !hero().riding && !stories.afoot() && !raidOn() && !taskOn() && (!kids || chosen?.id === nghe.id)) add({ act: 'ride', icon: 'ride', target: nghe.id, at: nghe.position, rank: 6, run: () => worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id }) }, REACH + 2);
       if (!out.some((c) => !WORKLESS.has(c.act)) && !far.length) for (const c of laterFin) add(c, REACH + 3);
       return out;
     }
@@ -9727,7 +9727,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   const ngheNear = () => {
     const nghe = getEntity(state, 'friend:nghe');
-    return Boolean(nghe?.follow && !nghe.hidden && farTo(longWay.goal) > LONG_WAY / 3 && distHb(nghe.position, hero().position) <= RIDE_FROM * 2);
+    return Boolean(nghe?.follow && !nghe.hidden && !stories.afoot() && farTo(longWay.goal) > LONG_WAY / 3 && distHb(nghe.position, hero().position) <= RIDE_FROM * 2);
   };
   // Behind a child who runs, she comes up to the child, and the child never jumps back.
   function climb() {
@@ -9754,7 +9754,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!rideBack.talked || rideBack.t < RIDE_BACK) return;
     rideBack = null;
     const nghe = getEntity(state, 'friend:nghe');
-    if (nghe?.follow && !nghe.hidden && !h.fall && !h.jump && distHb(nghe.position, h.position) <= RIDE_FROM) worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id });
+    if (nghe?.follow && !nghe.hidden && !stories.afoot() && !h.fall && !h.jump && distHb(nghe.position, h.position) <= RIDE_FROM) worldCommand(state, { type: 'ride', id: 'hero', mount: nghe.id });
   }
   const WAY_PLACES = { 'trau-son': 'way.ride.trauson', 'soc-son': 'way.ride.socson', 'phu-dong': 'way.ride.phudong' };
   let longWay = null; // { goal, t (seconds with Nghé near and no press), line (seconds after the last line), near }

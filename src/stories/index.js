@@ -21,6 +21,7 @@
 //     title()       the title from the king comes now: the flag that the end of the scene sets, or null
 //     ending()      is this one of the great moments? Then the rest of the day waits for its end
 //     waits()       does the story show something for a moment? Then no talk and no act of the button starts
+//     afoot()       does the child go on foot now? Then nobody gets on Nghé
 //     tet()         does the story come to its own evening of Tết at bà? Then she asks for no other one
 //     supper(done)  the story has the evening of this day at the mat of bà: true when it takes it. done(): the night
 //     talk(id)      a person of the map wants to talk: { dialogue }, or null
@@ -68,6 +69,7 @@ export function createStories(ctx, stories = STORIES) {
     title: () => first('title'),
     ending: () => Boolean(first('ending')),
     waits: () => Boolean(first('waits')),
+    afoot: () => Boolean(first('afoot')),
     tet: () => Boolean(first('tet')),
     supper: (done) => Boolean(first('supper', done)),
     talk: (id) => first('talk', id),
