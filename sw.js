@@ -161,6 +161,7 @@ const FILES = [
   'src/core/bubblevoice.js',
   'src/core/eras.js',
   'src/core/faces.js',
+  'src/core/handpull.js',
   'src/core/keep.js',
   'src/core/mouth.js',
   'src/core/pace.js',

@@ -798,6 +798,7 @@ export async function mountVillage(ctx, params = {}) {
   // A dialogue, a panel, or a trigger zone stops the hero: drop the input that is held.
   function dropInput() {
     raidView.cancel();
+    if (hold?.pulls) session.pullTo(hold.thing, null);
     hold = null;
     stick.active = false;
     keys.clear();
@@ -837,6 +838,7 @@ export async function mountVillage(ctx, params = {}) {
       // A pointer that the browser does not know (for example from a test) has no capture.
     }
     if (pointers.size === 2) {
+      if (hold?.pulls) session.pullTo(hold.thing, null);
       // Two fingers: a pinch changes the zoom. Stop the other controls.
       const [a, c] = [...pointers.values()];
       pinch = { d: Math.hypot(a.x - c.x, a.y - c.y) };
@@ -853,11 +855,17 @@ export async function mountVillage(ctx, params = {}) {
       workPull = { id: e.pointerId, from: mat.pull ?? null, x: p.x, y: p.y, far: 0 };
       return;
     }
-    if (e.pointerType !== 'mouse' && inStickZone(p)) {
+    // A thing of the open world under the finger (#241): it follows the finger, also where the stick can start, but not on the round stick.
+    const onStick = e.pointerType !== 'mouse' && Math.hypot(p.x - stickHome().x, p.y - stickHome().y) < STICK_R * 1.15;
+    const under = onStick ? null : targetUnder(p);
+    const thing = under?.thing && session.canPull(under.thing) ? under.thing : null;
+    if (e.pointerType !== 'mouse' && inStickZone(p) && !thing) {
       Object.assign(stick, { active: true, id: e.pointerId, x: p.x, y: p.y, kx: 0, ky: 0, since: performance.now(), far: 0, az: view.angle, from: { ...hero().position }, way: 'n' });
       return;
     }
-    hold = { id: e.pointerId, vx: p.x, vy: p.y, sx: p.x, sy: p.y, since: performance.now(), held: false };
+    // What a hand cannot move (a person, an animal, a house): a pull there makes the small sign, and nobody walks.
+    const still = !session.carried() && (under?.person || under?.animal || under?.pet || (under?.thing && !thing)) ? under : null;
+    hold = { id: e.pointerId, vx: p.x, vy: p.y, sx: p.x, sy: p.y, since: performance.now(), held: false, thing, still, pulls: false };
   }
 
   function onMove(e) {
@@ -894,7 +902,17 @@ export async function mountVillage(ctx, params = {}) {
     if (hold && hold.id === e.pointerId) {
       hold.vx = p.x;
       hold.vy = p.y;
-      if (!hold.held && Math.hypot(p.x - hold.sx, p.y - hold.sy) > 14) startHold();
+      const far = Math.hypot(p.x - hold.sx, p.y - hold.sy) > PULL;
+      if (hold.thing || hold.still) {
+        hold.pulls ||= far;
+        if (hold.pulls && hold.thing) {
+          const g = view.pick(p.x, p.y);
+          if (g) session.pullTo(hold.thing, { x: g.x * 2, y: g.h * 2, z: g.y * 2 });
+          ctx.diary?.active();
+        }
+        return;
+      }
+      if (!hold.held && far) startHold();
     }
   }
 
@@ -950,7 +968,14 @@ export async function mountVillage(ctx, params = {}) {
       // place, and the place is the target (a child often presses long, #47).
       const still = Math.hypot(p.x - hold.sx, p.y - hold.sy) < 14;
       const wasHeld = hold.held && !still;
+      const { pulls, thing, still: fixed } = hold;
       hold = null;
+      if (pulls) {
+        const g = e.type === 'pointerup' && !busy ? view.pick(p.x, p.y) : null;
+        if (!g) return session.pullTo(thing, null);
+        touched('tap', { on: 'thing', who: thing ? kindOf(thing) : null }, null, thing ? { type: 'pull', thing, at: { x: g.x * 2, z: g.y * 2 } } : { type: 'pull', target: fixed });
+        return;
+      }
       // With a thing in the hands, a finger that pulls lets go at the place of the thing, as a touch there (#236: a
       // stake pulled to the ring went in half a space before it).
       if ((wasHeld && !session.carried()) || e.type !== 'pointerup' || busy) return;
@@ -1129,8 +1154,8 @@ export async function mountVillage(ctx, params = {}) {
     if (stick.active) dir = toMap(stickToScreenDir(stick.kx, stick.ky, STICK_R));
     else if (keys.size) dir = toMap(keysToScreenDir(keys));
     else {
-      if (hold && !hold.held && performance.now() - hold.since > HOLD_MS) startHold();
-      const m = hold?.held ? view.pick(hold.vx, hold.vy) : null;
+      if (hold && !hold.held && !hold.pulls && performance.now() - hold.since > HOLD_MS) startHold();
+      const m = hold?.held && !hold.pulls ? view.pick(hold.vx, hold.vy) : null;
       // A held finger walks along a path around houses and steps, as a tap does (#53).
       if (m) dir = session.holdToward(m.x, m.y);
     }
@@ -1238,12 +1263,12 @@ export async function mountVillage(ctx, params = {}) {
     ctx.diary?.frame();
     ctx.diary?.walks(hero()?.route);
     const real = Math.max(0, (now - last) / 1000);
+    const dt = Math.min(0.05, real);
     const simpler = ctx.pace.frame(now - last);
     if (simpler !== null) {
       paint(simpler);
       setMeta('picture', simpler).catch(() => {});
     }
-    const dt = Math.min(0.05, real);
     stepSeq(real);
     last = now;
     time += dt;

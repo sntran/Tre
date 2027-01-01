@@ -127,19 +127,20 @@ function attemptOf(world, zone) {
   return zone.attempt;
 }
 
+// pull: the finger pulled the thing (#241, src/core/handpull.js): it is where the finger is, also far from the hero.
 // The wish of the hands of an entity: aim (the child chose a plank; the hero walks to it), pick,
 // put, drop, stow (back to its pile), or guess (the prediction).
 function act(world, e, want, env, dt) {
   if (e.fall) return;
   if (want.do === 'aim') e.hands.aim = world.tick;
-  else if (want.do === 'pick') pick(world, e, getEntity(world, want.item), env, dt, want.hand);
-  else if (want.do === 'put') put(world, e, getEntity(world, `zone:${want.zone}`), env, dt, want.at);
+  else if (want.do === 'pick') pick(world, e, getEntity(world, want.item), env, dt, want.hand, want.pull);
+  else if (want.do === 'put') put(world, e, getEntity(world, `zone:${want.zone}`), env, dt, want.at, want.pull);
   else if (want.do === 'drop') drop(world, e, env);
   else if (want.do === 'stow') stow(world, e, env);
   else if (want.do === 'guess') guess(world, getEntity(world, `zone:${want.zone}`), want.n, env);
 }
 
-function pick(world, e, thing, env, dt, hand = false) {
+function pick(world, e, thing, env, dt, hand = false, pull = false) {
   if (!thing?.item || thing.item.held || thing.item.set || thing.item.fixed || e.hands.holds) return;
   // The hands of the hero never take a bunch of the model of the healer (#125); only she moves it.
   if (thing.item.model && e.id === 'hero') return;
@@ -154,7 +155,7 @@ function pick(world, e, thing, env, dt, hand = false) {
   // A pile is long: the hands reach a plank of it a little farther, as a put on it (#71: the plank of
   // the chosen length can lie in the back row).
   const pileReach = zoneEnt?.zone.rule === 'pile' ? PILE_REACH : 0;
-  if (dist(e.position, at) > REACH + (thing.item.size ?? 0) / 2 + pileReach && !nearPlace) return say(world, 'far', e.id);
+  if (dist(e.position, at) > REACH + (thing.item.size ?? 0) / 2 + pileReach && !nearPlace && !pull) return say(world, 'far', e.id);
   // The time that the child took to choose this plank, from the last action on its gap.
   const task = getEntity(world, `zone:${thing.item.task}`);
   if (task?.zone.rule === 'span' && zoneEnt?.zone.rule !== 'span') {
@@ -203,7 +204,7 @@ function pick(world, e, thing, env, dt, hand = false) {
   say(world, 'pick', e.id, { item: thing.id, from: zoneEnt?.zone.id ?? null, sound: 'plank-up' });
 }
 
-function put(world, e, zoneEnt, env, dt, at = null) {
+function put(world, e, zoneEnt, env, dt, at = null, pull = false) {
   const thing = getEntity(world, e.hands.holds);
   if (!thing || !zoneEnt) return;
   const zone = zoneEnt.zone;
@@ -213,7 +214,7 @@ function put(world, e, zoneEnt, env, dt, at = null) {
     // #54), or near the point of the tap on a line of stakes or on the road.
     const slot = zone.rule === 'spots' ? zone.slots[freeSlot(world, zone, at)] : null;
     const target = zone.rule === 'line' && at ? { x: at.x, z: zone.z } : zone.rule === 'road' && at ? at : slot ?? nearestPoint(zoneEnt, e.position);
-    if (dist(e.position, target) > putReach(zone)) return say(world, 'far', e.id);
+    if (!pull && dist(e.position, target) > putReach(zone)) return say(world, 'far', e.id);
     release(e, thing);
     const done = zone.task === 'raid' ? putRaid(world, e, zone, thing, at, env) : putWork(world, e, zone, thing, at, env);
     if (done && zone.task === 'raid') say(world, 'put', e.id, { item: thing.id, zone: zone.id, sound: 'plank-down' });
@@ -227,7 +228,7 @@ function put(world, e, zoneEnt, env, dt, at = null) {
   }
   // A pile is long: the hero must be near the pile or near one of its planks.
   const near = [zoneEnt.position, ...(zone.rule === 'pile' ? zone.items.map((id) => getEntity(world, id)).filter(Boolean).map(middleOf) : [])];
-  if (Math.min(...near.map((q) => dist(e.position, q))) > REACH + (zone.rule === 'pile' ? PILE_REACH : 0)) return say(world, 'far', e.id);
+  if (!pull && Math.min(...near.map((q) => dist(e.position, q))) > REACH + (zone.rule === 'pile' ? PILE_REACH : 0)) return say(world, 'far', e.id);
   release(e, thing);
   // The next plank comes while the long one still wobbles: the long one slides back now (#210).
   if (zone.rule === 'span' && zone.effect) floatBack(world, zoneEnt, defOf(env, zone), getEntity(world, zone.effect.id), env);

@@ -88,6 +88,7 @@ import { createPlanting } from './planting-session.js';
 import { createHamlet } from './hamlet-session.js';
 import { CENTRE, BARE } from '../works/place.js';
 import { createWorks, FOLDERS } from '../works/index.js';
+import { createHandPull } from './handpull.js';
 import { STORIES, createStories, storyWorks, storyMats } from '../stories/index.js';
 import { duckAt, scoopsOf } from './hamlet.js';
 import { plotsOf } from './world/systems/plant.js';
@@ -111,7 +112,7 @@ const INPUT_SCREENS = new Set(['nameFriend']);
 // The commands that are an action of the child (they stop the cue).
 // The acts of the button that are no work: near them a riddle can come (#212).
 const REST_ACTS = new Set([null, 'talk', 'play', 'ride', 'ride-off', 'look', 'sleep', 'pet', 'gift']);
-const CHILD_ACTS = new Set(['tap', 'hands', 'hold', 'wave', 'jump', 'move', 'pet', 'talkTo', 'fire']);
+const CHILD_ACTS = new Set(['tap', 'pull', 'hands', 'hold', 'wave', 'jump', 'move', 'pet', 'talkTo', 'fire']);
 const WORLD = new Set(['move', 'stop', 'pet', 'ride', 'aim', 'pick', 'put', 'drop', 'guess', 'face']);
 // The words of a greeting by the age of the person (greet in data/npcs.json, #49): an old person
 // says "Cháu ngoan quá!", a child greets a child as a friend, and a person with no greet (Gióng,
@@ -9318,6 +9319,21 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const at = target.ground ?? (() => { const p = getEntity(state, target.person ?? target.thing ?? target.pet ?? target.sleeper ?? target.animal ?? '')?.position; return p ? { x: p.x / 2, y: p.z / 2 } : null; })();
     if (at) emit({ type: 'tapfx', x: at.x, y: at.y, h: groundY(at.x, at.y) });
   }
+  // A finger pulls a thing of the open world to its place (#241, src/core/handpull.js).
+  const handPull = createHandPull({
+    state: () => state, hero, sign: touchSign,
+    open: (task) => !raidOn() && !works.sits() && Boolean(task) && workOpen(task),
+    put(item, z, at) {
+      acted();
+      deed();
+      oneMove = item;
+      worldCommand(state, { type: 'pick', id: 'hero', item, pull: true });
+      worldCommand(state, { type: 'put', id: 'hero', zone: z.zone.id, at, pull: true });
+      // The hero comes to the place where the finger works.
+      const near = nearestPoint(z, hero().position);
+      if (distHb(hero().position, near) > putReach(z.zone)) goTo(z.zone.rule === 'line' ? at : near, z.id, null, standOf(z));
+    },
+  });
   // The star of a work of a story starts this work (#237: on Nghé, a touch on the star of the seed bed did nothing). The child
   // comes near, gets off, and the work begins; another touch or the stick ends this wish.
   let starWork = null; // the star (cells)
@@ -11270,6 +11286,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     if (type === 'tap') tap(cmd.target ?? {});
+    // The finger let go of a thing that it pulled, or it pulled what is not for the hands (#241).
+    else if (type === 'pull') {
+      tapTick = state.tick;
+      if (cmd.thing) handPull.drop(cmd.thing, cmd.at ?? null);
+      else touchSign(cmd.target ?? {});
+    }
     else if (type === 'hands') press(cmd.id ?? null);
     // A wave: the child calls the person of the task (docs/MENTOR.md).
     else if (type === 'wave') {
@@ -11343,6 +11365,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // work for the tests and the plays.
     // The finger pulls from a thing of a work to a point of the ground (half blocks); null: the finger is up.
     workPull: (from, to) => works.drag(from, to),
+    // The same in the open world: can the hand pull this thing, and where is the finger now (null: it goes back)?
+    canPull: (id) => !screen && !busy && handPull.can(id),
+    pullTo: (id, p) => (p ? handPull.move(id, p) : handPull.back()),
+    pullTakers: (id) => handPull.takers(id).map((z) => ({ id: z.id, at: { ...nearestPoint(z, hero().position) }, rect: z.zone.rect ?? null, x: z.position.x, y: z.position.y, z: z.position.z })),
     workTargets: () => (screen || holding() ? [] : works.targets().map(withBody)),
     // What can take the thing that the finger pulls, and the place of a work at a point (for the tests).
     workTakers: (id) => (screen ? [] : works.takers(id).map(withBody)),
