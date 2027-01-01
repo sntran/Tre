@@ -428,7 +428,7 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
   padding: 0 var(--gap) calc(var(--gap) + var(--safe-bottom));
   z-index: 30;
 }
-/* The place of a box that just closed: a touch there does nothing for a moment (#232). */
+/* The place of a box that just closed: a touch there does nothing for a moment (issue 232). */
 .closed-box { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; }
 .dialogue {
   position: relative;
@@ -1238,7 +1238,7 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 @keyframes count-tick { 50% { transform: scale(1.18); } }
 .world-dusk-tint { position: absolute; inset: 0; background: hsl(215, 55%, 45%); mix-blend-mode: color; opacity: 0; }
 /* The dream: light paper comes over the world (src/world/dreamsky.js). */
-.world-veil { position: absolute; inset: 0; background: #f3e6c6; }
+.world-veil { position: absolute; inset: 0; background: var(--paper); }
 .world-glow { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; }
 /* The marks of a raid (src/ui/raid.js): the arc of the slingshot, the flow of an element, the dots. */
 .world-raid { position: absolute; inset: 0; width: 100%; height: 100%; }
