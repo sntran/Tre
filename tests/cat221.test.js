@@ -265,7 +265,7 @@ test('three cakes: the child does one, bà does the other two in the same way, a
   assert.deepEqual(g.st().strings, Array(3).fill([[12, 60], [36, 84]]), 'bà follows the cake of this touch');
   g.press();
   g.until(() => g.said(LINES.each) === 1);
-  assert.ok(g.said(LINES.follow) <= 1);
+  assert.ok(g.said(LINES.follow[3]) <= 1);
   // A press before bà is ready cuts her cakes too.
   g.until(() => g.st().round === 1 && g.st().part === 'strings');
   for (const w of EIGHTHS) g.pullOver(...w);

@@ -125,6 +125,7 @@ export const langLieu = Object.freeze({
     const tetOpen = (done = null) => ctx.works.open('tet', { grade: grade(), story: {
       part: PARTS.filter(is).length, short: is('lang.short'), guest: THIRD,
       on: (part) => { set(PARTS[part - 1]); },
+      red: () => set('lang.red'),
       done: () => { set('lang.end'); ctx.show('storyEnd', { story: 'lang-lieu' }); done?.(); },
     } });
     // The works of Tết at the house of Lang Liêu: what comes when one of them is done.

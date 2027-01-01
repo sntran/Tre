@@ -226,3 +226,14 @@ export function roundsOf(grade, rng) {
   if (g === 4) return [eight({ lays: rng.shuffle([2, 4]), skill: 'math.frac.equiv' })];
   return [4, 8].map((people, i) => share(people, { cakes: 3, parts: people, skill: 'math.frac.division', level: 1 + i }));
 }
+// The cut on the morning of Tết that ends the story of Lang Liêu (#237: "EXACTLY the same as the king's house"): other numbers
+// than before the king, at each grade. [cakes, people, level]; each cake is cut in the same way.
+const TET_CUT = [[[2, 4, 2]], [[2, 6, 3]], [[2, 8, 3]], [[3, 4, 1]], [[2, 3, 2]], [[2, 3, 2], [2, 8, 2]]];
+export function tetRounds(grade) {
+  const g = gradeOf(grade);
+  const common = (a, b) => (b ? common(b, a % b) : a);
+  return TET_CUT[g].map(([cakes, people, level]) => {
+    const parts = people / common(cakes, people);
+    return { kind: 'share', people, cakes, parts, step: parts === 3 ? 4 : 6, skill: g < 3 ? 'math.shape.shares' : 'math.frac.division', level };
+  });
+}

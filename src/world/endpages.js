@@ -38,7 +38,18 @@ export const END_PAGES = Object.freeze({
     ],
   }),
 });
+// A small page that is no end of a story: the red paper of Lang Liêu, with the cake of this child (#237). red: a red ground.
+export const LETTERS = Object.freeze({
+  'li-xi': Object.freeze({
+    flag: 'lang.red', top: 'story.red.top', title: 'story.red', line: 'story.red.line', who: 'lang-lieu-king', red: true, frame: Object.freeze({ half: 6.4, top: 9.4, low: -3.4 }),
+    items: (profile) => [
+      { look: 'lang-lieu-king', u: 0, v: -3, arms: OUT, size: 1.1 }, { thing: cakeOf(profile), u: 0, v: 4.2, size: 1.3, turn: 0.35 },
+      { thing: 'tet:hoa', u: -4.4, v: 2.4, size: 1.2 }, { thing: 'tet:hoa', u: 4.4, v: 2.4, size: 1.2 },
+    ],
+  }),
+});
+export const pageOf = (id) => END_PAGES[id] ?? LETTERS[id];
 // (a page can have its own top and low)
 export const FRAME = Object.freeze({ half: 10.8, top: 14.6, low: -8.2 }); // half blocks of the picture: to each side, over the middle, and under it
-// The pages of the stories that are over for this child, in their order.
-export const pagesOf = (profile) => Object.entries(END_PAGES).filter(([, p]) => profile?.flags?.[p.flag]).map(([id]) => id);
+// The pages of the stories that are over for this child, in their order, and then the letters that the child opened.
+export const pagesOf = (profile) => [...Object.entries(END_PAGES), ...Object.entries(LETTERS)].filter(([, p]) => profile?.flags?.[p.flag]).map(([id]) => id);

@@ -49,6 +49,7 @@ export const GIFTS = Object.freeze([[9.1, 7.2], [-5.4, 13], [6.9, 9.7], [9.3, 9.
 export const giftAt = (i) => GIFTS[i];
 export const RACK = Object.freeze([0, 2]); // the cakes hang in a row
 export const CAKE = Object.freeze([0, 0.6]);
+export const RED = Object.freeze([-3.4, 9.6]); // the red paper of the last guest lies beside the child
 // The last picture: the child and the person stand in front of all the others.
 // Free play: the two guests who call to the lò cò (places in MORNING).
 export const PLAYERS = Object.freeze([6, 7]);
@@ -75,6 +76,7 @@ export const LINES = Object.freeze({
   who: 'tet.last.ask', help: 'tet.last.help', tetLong: 'tet.day.long',
   free: 'tet.day.free', late: 'tet.day.late', play: 'tet.day.play',
   // The end of a story in the yard (#235).
+  more: 'tet.day.more', // the second cake goes around (#237)
   teach: 'tet.story.teach', learn: 'tet.story.learn', both: 'tet.story.both', again: 'tet.story.again', eat: 'tet.story.eat', year: 'tet.story.year', day: 'tet.story.day',
   parents: 'tet.last.parents', // bà, while the card for the parents shows
   thanks: Object.fromEntries([PERSON, NGHE, ...MORNING.map((g) => g.id)].map((id) => [id, `tet.last.${id.replace(/^(npc|friend):/, '')}`])),

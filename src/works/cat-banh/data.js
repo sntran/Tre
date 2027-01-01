@@ -23,6 +23,7 @@ export const EIGHT = Object.freeze([
 // ends 20 pixels away still has it; three small cakes need more (#231).
 const UNIT = 8.5 / 24;
 export const ONE = Object.freeze({ unit: UNIT, fair: 2.7, at: [[0, 0]], mat: [0, 9.6] });
+export const TWO = Object.freeze({ unit: 0.21, fair: 6.4, at: [[-3.9, -0.6], [3.9, -0.6]], mat: [0, 12.4] });
 export const THREE = Object.freeze({ unit: 0.18, fair: 7.5, at: [[-4.2, -1.2], [4.2, -1.2], [0, 3]], mat: [0, 12.4] });
 export const HIGH = Object.freeze({ unit: UNIT, fair: 2.7, at: [[0, -2]], mat: [1.6, 12.6] });
 export const LAY = Object.freeze([0, 8.4]); // the leaf of a portion, where the child lays the pieces
@@ -36,10 +37,10 @@ export const FACE = Object.freeze([0, 5]); // where the persons look, so that th
 
 export const LINES = Object.freeze({
   open: 'tet.cat.open',
-  ask: { 2: 'tet.cat.ask.2', 3: 'tet.cat.ask.3', 4: 'tet.cat.ask.4', guests: 'tet.cat.ask.guests', other: 'tet.cat.ask.other', eight: 'tet.cat.ask.eight', 34: 'tet.cat.ask.34', 38: 'tet.cat.ask.38' },
+  ask: { 2: 'tet.cat.ask.2', 3: 'tet.cat.ask.3', 4: 'tet.cat.ask.4', guests: 'tet.cat.ask.guests', other: 'tet.cat.ask.other', eight: 'tet.cat.ask.eight', 24: 'tet.cat.ask.24', 26: 'tet.cat.ask.26', 28: 'tet.cat.ask.28', 23: 'tet.cat.ask.23', 34: 'tet.cat.ask.34', 38: 'tet.cat.ask.38' },
   how: { eat: 'tet.cat.how.eat', eight: 'tet.cat.how.eight' },
   help: { 2: 'tet.cat.help.2', 3: 'tet.cat.help.3', 4: 'tet.cat.help.4', 8: 'tet.cat.help.8', give: 'tet.cat.help.give', lay: 'tet.cat.help.lay' },
-  touch: 'tet.cat.touch', follow: 'tet.cat.follow', bigger: 'tet.cat.bigger', empty: 'tet.cat.empty', left: 'tet.cat.left', fewer: 'tet.cat.fewer', more: 'tet.cat.more', same: 'tet.cat.same',
+  touch: 'tet.cat.touch', follow: { 2: 'tet.cat.follow.two', 3: 'tet.cat.follow' }, bigger: 'tet.cat.bigger', empty: 'tet.cat.empty', left: 'tet.cat.left', fewer: 'tet.cat.fewer', more: 'tet.cat.more', same: 'tet.cat.same',
   good: 'tet.cat.good', both: 'tet.cat.both', eight: 'tet.cat.eight', each: 'tet.cat.each',
   give: { [PERSON]: 'tet.cat.give.grandma', 'npc:fisher': 'tet.cat.give.fisher' }, short: 'tet.cat.short', over: 'tet.cat.over', part: 'tet.cat.part',
   lay: { [PERSON]: 'tet.cat.lay.grandma', 'npc:fisher': 'tet.cat.lay.fisher' }, layShort: 'tet.cat.lay.short', layGood: 'tet.cat.lay.good', even: 'tet.cat.even',

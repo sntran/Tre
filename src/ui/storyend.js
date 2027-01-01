@@ -8,19 +8,19 @@ import { speak, stop, whenQuiet } from './speak.js';
 import { sceneImage, heroLookOf } from './portraits.js';
 import { retryDraw } from './retry.js';
 import { C } from '../render/palette.js';
-import { END_PAGES, FRAME, pagesOf } from '../world/endpages.js';
+import { FRAME, pageOf, pagesOf } from '../world/endpages.js';
 import { tetLook } from '../world/tetthings.js';
 
 const WIDE = 1080; // pixels of the picture
-const SIDE = WIDE / (FRAME.half * 2); // pixels of a half block
 const frameOf = (page) => ({ ...FRAME, ...page.frame });
-const highOf = (page) => { const f = frameOf(page); return Math.round((f.top - f.low) * SIDE); };
+const sideOf = (page) => WIDE / (frameOf(page).half * 2); // pixels of a half block
+const highOf = (page) => { const f = frameOf(page); return Math.round((f.top - f.low) * sideOf(page)); };
 const NEAR = 0.447; // so much of a step to the child is a step down the picture
 
 // The sky, the sun, the hill, and the ground behind the people.
 function backdrop(g, page) {
   const HIGH = highOf(page);
-  const y = (v) => (frameOf(page).top + v * NEAR) * SIDE;
+  const y = (v) => (frameOf(page).top + v * NEAR) * sideOf(page);
   const shape = (points, color) => {
     g.beginPath();
     for (const [x, q] of points) g.lineTo(x * WIDE, q);
@@ -31,12 +31,19 @@ function backdrop(g, page) {
     g.strokeStyle = C.ink;
     g.stroke();
   };
-  g.fillStyle = C.diep;
+  g.fillStyle = page.red ? C.vermilion : C.diep;
   g.fillRect(0, 0, WIDE, HIGH);
+  if (page.red) {
+    // The paper of a letter: a gold edge, a pale sun, and nothing behind the person.
+    g.lineWidth = 10;
+    g.strokeStyle = C.gold;
+    g.strokeRect(26, 26, WIDE - 52, HIGH - 52);
+  }
   g.fillStyle = C.yellowPale;
   g.beginPath();
   g.arc(WIDE * 0.5, HIGH * 0.34, WIDE * 0.34, 0, Math.PI * 2);
   g.fill();
+  if (page.red) return;
   const edge = y(page.hill ? -8 : -12);
   if (page.hill) {
     shape([[-0.1, edge + 40], [0.1, edge - 190], [0.24, edge - 250], [0.42, edge - 60], [0.5, edge + 40]], C.greenDeep);
@@ -47,7 +54,7 @@ function backdrop(g, page) {
 
 // The picture of a page for a profile: a canvas, or null while the renderer is busy.
 export async function endPicture(ctx, id, profile = ctx.profile) {
-  const page = END_PAGES[id];
+  const page = pageOf(id);
   const { figures } = ctx.data.figures;
   const list = page.items(profile).map((i) => ({ ...i, look: i.thing ? tetLook(i.thing) : i.hero ? { ...heroLookOf(ctx, profile.hero), mood: 'happy' } : { ...figures[i.look], mood: 'happy' } }));
   const people = await sceneImage(ctx, list, { ...frameOf(page), width: WIDE, height: highOf(page) });
@@ -62,9 +69,9 @@ export async function endPicture(ctx, id, profile = ctx.profile) {
 }
 // The picture on the page: empty until it is ready.
 export function endCanvas(ctx, id, profile = ctx.profile) {
-  const c = h('canvas', { class: 'end-picture', role: 'img', 'aria-label': t(END_PAGES[id].title) });
+  const c = h('canvas', { class: 'end-picture', role: 'img', 'aria-label': t(pageOf(id).title) });
   c.width = WIDE;
-  c.height = highOf(END_PAGES[id]);
+  c.height = highOf(pageOf(id));
   retryDraw(() => endPicture(ctx, id, profile).then((pic) => {
     if (!pic) return false;
     c.getContext('2d').drawImage(pic, 0, 0);
@@ -74,7 +81,7 @@ export function endCanvas(ctx, id, profile = ctx.profile) {
   return c;
 }
 
-const words = (id, profile) => [t(END_PAGES[id].top), t(END_PAGES[id].title), profile?.hero?.name ?? ''];
+const words = (id, profile) => [t(pageOf(id).top), t(pageOf(id).title), profile?.hero?.name ?? ''];
 // The page as an image file for the parent: the picture with its words under it. It stays on this device.
 export async function keepImage(ctx, id, profile = ctx.profile) {
   const pic = await endPicture(ctx, id, profile);
@@ -114,7 +121,7 @@ export async function keepImage(ctx, id, profile = ctx.profile) {
 // The page over the village. The voice reads it to its last word, and the button comes then, or after a touch (#237).
 const LINE_MOST = 30000; // ms: a voice that never ends does not hold the page
 export function openEnd(ctx, id, { bamboo = false } = {}) {
-  const page = END_PAGES[id];
+  const page = pageOf(id);
   return new Promise((resolve) => {
     let open = true;
     const layer = h('div', { class: 'modal-layer end-layer' });
@@ -152,7 +159,7 @@ export function endSection(ctx, profile, { save = false } = {}) {
   if (!ids.length) return null;
   return h('section', { class: 'note-page ends' }, [h('h3', { text: t('note.end') }), h('div', { class: 'end-grid' }, ids.map((id) => h('div', { class: 'end-card' }, [
     save ? endCanvas(ctx, id, profile) : h('button', { type: 'button', class: 'end-open', dataset: { story: id }, onclick: () => openEnd(ctx, id) }, [endCanvas(ctx, id, profile)]),
-    h('span', { class: 'note-name', text: t(END_PAGES[id].title) }),
+    h('span', { class: 'note-name', text: t(pageOf(id).title) }),
     save ? button(t('story.end.save'), () => keepImage(ctx, id, profile), { cls: 'btn paper small' }) : null,
   ])))]);
 }

@@ -3,6 +3,6 @@
 import { HILL_LIEU } from './host.js';
 
 export const THIRD = Object.freeze({
-  id: HILL_LIEU, look: 'lang-lieu-king', from: [16, 9], at: [6.2, 6.1], bowl: [4.1, 5.1], gift: 'tet:li-xi',
-  lines: { see: 'lang.guest.see', come: 'lang.guest.come', wish: 'lang.guest.wish', thanks: 'lang.guest.tet' },
+  id: HILL_LIEU, look: 'lang-lieu-king', from: [16, 9], at: [6.2, 6.1], bowl: [4.1, 5.1], gift: 'tet:li-xi', page: 'li-xi',
+  lines: { see: 'lang.guest.see', come: 'lang.guest.come', wish: 'lang.guest.wish', open: 'lang.guest.open', thanks: 'lang.guest.tet' },
 });

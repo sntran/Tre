@@ -7,11 +7,11 @@
 import { getEntity, removeEntity } from '../../core/world/state.js';
 import { dateOf, seasonOf } from '../../core/tet.js';
 import { createTable } from '../table.js';
-import { PERSON, NGHE, CENTRE, LAST, CHILD, HOST, LOOK, VIEW, MAT, EVENING, MORNING, PAIRS, EATERS, BOWLS, PLAYERS, NGHE_AT, POT, BESIDE, giftAt, RACK, CAKE, PAIR, BROOM as BROOM_AT, LAMPS, NIGHT_LAMPS, TEACH, COME, LATE, DAWN_END, LINES } from './data.js';
+import { PERSON, NGHE, CENTRE, LAST, CHILD, HOST, LOOK, VIEW, MAT, EVENING, MORNING, PAIRS, EATERS, BOWLS, PLAYERS, NGHE_AT, POT, BESIDE, giftAt, RACK, CAKE, RED, PAIR, BROOM as BROOM_AT, LAMPS, NIGHT_LAMPS, TEACH, COME, LATE, DAWN_END, LINES } from './data.js';
 import { MAT as NIGHT_MAT, VIEW as NIGHT_VIEW } from '../noi-banh/data.js';
 import { MAT as WIDE } from '../cat-banh/view.js';
 import { gradeOf } from '../noi-banh/rules.js';
-import { tetKey } from '../../world/tetthings.js';
+import { tetKey, pieceKey } from '../../world/tetthings.js';
 import { potKey, cakeKey, rackKey, ribbon, LONG, BROOM } from './view.js';
 import { partOf, nextOf, workOf, TAKERS, adviceOf } from './rules.js';
 
@@ -71,8 +71,7 @@ export function createTet(ctx) {
     if (run.story) run.story.on(run.part);
     else keep({ part: run.part, sets: run.sets });
     ctx.note(['tet:banh-chung', 'tet:night'][run.part - 1]);
-    if (run.part === LAST && run.story) over();
-    else if (run.part === LAST) last();
+    if (run.part === LAST) everybody(run.story ? over : last);
     else ctx.talk(`grandma.tet.next.${run.part}`);
     return true;
   }
@@ -83,6 +82,8 @@ export function createTet(ctx) {
     if (!run?.gifts) return [];
     const list = MORNING.map((g, i) => ({ g, i, e: table.thing(`gift${i}`) })).filter((x) => x.e && !x.e.fly && !held(x.i))
       .map(({ g, i, e }) => ({ id: `gift${i}`, u: e.u, v: e.v, r: 1.3, still: true, touch: () => playWith(g, i) }));
+    const red = run.red && table.thing('red');
+    if (red && !red.fly) list.push({ id: 'red', u: red.u, v: red.v, r: 1.4, still: true, touch: () => openRed() });
     if (run.free) {
       list.push({ id: 'host', u: HOST[0], v: HOST[1], up: 2, r: 2.6, still: true, touch: toHost });
       for (const kid of kids()) list.push({ id: `kid:${kid.id}`, u: kid.at[0], v: kid.at[1], up: 2, r: 2.2, still: true, touch: playCourt });
@@ -127,7 +128,7 @@ export function createTet(ctx) {
     say(ctx.kept(ID)?.done ? LINES.teach : LINES.learn);
     said(3.2, () => { table.close(); openPart({ cakes: 1 }); });
   }
-  // One more guest comes (run.story.guest: { id, look, from, at, bowl, gift, lines }). He sits down as a child of the
+  // One more guest comes (run.story.guest: { id, look, from, at, bowl, gift, page (the picture in the red paper), lines }). He sits down as a child of the
   // house, and holds out the red paper in both hands. The child takes it.
   function guestComes(then) {
     const g = run.story.guest;
@@ -155,11 +156,34 @@ export function createTet(ctx) {
             table.sound('win');
             fly('red', CHILD[0] + 1.2, CHILD[1] + 1.4, { t: 0.7, up: 2.1, arc: 1.6 });
             say(g.lines.wish, {}, who);
-            said(1.2, () => { table.hands('hero', false); fly('red', CHILD[0] + 3.4, CHILD[1] + 3.2, { t: 0.5, up: 0.08, arc: 1 }); then(); });
+            said(1.2, () => redPart(g, who, then));
           },
         });
       });
     });
+  }
+  // The red paper opens with a touch (#237: "I stand right on my lì xì and it won't open. That makes me sad."): a picture of
+  // the guest with the cake of this child, and a wish. It lies beside the child after that, and opens again at each touch.
+  function redPart(g, who, then) {
+    say(g.lines.open, {}, who);
+    begin({
+      key: 'red-open', act: 'open', icon: 'hand-pick', one: true, any: true, ask: [g.lines.open, {}, who], show: () => 'red',
+      spots: () => [{ id: 'red', u: CHILD[0] + 1.2, v: CHILD[1] + 1.4, up: 2.1, r: 3 }],
+      pick() { this.press(); return true; },
+      press() {
+        wait();
+        table.hands('hero', false);
+        run.red = g.page;
+        openRed();
+        fly('red', ...RED, { t: 0.5, up: 0.08, arc: 1 });
+        said(0.6, then);
+      },
+    });
+  }
+  function openRed() {
+    table.sound('rustle');
+    run.story.red?.();
+    ctx.show('storyEnd', { story: run.red, bamboo: false });
   }
   // The child had the morning of Tết with bà in these days: only the guest comes, all eat, and the story is over.
   function again() {
@@ -179,6 +203,29 @@ export function createTet(ctx) {
         said(3, over);
       },
     })));
+  }
+  // After the cut a second cake is open already, and it goes around: each person has a piece in the hands, and all eat (#237:
+  // "They brought presents and no cake, poor people.").
+  const BIT = 0.42; // half of the side of a piece
+  const square = (k) => pieceKey([[-k, -k], [k, -k], [k, k], [-k, k]]);
+  const PASS = 0.18; // seconds between two pieces
+  function everybody(then) {
+    if (table.rests()) table.sit();
+    for (const g of run.guests) table.seat(g.who, ...g.at, { to: LOOK });
+    table.seat(PERSON, ...HOST, { to: LOOK });
+    wait();
+    const all = [...run.guests.map((g) => [g.who, g.at]), [PERSON, HOST], ['hero', CHILD]];
+    const row = Math.ceil(Math.sqrt(all.length));
+    for (const k of all.keys()) {
+      const [x, z] = [(k % row) - (row - 1) / 2, Math.floor(k / row) - (row - 1) / 2].map((n) => n * 0.9);
+      put(`bit${k}`, square(BIT), CAKE[0] + (x - z) * Math.SQRT1_2, CAKE[1] + (x + z) * Math.SQRT1_2, { up: 0.1 });
+    }
+    run.fed = 0;
+    say(LINES.more);
+    for (const [k, [who, at]] of all.entries()) later(0.9 + k * PASS, () => fly(`bit${k}`, at[0], at[1] + 1.3, { t: 0.5, up: 1.9, arc: 2.5, then: () => { table.hands(who); table.sound('plank-down'); run.fed += 1; } }));
+    const there = 0.9 + all.length * PASS + 1.6;
+    later(there, () => { for (const [k, [who]] of all.entries()) { table.hands(who, false); table.eat(who, [{ id: `bit${k}`, bit: square(BIT * 0.6) }]); } });
+    said(there + 2.8, then);
   }
   // The story is over: everybody is glad, the page of the end comes, and then the child plays in the yard.
   function over() {
@@ -298,7 +345,7 @@ export function createTet(ctx) {
     said(2.2, () => {
       table.drop('rack');
       table.rest();
-      openPart({ company: company() });
+      openPart({ company: company(), tet: Boolean(run.story) });
     });
   }
   // The people of the cut are people of this group.
@@ -413,7 +460,8 @@ export function createTet(ctx) {
     sits: () => table.sits(),
     festive,
     // o: { grade, story }. story: the end of a story in this yard (#235): { part (0 to 2), guest (see guestComes), short
-    // (only the guest comes), on(part): a part is done, done(): the story is over }.
+    // (only the guest comes), on(part): a part is done, done(): the story is over, red(): the red paper
+    // is open }.
     open({ grade = 1, story = null } = {}) {
       // A child who went away from a part comes back to it.
       if (run?.story && run.sub) return ctx.open(workOf(run.part), { grade: run.grade });
@@ -421,7 +469,7 @@ export function createTet(ctx) {
       const kept = story ?? ctx.kept(ID);
       const part = partOf(kept);
       if (!story && !part) keep({ rice: null }); // the new rice goes into these cakes (#235)
-      run = { story, grade, part, sets: (kept?.sets ?? 0) + (part ? 0 : 1), last: null, guests: [], greeted: new Set(), talks: 0, done: null, free: null, gifts: false };
+      run = { story, grade, part, sets: (kept?.sets ?? 0) + (part ? 0 : 1), last: null, guests: [], greeted: new Set(), talks: 0, done: null, free: null, gifts: false, red: null, fed: 0 };
       start();
       return true;
     },
@@ -484,6 +532,6 @@ export function createTet(ctx) {
       run = null;
       clock = 0;
     },
-    state: () => (run ? { lies: table.step()?.key === 'last' ? [{ id: 'cake', u: CAKE[0], v: CAKE[1] }, ...MORNING.map((_, i) => ({ id: `gift${i}`, u: giftAt(i)[0], v: giftAt(i)[1] }))] : [], part: run.part, key: table.on() ? table.step()?.key ?? null : null, greeted: run.greeted.size, guests: run.guests.map((g) => g.who), last: run.last, free: Boolean(run.free), helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
+    state: () => (run ? { lies: table.step()?.key === 'last' ? [{ id: 'cake', u: CAKE[0], v: CAKE[1] }, ...MORNING.map((_, i) => ({ id: `gift${i}`, u: giftAt(i)[0], v: giftAt(i)[1] }))] : [], part: run.part, key: table.on() ? table.step()?.key ?? null : null, greeted: run.greeted.size, fed: run.fed, red: Boolean(run.red), guests: run.guests.map((g) => g.who), last: run.last, free: Boolean(run.free), helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
   };
 }
