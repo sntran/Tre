@@ -33,7 +33,7 @@ export function openPage(time) {
   const said = [];
   const win = {
     addEventListener: (type, fn) => heard.push({ type, fn }), removeEventListener() {}, getSelection: () => '',
-    speechSynthesis: { speaking: false, pending: false, getVoices: () => [], speak: (u) => said.push(u), cancel() {}, addEventListener() {} },
+    speechSynthesis: { speaking: false, pending: false, getVoices: () => [{ name: 'Linh', lang: 'vi-VN', localService: true }, { name: 'Samantha', lang: 'en-US', localService: true }], speak: (u) => said.push(u), cancel() {}, addEventListener() {} },
   };
   Object.assign(globalThis, {
     Node: El, HTMLElement: El, window: win, SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },

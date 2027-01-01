@@ -45,6 +45,6 @@ test('a male or female browser voice is chosen when the device has one', () => {
   assert.equal(chooseVoice(voices, 'en', 'male').name, 'Daniel');
   // Only one voice: use it for all people.
   assert.equal(chooseVoice([voices[0]], 'vi', 'male').name, 'Google Tiếng Việt');
-  // No voice for the language: the browser chooses.
+  // No voice for the language: no voice at all (#239), never the one that the browser chooses.
   assert.equal(chooseVoice(voices.slice(2), 'vi', 'male'), null);
 });

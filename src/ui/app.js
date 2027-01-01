@@ -3,7 +3,7 @@ import { setLanguage as loadLanguage, t, useSeenGloss, seenGlossList, setGlobalP
 import { chosenGlossNames, startLanguage } from '../core/profile.js';
 import { nearOf } from '../core/viewband.js';
 import { nearView, setNearView } from '../world/view.js';
-import { loadRecordedKeys, setVoiceEnabled, setVoiceProfiles, speak, speakText } from './speak.js';
+import { loadRecordedKeys, loadVoiceTold, onVoice, setVoiceEnabled, setVoiceProfiles, speak, speakText, voiceHears } from './speak.js';
 import { createLangAsk } from '../core/langask.js';
 import { loadData } from './data.js';
 import { createSeen } from '../core/fresh.js';
@@ -426,6 +426,11 @@ export async function startApp(root, first = null) {
   startTimer(ctx);
   ctx.playDiary = startPlayDiary(ctx);
   await ctx.playDiary.load();
+  await loadVoiceTold();
+  // With no voice in this language the pictures of the answers are larger (#239).
+  const showVoice = () => document.body.classList.toggle('no-voice', voiceHears() === 'no');
+  onVoice(showVoice);
+  setTimeout(showVoice, 2000);
   // The game context, for automatic tests of the whole game in a browser.
   window.tre = ctx;
   await ctx.setLanguage(first ? first.lang() : await firstLanguage());

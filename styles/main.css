@@ -1430,3 +1430,16 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .sleep-veil { position: absolute; inset: 0; background: var(--ink); opacity: 0.95; z-index: 40; pointer-events: none; animation: sleep-in 0.5s ease-out; transition: opacity 0.9s ease-in; }
 .sleep-veil.gone { opacity: 0; }
 @keyframes sleep-in { from { opacity: 0; } to { opacity: 0.95; } }
+
+/* The question to the parent about the voice (issue 239). */
+.voice-check { width: min(560px, 100%); max-height: 100%; overflow-y: auto; }
+.voice-ask { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.voice-ask .line { flex: 1; font-size: 1.25em; }
+.voice-none { font-weight: 700; margin: 6px 0 10px; }
+.voice-steps { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.voice-steps li { display: flex; align-items: center; gap: 12px; }
+.voice-step { width: 44px; height: 44px; flex: none; }
+.voice-small { margin: 10px 0 0; }
+.voice-answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+/* No voice: the pictures of the answers tell more. */
+.no-voice .choice .btn-icon { width: 48px; height: 48px; }

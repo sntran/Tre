@@ -6,6 +6,7 @@
 import { h, button, img } from './dom.js';
 import { t, lang } from './i18n.js';
 import { speak, speakText } from './speak.js';
+import { openVoiceCheck, voiceNeedsAsk } from './voicecheck.js';
 import { createProfile } from '../core/profile.js';
 import { gradeIds, gradeName, gradeShort, gradeArt } from '../core/grades.js';
 import { heroLook } from '../world/figures.js';
@@ -246,6 +247,8 @@ export async function mountCreate(ctx) {
   async function finish() {
     if (started) return;
     started = true;
+    // One question to the parent, before the first word of bà in the village (#239).
+    if (await voiceNeedsAsk()) await openVoiceCheck(ctx, { grade });
     const now = Date.now();
     const id = `p${now.toString(36)}`;
     const profile = createProfile({ id, ...hero, grade, lang: lang(), now, seed: now >>> 0 });

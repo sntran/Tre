@@ -3,7 +3,8 @@
 import { h, button } from './dom.js';
 import { t, lang } from './i18n.js';
 import { listProfiles } from './storage.js';
-import { speak } from './speak.js';
+import { onVoice, speak, voiceAnswer, voiceHears } from './speak.js';
+import { LIST_WAIT } from '../core/mouth.js';
 import { newAdventure } from '../core/restore.js';
 import { dateOf, seasonOf } from '../core/tet.js';
 import { activityOf } from '../core/practice.js';
@@ -129,6 +130,17 @@ export async function mountTitle(ctx) {
   }, { cls: good.length ? 'btn small paper' : 'btn big red' }), line);
   if (pot) text.append(button(t('title.tet'), pot, { cls: 'btn small title-tet' }));
   text.append(langSwitch);
+  // A device with no voice in this language says so on the first page, and the button opens the help (#239).
+  const voiceNote = button(t('title.voice'), async () => { await (await import('./voicecheck.js')).openVoiceCheck(ctx); tellVoice(); }, { cls: 'btn small paper title-voice', icon: 'ui/speak' });
+  voiceNote.hidden = true;
+  let alive = true;
+  async function tellVoice() {
+    const answer = await voiceAnswer();
+    if (alive) voiceNote.hidden = Boolean(answer) || voiceHears() !== 'no';
+  }
+  const offVoice = onVoice(tellVoice);
+  const listTime = setTimeout(tellVoice, LIST_WAIT + 100);
+  text.append(voiceNote);
 
   const picture = titlePicture(ctx, { flags: latest?.flags, hero: latest?.hero, sections: bambooSections(latest), tet, onPot: pot });
   wrap.append(picture.el, text);
@@ -142,5 +154,5 @@ export async function mountTitle(ctx) {
   }, { cls: waits(good) ? 'icon-btn has-card' : 'icon-btn', icon: 'ui/lock', aria: t('ui.parents') });
   screen.append(h('div', { class: 'corner' }, [lock]));
   ctx.ui.append(screen);
-  return { unmount() { picture.stop(); screen.remove(); } };
+  return { unmount() { alive = false; offVoice(); clearTimeout(listTime); picture.stop(); screen.remove(); } };
 }

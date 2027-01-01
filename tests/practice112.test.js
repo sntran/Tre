@@ -87,7 +87,7 @@ globalThis.Node = FakeEl;
 globalThis.HTMLElement = FakeEl;
 globalThis.document = { createElement: (t) => new FakeEl(t), createTextNode: (t) => ({ text: t }), createElementNS: (ns, t) => new FakeEl(t), activeElement: null };
 globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
-globalThis.window = { speechSynthesis: { getVoices: () => [], speak: (u) => { spoken.push(u.text); setTimeout(() => u.onend?.(), 0); }, cancel() {}, speaking: false, pending: false }, addEventListener() {}, removeEventListener() {} };
+globalThis.window = { speechSynthesis: { getVoices: () => [{ name: 'Linh', lang: 'vi-VN', localService: true }, { name: 'Samantha', lang: 'en-US', localService: true }], speak: (u) => { spoken.push(u.text); u.onstart?.(); setTimeout(() => u.onend?.(), 120); }, cancel() {}, speaking: false, pending: false }, addEventListener() {}, removeEventListener() {} };
 
 test('the answers of a question are spoken in turn before a choice, and each button glows while it is said', async () => {
   const { renderQuestion } = await import('../src/ui/question.js');

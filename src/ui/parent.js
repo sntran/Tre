@@ -28,6 +28,7 @@ import { conditionState } from '../core/game.js';
 import { STORIES } from '../stories/index.js';
 import { C } from '../render/palette.js';
 import { setVoiceEnabled, speak } from './speak.js';
+import { openVoiceCheck } from './voicecheck.js';
 
 // The gate. Return true when the parent passes it.
 function gate(ctx) {
@@ -556,6 +557,7 @@ async function parentArea(ctx, opts = {}) {
         toggleRow(t('parent.sound'), s.sound, (v) => { s.sound = v; ctx.bus.emit('settings', s); save(); }),
         toggleRow(t('parent.music'), s.music, (v) => { s.music = v; ctx.bus.emit('settings', s); save(); }),
         toggleRow(t('parent.voice'), s.voice, (v) => { s.voice = v; setVoiceEnabled(v); save(); }),
+        h('div', { class: 'row', style: { justifyContent: 'flex-start' } }, [button(t('voice.try'), () => openVoiceCheck(ctx), { cls: 'btn small', icon: 'ui/speak' })]),
         // The language in the game for the child (#82): the switch in the menu, and one line in the
         // other language. On when the save has no choice.
         toggleRow(t('parent.langSwitch'), s.langSwitch !== false, (v) => { s.langSwitch = v; save(); }),

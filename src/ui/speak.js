@@ -1,32 +1,81 @@
-// Voice. speak(key) plays a recorded file from audio/<lang>/ when it exists.
-// If no file exists, it uses the Web Speech API.
+// Voice. speak(key) plays a recorded file from audio/<lang>/ when it exists (always before the voice of the device).
+// If no file exists, it uses the Web Speech API. What happens on a device with no voice: src/core/mouth.js.
 import { lang, say, sayOther, otherLang } from './i18n.js';
-import { chooseVoice } from '../core/voices.js';
+import { createMouth } from '../core/mouth.js';
+import { getMeta, setMeta } from './storage.js';
+
+const VOICE = 'voice'; // the key of the answers of the parents in the store
 
 const recorded = {};
 let enabled = true;
 let player = null;
-let voices = [];
 
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
-  voices = window.speechSynthesis.getVoices();
+// The errors of a browser that holds the voice back: the child did not touch the page yet, or another line came.
+const HELD = new Set(['not-allowed', 'interrupted', 'canceled', 'audio-busy']);
+
+// The mouth of the game with the parts of this browser (src/core/mouth.js, #239).
+const device = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
+const synth = {
+  voices: () => device()?.getVoices() ?? [],
+  say({ text, code, voice, rate, pitch, began, ended }) {
+    const u = new SpeechSynthesisUtterance(text);
+    Object.assign(u, { lang: code === 'vi' ? 'vi-VN' : 'en-US', voice, rate, pitch, onstart: began, onend: () => ended(), onerror: (e) => ended(HELD.has(e?.error)) });
+    device().speak(u);
+  },
+  cancel: () => device()?.cancel(),
+};
+const file = {
+  play(url, ended, failed) {
+    const own = new Audio();
+    player = own;
+    own.onended = ended;
+    own.onerror = failed;
+    // The whole file, and not a part of it: then the offline copy (sw.js) has it too.
+    (async () => {
+      const response = await fetch(url);
+      if (!response.ok) return failed();
+      own.src = URL.createObjectURL(await response.blob());
+      if (player === own) await own.play();
+    })().catch(failed);
+  },
+  stop() {
+    player?.pause();
+    if (player?.src) URL.revokeObjectURL(player.src);
+    player = null;
+  },
+};
+const mouth = createMouth({ clock: { now: () => performance.now(), later: (ms, fn) => setTimeout(fn, ms), forget: (id) => clearTimeout(id) }, synth: device() ? synth : null, file });
+if (device()) {
+  synth.voices(); // some browsers make the list only after the first question
+  device().addEventListener?.('voiceschanged', () => mouth.listed());
+  window.addEventListener('pointerdown', () => mouth.touch(), true);
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  loadVoices();
-  window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+// Does this device say the lines of a language: 'yes', 'no', or 'wait'? 
+export const voiceHears = (code = lang()) => mouth.hears(code);
+export const onVoice = (fn) => mouth.onChange(fn);
+// What the parents said about this device, by language (the page is src/ui/voicecheck.js).
+export async function loadVoiceTold() {
+  for (const [code, answer] of Object.entries((await getMeta(VOICE).catch(() => null)) ?? {})) mouth.told(code, answer);
 }
+export async function keepVoiceTold(code, answer) {
+  mouth.told(code, answer);
+  await setMeta(VOICE, { ...(await getMeta(VOICE).catch(() => null)), [code]: answer }).catch(() => {});
+}
+// The parent tries again: what was told before counts no more.
+export const forgetVoice = (code) => { mouth.told(code, null); mouth.listed(); };
+export const voiceAnswer = async (code = lang()) => (await getMeta(VOICE).catch(() => null))?.[code] ?? null;
 
-// Load the list of recorded keys for a language. The list is in audio/<lang>/index.json.
+// Load the list of recorded lines for a language: audio/<lang>/index.json, { files: { key: file name } }, which the recording page
+// makes (docs/reference/record.html).
 export async function loadRecordedKeys(code) {
   if (recorded[code]) return;
   try {
     const response = await fetch(`audio/${code}/index.json`);
-    const data = response.ok ? await response.json() : { keys: [] };
-    recorded[code] = new Set(data.keys ?? []);
+    const data = response.ok ? await response.json() : {};
+    recorded[code] = new Map(Object.entries(data.files ?? {}));
   } catch {
-    recorded[code] = new Set();
+    recorded[code] = new Map();
   }
 }
 
@@ -71,11 +120,7 @@ function told(key, text, onEnd) {
 
 export function stop() {
   watch?.cut();
-  if (player) {
-    player.pause();
-    player = null;
-  }
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  mouth.stop();
 }
 
 // The voice profiles (data/config/game.json, "voices"). The app sets them after it loads the data.
@@ -84,24 +129,16 @@ export function setVoiceProfiles(value) {
   profiles = value ?? {};
 }
 
-// Speak a text key. Params are only for the synthetic voice:
-// a recorded file is used only for a key with no params.
+// Speak a text key. A recorded file always wins; only a line with no name and no number that changes has one.
 // opts: { force (speak also when the voice is off), queue (wait for the current speech;
-// do not stop it), voice (a profile name, for example 'elderMan'), onEnd (called when the line
-// ends, or at once when nothing speaks it) }
-export function speak(key, params = null, { force = false, queue = false, voice = 'narrator', onEnd: then = null } = {}) {
+// do not stop it), voice (a profile name, for example 'elderMan'), hold (with no voice on the device, the line
+// stays until a touch), onEnd (called when the line ends, or at once when the voice is off) }
+export function speak(key, params = null, { force = false, queue = false, voice = 'narrator', hold = false, onEnd: then = null } = {}) {
   if (!queue && (enabled || force)) stop();
   const onEnd = told(key, say(key, params), then);
   if (!enabled && !force) return ended(onEnd);
   const code = lang();
-  const hasParams = params && Object.keys(params).length > 0;
-  if (!hasParams && recorded[code]?.has(key) && !queue) {
-    player = new Audio(`audio/${code}/${key}.mp3`);
-    if (onEnd) player.onended = onEnd;
-    player.play().catch(() => sayText(say(key, params), code, { voice, onEnd }));
-    return;
-  }
-  sayText(say(key, params), code, { voice, onEnd });
+  give(say(key, params), code, { voice, hold, onEnd, file: recorded[code]?.has(key) ? `audio/${code}/${recorded[code].get(key)}` : null });
 }
 
 // Say one line in the other language (#82), in the voice of its speaker. onEnd: when it ends.
@@ -110,42 +147,32 @@ export function speakOther(key, params = null, { voice = 'narrator', onEnd = nul
   speakText(sayOther(key, params), otherLang(), { voice, force: true, onEnd });
 }
 
-// onEnd of a line that nothing speaks (the voice is off, or the device has no voice): soon.
+// onEnd of a line that nothing speaks (the voice is off): soon.
 function ended(onEnd) {
   if (onEnd) setTimeout(onEnd, 0);
 }
 
-// True while the voice says something (a recorded file or the synthetic voice).
-export function speaking() {
-  return Boolean((player && !player.paused && !player.ended) ||
-    ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)));
-}
+// True while a line has its turn: a recorded file, the voice of the device, or a line that the child reads.
+export const speaking = () => mouth.busy();
+// True while a voice sounds: the music is softer.
+export const sounding = () => mouth.sounds();
+// True while a line stays for a child who reads (no voice on the device).
+export const reading = () => mouth.reads();
 
 // Speak a text. With queue: false, stop the current speech first.
-export function speakText(text, code = lang(), { queue = false, voice = 'narrator', force = false, onEnd = null } = {}) {
+export function speakText(text, code = lang(), { queue = false, voice = 'narrator', force = false, hold = false, onEnd = null } = {}) {
   if (!text) return ended(onEnd);
   const on = enabled || force;
   if (on && !queue) stop();
   const end = told(null, text, onEnd);
   if (!on) return ended(end);
-  sayText(text, code, { voice, onEnd: end });
+  give(text, code, { voice, hold, onEnd: end });
 }
 
-// Give a text to the synthetic voice, behind what it says now.
-function sayText(text, code, { voice = 'narrator', onEnd = null } = {}) {
-  if (!('speechSynthesis' in window) || !text) return ended(onEnd);
+function give(text, code, { voice = 'narrator', hold = false, onEnd = null, file: url = null } = {}) {
+  if (!text) return ended(onEnd);
   const profile = profiles[voice] ?? profiles.narrator ?? {};
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = code === 'vi' ? 'vi-VN' : 'en-US';
-  const chosen = chooseVoice(voices, code, profile.gender ?? null);
-  if (chosen) utterance.voice = chosen;
-  utterance.rate = profile.rate ?? 0.9;
-  utterance.pitch = profile.pitch ?? 1;
-  if (onEnd) {
-    utterance.onend = onEnd;
-    utterance.onerror = onEnd;
-  }
-  window.speechSynthesis.speak(utterance);
+  mouth.say({ text, code, file: url, gender: profile.gender ?? null, rate: profile.rate ?? 0.9, pitch: profile.pitch ?? 1, hold, onEnd });
 }
 
 // Wait until the voice is quiet, or until maxMs.

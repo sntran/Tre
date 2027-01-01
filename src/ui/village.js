@@ -39,7 +39,7 @@ import { h, img, button, putText, shownText } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
-import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
+import { speak, speakText, speaking, reading, stop as stopVoice } from './speak.js';
 import { bubbleLine, createVoiceQueue, ofCard, yieldsToTalk, placeLine, doneBy, wayLine } from '../core/bubblevoice.js';
 import { cardStep, cardSpot } from '../core/printcard.js';
 import { voiceOf } from '../core/voices.js';
@@ -1614,9 +1614,9 @@ export async function mountVillage(ctx, params = {}) {
   const sayLine = (line, opts = {}) => {
     heard.push({ key: line.key ?? null, text: textOf(line), voice: line.voice, again: Boolean(opts.force), ...(line.talk ? { talk: true } : {}) });
     if (heard.length > 40) heard.shift();
-    if (line.text) speakText(line.text, undefined, { voice: line.voice, queue: true, onEnd: opts.onEnd ?? null });
+    if (line.text) speakText(line.text, undefined, { voice: line.voice, queue: true, hold: !line.talk, onEnd: opts.onEnd ?? null });
     // A line of a talk box may have a recorded file: it speaks with no queue of the browser voice.
-    else speak(line.key, line.params, { voice: line.voice, ...opts, ...(line.talk ? { queue: false } : {}) });
+    else speak(line.key, line.params, { voice: line.voice, hold: !line.talk, ...opts, ...(line.talk ? { queue: false } : {}) });
   };
   // The lines of a talk box go into the queue of the voice, after the lines that wait there (#106:
   // the line of a result came before the last numbers of a count), in order (kind world: never
@@ -1664,7 +1664,8 @@ export async function mountVillage(ctx, params = {}) {
     session.voiceIs(Boolean(spoken) || speaking() || voiceQueue.size() > 0);
     // A voice that sends no end (no voice on the device): the turn ends after the time that the
     // line takes to say, about 12 letters each second.
-    if (spoken && performance.now() > spoken.end) spoken = null;
+    // With no voice the line stays until a touch (#239).
+    if (spoken && performance.now() > spoken.end && !reading()) spoken = null;
     // A talk box that waited for the count opens when the voice said it.
     if (heldScreen && (!voiceBusy() || performance.now() - heldAt > HELD_MAX)) openScreen(heldScreen, true);
     if (spoken || paged()) return;

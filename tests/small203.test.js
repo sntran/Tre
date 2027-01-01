@@ -39,9 +39,12 @@ test('the glow around the things of the teacher ends with his thanks', async () 
 test('after the EN button and the arrow, the old line does not come back', async () => {
   const spoken = [];
   const said = [];
-  globalThis.window = { speechSynthesis: { speak: (u) => { spoken.push(u.text); said.push(u); }, cancel: () => { for (const u of said.splice(0)) u.onend?.(); }, getVoices: () => [], speaking: false, pending: false } };
+  globalThis.window = { addEventListener() {}, speechSynthesis: { speak: (u) => { spoken.push(u.text); said.push(u); }, cancel: () => { for (const u of said.splice(0)) u.onend?.(); }, getVoices: () => [{ name: 'Linh', lang: 'vi-VN', localService: true }, { name: 'Samantha', lang: 'en-US', localService: true }], speaking: false, pending: false } };
   globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
   const real = globalThis.setTimeout;
+  const clock = performance.now;
+  let ms = 0;
+  performance.now = () => ms;
   const timers = [];
   globalThis.setTimeout = (f) => { timers.push(f); return 0; };
   try {
@@ -50,6 +53,7 @@ test('after the EN button and the arrow, the old line does not come back', async
     // The child stays on the page: the line comes back, and the voice says it.
     const stays = line();
     otherOnce({}, stays, 'num.1', {}, 'narrator');
+    ms += 3000; // the voice says the line to its end
     window.speechSynthesis.cancel();
     for (const f of timers.splice(0)) f();
     assert.equal(stays.textContent, 'câu một');
@@ -59,12 +63,14 @@ test('after the EN button and the arrow, the old line does not come back', async
     otherOnce({}, gone, 'num.1', {}, 'narrator');
     gone.isConnected = false;
     const after = spoken.length;
+    ms += 3000; // the voice says the line to its end
     window.speechSynthesis.cancel();
     for (const f of timers.splice(0)) f();
     assert.ok(count >= 2, 'the line that comes back is spoken');
     assert.equal(spoken.length, after, 'no voice of the old page');
   } finally {
     globalThis.setTimeout = real;
+    performance.now = clock;
     delete globalThis.window;
     delete globalThis.SpeechSynthesisUtterance;
   }

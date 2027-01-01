@@ -1,4 +1,4 @@
-import { unlockSpeech, speaking } from './speak.js';
+import { unlockSpeech, sounding } from './speak.js';
 import { createMixer } from '../sound/mixer.js';
 import { noiseSource } from '../sound/instruments.js';
 import { placeLevels } from '../core/soundplaces.js';
@@ -207,7 +207,7 @@ function look() {
   if (!mixer || !running()) return;
   const from = performance.now();
   const t = ac.currentTime + 0.01;
-  mixer.voice(speaking(), t);
+  mixer.voice(sounding(), t);
   mixer.music(scene ? tuneFor(scene) : null, t, Boolean(scene?.hush));
   mixer.tick(ac.currentTime);
   spent.ms += performance.now() - from;
