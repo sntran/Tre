@@ -326,7 +326,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     if (held?.item?.kind === 'trap' && raid.trapPost !== null && !raid.trapDone) n = raid.posts.findIndex((q) => q.d === raid.trapPost) + 1;
     else if (session.action()?.act === 'sling') {
       const at = raid.enemies.filter((e) => (e.state === 'walk' || e.state === 'wait') && postAt(raid, along(raid, e))).map((e) => raid.posts.indexOf(postAt(raid, along(raid, e))) + 1).sort((a, b) => a - b)[0];
-      n = (at ?? 0) * raid.per;
+      n = at ?? 0; // one press is one post, also where a post stands for more (#237)
     }
     if (n <= 0) return false;
     if (held?.item?.kind === 'trap') counted = { posts: n, from: command };
@@ -407,7 +407,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     if (session.screen) {
       const choices = lastOpen?.choices?.length ?? 0;
       if (session.screen === 'dialogue' && choices) session.command({ type: 'choose', n: Math.floor(random() * choices) });
-      else session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : 'close' });
+      else session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : session.screen === 'storyEnd' ? 'closed' : 'close' });
       run(0.3);
       continue;
     }
@@ -512,7 +512,8 @@ export async function playScene(story, { kind = 'star', night = false, commands 
         // A fixed thing of a work can hide on purpose (the stem of the woodcutter after a cut: its
         // pieces show in its place).
         open: (String(e.item.kind).startsWith('pz') && Boolean(session.puzzleHere?.())) || (open.has(e.item.task) && !e.item.fixed),
-        held: Boolean(e.item.held || e.item.inHands || hero().hands?.holds === e.id),
+        held: Boolean(e.item.held || e.item.inHands || e.item.inHand || // inHand: a rod of the handful (rod-hand-3)
+          hero().hands?.holds === e.id),
         near: Math.hypot(e.position.x - h.x, e.position.z - h.z) <= 24,
       }));
       // A thing that the child looks for (a lost duck of an event) may stand behind a bank: a turn of

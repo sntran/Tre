@@ -80,9 +80,9 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
   const press = () => { hear(); count('press'); s.command({ type: 'hands' }); run(0.4); };
   const tap = (target) => { hear(); count(`touch ${target.work}${target.drop ? ' (pull)' : ''}`); s.command({ type: 'tap', target }); run(0.35); };
   const pull = (h) => {
-    const from = h.from ?? h.at;
-    for (let k = 1; k <= 4; k++) { s.workPull(h.id, { x: from.x + ((h.drop.x - from.x) * k) / 4, z: from.z + ((h.drop.z - from.z) * k) / 4 }); run(0.05); }
+    // The way of the finger on the screen: a work gets the point under the finger, at the height of its thing (#237).
     const taken = fingerPull(s, h, { off, size });
+    if (taken) for (let k = 0; k <= 8; k++) { s.workPull(taken.work, { x: taken.at.x + ((taken.drop.x - taken.at.x) * k) / 8, z: taken.at.z + ((taken.drop.z - taken.at.z) * k) / 8 }); run(0.03); }
     if (taken) tap(taken);
     else run(0.35); // the finger takes nothing there
   };

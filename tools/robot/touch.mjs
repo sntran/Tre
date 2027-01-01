@@ -232,7 +232,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
 export async function playFaces(grade, { seed = 7, log = null, from = [[8, 6], [-14, 5]] } = {}) {
   let s = null;
   await runHeadless({ name: 'faces', profile: { name: 'An', grade, lang: 'vi', seed, flags: { 'intro.seen': true, 'prologue.started': true } }, clock: 540, at: ['phu-dong', 41, 30], steps: [{ wait: 1 }] }, { onSession: (x) => { s = x; } });
-  const run = (sec, until = null) => { for (let i = 0; i < sec / STEP; i++) { if (s.screen) s.command({ type: ['dialogue', 'say'].includes(s.screen) ? 'next' : 'close' }); s.step(); s.events(); if (until?.()) return; } };
+  const run = (sec, until = null) => { for (let i = 0; i < sec / STEP; i++) { if (s.screen) s.command({ type: ['dialogue', 'say'].includes(s.screen) ? 'next' : s.screen === 'storyEnd' ? 'closed' : 'close' }); s.step(); s.events(); if (until?.()) return; } };
   const h = getEntity(s.state, 'hero');
   const nghe = getEntity(s.state, 'friend:nghe');
   const found = [];

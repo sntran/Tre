@@ -166,7 +166,7 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
       const last = heard.findLast((e) => e.type === 'open');
       const n = last?.choices?.length ?? 0;
       if (s.screen === 'dialogue' && n) s.command({ type: 'choose', n: def.answer ?? Math.floor(random.next() * n) });
-      else s.command({ type: s.screen === 'dialogue' || s.screen === 'say' ? 'next' : 'close' });
+      else s.command({ type: s.screen === 'dialogue' || s.screen === 'say' ? 'next' : s.screen === 'storyEnd' ? 'closed' : 'close' });
       run(0.5);
       continue;
     }
