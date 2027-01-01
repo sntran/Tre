@@ -121,7 +121,9 @@ test('each face over a line of the talk says who it is, in the two languages', (
   for (const who of faces) for (const text of [vi, en]) assert.ok(text[`face.${who}`], `face.${who}`);
 });
 
-test('a second tap on a person beside the hero answers: the big button glows, and it is the talk with that person', async () => {
+// Until #237 the second tap only made the big button glow. A child of K touched bà seven times and never the button, so the
+// second tap is the talk now; the button still glows for each other act with that person.
+test('a second tap on a person beside the hero answers: the talk opens, or the big button glows and is the act with that person', async () => {
   const h = await village('trial-scholar', []);
   const bad = [];
   for (const id of ['npc:teacher', 'npc:smith', 'npc:healer', 'npc:mother', 'npc:elder', 'npc:fisher', 'npc:woodcutter']) {
@@ -131,7 +133,9 @@ test('a second tap on a person beside the hero answers: the big button glows, an
     for (let i = 0; i < 40 && (getEntity(h.session.state, 'hero').route || i < 2); i++) h.run(1);
     h.events.length = 0;
     h.session.command({ type: 'tap', target: { person: id } });
+    const talks = h.events.find((x) => x.type === 'open' && x.screen === 'dialogue') ?? null;
     h.run(0.1);
+    if (talks) { assert.equal(`npc:${talks.speaker ?? talks.id.split('.')[0]}`.replace(/^npc:npc:/, 'npc:'), id, `${id}: this person talks`); h.run(2); continue; }
     const act = h.session.action();
     if (act?.target !== id || !h.events.some((x) => x.type === 'actGlow')) bad.push(`${id}: ${act?.act} ${act?.target}, glow ${h.events.some((x) => x.type === 'actGlow')}`);
   }
