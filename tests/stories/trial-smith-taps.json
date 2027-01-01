@@ -1,8 +1,8 @@
 {
   "name": "trial-smith-taps",
   "about": {
-    "vi": "Trong lúc làm việc của bác thợ rèn, mỗi lần chạm vào bác là một lần xin giúp: lần nào bác cũng giúp, không bao giờ chỉ gật đầu, và không mở lại lời mở đầu.",
-    "en": "During the work of the smith, each tap on him asks for help: he helps each time (a wave never gets only a nod, #64), and the taps never open the start talk again."
+    "vi": "Trong lúc làm việc của bác thợ rèn, mỗi lần chạm vào bác là một lần xin giúp: lần nào bác cũng giúp, không bao giờ chỉ gật đầu, và không mở lại lời mở đầu. Nếu bác đang nói hay đang làm mẫu thì bác xong rồi mới giúp.",
+    "en": "During the work of the smith, each tap on him asks for help: he helps each time (a wave never gets only a nod, #64), and the taps never open the start talk again. A tap while he speaks or shows the work gets its help right after that."
   },
   "profile": { "name": "An", "grade": 1, "lang": "vi", "seed": 7, "flags": { "intro.seen": true, "prologue.started": true } },
   "clock": 540,
@@ -14,8 +14,9 @@
     { "expect": [{ "text": { "shown": "dlg.smith.trial.n1.pieces" } }] },
     { "repeat": 2, "steps": [
       { "press": { "entity": "npc:smith" } },
-      { "wait": 1.5 },
-      { "expect": [{ "screen": null }, { "event": "open", "with": { "screen": "dialogue" }, "not": true }, { "event": "mentor", "with": { "key": "trial-smith" } }, { "event": "open", "with": { "screen": "callout" } }] }
+      { "until": { "event": "mentor", "with": { "key": "trial-smith" }, "timeout": 4 } },
+      { "wait": 0.5 },
+      { "expect": [{ "screen": null }, { "event": "open", "with": { "screen": "dialogue" }, "not": true }, { "event": "open", "with": { "screen": "callout" } }, { "event": "nod", "with": { "id": "npc:smith" }, "not": true }] }
     ] },
     { "repeat": 8, "steps": [
       { "press": { "entity": "npc:smith" } },
