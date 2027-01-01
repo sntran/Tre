@@ -1598,8 +1598,8 @@ A press with no choice asks a short question. A cake that leans says to which si
 
 | Key | Vietnamese | English |
 | --- | --- | --- |
-| `tet.goi.layer.0` | Giờ mình xếp gì nào? | What comes next? |
-| `tet.goi.layer.1` | Lớp tiếp theo là gì nhỉ? | And what is the next layer? |
+| `tet.goi.layer.ask.0` | Giờ mình xếp gì nào? | What comes next? |
+| `tet.goi.layer.ask.1` | Lớp tiếp theo là gì nhỉ? | And what is the next layer? |
 | `tet.goi.string.again` | Sợi nào vừa đủ? | Which string is just right? |
 | `tet.goi.string.over` | Dài quá, thừa cả một khúc! | Too long! A whole piece is left over! |
 | `tet.goi.leans` | Bánh nghiêng sang bên này rồi. Cháu kéo lại bên kia nhé! | It leans to this side now. Pull it back to the other side! |
@@ -1612,10 +1612,10 @@ Bà says one of the lines `lang.wait…` in the morning while a step of the stor
 | Key | Vietnamese | English |
 | --- | --- | --- |
 | `fisher.even` | Chú xê cọc một chút, cho các khe đều nhau nhé. | I move the posts a little, so that the gaps are equal. |
-| `dlg.lang.boatman.home` | Chàng Liêu đang chờ cháu đấy. Cháu về thăm bà một lát thôi nhé? | Liêu waits for you. Do you go home to grandma for a short time? |
+| `dlg.lang.boatman.home` | Chàng Liêu đang chờ cháu đấy. Cháu về thăm bà một lát thôi nhé. | Liêu waits for you. Go home to grandma for a short time only. |
 | `dlg.lang.boatman.home.stay` | Cháu ở lại với chàng Liêu | I stay with Liêu |
 | `dlg.lang.boatman.home.go` | Cháu về thăm bà một lát | I visit grandma for a short time |
-| `dlg.lang.visit` | Cháu về thăm bà à? Chàng Liêu vẫn đợi cháu ở bến sông đấy. | You come to see me? Liêu still waits for you at the river. |
+| `dlg.lang.visit` | Cháu về thăm bà, bà vui quá. Chàng Liêu vẫn đợi cháu ở bến sông đấy. | You come to see me, and I am so glad. Liêu still waits for you at the river. |
 | `lang.wait.king` | Trống đình gọi cháu đấy. Cháu ra đình xem nào. | The drum of the hall calls you. Go and see. |
 | `lang.wait.boat` | Chàng Liêu đang đợi cháu ở bến sông đấy. | Liêu waits for you at the landing of the river. |
 | `lang.wait.seed` | Bà đang đợi xem thóc giống của cháu đấy. | Grandma waits to see your seed rice. |

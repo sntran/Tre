@@ -21,7 +21,7 @@ export const RICE = Object.freeze(['rice', 'bean', 'meat', 'bean', 'rice']);
 export const LETTER = Object.freeze({ rice: 'r', bean: 'b', meat: 'm' });
 
 export const LINES = Object.freeze({
-  start: 'tet.goi.start', next: 'tet.goi.next', order: 'tet.goi.order', layer: ['tet.goi.layer.0', 'tet.goi.layer.1'], ties: 'tet.goi.ties', pull: 'tet.goi.pull', neat: 'tet.goi.neat', crooked: 'tet.goi.crooked', leans: 'tet.goi.leans',
+  start: 'tet.goi.start', next: 'tet.goi.next', order: 'tet.goi.order', layer: ['tet.goi.layer.ask.0', 'tet.goi.layer.ask.1'], ties: 'tet.goi.ties', pull: 'tet.goi.pull', neat: 'tet.goi.neat', crooked: 'tet.goi.crooked', leans: 'tet.goi.leans',
   word: { rice: 'tet.goi.word.rice', bean: 'tet.goi.word.bean', meat: 'tet.goi.word.meat' }, wait: 'tet.goi.wait', orderHelp: 'tet.goi.order.help',
   square: { ask: 'tet.goi.square.ask', miss: 'tet.goi.square.miss', help: 'tet.goi.square.help', good: 'tet.goi.square.good' },
   parts: { ask: { 0: 'tet.goi.parts.ask.0', 1: 'tet.goi.parts.ask.1' }, miss: 'tet.goi.parts.miss', full: 'tet.goi.parts.full', fit: 'tet.goi.parts.fit', help: 'tet.goi.parts.help', out: 'tet.goi.parts.out', good: 'tet.goi.parts.good' },
