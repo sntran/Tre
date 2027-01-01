@@ -49,7 +49,6 @@ export function createCat(ctx) {
     run.strings = Array.from({ length: round.cakes }, () => []);
     run.pale = null;
     run.lead = null;
-    run.touched = new Set();
     run.pieces = [];
     run.dealt = null;
     run.even = null;
@@ -78,31 +77,34 @@ export function createCat(ctx) {
   // ---------------------------------------------------------------- The strings
   // The pale string of the help: { c (its cake), line }.
   const cakesOf = () => run.strings.map((_, c) => c);
-  // The cakes that bà still does after the child: the child did not touch them.
-  const followers = () => (run.lead === null ? [] : cakesOf().filter((c) => !run.touched.has(c)));
+  // The cake where the child works now (#237: bà followed the first cake that the finger touched, the child repaired another
+  // one, and two cakes were cut "with the OLD bad string"). All cakes have the strings of this one: a touch on any of them
+  // changes the one cut of all.
+  const followers = () => (run.lead === null ? [] : cakesOf().filter((c) => c !== run.lead));
+  const allSame = () => { for (const c of followers()) run.strings[c] = run.strings[run.lead].map((s) => [...s]); };
   // The next string of the help: a cake that has another string gets a clean top first.
   function helpString() {
     const ways = waysOf(run.round.parts, run.round.other ? run.shape : null);
-    for (const c of [...run.touched, ...(run.lead === null ? [0] : [])]) {
-      const list = run.strings[c];
-      const next = ways.find((w) => !list.some((s) => sameLine(s, w)));
-      const bad = list.filter((s) => !ways.some((w) => sameLine(s, w)));
-      if (next || bad.length) return { c, next, bad };
-    }
-    return null;
+    const c = run.lead ?? 0;
+    const list = run.strings[c];
+    const next = ways.find((w) => !list.some((s) => sameLine(s, w)));
+    const bad = list.filter((s) => !ways.some((w) => sameLine(s, w)));
+    return next || bad.length ? { c, next, bad } : null;
   }
   // The help shows its string as the pale one.
   function paleHelp() {
     if (!table.step()?.helped || run.pale) return;
     const h = helpString();
     if (!h) return;
-    if (h.bad.length) run.strings[h.c] = run.strings[h.c].filter((s) => !h.bad.includes(s));
+    if (h.bad.length) {
+      run.strings[h.c] = run.strings[h.c].filter((s) => !h.bad.includes(s));
+      allSame();
+    }
     if (h.next) run.pale = { c: h.c, line: h.next };
     drawStrings();
   }
   function changed(c) {
-    run.touched.add(c);
-    run.lead ??= c;
+    run.lead = c;
     drawStrings();
     follow();
   }
@@ -114,7 +116,7 @@ export function createCat(ctx) {
     const turn = run.follow = (run.follow ?? 0) + 1;
     const step = table.step();
     for (const [k, c] of followers().entries()) later(wait * (k + 1), () => {
-      if (!run || run.follow !== turn || table.step() !== step || run.touched.has(c)) return;
+      if (!run || run.follow !== turn || table.step() !== step) return;
       if (run.strings[c].length === run.strings[as].length && run.strings[c].every((s, i) => sameLine(s, run.strings[as][i]))) return;
       run.strings[c] = run.strings[as].map((s) => [...s]);
       table.point(...run.set.at[c], table.person(), 0.8);
@@ -139,6 +141,7 @@ export function createCat(ctx) {
   function touchCake(c, at) {
     const { pale } = run;
     table.step().idle = 0;
+    allSame(); // bà is as far as the child before the next act
     const does = touchAt(at, run.round.step, run.strings[c]);
     if (pale && pale.c === c && (!does || farFrom(at, pale.line) <= SAME)) { lay(c, pale.line); return; }
     if (does?.up !== undefined) { table.sound('pickup'); takeUp(c, does.up); return; }
@@ -206,6 +209,7 @@ export function createCat(ctx) {
       pull(id, from, to) {
         clearPull();
         if (!id.startsWith('cake')) return false;
+        allSame();
         const { c, off, end, line } = stringFor(round, from, to);
         if (off >= 0) { table.sound('pickup'); table.step().idle = 0; takeUp(c, off); return true; }
         if (!line) { drawStrings(); return true; }
@@ -256,7 +260,7 @@ export function createCat(ctx) {
     run.fails = part.fails;
     run.was = part;
     // Bà is ready with her cakes too.
-    for (const c of cakesOf()) if (!run.touched.has(c) || !run.strings[c].length) run.strings[c] = run.strings[run.lead].map((s) => [...s]);
+    allSame();
     drawStrings();
     const cut = run.strings;
     const all = cut.flatMap((list, c) => piecesOf(list).map((poly) => ({ c, poly })));
@@ -698,7 +702,7 @@ export function createCat(ctx) {
       const of = (id) => (host ? `${host.id}.${id}` : id);
       const sets = (ctx.kept(of(ID))?.sets ?? 0) + 1;
       const rounds = roundsOf(grade, ctx.rng(`${ID}:${sets}`));
-      run = { company, host, keep: of(ID), grade: gradeOf(grade), sets, rounds, i: 0, round: rounds[0], set: ONE, strings: [[]], pale: null, lead: null, touched: new Set(), pieces: [], own: ctx.kept(of('goi-banh'))?.cakes ?? [], thanked: new Set(), shape: null, last: null, given: null, names: [], people: [], seats: SEATS, eaters: [], fails: 0 };
+      run = { company, host, keep: of(ID), grade: gradeOf(grade), sets, rounds, i: 0, round: rounds[0], set: ONE, strings: [[]], pale: null, lead: null, pieces: [], own: ctx.kept(of('goi-banh'))?.cakes ?? [], thanked: new Set(), shape: null, last: null, given: null, names: [], people: [], seats: SEATS, eaters: [], fails: 0 };
       if (rounds[0].kind === 'eight') run.set = HIGH;
       table.host(host);
       table.open();

@@ -253,7 +253,7 @@ test('a finger that touches only the middle of the cake: after three touches, tw
   }
 });
 
-test('three cakes: the child does one, bà does the other two in the same way, and a touch makes one of them another way (#227)', async () => {
+test('three cakes: the child does one, bà does the other two in the same way, and a touch on any cake changes the cut of all (#227, #237)', async () => {
   const g = await open(5);
   g.finger([0, -9], 1);
   assert.deepEqual(g.st().strings, [[], [[12, 60]], []]);
@@ -261,10 +261,8 @@ test('three cakes: the child does one, bà does the other two in the same way, a
   assert.deepEqual(g.st().strings, [[[12, 60]], [[12, 60]], [[12, 60]]]);
   g.finger([9, 0], 2);
   g.run(2);
-  assert.deepEqual(g.st().strings, [[[12, 60]], [[12, 60]], [[12, 60], [36, 84]]], 'the cake of this touch goes its own way');
-  g.finger([9, 0], 1);
-  g.run(2);
-  assert.deepEqual(g.st().strings[0], [[12, 60], [36, 84]], 'bà goes on with the last one');
+  // Until #237 the third cake went its own way, and two children did not see that the others were not the same.
+  assert.deepEqual(g.st().strings, Array(3).fill([[12, 60], [36, 84]]), 'bà follows the cake of this touch');
   g.press();
   g.until(() => g.said(LINES.each) === 1);
   assert.ok(g.said(LINES.follow) <= 1);
@@ -273,6 +271,30 @@ test('three cakes: the child does one, bà does the other two in the same way, a
   for (const w of EIGHTHS) g.pullOver(...w);
   g.press();
   g.until(() => g.said(LINES.each) === 2);
+});
+
+test('three cakes: a bad string, repaired on any cake, is on no cake at the cut (#237)', async () => {
+  // "My cake was cut right, but the other two were cut with the OLD bad string. That's not fair, I fixed it!"
+  for (const [first, repair] of [[0, 0], [0, 1], [2, 1]]) {
+    for (const wait of [0, 3]) { // bà was ready with the old string, or not yet
+      const g = await open(5);
+      const before = JSON.stringify(g.st().strings);
+      g.pullOver(3, 69, first); // beside the middle
+      g.run(wait);
+      assert.notEqual(JSON.stringify(g.st().strings), before);
+      const [a, b] = g.st().strings[first][0];
+      const near = (p, q) => pointOf(p).map((v, i) => v + (pointOf(q)[i] - v) * 0.02);
+      g.finger(near(a, b), repair); // takes it up
+      assert.deepEqual(g.st().strings[repair], [], `${first} ${repair} ${wait}: the old string is up`);
+      for (const w of [[12, 60], [36, 84]]) g.pullOver(...w, repair);
+      g.run(2.5);
+      assert.deepEqual(g.st().strings, Array(3).fill([[12, 60], [36, 84]]), `${first} ${repair} ${wait}: before the cut all cakes look the same`);
+      g.press();
+      g.until(() => g.st().cut);
+      assert.equal(g.st().cut.fair, true);
+      assert.equal(g.st().pieces.length, 12);
+    }
+  }
 });
 
 test('grade 2: the same way two times is no mistake, and bà asks for another way', async () => {
