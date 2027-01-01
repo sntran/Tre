@@ -8372,6 +8372,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // A press picks a thing of a task only when a place of the task has room for it: no stake
         // after the row is at the float (#54: the stake stayed in the hands with no act).
         if (chosen?.id !== e.id && openTask(e.item.task) && !roomFor(e)) continue;
+        // While the teacher says how many tens there are, no stick goes to the mat, so the button offers none (#241).
+        if (e.item.task === 'trial-scholar' && trialZone('scholar')?.zone.ending) continue;
         // A tap on a thing of a heap or a pile chooses the pick of each thing of the same kind and
         // size there: the walk to a thing at the far side of a pile stops at the near side, and the
         // act there is the pick of a near thing like it, which is the act of the tap (not a new
