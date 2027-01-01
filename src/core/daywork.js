@@ -15,7 +15,8 @@ export { daysOpen };
 // The jobs of a day. days: profile.days (or null); calling: the helper that the child chose; p(id): P(L)
 // of the skill of a job (0 to 1), or null with no evidence: the job that the child knows least comes
 // first, and the seed chooses between equal ones. due(id): the child knew the skill of the job, and the time to do it
-// again has come (#226): such a job comes before the others. off: the jobs that cannot come today.
+// again has come (#226): such a job comes before the others. off: the jobs that cannot come today. The goal bar names the
+// first open job in the evening: when the child did not do it, it is the first job of the next morning too (#235).
 export function planDay(defs, { seed, day, grade, calling, days = null, p = () => null, due = () => false, off = [] }) {
   const n = (days?.n ?? 0) + 1;
   const rng = createRng(hashSeed(`${seed}:daywork:${n}`));
@@ -29,8 +30,10 @@ export function planDay(defs, { seed, day, grade, calling, days = null, p = () =
     const list = rng.shuffle(rested.length ? rested : all).map((id) => ({ id, due: Number(Boolean(due(id))), p: p(id) ?? 0.5 }));
     return list.sort((a, b) => b.due - a.due || a.p - b.p)[0].id;
   };
+  const promised = openJobs(days)[0];
+  if (defs.jobs[promised]?.where === 'village' && !off.includes(promised)) jobs.push(promised);
   // The chosen helper: each second day (#213: a girl of grade 1 saw the smith two days one after the other).
-  jobs.push(defs.jobs[calling] && !before.includes(calling) ? calling : pick('village'));
+  if (!jobs.length) jobs.push(defs.jobs[calling] && !before.includes(calling) ? calling : pick('village'));
   jobs.push(pick('village'));
   if (Number(grade ?? 0) >= defs.hamletGrade) jobs.push(pick('hamlet'));
   return { day, n, jobs, done: [], last: { ...last, ...Object.fromEntries(jobs.map((id) => [id, n])) }, count: { ...days?.count }, gifts: { ...days?.gifts } };
