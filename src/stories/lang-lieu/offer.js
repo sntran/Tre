@@ -32,15 +32,14 @@ export function createOffer(ctx) {
   let run = null;
   const table = createTable(ctx, { id: OFFER, person: HILL_LIEU, child: AT.child, host: AT.host, look: AT.look, centre: COURT, view: () => (run?.close ? CLOSE : VIEW), lamps: [[7.6, 7]], mat: { at: [0, 3.4], size: [16, 11] },
     light: [[0, 0, 13, 0.95, 0.6], [0, -12, 10, 0.9, 0.5]] });
-  const { put, fly, say, begin, later, after } = table;
+  const { put, fly, say, begin, wait, later, after } = table;
   const ent = (id) => getEntity(ctx.world(), id);
-  const wait = (key = 'wait') => begin({ key, act: 'look', icon: 'look', spots: () => [], press: () => {} });
   const cheer = (id, hops = 1) => { const e = ent(id); if (e) e.cheer = { t: 0, hops, wave: true, hop: 0.4 }; };
   const lines = (list, then, gap = 3.2) => { const [now, ...rest] = list; if (!now) return then(); say(now[0], {}, now[1]); after(gap, () => lines(rest, then, gap)); };
   const keep = (part) => { run.part = part; ctx.keep(KEEP, { part }); };
   // What the child touches, or the button, for a thing that goes to a person.
   const hand = (key, thing, at, who, ask, then, icon = 'hand-give') => begin({
-    key, act: 'give', icon, ask: [ask, {}, who.asks ?? HILL_LIEU], askAt: thing, told: [ask, {}, who.asks ?? HILL_LIEU], show: () => thing,
+    key, act: 'give', icon, one: true, ask: [ask, {}, who.asks ?? HILL_LIEU], askAt: thing, told: [ask, {}, who.asks ?? HILL_LIEU], show: () => thing,
     spots: () => [{ id: thing, u: at[0], v: at[1], r: 2.4 }],
     goal: () => ({ id: 'to', who: who.id, u: who.at[0], v: who.at[1], up: 2, r: 3.6 }),
     press() { wait(); then(); },

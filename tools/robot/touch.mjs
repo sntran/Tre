@@ -209,7 +209,9 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         const answered = before && (heard.length > lines || JSON.stringify(stateOf(id)) !== before);
         // A touch that is an act by itself (a grain that lies in its row, the bowl, #224) chooses nothing: it must answer. A
         // touch on a grain of a row chooses the sack of the row.
-        const did = answered && (second || !stateOf(id)?.chosen || stateOf(id).chosen === spotAt(id)?.id);
+        // The person of the mat says the question again, and the next time the help (#232).
+        const host = Boolean(target.person) && Boolean(h.sits) && heard.length > lines;
+        const did = host || answered && (second || !stateOf(id)?.chosen || stateOf(id).chosen === spotAt(id)?.id);
         if (here && !place && !game && !dip && !band && !did && !(a && isFor(a, [id]))) found.push(`${work} ${grade || 'K'}: from ${where}, the touch on ${id} ends with ${a ? `${a.act} ${a.target}` : 'no act'}${went ? '' : ', and no walk'}, ${far(id).toFixed(0)} half blocks away`);
         if (h.riding) delete h.riding;
         if (heard.length === lines && !went && here && !a) say('   nothing at all');

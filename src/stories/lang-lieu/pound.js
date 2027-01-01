@@ -23,8 +23,7 @@ export function createPound(ctx) {
   let run = null;
   const table = createTable(ctx, { id: POUND, person: LIEU, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: VIEW, lamps: [[7, 9.4]], mat: { at: [0, 6], size: [15, 12] },
     light: [[0, 3, 11, 0.95, 0.6]] });
-  const { put, fly, say, begin, later, after } = table;
-  const wait = (key = 'wait') => begin({ key, act: 'look', icon: 'look', spots: () => [], press: () => {} });
+  const { put, fly, say, begin, wait, later, after } = table;
   const cheer = (id, hops = 1, hop = 0.4) => { const e = getEntity(ctx.world(), id); if (e) e.cheer = { t: 0, hops, wave: hops > 1, hop }; };
 
   // One pound: the pestle goes down and up, and the rice in the mortar moves.
@@ -40,7 +39,7 @@ export function createPound(ctx) {
     put('mine', tetKey('chay'), ...AT.mine, { up: UP });
     put('his', tetKey('chay'), ...AT.his, { up: UP });
     begin({
-      key: 'pound', act: 'pound', icon: 'hand-give', keep: true, ask: LINES.start, told: LINES.start, show: () => 'bowl',
+      key: 'pound', act: 'pound', icon: 'hand-give', one: true, keep: true, ask: LINES.start, told: LINES.start, show: () => 'bowl',
       spots: () => [{ id: 'bowl', u: AT.bowl[0], v: AT.bowl[1], up: 1, r: 3.4, fixed: true, look: tetKey('chay') }],
       any: true,
       pick() { this.press(); return true; },
@@ -67,7 +66,7 @@ export function createPound(ctx) {
       table.change('bowl', tetKey('coi', 0, 1));
       const left = () => LEAVES.map((_, i) => i).filter((i) => !run.made.has(i));
       begin({
-        key: 'shape', act: 'shape', icon: 'hand-give', ask: LINES.shape, told: LINES.shape, show: () => `cake${left()[0]}`, any: true,
+        key: 'shape', act: 'shape', icon: 'hand-give', one: true, ask: LINES.shape, told: LINES.shape, show: () => `cake${left()[0]}`, any: true,
         spots: () => left().map((i) => ({ id: `cake${i}`, u: LEAVES[i][0], v: LEAVES[i][1], r: 2, look: tetKey('bot') })),
         pick(id) { this.press(id); return true; },
         press(id) {

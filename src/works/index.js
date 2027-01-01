@@ -21,6 +21,7 @@
 //                   name of a tune, src/core/music.js), hush (no music now, #225) }, or null
 //   print()         how much the world is a flat gold print on paper now, 0 to 1 (the dream, #225)
 //   marks()         the entities in the red circle of the help
+//   glows()         the entities that glow with no circle: the only thing that there is to do now (#232)
 //   takers(id)      what can take the thing that a finger pulls: [{ id, at, r, body (an entity, or null), high }]
 //   place(p)        the place of the mat at a point (half blocks), for the tests: [u, v]
 //   drag(from, to)  the finger pulls a target and is at a point now: { x, z } (half blocks), or null at the end
@@ -86,6 +87,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     print: () => Math.max(0, ...list.map((w) => w.print?.() ?? 0)),
     lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
     marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),
+    glows: () => list.flatMap((w) => (w.sits?.() ? w.glows?.() ?? [] : [])),
     hand: () => now()?.[1].hand?.() ?? null,
     takers: (id) => list.flatMap((w) => (w.sits?.() ? w.takers?.(id) ?? [] : [])),
     place: (id, p) => works.get(id)?.place?.(p) ?? null,
@@ -95,6 +97,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     help: (by = 'hand') => Boolean(now()?.[1].help?.(by)),
     tick: (dt) => { for (const w of list) w.tick?.(dt); },
     view: () => now()?.[1].view?.() ?? null,
+    person: () => now()?.[1].person?.() ?? null,
     holds: (id) => list.some((w) => w.active?.() && Boolean(w.holds?.(id))),
     // Does an entity belong to an open work?
     owns: (id) => [...works].some(([key, w]) => w.active?.() && String(id).startsWith(`${key}:`)),

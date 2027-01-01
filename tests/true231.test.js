@@ -168,6 +168,8 @@ test('the portion of a person: the leaf is full, the person holds out both hands
     for (let k = 0; k < 2; k++) {
       g.until(() => g.st().part === 'lay' && g.st().count === 0);
       const { need } = g.st();
+      // The child chooses a piece, and then each press takes one more (#232).
+      g.tap({ work: g.s.workTargets().find((q) => /^piece/.test(q.id)).id });
       for (let i = 0; i < need; i++) {
         assert.equal(g.st().part, 'lay', 'the person asks only when the leaf is full');
         g.press();

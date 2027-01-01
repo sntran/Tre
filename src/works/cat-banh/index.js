@@ -16,8 +16,7 @@ export function createCat(ctx) {
   let run = null;
   const table = createTable(ctx, { id: ID, person: PERSON, get child() { return (run?.company?.seats ?? SEATS)[0].at; }, get host() { return (run?.company?.seats ?? SEATS)[1].at; }, look: FACE, centre: CENTRE, view: () => run?.company?.view ?? viewOf(run?.set === HIGH ? VIEW.high : run?.set === THREE ? VIEW.many : VIEW.one),
     light: () => (run ? [[run.set.at[0][0], run.set === THREE ? -1.5 : run.set.at[0][1] - 2.5, 9.2, 0.98, 0.6], ...run.people.map((p, i) => [run.seats[i].at[0], run.seats[i].at[1] - 2.5, 3.6, 0.85, 0.45]), [0, 8.5, 6, 0.8, 0.6]] : []) });
-  const { put, change, drop, dropAll, fly, say, begin, later, after } = table;
-  const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'cake', u: run.set.at[0][0], v: run.set.at[0][1] }], press: () => {} });
+  const { put, change, drop, dropAll, fly, say, begin, wait, later, after } = table;
 
   // ---------------------------------------------------------------- The people and the cakes
   // A person looks at the cake, but the child always sees the face.
@@ -171,16 +170,13 @@ export function createCat(ctx) {
     run.pale = null;
     changed(c);
   }
-  // What the button does now: 'lay' the pale string, 'cut', or 'ask' where to cut.
-  const buttonDoes = () => (run.pale ? 'lay' : run.strings.some((l) => l.length) ? 'cut' : 'ask');
+  // What the button does now: 'lay' the pale string, 'cut', or nothing: the child did not say where to cut.
+  const buttonDoes = () => (run.pale ? 'lay' : run.strings.some((l) => l.length) ? 'cut' : null);
   function pressStrings(round) {
     paleHelp();
     const what = buttonDoes();
     if (what === 'lay') { lay(run.pale.c, paleNow()); return; }
-    if (what === 'cut') { pull(round); return; }
-    table.step().idle += 2; // some presses with no touch bring the help
-    table.point(...run.set.at[0]);
-    say(LINES.touch);
+    if (what === 'cut') pull(round);
   }
   // What a pull between two places of the mat means: the cake under its middle, the string there that it takes away (off,
   // or -1), the string whose end it moves (end), and where the string will lie (line, or null).
@@ -201,12 +197,13 @@ export function createCat(ctx) {
     const key = round.cakes > 1 ? asks[`3${round.people}`] : round.kind === 'eight' ? asks.eight : round.guests ? asks.guests : round.other ? asks.other : asks[round.people];
     const cakeSpot = (c) => ({ id: `cake${c}`, u: run.set.at[c][0], v: run.set.at[c][1], up: TOP, r: SIDE * run.set.unit * 0.72, fixed: true, look: buttonDoes() === 'cut' ? pieceOf(piecesOf([[12, 60], [36, 84]])[0], [0, 0], 0.35).look : 'tet:lat-pile' });
     begin({
-      key: 'strings', act: 'string', ask: was ? null : [key], told: [LINES.help[round.parts] ?? LINES.help[8]],
-      icon: () => ({ lay: 'rope', cut: 'hand-pick', ask: 'talk' })[buttonDoes()],
+      key: 'strings', act: 'string', ask: was ? null : [key], question: [LINES.touch], now: () => (buttonDoes() ? `cake${run.pale?.c ?? 0}` : null), told: [LINES.help[round.parts] ?? LINES.help[8]],
+      icon: () => (buttonDoes() === 'cut' ? 'hand-pick' : 'rope'),
       spots: () => {
         const pale = paleNow();
-        // The notch where the pale string of the help starts.
-        const way = pale && !run.pale.at ? [{ id: 'way', thing: 'none', u: peg(run.pale.c, pale[0])[0], v: peg(run.pale.c, pale[0])[1], up: TOP, r: 0.8, fixed: true, look: 'tet:lat-pile' }] : [];
+        // The circle of the help is in the middle of the cake, as the words say (#232: "chính giữa bánh. Chỗ này này", and
+        // the circle was at the notch of the string).
+        const way = pale && !run.pale.at ? [{ id: 'way', thing: 'none', u: run.set.at[run.pale.c][0], v: run.set.at[run.pale.c][1], up: TOP, r: 0.8, fixed: true, look: 'tet:lat-pile' }] : [];
         return [...cakesOf().map(cakeSpot), ...way];
       },
       show: () => { paleHelp(); return run.pale && !run.pale.at ? 'way' : `cake${run.pale?.c ?? 0}`; },
@@ -503,7 +500,7 @@ export function createCat(ctx) {
       if (now.length >= o.need + TOO_MANY || !rest().length) later(0.7, () => { if (now.length > o.need) end(); });
     };
     begin({
-      key: o.key, act: 'give', icon: 'hand-move', ask: o.ask, told: o.told, goal: o.goal,
+      key: o.key, act: 'give', icon: 'hand-move', ask: o.ask, now: () => (now.length && rest().length ? pieceSpot(rest()[0]).id : null), choices: () => rest().map(pieceSpot), told: o.told, goal: o.goal,
       spots: () => [...rest().map(pieceSpot), o.goal()],
       show: () => (now.length === o.need || !rest().length ? o.goal().id : pieceSpot(rest()[0]).id),
       pick(id) {
@@ -581,7 +578,7 @@ export function createCat(ctx) {
     table.tie('phan', now.map((i) => `piece${i}`));
     table.sound('win');
     begin({
-      key: 'portion', act: 'give', icon: 'hand-give', ask: [line, {}, who], told: [line, {}, who], show: () => 'portion',
+      key: 'portion', act: 'give', icon: 'hand-give', one: true, ask: [line, {}, who], told: [line, {}, who], show: () => 'portion',
       spots: () => [{ id: 'portion', thing: 'phan', u: LAY[0], v: LAY[1], up: 1, r: 3 }, { id: 'to', who, u: at.at[0], v: at.at[1], up: 2, r: 2.6 }],
       goal: () => ({ id: 'to', who, u: at.at[0], v: at.at[1], up: 2, r: 3 }),
       pick(id) { if (id !== 'to') return false; this.press(id); return true; },
@@ -643,7 +640,7 @@ export function createCat(ctx) {
     const own = run.own[0];
     put('leaf', WRAPPED(run.set, own?.crook ?? 0), ...run.set.at[0]);
     begin({
-      key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], any: true, show: () => 'leaf',
+      key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], one: true, any: true, show: () => 'leaf',
       spots: () => [{ id: 'leaf', u: run.set.at[0][0], v: run.set.at[0][1], r: 4, fixed: true }],
       press() {
         table.sound('rustle');
@@ -681,6 +678,7 @@ export function createCat(ctx) {
     act: (add, reach) => table.act(add, reach),
     targets: () => table.targets(),
     marks: () => table.marks(),
+    glows: () => table.glows(),
     sounds: () => (run ? { tet: true } : null),
     lights: () => table.lights(),
     touch: (id, o) => table.touch(id, o),

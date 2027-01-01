@@ -2,51 +2,76 @@
 
 export const gradeOf = (grade) => Math.max(0, Math.min(5, Math.round(Number(grade ?? 1)) || 0));
 
-// The task of cake n (0, 1) of a grade. rng: a seeded random source. In each list the first thing is the one that a
-// press with no touch takes, so it is never the right one.
+// The task of cake n (0, 1) of a grade. rng: a seeded random source. No simple rule finds the right thing (#232: a child
+// took the longest string each time, and did not count): it is the smallest, the middle one, and the largest about
+// equally often, and its place on the mat is free too.
 export function taskOf(grade, n, rng) {
   const g = gradeOf(grade);
   if (g === 0) {
-    // Two frames: a square and a long one. The two are of about one size, so a bigger one is not the answer.
+    // Two frames: a square and a long one, that has sometimes less room and sometimes more.
     const a = n % 2 ? 3 : 4;
-    const long = rng.next() < 0.5 ? { w: a + 1, d: a - 1 } : { w: a - 1, d: a + 1 };
-    return { kind: 'square', n: a, skill: 'math.shapes', level: 1, choices: [{ id: 'long', ...long }, { id: 'square', w: a, d: a }], right: 'square' };
+    const long = a + (rng.next() < 0.5 ? 1 : 2);
+    const sides = rng.next() < 0.5 ? { w: long, d: a - 1 } : { w: a - 1, d: long };
+    return { kind: 'square', n: a, skill: 'math.shapes', level: 1, choices: rng.shuffle([{ id: 'long', ...sides }, { id: 'square', w: a, d: a }]), right: 'square' };
   }
-  if (g === 1) {
-    // The square from parts: rectangles (half), triangles (corner), and small squares (a fourth). Each way that covers
-    // the bottom is right (#227). The first two parts that a press takes do not go together, so a press with no touch
-    // never covers the frame.
-    const main = rng.next() < 0.5 ? 'half' : 'corner';
-    const list = n % 2 ? ['small', 'corner', 'small', 'half', 'small', 'small'] : main === 'half' ? ['small', 'corner', 'half', 'small', 'half'] : ['small', 'corner', 'corner', 'small', 'half'];
-    return { kind: 'parts', n: 4, skill: 'math.shape.compose', level: n % 2 ? 2 : 1, choices: list.map((shape, k) => ({ id: `part${k}`, shape })) };
-  }
+  if (g === 1) return { kind: 'parts', n: 4, skill: 'math.shape.compose', level: n % 2 ? 2 : 1, choices: leavesOf(n, rng).map((shape, k) => ({ id: `part${k}`, shape })) };
   if (g === 2) {
     const a = 3 + (n % 2);
-    const wrong = rng.shuffle([{ r: a - 1, c: a }, { r: a, c: a + 1 }]);
-    return trays({ kind: 'rows', n: a, skill: 'math.rows.columns', level: 2 }, { r: a, c: a }, wrong, rng);
+    return trays({ kind: 'rows', n: a, skill: 'math.rows.columns', level: 2 }, { r: a, c: a }, [{ r: a - 1, c: a }, { r: a - 1, c: a - 1 }], [{ r: a, c: a + 1 }, { r: a + 1, c: a + 1 }], rng);
   }
+  const of = (list) => list.map((count) => ({ count }));
   if (g === 3) {
-    const a = n % 2 ? 5 + Math.floor(rng.next() * 2) : 4;
-    const wrong = rng.shuffle([{ count: 4 * a - 4 }, { count: a * (a + 1) }]);
-    return trays({ kind: 'cover', n: a, skill: 'math.area', level: 1 }, { count: a * a }, wrong, rng);
+    const a = 4 + (n % 2);
+    return trays({ kind: 'cover', n: a, skill: 'math.area', level: 1 }, { count: a * a }, of([a * (a - 1), a * (a - 2)]), of([a * (a + 1), a * (a + 2)]), rng);
   }
   if (g === 4) {
-    const a = n % 2 ? 5 + Math.floor(rng.next() * 2) : 4;
+    const a = 4 + (n % 2);
     const knot = 2;
-    // The usual slips: two sides and the knot, and the four sides with no knot.
-    const wrong = rng.shuffle([{ count: 4 * a }, { count: 3 * a + knot }]);
-    return trays({ kind: 'string', n: a, knot, skill: 'math.perimeter', level: 2 }, { count: 4 * a + knot }, wrong, rng);
+    // The usual slips: the four sides with no knot, and one side that is not there, or is there two times.
+    return trays({ kind: 'string', n: a, knot, skill: 'math.perimeter', level: 2 }, { count: 4 * a + knot }, of([4 * a, 3 * a + knot]), of([4 * a + 2 * knot, 5 * a + knot]), rng);
   }
   const a = 3 + (n % 2);
-  const h = 2 + Math.floor(rng.next() * 2);
-  const wrong = rng.shuffle([{ count: a * a }, { count: a * a * (h + 1) }]);
-  return trays({ kind: 'blocks', n: a, h, skill: 'math.volume', level: 2 }, { count: a * a * h }, wrong, rng);
+  const h = a === 3 ? 2 + Math.floor(rng.next() * 2) : 2;
+  const all = a * a * h;
+  // One floor of blocks that is not there or is there two times, and one row of each of two floors.
+  return trays({ kind: 'blocks', n: a, h, skill: 'math.volume', level: 2 }, { count: all }, of([all - a * a, all - 2 * a]), of([all + a * a, all + 2 * a]), rng);
 }
-// Three trays: the first one (the one that a press takes) is a wrong one; the right one is the second or the third.
-function trays(task, right, wrong, rng) {
-  const at = rng.next() < 0.5 ? 1 : 2;
-  const list = at === 1 ? [wrong[0], right, wrong[1]] : [wrong[0], wrong[1], right];
-  return { ...task, choices: list.map((t, i) => ({ id: `tray${i}`, ...t })), right: `tray${at}` };
+// Three trays on their places: the right one, and two others. less and more: the slips that are too small and too large.
+function trays(task, right, less, more, rng) {
+  const rank = Math.floor(rng.next() * 3); // how many of the two others are smaller
+  const wrong = [...rng.shuffle([...less]).slice(0, rank), ...rng.shuffle([...more]).slice(0, 2 - rank)];
+  const choices = rng.shuffle([right, ...wrong]).map((t, i) => ({ id: `tray${i}`, ...t }));
+  return { ...task, choices, right: choices.find((c) => Object.keys(right).every((k) => c[k] === right[k])).id };
+}
+// The leaves of grade 1: rectangles (half), triangles (corner), and small squares (a fourth). Each way that covers the
+// bottom is right (#227), and there is always one. Of the four simple rules (the largest leaf first, the smallest one,
+// the first one, and the last one) at most one leads to it.
+const LEAVES = [[['small', 'small', 'half', 'corner'], ['small', 'half', 'corner', 'corner']], [['small', 'small', 'small', 'half', 'corner'], ['small', 'small', 'small', 'small', 'half', 'corner']]];
+const ROOM = { small: 1, half: 2, corner: 2 };
+export const RULES = Object.freeze({
+  largest: (list) => list.reduce((a, b) => (ROOM[b] > ROOM[a] ? b : a)),
+  smallest: (list) => list.reduce((a, b) => (ROOM[b] < ROOM[a] ? b : a)),
+  first: (list) => list[0],
+  last: (list) => list.at(-1),
+});
+// Does a child who always takes the leaf of one rule cover the bottom?
+export function ruleCovers(list, rule) {
+  const left = [...list];
+  const laid = [];
+  for (;;) {
+    const fit = left.filter((s) => placeOf(s, laid) >= 0);
+    if (!fit.length || covers(laid)) return covers(laid);
+    const shape = rule(fit);
+    laid.push({ shape, place: placeOf(shape, laid) });
+    left.splice(left.indexOf(shape), 1);
+  }
+}
+function leavesOf(n, rng) {
+  const may = rng.shuffle(Object.keys(RULES))[0]; // the one rule that can be right this time
+  for (;;) {
+    const list = rng.shuffle([...rng.shuffle([...LEAVES[n % 2]])[0]]);
+    if (Object.entries(RULES).every(([k, rule]) => k === may || !ruleCovers(list, rule))) return list;
+  }
 }
 
 // How a choice fits: 0 fits, less than 0 is short, and more than 0 is too much (in squares, blocks, or marks).

@@ -4,7 +4,7 @@ export const TEN = 10; // grains that come out of a sack, and the cells of a row
 export const gradeOf = (g) => Math.max(0, Math.min(5, Number(g) || 0));
 
 // The sacks of a round, for a grade. A sack: { good: the good grains (or what the row stands for), cells: the grains in
-// its row }. Return { grade, scale (how many grains one grain of the row stands for), sacks, best, worst (indices),
+// its row, size: 0 to 2, the size of the sack }. Return { grade, scale (how many grains one grain of the row stands for), sacks, best, worst (indices),
 // parts: what the child does: { kind: 'sort' | 'count' | 'lay' | 'more' | 'choose', sack } }.
 export function roundOf(grade, rng) {
   const g = gradeOf(grade);
@@ -17,9 +17,10 @@ export function roundOf(grade, rng) {
     if (n === 3) list.push(least + int(1, more - 1) + (half && more > 1 ? half : 0));
     return rng.shuffle(list);
   };
-  const finish = (scale, cells, parts) => ({
+  // A large sack is not the better one: its size says nothing of its grains (#232).
+  const finish = (scale, cells, parts, sizes = rng.shuffle(cells.length > 2 ? [0, 1, 2] : [0, 2])) => ({
     grade: g, scale, parts,
-    sacks: cells.map((c) => ({ cells: c, good: c * scale })),
+    sacks: cells.map((c, i) => ({ cells: c, good: c * scale, size: sizes[i] })),
     best: cells.indexOf(Math.max(...cells)), worst: cells.indexOf(Math.min(...cells)),
   });
   if (g === 0) {
@@ -33,14 +34,8 @@ export function roundOf(grade, rng) {
   return finish(scale, cellsOf(3, 3, g === 5 ? 7 : 8, half), [{ kind: 'lay', sack: 1 }, { kind: 'lay', sack: 2 }, { kind: 'more' }, { kind: 'choose' }]);
 }
 
-// The ten grains of a sack on the mat, in a mixed order: true for a good one. The first two are never both good, so that a
-// press with no look at the grain does not sort them.
-export function grainsOf(cells, rng) {
-  const list = rng.shuffle(Array.from({ length: TEN }, (_, i) => i < cells));
-  const k = list.indexOf(false);
-  if (list[0] && list[1] && k > 1) [list[1], list[k]] = [list[k], list[1]];
-  return list;
-}
+// The ten grains of a sack on the mat, in a mixed order: true for a good one.
+export const grainsOf = (cells, rng) => rng.shuffle(Array.from({ length: TEN }, (_, i) => i < cells));
 
 // How a row (or a bowl) fits what it must have: 'good', 'short', or 'over'.
 export const fitOf = (have, need) => (have === need ? 'good' : have < need ? 'short' : 'over');

@@ -15,7 +15,6 @@ import { partOf, nextOf, workOf, TAKERS, adviceOf } from './rules.js';
 
 const ID = 'tet';
 const LOOK_EACH = 2; // seconds between two looks at the ribbons and the lamps of the village
-const ASKS = 3; // so many presses with no touch on a person bring the help
 const GREET = 2.8; // seconds after a greeting: the person speaks, and the child can touch the other one
 const QUICK = 0.35; // seconds: two touches of one finger are one greeting
 
@@ -25,11 +24,10 @@ export function createTet(ctx) {
   const table = createTable(ctx, { id: ID, person: PERSON, child: CHILD, host: HOST, look: LOOK, centre: CENTRE, view: () => (run?.part === 1 ? NIGHT_VIEW : VIEW), lamps: LAMPS,
     room: { u: [-11, 11], v: [-20, 18] }, extras,
     light: () => (run ? [[0, 0, 12, 0.95, 0.6], [0, -10, 10, 0.9, 0.5], [0, 8, 9, 0.85, 0.5]] : []) });
-  const { put, fly, say, begin, later, after: said } = table;
+  const { put, fly, say, begin, wait, later, after: said } = table;
   const ent = (id) => getEntity(ctx.world(), id);
   const keep = (v) => ctx.keep(ID, v);
   const own = () => ctx.kept('goi-banh')?.cakes ?? [];
-  const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'mat', u: CAKE[0], v: CAKE[1] }], press: () => {} });
 
   // ---------------------------------------------------------------- The days of Tết in the village
   const season = () => Boolean(seasonOf(ctx.data.tet, dateOf(ctx.now())));
@@ -114,7 +112,7 @@ export function createTet(ctx) {
     const order = () => [...left(), ...run.guests.keys()].filter((i, k, all) => all.indexOf(i) === k && !run.heard.has(i));
     const spot = (i) => { const g = run.guests[i]; return { id: `g${i}`, who: g.who, u: g.at[0], v: g.at[1], up: 2, r: 2.4 }; };
     begin({
-      key: 'greet', act: 'greet', icon: 'hand-give', show: () => (left().length ? `g${left()[0]}` : null),
+      key: 'greet', act: 'greet', icon: 'hand-give', one: true, show: () => (left().length ? `g${left()[0]}` : null),
       spots: () => order().map(spot),
       // A touch on a guest is the greeting.
       pick(id) { this.press(id); return true; },
@@ -210,7 +208,6 @@ export function createTet(ctx) {
       const g = run.guests.find((x) => x.id === id);
       return { id, who: g?.who ?? id, at: g?.at ?? (id === NGHE ? NGHE_AT : HOST) };
     });
-    let asked = 0;
     begin({
       key: 'last', act: 'give', icon: 'hand-give', ask: [LINES.who], askAt: 'cake', told: [LINES.help], show: () => adviceOf(run.sets),
       spots: () => [...takers.map((t) => ({ id: t.id, who: t.who, u: t.at[0], v: t.at[1], up: 2, r: 2.8, look: cakeKey(own()[0]) })), { id: 'cake', u: CAKE[0], v: CAKE[1], r: 2 }],
@@ -222,16 +219,10 @@ export function createTet(ctx) {
         give(t);
         return true;
       },
-      press(id, { chose }) {
-        const step = table.step();
-        step.idle = 0;
-        // Only the child knows for whom the cake is: a press with no touch on a person gives it to nobody.
-        if ((!chose && !step.helped) || id === 'cake') {
-          asked += 1;
-          if (asked >= ASKS) table.help();
-          else table.tell(LINES.who, 'cake');
-          return;
-        }
+      choices: () => takers.map((t) => ({ who: t.who })),
+      // Only the child knows for whom the cake is.
+      press(id) {
+        if (id === 'cake') { table.ask(); return; }
         give(takers.find((t) => t.id === id));
       },
     });
@@ -329,6 +320,7 @@ export function createTet(ctx) {
     },
     targets: () => table.targets(),
     marks: () => table.marks(),
+    glows: () => table.glows(),
     lights: () => table.lights(),
     sounds: () => (run ? { tet: true } : null),
     touch: (id, o) => table.touch(id, o),

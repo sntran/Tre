@@ -14,7 +14,9 @@ import { VIEW as CAMERA } from '../world/view.js';
 
 const SEAT = -0.55; // how low a person sits
 const FAILS = 2; // so many tries that do not fit bring the help (#215)
-const PRESSES = 12; // so many presses with nothing new bring the help too
+const ASKS = 3; // so many presses with no choice bring the help too, and two in K (#232)
+const PRESSES = 12; // so many presses with nothing new do the same
+const IN_TURN = 0.13; // seconds from the hop of one thing to the hop of the next one
 const FRONT = 6; // half blocks more before the mat, where a person would stand before the things
 const LEAVE = 0.45; // seconds of the stick: the child stands up
 const HALF = Math.SQRT1_2;
@@ -302,17 +304,26 @@ export function createTable(ctx, o) {
   //   told     the line of the help (or a function that gives it)
   function begin(part) {
     letGo();
-    step = { fails: 0, idle: 0, helped: false, asked: false, ...part };
+    step = { fails: 0, idle: 0, blind: 0, helped: false, asked: false, ...part };
     chosen = null;
-    if (part.ask) askNow();
+    if (part.ask) {
+      told = null; // the circle of an older line is not for the new question (#232)
+      askNow();
+    }
     ctx.emit({ type: 'hud' });
   }
+  // The world shows something: nothing can be chosen, and the button waits.
+  const wait = (key = 'wait') => begin({ key, spots: () => [], press() {} });
   const askNow = () => { say(...[].concat(step.ask)); if (step.askAt) told = { id: step.askAt, until: now + TELL }; };
   const spotsNow = () => (step?.spots?.() ?? []);
   const extrasNow = () => o.extras?.() ?? [];
   const spotOf = (id) => spotsNow().find((s) => s.id === id) ?? null;
   const helpSpot = () => (step?.helped ? spotOf(step.show?.()) : null);
-  const spotNow = () => spotOf(chosen) ?? helpSpot() ?? spotsNow()[0] ?? null;
+  // Nothing chooses for the child (#232): the button is for the thing that the child chose, for the thing of the help, for
+  // what the child made ready (now), or for the only thing that there is to do (one). Else it only asks.
+  const only = () => Boolean(typeof step?.one === 'function' ? step.one() : step?.one);
+  const spotNow = () => spotOf(chosen) ?? helpSpot() ?? spotOf(step?.now?.()) ?? (only() ? spotsNow()[0] : null) ?? null;
+  const question = () => (typeof step?.question === 'function' ? step.question() : step?.question ?? step?.ask ?? null);
   const goalOf = (id) => { const g = step?.goal?.(id); return g ? { id: 'goal', r: REACH, ...g } : null; };
   // What can take the thing id: the finger that lets it go over the drawn body of one of them gives it there (#231).
   const takersOf = (id) => (step?.takers?.(id) ?? [goalOf(id)]).filter((g) => g && g.id !== id);
@@ -346,10 +357,36 @@ export function createTable(ctx, o) {
     if (!s) return true;
     const again = chosen === id;
     chosen = id;
+    // The only thing to do, and the thing of the help: the first touch does it (#232).
+    const first = only() || (step.helped && step.show?.() === id);
     if (step.pick?.(id, again, p ? place(p) : null)) chosen = null;
-    else if (again) { press(); return true; } else choose(s);
+    else if (again || first) { press(); return true; } else choose(s);
     ctx.emit({ type: 'hud' });
     return true;
+  }
+  // A press with no choice, or a choice that is not whole yet: the person asks the question again, and all the things that
+  // the child can choose hop one after the other. Some of these bring the help.
+  function ask() {
+    const q = question();
+    if (!q) return;
+    answer = true;
+    step.blind += 1;
+    const list = step.choices?.() ?? spotsNow();
+    for (const [i, s] of list.entries()) later(i * IN_TURN, () => (things.has(s.thing ?? s.id) ? hop(s.thing ?? s.id) : s.who ? wave2(s.who) : wink(s, i)));
+    const was = step;
+    if (step.show && step.blind >= (ctx.profile?.grade ? ASKS : ASKS - 1)) { after(0.3, () => { if (step === was) help(); }); return; }
+    // A child who presses while the person still asks hears the question to its end.
+    if (asks.step !== step || !ctx.voice()) say(...[].concat(q));
+    asks = { step };
+  }
+  let asks = {}; // the step of the last question of a press
+  const wave2 = (who) => { const e = ent(who); if (e) e.cheer = { t: 0, hops: 1, wave: false, hop: 0.3 }; };
+  // A place with no thing (a notch of the torch) shows a small ring for a moment.
+  function wink(s, i) {
+    const id = `wink${i}`;
+    const r = Math.round(Math.min(1, s.r ?? 1) * 5);
+    put(id, tetKey('vanh', r, r), s.u, s.v, { up: s.up ?? 0.05 });
+    later(0.35, () => drop(id));
   }
   function choose(s) {
     sound('tap');
@@ -427,10 +464,12 @@ export function createTable(ctx, o) {
     return { id: s.id, at: world2([s.u, s.v]), drop: world2(drop), chosen: chosen === s.id, ...(p ? { pull: { id: p.id, from: world2(p.from), drop: world2(p.drop) } } : {}) };
   }
   function press() {
+    if (!step) return;
     const s = spotNow();
-    if (!s || !step) return;
+    if (!s) { ask(); return; }
     answer = true;
     step.idle += 1;
+    step.blind = 0;
     const was = step;
     const chose = chosen === s.id;
     if (!step.keep) chosen = null; // the act is done: the next press is for the next thing
@@ -445,7 +484,8 @@ export function createTable(ctx, o) {
     chosen = null;
     if (step.fails >= FAILS) {
       const was = step;
-      if (wait) later(wait, () => { if (step === was) help(); });
+      // The child can find the right thing before the help comes: then there is no help.
+      if (wait) later(wait, () => { if (step === was && step.fails >= FAILS) help(); });
       else help();
     }
   }
@@ -508,7 +548,7 @@ export function createTable(ctx, o) {
     const e = s && chosen ? things.get(s.thing ?? s.id) : null;
     // The pale ring lies around the whole thing, also around a frame.
     if (e && !e.fly && !e.hidden && !held) put('ring', ringOf(e.look), e.u, e.v, { up: 0.02, turn: e.turn });
-    else if (s && chosen && !e) put('ring', ringOf(null), s.u, s.v, { up: 0.02 });
+    else if (s && !held && !things.has(s.thing ?? s.id) && !s.who && (chosen || (only() && !step.helped))) put('ring', ringOf(null), s.u, s.v, { up: 0.02 });
     else drop('ring');
     marker();
     if (!sits) {
@@ -686,13 +726,17 @@ export function createTable(ctx, o) {
       return;
     }
     const s = spotNow();
-    if (!s) return;
+    // With no choice the button is the bubble of the person who asks. With nothing to choose there is no button.
+    if (!s) {
+      if (question() && spotsNow().length) add({ act: 'ask', icon: 'talk', target: o.person, at: { ...h.position }, rank: -20, run: press }, reach + 4);
+      return;
+    }
     const icon = typeof step.icon === 'function' ? step.icon(s.id) : step.icon;
     add({ act: step.act ?? 'put', icon, ...(s.look ? { thing: s.look } : {}), target: thingOf(s)?.id ?? name(sits && ent(name('here')) ? 'here' : s.id), ...(step.of ? { keys: [name(s.id), name(step.of)] } : {}), at: { ...h.position }, rank: -20, run: press }, reach + 4);
   }
 
   return {
-    host, person: () => o.person, put, change, drop, dropAll, fly, tie, at, place, seat, walk, guest, hands, rise, say, reply, point, sound, tell, begin, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, again, stand, rest, eat, close, view, frames, covers,
+    host, person: () => o.person, put, change, drop, dropAll, fly, tie, at, place, seat, walk, guest, hands, rise, say, reply, point, sound, tell, begin, wait, ask, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, again, stand, rest, eat, close, view, frames, covers,
     // The place of the child at the mat while the child stands somewhere else (the star shows it), or null.
     seatLeft: () => (on && !sits && step ? at(...o.child) : null),
     thing: (id) => things.get(id) ?? null,
@@ -703,7 +747,7 @@ export function createTable(ctx, o) {
     holds: (id) => on && seated.has(id),
     sits: () => on && sits,
     step: () => step,
-    chosen: () => chosen,
+    chosen: () => (chosen && (spotOf(chosen) || extrasNow().some((s) => s.id === chosen)) ? chosen : null),
     lights: () => (on && mid && dark() ? (typeof o.light === 'function' ? o.light() : o.light ?? []).map(([u, v, r, clear = 1, flat = 0.7]) => ({ ...at(u, v), r, clear, flat })) : []),
     // The place of the help, in the red circle of the game.
     marks() {
@@ -711,6 +755,8 @@ export function createTable(ctx, o) {
       const id = told && now < told.until ? name(told.id) : null;
       return [...new Set([...(s ? [thingOf(s)?.id ?? name('here')] : []), ...(id && things.has(told.id) ? [id] : [])])].filter((x) => ent(x));
     },
+    // The only thing to do glows, with no circle (#232). More of the same kind glow together.
+    glows: () => (sits && !held && only() && !step.helped ? spotsNow().map((s) => thingOf(s)?.id).filter((x) => x && ent(x)) : []),
     targets() {
       if (!on) return [];
       const spots = spotsNow();

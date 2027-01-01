@@ -21,9 +21,8 @@ export function createHome(ctx) {
   let run = null;
   const table = createTable(ctx, { id: HOME, person: BA, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: VIEW, lamps: [[7.4, 8.6]], mat: { at: [0, 4.6], size: [16, 11] },
     light: [[0, 1, 12, 0.95, 0.6], [0, -6, 9, 0.9, 0.5]] });
-  const { put, fly, say, begin, later, after } = table;
+  const { put, fly, say, begin, wait, later, after } = table;
   const cheer = (id, hops = 1) => { const e = getEntity(ctx.world(), id); if (e) e.cheer = { t: 0, hops, wave: true, hop: 0.4 }; };
-  const wait = (key = 'wait') => begin({ key, act: 'look', icon: 'look', spots: () => [], press: () => {} });
 
   function start() {
     table.open();
@@ -41,7 +40,7 @@ export function createHome(ctx) {
     table.seat(NGHE, ...AT.nghe, { sit: false, to: AT.look });
     put('cake', tetKey('mam', 1), ...AT.cake);
     begin({
-      key: 'eat', act: 'eat', icon: 'hand-give', ask: `${L}.eat`, askAt: 'cake', told: `${L}.eat`, show: () => 'cake', any: true,
+      key: 'eat', act: 'eat', icon: 'hand-give', one: true, ask: `${L}.eat`, askAt: 'cake', told: `${L}.eat`, show: () => 'cake', any: true,
       spots: () => [{ id: 'cake', u: AT.cake[0], v: AT.cake[1], r: 2.8 }],
       pick() { this.press(); return true; },
       press() {

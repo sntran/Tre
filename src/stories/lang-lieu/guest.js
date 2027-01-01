@@ -25,9 +25,8 @@ export function createGuest(ctx) {
   let run = null;
   const table = createTable(ctx, { id: GUEST, person: BA, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: VIEW, lamps: LAMPS, mat: { at: [0, 2], size: [16, 14] },
     light: [[0, 1, 11, 0.95, 0.6], [0, 7, 8, 0.85, 0.5]] });
-  const { put, fly, say, begin, later, after } = table;
+  const { put, fly, say, begin, wait, later, after } = table;
   const ent = (id) => getEntity(ctx.world(), id);
-  const wait = (key = 'wait') => begin({ key, act: 'look', icon: 'look', spots: () => [], press: () => {} });
   const cheer = (id, hops = 1) => { const e = ent(id); if (e) e.cheer = { t: 0, hops, wave: true, hop: 0.4 }; };
 
   // He stops at the edge of the light, and bà asks him in.
@@ -57,7 +56,7 @@ export function createGuest(ctx) {
     put('cup', 'tet:ong', ...AT.cup);
     const near = [AT.guest[0] - 1.6, AT.guest[1] + 1.6];
     begin({
-      key: 'water', act: 'give', icon: 'hand-give', ask: LINES.water, askAt: 'cup', told: LINES.water, show: () => 'cup',
+      key: 'water', act: 'give', icon: 'hand-give', one: true, ask: LINES.water, askAt: 'cup', told: LINES.water, show: () => 'cup',
       spots: () => [{ id: 'cup', u: AT.cup[0], v: AT.cup[1], r: 2.2 }],
       goal: () => ({ id: 'to', who: run.who, u: AT.guest[0], v: AT.guest[1], up: 2, r: 3 }),
       press() {
@@ -85,7 +84,7 @@ export function createGuest(ctx) {
       later(0.8, eat);
     };
     begin({
-      key: 'rice', act: 'give', icon: 'hand-give', ask: LINES.rice, askAt: 'bowl0', told: LINES.rice, show: () => `bowl${bowls()[0]}`,
+      key: 'rice', act: 'give', icon: 'hand-give', one: true, ask: LINES.rice, askAt: 'bowl0', told: LINES.rice, show: () => `bowl${bowls()[0]}`,
       spots: () => bowls().map((i) => ({ id: `bowl${i}`, u: FROM(i)[0], v: FROM(i)[1], r: 1.4 })),
       goal: () => ({ id: 'to', u: BOWLS[free()[0]][0], v: BOWLS[free()[0]][1], r: 1.6 }),
       // The bowl goes to the person under the finger, or to the nearest place of a bowl.
@@ -133,7 +132,7 @@ export function createGuest(ctx) {
   // He is shy and asks. A touch on him, or the button, is the yes of the child.
   function ask() {
     begin({
-      key: 'ask', act: 'greet', icon: 'heart', show: () => 'lieu', ask: [LINES.ask, {}, run.who], told: [LINES.ask, {}, run.who],
+      key: 'ask', act: 'greet', icon: 'heart', one: true, show: () => 'lieu', ask: [LINES.ask, {}, run.who], told: [LINES.ask, {}, run.who],
       spots: () => [{ id: 'lieu', who: run.who, u: AT.guest[0], v: AT.guest[1], up: 2, r: 3 }],
       pick(id) { this.press(id); return true; },
       press() {
@@ -169,6 +168,7 @@ export function createGuest(ctx) {
     act: (add, reach) => table.act(add, reach),
     targets: () => table.targets(),
     marks: () => table.marks(),
+    glows: () => table.glows(),
     lights: () => table.lights(),
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),

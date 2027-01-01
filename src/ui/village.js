@@ -42,7 +42,7 @@ import { bubbleLine, createVoiceQueue, ofCard, placeLine, doneBy, wayLine } from
 import { cardStep, cardSpot } from '../core/printcard.js';
 import { voiceOf } from '../core/voices.js';
 import { namesOf } from '../core/naming.js';
-import { createDialogueBox, glossLine, wordGloss, otherOnce, otherLineOn, FACE_FIRST, FACE_PACE } from './dialogue.js';
+import { createDialogueBox, KEEP_BOX, glossLine, wordGloss, otherOnce, otherLineOn, FACE_FIRST, FACE_PACE } from './dialogue.js';
 import { printOf } from './notebook.js';
 import { modals } from './registry.js';
 import { createRaidView } from './raid.js';
@@ -428,7 +428,7 @@ export async function mountVillage(ctx, params = {}) {
   // After a talk box closes, the big button takes no press for a moment: the arrow of the box is
   // over the button, and one more tap on the arrow pressed the button (#68: a rod went on the mat
   // before the child started to count).
-  const QUIET_AFTER_TALK = 600; // ms
+  const QUIET_AFTER_TALK = KEEP_BOX; // ms
   let quietUntil = 0;
   let holdDown = 0; // the time of the touch of a hold (event.timeStamp, #81)
   let holdTouch = null; // its line in the play diary
@@ -2101,7 +2101,7 @@ export async function mountVillage(ctx, params = {}) {
         figures.pulse(ev.id);
         return;
       case 'cue':
-        baseGlow = [ev.ids, ev.spots, ev.rings, ev.bobs ?? []];
+        baseGlow = [[...ev.ids, ...(ev.glows ?? [])], ev.spots, ev.rings, [...(ev.bobs ?? []), ...(ev.glows ?? [])]];
         showGlow();
         return;
       case 'glowSeq':

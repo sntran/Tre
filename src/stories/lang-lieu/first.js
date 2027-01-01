@@ -21,8 +21,7 @@ export function createFirst(ctx) {
   let run = null;
   const table = createTable(ctx, { id: FIRST, person: LIEU, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: VIEW, lamps: [[7.4, 9.6]], mat: { at: [0, 7], size: [16.4, 10] },
     light: [[0, 2, 12, 0.95, 0.6]] });
-  const { put, fly, say, begin, later, after } = table;
-  const wait = (key = 'wait') => begin({ key, act: 'look', icon: 'look', spots: () => [], press: () => {} });
+  const { put, fly, say, begin, wait, later, after } = table;
   const cheer = (id, hops = 1) => { const e = getEntity(ctx.world(), id); if (e) e.cheer = { t: 0, hops, wave: true, hop: 0.4 }; };
 
   function start() {
@@ -30,7 +29,7 @@ export function createFirst(ctx) {
     put('pot', tetKey('noi', 0, 4, 1), ...AT.pot);
     put('cake', CAKE, ...AT.cake, { turn: Math.PI / 4 });
     begin({
-      key: 'drop', act: 'put', icon: 'hand-give', ask: LINES.drop, askAt: 'cake', told: LINES.drop, show: () => 'cake',
+      key: 'drop', act: 'put', icon: 'hand-give', one: true, ask: LINES.drop, askAt: 'cake', told: LINES.drop, show: () => 'cake',
       spots: () => [{ id: 'cake', u: AT.cake[0], v: AT.cake[1], r: 2.2 }],
       goal: () => ({ id: 'pot', u: AT.pot[0], v: AT.pot[1], up: 2, r: 3.4 }),
       press() {

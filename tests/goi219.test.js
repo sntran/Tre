@@ -7,7 +7,7 @@ import { runHeadless } from './story-run.js';
 import { STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
-import { taskOf, offOf, covers, nextLayer, LAYERS, placeOf, nextPart } from '../src/works/goi-banh/rules.js';
+import { taskOf, offOf, covers, nextLayer, LAYERS, placeOf, nextPart, RULES, ruleCovers } from '../src/works/goi-banh/rules.js';
 import { trayKey, fillKey, frameKey, cakeKey, roundKey, spillKey } from '../src/works/goi-banh/view.js';
 import { LINES } from '../src/works/goi-banh/data.js';
 import { tetLook, tetThing } from '../src/world/tetthings.js';
@@ -52,7 +52,7 @@ function cake(g, wrong = false) {
     const t = g.st().task;
     if (wrong) {
       act(t.choices.find((c) => c.id !== t.right).id);
-      if (part === 'frame') act('rice');
+      if (part === 'frame') act(null); // the only thing to do
       g.until(() => g.st().part === part);
     }
     act(t.right);
@@ -62,11 +62,11 @@ function cake(g, wrong = false) {
   if (kind === 'parts') {
     const shapes = g.st().task.choices.map((c) => c.shape);
     for (const c of waysOfLeaves(shapes)[0]) act(`part${c}`);
-    act('cake');
+    act(null); // the frame is covered: only the rice is next
   }
   if (['rows', 'cover', 'blocks'].includes(kind)) find(kind);
   g.until(() => g.st().part === 'layers');
-  for (const l of LAYERS) act(g.st().task.kind === 'square' ? l : null);
+  for (const l of LAYERS) act(l); // each layer is a choice of the child (#232)
   if (kind === 'string') {
     g.until(() => g.st().part === 'string');
     find('string');
@@ -83,20 +83,18 @@ test('the numbers: each grade has one right find, the others are too small and t
     assert.notDeepEqual([a.n, a.h, a.choices.map((c) => c.shape)], [b.n, b.h, b.choices.map((c) => c.shape)], `grade ${grade}, seed ${seed}`);
     for (const t of [a, b]) {
       if (t.kind === 'parts') {
-        // The leaves cover the frame, and the first two (the presses with no touch) do not fit together.
+        // The leaves cover the frame, and at most one simple rule (the largest first, the first one...) finds how (#232).
         const shapes = t.choices.map((c) => c.shape);
         assert.ok(nextPart(shapes, []) >= 0);
-        const first = [{ shape: shapes[0], place: placeOf(shapes[0], []) }];
-        assert.equal(placeOf(shapes[1], first), -1, `${shapes}`);
+        assert.ok(Object.values(RULES).filter((rule) => ruleCovers(shapes, rule)).length <= 1, `${shapes}`);
         continue;
       }
       assert.ok(t.choices.some((c) => c.id === t.right));
       if (t.kind === 'square') assert.equal(t.choices.filter((c) => c.w === c.d).length, 1);
       else {
         assert.equal(t.choices.filter((c) => offOf(t, c.id) === 0).length, 1);
-        assert.ok(t.choices.length === 3 && t.choices.some((c) => offOf(t, c.id) < 0));
-        // A press with no touch takes the first one: it is never the right one.
-        assert.notEqual(t.choices[0].id, t.right);
+        // The two others have other sizes, and the right one is not always the largest (tests/choose232.test.js).
+        assert.ok(t.choices.length === 3 && new Set(t.choices.map((c) => offOf(t, c.id))).size === 3);
       }
     }
   }
@@ -121,7 +119,7 @@ test('each grade: two cakes with fingers only, at most 25 touches and presses fo
   }
 });
 
-test('a find that does not fit: the world shows it, the child tries again, and the cake keeps its look', async () => {
+test('a find that does not fit: the world shows it, the child tries again, and it leaves no mark on the cake (#232)', async () => {
   const miss = { 0: [LINES.square.miss], 2: [LINES.rows.short, LINES.rows.over], 3: [LINES.cover.short, LINES.cover.over], 4: [LINES.string.short, LINES.string.over], 5: [LINES.blocks.short, LINES.blocks.over] };
   for (const [grade, keys] of Object.entries(miss)) {
     const g = await open(Number(grade));
@@ -129,8 +127,8 @@ test('a find that does not fit: the world shows it, the child tries again, and t
     assert.equal(keys.reduce((a, k) => a + g.said(k), 0), 1, `grade ${grade}: the line of the miss`);
     const skills = g.heard.filter((e) => e.type === 'skill');
     assert.ok(!skills[0].solved && skills[1].solved && !skills[1].first, `grade ${grade}`);
-    assert.equal(g.s.profile.tet['goi-banh'].cakes[0].crook, 1, 'this cake leans a little');
-    assert.equal(g.said(LINES.crooked), 1);
+    assert.equal(g.s.profile.tet['goi-banh'].cakes[0].crook, 0, 'the pull was straight, so the cake is straight');
+    assert.deepEqual([g.said(LINES.crooked), g.said(LINES.neat)], [0, 1]);
   }
 });
 
@@ -147,8 +145,7 @@ test('grade 1: a leaf with no place stays on the mat, and only a true gap loses 
     for (const way of waysOfLeaves(shapes)) {
       const h = await open(1, seed);
       for (const i of way) { h.tap(`part${i}`); h.press(); }
-      h.tap('cake');
-      h.press();
+      h.tap('cake'); // covered: the first touch pours the rice
       h.until(() => h.st().part === 'layers');
       assert.deepEqual([h.said(LINES.parts.miss), h.said(LINES.parts.fit), h.said(LINES.parts.full)], [0, 0, 0], `${way.map((i) => shapes[i])}`);
       assert.ok(h.heard.find((e) => e.type === 'skill').first);
@@ -213,7 +210,7 @@ test('the mat: the child and bà sit, no animal is on it, the stick stands up, a
   assert.ok(g.s.workState('goi-banh').sits);
 });
 
-test('a finger on the ground: on the mat the child stays, beside it the child stands up and walks there', async () => {
+test('a finger on the ground: the child stays at the mat, on it and beside it (#232); only the stick stands the child up, and the star brings the child back', async () => {
   const g = await open(2);
   const hero = () => getEntity(g.s.state, 'hero');
   const at = { ...hero().position };
@@ -225,6 +222,12 @@ test('a finger on the ground: on the mat the child stays, beside it the child st
   assert.ok(g.s.placeAt(mid.x / 2, mid.z / 2).startsWith('work:'));
   const spot = [[24, 0], [0, 24], [-24, 0], [0, -24], [18, 18], [-18, 18]].map(([x, z]) => ({ x: mid.x + x, z: mid.z + z })).find((p) => g.s.tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)));
   ground(spot.x, spot.z);
+  assert.ok(g.s.workState('goi-banh').sits && hero().sits, 'the child stays');
+  assert.deepEqual([hero().position.x, hero().position.z], [at.x, at.z]);
+  const signs = g.heard.filter((e) => e.type === 'tapfx');
+  assert.ok(signs.length >= 2, 'a small sign at each of the two touches');
+  const away = () => { g.s.command({ type: 'move', id: 'hero', dx: 1, dz: 0 }); g.run(1); g.s.command({ type: 'stop', id: 'hero' }); g.run(0.2); ground(spot.x, spot.z); };
+  away();
   assert.ok(!g.s.workState('goi-banh').sits && !hero().sits, 'the child stands');
   assert.ok(Math.hypot(hero().position.x - at.x, hero().position.z - at.z) > 2, 'the child walks');
   g.run(8);
@@ -239,7 +242,7 @@ test('a finger on the ground: on the mat the child stays, beside it the child st
   g.until(() => g.s.workState('goi-banh').sits);
   assert.equal(stars().length, 0, 'no star at the mat');
   // A touch on a thing of the mat from far away brings the child back too.
-  ground(spot.x, spot.z);
+  away();
   g.run(8);
   g.tap(g.st().task.right);
   g.until(() => g.s.workState('goi-banh').sits);
@@ -268,7 +271,7 @@ test('the looks: each state of the wrap has a picture, and a string that is too 
 });
 
 test('the lines: short up to grade 2, no name of a calculation, and in two languages', () => {
-  const young = [LINES.start, LINES.next, LINES.order, LINES.orderHelp, LINES.ties, LINES.pull, LINES.neat, LINES.crooked, LINES.wait, ...words(LINES.word), ...words(LINES.square), ...words(LINES.parts), ...words(LINES.rows)];
+  const young = [LINES.start, LINES.next, LINES.order, LINES.orderHelp, LINES.ties, LINES.pull, LINES.neat, LINES.crooked, LINES.leans, ...LINES.layer, LINES.wait, ...words(LINES.word), ...words(LINES.square), ...words(LINES.parts), ...words(LINES.rows)];
   for (const k of words(LINES)) {
     assert.ok(vi[k] && en[k], k);
     assert.doesNotMatch(vi[k], /phép|nhân|chia|cộng|chu vi|diện tích|thể tích/i, k);

@@ -75,8 +75,10 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
     out.touches += 1;
     log?.(`${(now() - t0).toFixed(1).padStart(6)} ${what}`);
   };
-  const press = () => { count('press'); s.command({ type: 'hands' }); run(0.4); };
-  const tap = (target) => { count(`touch ${target.work}${target.drop ? ' (pull)' : ''}`); s.command({ type: 'tap', target }); run(0.35); };
+  // A line that points ("Chỗ này này"): the child looks there first.
+  const hear = () => { if (asked.length) run(0.3); };
+  const press = () => { hear(); count('press'); s.command({ type: 'hands' }); run(0.4); };
+  const tap = (target) => { hear(); count(`touch ${target.work}${target.drop ? ' (pull)' : ''}`); s.command({ type: 'tap', target }); run(0.35); };
   const pull = (h) => {
     const from = h.from ?? h.at;
     for (let k = 1; k <= 4; k++) { s.workPull(h.id, { x: from.x + ((h.drop.x - from.x) * k) / 4, z: from.z + ((h.drop.z - from.z) * k) / 4 }); run(0.05); }
@@ -91,7 +93,7 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
     if (st.helped || (slips[key] ?? 0) >= wrong) return false;
     const ids = s.workTargets().map((q) => q.id);
     const other = (re) => ids.find((id) => re.test(id) && id !== h.id);
-    const go = (id) => { slips[key] = (slips[key] ?? 0) + 1; const q = s.workTargets().find((x) => x.id === id); tap({ work: id, at: { x: q.at.x, z: q.at.z } }); if (stateNow()?.part === (st.part ?? null)) press(); return true; };
+    const go = (id) => { slips[key] = (slips[key] ?? 0) + 1; const q = s.workTargets().find((x) => x.id === id); tap({ work: id, at: { x: q.at.x, z: q.at.z } }); if (stateNow()?.part === (st.part ?? null)) press(); if (slips[key] === wrong) run(2); return true; }; // after the last slip it hears the help
     if (['frame', 'rows', 'cover', 'blocks', 'string'].includes(st.part)) return go(st.task.choices.find((c) => c.id !== st.task.right).id);
     if (st.part === 'layers') return go(['rice', 'bean', 'meat'].find((k) => k !== h.id));
     if (st.part === 'parts') { // the leaves of the start do not go together

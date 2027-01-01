@@ -136,10 +136,12 @@ test('with no mark, the button makes no check: it asks again, and after some pre
     const ask = g.st().task.ask.key;
     const [pos, n] = [g.st().pos, g.said(ask)];
     g.press();
-    g.press();
+    if (grade) g.press(); // in K the second press brings the help (#232)
     assert.deepEqual([g.st().part, g.st().pos, g.st().marks, g.heard.filter((e) => e.type === 'skill').length], ['mark', pos, [], 0], `grade ${grade}`);
-    assert.equal(g.said(ask), n + 2);
-    for (let i = 0; i < 4 && !g.st().helped; i++) g.press();
+    assert.equal(g.said(ask), n + (grade ? 2 : 1));
+    assert.ok(!g.st().helped);
+    g.press();
+    g.run(1);
     assert.ok(g.st().helped, `grade ${grade}: the help`);
   }
 });

@@ -32,11 +32,10 @@ export const LINES = Object.freeze({
   inside: [`${L}.inside`, `${L}.parents`], morning: [`${L}.morning.s1`, `${L}.morning.s2`, `${L}.morning.s3`], narrator: `${L}.narrator`,
 });
 
-// The order of the four things: the rice is never the first one, which a press with no touch takes.
+// The order of the four things.
 export function foodsOf(rng) {
   const list = Object.keys(FOODS);
   for (let i = list.length - 1; i > 0; i--) { const k = rng.int(0, i); [list[i], list[k]] = [list[k], list[i]]; }
-  if (list[0] === RIGHT) [list[0], list[2]] = [list[2], list[0]];
   return list;
 }
 
@@ -44,9 +43,8 @@ export function createDream(ctx) {
   let run = null;
   const table = createTable(ctx, { id: DREAM, person: LIEU, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: VIEW, lamps: [[7.6, 9]], mat: { at: [0, 3], size: [16.4, 16] },
     light: [[0, 2, 12, 0.95, 0.6]] });
-  const { put, fly, say, begin, later, after } = table;
+  const { put, fly, say, begin, wait, later, after } = table;
   const ent = (id) => getEntity(ctx.world(), id);
-  const wait = (key = 'wait') => begin({ key, act: 'look', icon: 'look', spots: () => [], press: () => {} });
   const cheer = (id, hops = 1) => { const e = ent(id); if (e) e.cheer = { t: 0, hops, wave: true, hop: 0.4 }; };
   const lines = (list, who, then, gap = 3.4) => { const [key, ...rest] = list; if (!key) return then(); say(key, {}, who); after(gap, () => lines(rest, who, then, gap)); };
 
@@ -57,7 +55,7 @@ export function createDream(ctx) {
     wait();
     say(LINES.tired);
     after(3.2, () => begin({
-      key: 'sleep', act: 'rest', icon: 'mat', ask: LINES.sleep, told: LINES.sleep, show: () => 'bed',
+      key: 'sleep', act: 'rest', icon: 'mat', one: true, ask: LINES.sleep, told: LINES.sleep, show: () => 'bed',
       spots: () => [{ id: 'bed', u: AT.child[0], v: AT.child[1] + 1.4, r: 3 }],
       pick() { this.press(); return true; },
       press() {
@@ -135,7 +133,7 @@ export function createDream(ctx) {
       later(1, () => next(i + 1));
     };
     begin({
-      key: 'shapes', act: 'put', icon: 'hand-give', ...(i ? {} : { ask: [LINES.shapes.ask, {}, run.light] }), told: [LINES.shapes.help, {}, run.light], show: () => right,
+      key: 'shapes', act: 'put', icon: 'hand-give', ...(i ? {} : { ask: [LINES.shapes.ask, {}, run.light] }), question: [LINES.shapes.ask, {}, run.light], told: [LINES.shapes.help, {}, run.light], show: () => right,
       spots: () => [...sides.map((id) => ({ id, u: at(id)[0], v: at(id)[1], r: 2.4, fixed: true })), { id: 'cake', u: CAKE[0], v: CAKE[1], r: 1.6, name: [`${L}.name.${cake}`, {}, run.light] }],
       next: () => (lifted ? { id: right, at: at(right), drop: null } : { id: 'cake', at: CAKE, drop: at(right) }),
       // A touch on the cake, and then on its picture, lays the cake there.

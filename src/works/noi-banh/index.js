@@ -15,7 +15,7 @@ export function createNoi(ctx) {
     light: () => (run ? [[0, MAT.at[1], 9.5, 0.75, 0.6], [PLACES.fire[0], PLACES.fire[1] - 1, run.fire > 1 ? 7 : 5.5, 0.95, 0.35], [PLACES.child[0], PLACES.child[1] - 2, 4.2, 0.85, 0.4], [PLACES.host[0], PLACES.host[1] - 3, 4.6, 0.85, 0.4], [...PLACES.top, 4.5, 0.6, 0.6],
       ...(run.torch ? [[flameAt(run.torch.pos)[0], PLACES.torch[1], 5.5, 0.9, 0.35], [0, PLACES.torch[1], 8.5, 0.75, 0.6]] : []), ...(run.cards ? [[0, PLACES.torch[1], 9, 0.9, 0.6]] : []),
       ...(run.guest ? [[PLACES.fisher[0], PLACES.fisher[1] - 3, 4, 0.8, 0.4]] : []), ...(run.asleep ? [[PLACES.bed[0], PLACES.bed[1] - 1, 4, 0.7, 0.4]] : [])] : []) });
-  const { put, change, drop, dropAll, fly, say, begin, later, after } = table;
+  const { put, change, drop, dropAll, fly, say, begin, wait, later, after } = table;
 
   // ---------------------------------------------------------------- The pot, the torch, the sky
   const pot = () => { if (table.has('pot')) change('pot', potKey(run.cakes, run.water, run.fire)); };
@@ -74,8 +74,6 @@ export function createNoi(ctx) {
     fly('cui', PLACES.fire[0], PLACES.fire[1], { t: 0.45, up: 0.2, arc: 2, then: () => { drop('cui'); if (run) table.sound('fire'); } });
   }
 
-  // The world shows something: the button waits.
-  const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] }], press: () => {} });
 
   // ---------------------------------------------------------------- The time runs
   // The flame goes to a notch. at(k): what happens at each whole notch, and the seconds that the time stands still there.
@@ -121,7 +119,7 @@ export function createNoi(ctx) {
     }
     const left = () => Array.from({ length: CAKES }, (_, i) => `cake${i}`).filter((id) => table.has(id) && !run.gone.has(id));
     begin({
-      key: 'load', act: 'put', icon: 'hand-put', ask: [LINES.start], goal: potGoal, show: () => left()[0],
+      key: 'load', act: 'put', icon: 'hand-put', ask: [LINES.start], one: true, goal: potGoal, show: () => left()[0],
       spots: () => left().map((id) => ({ id, u: table.thing(id).u, v: table.thing(id).v, look: table.thing(id).look })),
       press(id) {
         table.step().idle = 0;
@@ -139,7 +137,7 @@ export function createNoi(ctx) {
   function firePart() {
     begin({
       // The hand takes the wood to the fire, or touches the place of the fire.
-      key: 'fire', act: 'fire', icon: 'fire', ask: [LINES.fire], goal: () => ({ id: 'pot', u: PLACES.fire[0], v: PLACES.fire[1], r: 4, high: STEAM }), show: () => 'pot',
+      key: 'fire', act: 'fire', icon: 'fire', ask: [LINES.fire], one: true, goal: () => ({ id: 'pot', u: PLACES.fire[0], v: PLACES.fire[1], r: 4, high: STEAM }), show: () => 'pot',
       spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] + 2, r: 4, fixed: true }, { id: 'wood', u: PLACES.wood[0], v: PLACES.wood[1], look: WOOD }],
       pulls: () => ({ id: 'wood', from: PLACES.wood, drop: PLACES.fire }),
       press() {
@@ -185,18 +183,14 @@ export function createNoi(ctx) {
     const first = round.all ? 0 : Math.floor(run.pos) + 1;
     const from = run.cards ? 0 : first;
     const places = Array.from({ length: round.n - from + 1 }, (_, i) => from + i).filter((k) => run.cards || k > run.pos);
-    // The first place is the one that a press with no touch takes: the next notch, or the picture of now.
-    const list = run.cards ? [Math.floor(run.pos), ...places.filter((k) => k !== Math.floor(run.pos))] : places;
     const ask = [round.ask.key, askParams(round)];
     const flame = () => (run.cards ? lampAt(run.pos) : flameAt(run.pos));
-    const under = (at) => { const k = list.map((x) => ({ x, d: Math.hypot(spotAt(x)[0] - at[0], (spotAt(x)[1] - at[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0]; return k && k.d <= 3.4 ? k.x : null; };
+    const under = (at) => { const k = places.map((x) => ({ x, d: Math.hypot(spotAt(x)[0] - at[0], (spotAt(x)[1] - at[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0]; return k && k.d <= 3.4 ? k.x : null; };
     const placeSpot = (k) => ({ id: `n${k}`, u: spotAt(k)[0], v: spotAt(k)[1], up: run.cards ? 0 : 1, r: run.cards ? 2 : 0.8, fixed: true, ...(run.cards ? { thing: `card${k}`, look: pictureKey(k), name: LINES.name[k] } : { look: MARK }) });
-    // The button asks again while no place has a mark (#227: "the whole torch burned, and he learned nothing").
-    const bare = () => !marks.size && !table.step()?.helped;
     begin({
       key: 'mark', act: 'mark', ask, told: [LINES.help[round.all ? 'all' : run.cards ? 'card' : 'notch']],
-      icon: () => (bare() ? 'talk' : round.all && !table.step()?.helped ? 'check' : 'rope'),
-      spots: () => [...(round.all ? [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 2.4, fixed: true }] : []), ...list.map(placeSpot),
+      icon: () => (round.all && !table.step()?.helped ? 'check' : 'rope'), now: () => (round.all && marks.size ? 'pot' : null), choices: () => places.map(placeSpot),
+      spots: () => [...(round.all ? [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 2.4, fixed: true }] : []), ...places.map(placeSpot),
         { id: 'flame', thing: run.cards ? 'now' : 'none', u: flame()[0], v: flame()[1], up: 1, r: run.cards ? 1 : 0.7, fixed: true },
         ...(run.i > 0 ? [{ id: 'bed', u: PLACES.bed[0], v: PLACES.bed[1], look: BED, r: 1.8, fixed: true }] : [])],
       // The help of a round with more than one mark goes from place to place, and then to the pot.
@@ -238,12 +232,6 @@ export function createNoi(ctx) {
       },
       press(id) {
         if (id === 'bed') return sleep();
-        const part = table.step();
-        if (bare() || id === 'flame') {
-          part.idle += 2; // some presses with no touch bring the help
-          table.point(...spotAt(list.at(-1)));
-          return say(...ask);
-        }
         if (!round.all) return runOne(round, id.startsWith('n') ? Number(id.slice(1)) : [...marks][0]);
         if (id === 'pot') return runAll(round);
         toggle(Number(id.slice(1)));
@@ -454,7 +442,7 @@ export function createNoi(ctx) {
       pot();
       table.sound('crow');
       begin({
-        key: 'take', act: 'take', icon: 'hand-pick', ask: [LINES.morning], show: () => 'pot',
+        key: 'take', act: 'take', icon: 'hand-pick', ask: [LINES.morning], one: true, show: () => 'pot',
         any: true, goal: () => ({ id: 'open', u: PLACES.open[0], v: PLACES.open[1], r: 3 }),
         spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 3.4, fixed: true }],
         press() {
@@ -471,7 +459,7 @@ export function createNoi(ctx) {
   }
   function openPart() {
     begin({
-      key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], any: true, show: () => 'cake',
+      key: 'open', act: 'open', icon: 'leaf', ask: [LINES.open], one: true, any: true, show: () => 'cake',
       spots: () => [{ id: 'cake', u: PLACES.open[0], v: PLACES.open[1], r: 3.4, fixed: true }],
       press() {
         change('cake', openKey(run.own[0]));
@@ -491,7 +479,7 @@ export function createNoi(ctx) {
   function tastePart() {
     put('bite', biteKey(36), PLACES.open[0] - 1.6, PLACES.open[1], { up: 1.4 });
     begin({
-      key: 'taste', act: 'taste', icon: 'hand-pick', ask: [LINES.taste], any: true, show: () => 'cake',
+      key: 'taste', act: 'taste', icon: 'hand-pick', ask: [LINES.taste], one: true, any: true, show: () => 'cake',
       spots: () => [{ id: 'cake', u: PLACES.open[0], v: PLACES.open[1], r: 3.4, fixed: true }],
       press() {
         wait();
@@ -558,6 +546,7 @@ export function createNoi(ctx) {
     act: (add, reach) => table.act(add, reach),
     targets: () => table.targets(),
     marks: () => table.marks(),
+    glows: () => table.glows(),
     lights: () => table.lights(),
     // The last night of the moon year has no moon (#228): many stars that turn with the hours, and one can fall (0 to 1).
     sky() {

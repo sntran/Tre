@@ -8996,9 +8996,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // rings: the things with a ring of their own. The things of a heap have none; one rim goes
   // around the heap, so that the rings never cover the things (#44).
-  function setCue(ids) {
-    if (ids.join() === cue.join()) return;
+  // glows: things that glow with no circle (#232: the only thing that there is to do at a mat).
+  let cueGlows = [];
+  function setCue(ids, glows = []) {
+    if (ids.join() === cue.join() && glows.join() === cueGlows.join()) return;
     cue = ids;
+    cueGlows = glows;
     const heapOf = (e) => zoneOf(e?.item?.zone);
     const zones = new Set();
     const rings = [];
@@ -9026,7 +9029,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const far = Math.max(0, ...z.items.map((t) => getEntity(state, t)?.position).filter(Boolean).map((p) => Math.hypot(p.x - spot.x, p.z - spot.z) + 1));
       return { ...spot, r: Math.max(spot.r, far) };
     });
-    emit({ type: 'cue', ids, spots: [...spots, ...long], rings, bobs });
+    emit({ type: 'cue', ids, spots: [...spots, ...long], rings, bobs, glows });
   }
   // The things of the map with a text that lie under a point (half blocks), as a touch chooses them.
   const lookOver = (p) => triggers.list.filter((z) => z.on === 'tap' && p.x / 2 >= z.x && p.x / 2 < z.x + z.w && p.z / 2 >= z.y && p.z / 2 < z.y + z.h).map((z) => `look:${z.id}`);
@@ -9044,7 +9047,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (String(glowing[0]).startsWith('guessback:') && !getEntity(state, glowing[0])) glowing = [];
     // The help of a work at a mat (src/works) shows its place in the red circle.
     if (works.sits() && !screen && !busy) {
-      setCue(works.marks());
+      setCue(works.marks(), works.glows());
       return;
     }
     if (glowing.length && !screen && !busy) {
@@ -9169,12 +9172,24 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     meetPerson(who, PERSON_FOLLOW, false, () => tapEvent(near.dayEvent.id));
     return true;
   }
+  // A small sign at the place of a touch that has no act.
+  function touchSign(target) {
+    const at = target.ground ?? (() => { const p = getEntity(state, target.person ?? target.thing ?? target.pet ?? target.sleeper ?? target.animal ?? '')?.position; return p ? { x: p.x / 2, y: p.z / 2 } : null; })();
+    if (at) emit({ type: 'tapfx', x: at.x, y: at.y, h: groundY(at.x, at.y) });
+  }
   function tap(target) {
     tapTick = state.tick;
     if (target.thing) noteDesk();
     placeTap = target.ground ? workPlaceAt({ x: target.ground.x * 2, z: target.ground.y * 2 }) : null;
     emit({ type: 'sound', sound: 'tap' });
     if (hero().fall) return;
+    // At a mat only the round stick stands the child up (#232: children tapped at the place where the arrow of the box
+    // was, and walked off the mat, also in the yard of the king). Another touch makes a small sign.
+    if (works.sits() && !target.work) {
+      if (target.person && target.person === works.person()) works.help('hand');
+      else touchSign(target);
+      return;
+    }
     if (stepOut(() => tap(target))) return;
     standUp();
     if (inDays() && giftTap(target)) return;
@@ -9299,25 +9314,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (thing?.item) tapThing(thing, target.along ?? null);
       return;
     }
-    // The mat of a work (src/works): a touch chooses its things. A touch on its person asks for the line again, and
-    // a touch on another person ends the sitting: the child stands up and goes there.
+    // The mat of a work (src/works): a touch chooses its things.
     if (target.work && !holding()) {
       // The play diary hears that the touch chose a thing (the string goes to it): it is no dead touch.
       if (works.touch(target.work, { at: target.at ?? null, drop: target.drop ?? null })) emit({ type: 'chose', id: target.work });
       return;
-    }
-    if (works.sits()) {
-      if (target.person && persons().some((p) => p.entity === target.person) && !works.holds(target.person)) works.end(works.active(), 'away');
-      else {
-        if (target.person) works.help('hand');
-        else if (target.ground && !target.ground.goal && works.covers({ x: target.ground.x * 2, z: target.ground.y * 2 })) {
-          emit({ type: 'tapfx', x: target.ground.x, y: target.ground.y, h: groundY(target.ground.x, target.ground.y) });
-          return;
-        } else if (!target.ground) return;
-      }
-      if (target.person && works.sits()) return;
-      // A star, or the ground far from the mat: the child stands up and goes there.
-      if (target.ground) works.end(works.active(), 'away');
     }
     if (target.person && stories.waits()) return;
     // A sleeping animal flicks an ear, and sleeps on. Nothing more.
@@ -11108,6 +11109,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     else if (WORLD.has(type)) {
       // A tap on Nghé (a pet, with a heart) chooses her: next to the hero, the button shows the
       // ride, also with other things in reach (#60; not in a task, a raid, or a folk game).
+      if (type === 'pet' && cmd.id && works.sits()) { touchSign({ pet: cmd.id }); return; }
       if (type === 'pet' && cmd.id) {
         if (hero()?.riding === cmd.id) offAsked = state.tick + Math.round(OFF_ASK / STEP);
         chosen = { id: cmd.id, along: null };

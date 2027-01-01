@@ -45,7 +45,7 @@ export function nightOf(grade, rng) {
   }
   if (g === 4) {
     // Wood and water: the first time that the two come together.
-    const second = rng.next() < 0.5 ? [3, 4] : [2, 5];
+    const second = rng.next() < 0.4 ? [3, 4] : [2, 5];
     return [[2, 3], second].map(([a, b], i) => {
       const [wood, water] = i ? rng.shuffle([a, b]) : [a, b];
       return { n: 12, from: 0, need: [lcm(a, b)], act: 'both', water, wood, ask: { key: 'tet.noi.ask.both', params: { a: hours(wood), b: hours(water) } }, skill: 'math.multiples.common', level: 1 + i, fresh: i > 0 };

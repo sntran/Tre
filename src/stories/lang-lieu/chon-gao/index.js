@@ -12,7 +12,6 @@ const ID = 'chon-gao';
 const GRAIN = tetKey('hat', 1);
 const BROKEN = tetKey('hat', 0);
 const HALF = tetKey('hat', 2);
-const ASKS = 3; // so many presses with no touch on a sack bring the help
 const STILL = [4, 8]; // seconds with no act: he asks "enough?", and then a right row is a right row
 const SQUARE = { turn: Math.PI / 4 }; // straight to the picture
 const num = (n) => ({ key: `num.${n}` });
@@ -22,8 +21,7 @@ export function createChonGao(ctx) {
   const room = () => (run?.round.parts[0].rows === 2 ? WIDE : SMALL);
   const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: () => room().view, get mat() { return room().mat; }, lamps: PLACES.lamps,
     light: [[0, 0, 12, 0.95, 0.6], [0, 8, 9, 0.85, 0.5]] });
-  const { put, drop, fly, say, begin, later, after } = table;
-  const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'mat', u: 0, v: 4 }], press: () => {} });
+  const { put, drop, fly, say, begin, wait, later, after } = table;
   const cheer = (id) => { const e = getEntity(ctx.world(), id); if (e) e.cheer = { t: 0, hops: 1, wave: false, hop: 0.35 }; };
 
   // ---------------------------------------------------------------- The rows
@@ -58,7 +56,7 @@ export function createChonGao(ctx) {
       row.v = rowV(run.rows.length, i);
       put(`cloth${i}`, tetKey('hang-gao', TEN, row.kind === 'good' ? 1 : 0), PLACES.row + ((TEN - 1) / 2) * PLACES.cell, row.v, SQUARE);
     }
-    for (const s of r.sacks.keys()) put(`sack${s}`, tetKey('bao-gao', s), PLACES.sack, two ? UNDER[s].v : rowOf(s).v, SQUARE);
+    for (const s of r.sacks.keys()) put(`sack${s}`, tetKey('bao-gao', s, r.sacks[s].size), PLACES.sack, two ? UNDER[s].v : rowOf(s).v, SQUARE);
     wait();
     if (short) {
       let time = 0;
@@ -106,8 +104,8 @@ export function createChonGao(ctx) {
     const left = () => [...grains.keys()].filter((i) => !done.has(i));
     const right = (i) => (grains[i] ? 'good' : 'broken');
     const nextOne = () => left().find((i) => two || grains[i]);
-    let row = 'good'; // the row of the last grain: a press goes on there
     let grain = null;
+    const rowSpots = () => run.rows.filter((r) => r.sack === p.sack).map((r) => ({ id: `row-${r.kind}`, u: PLACES.row + 4.5 * PLACES.cell, v: r.v, r: 1.3, fixed: true, thing: 'none' }));
     // The others of the ten go on with his sack at the same time, so that nobody waits.
     const place = (i, kind) => {
       const step = table.step();
@@ -122,7 +120,6 @@ export function createChonGao(ctx) {
         table.miss();
         return;
       }
-      row = kind;
       done.add(i);
       table.sound('put');
       lay(`h${i}`, rowOf(p.sack, kind), grains[i] ? GRAIN : BROKEN);
@@ -135,10 +132,10 @@ export function createChonGao(ctx) {
       next(p, time);
     };
     begin({
-      key: 'sort', act: 'sort', icon: 'hand-give', ask: two ? LINES.sort.two : LINES.sort.one, told: LINES.sort.help, show: () => `h${nextOne()}`,
+      key: 'sort', act: 'sort', icon: 'hand-give', keep: two, choices: () => (grain === null ? left().map((i) => ({ id: `h${i}` })) : rowSpots()), ask: two ? LINES.sort.two : LINES.sort.one, told: LINES.sort.help, show: () => `h${nextOne()}`,
       spots: () => [
         ...left().map((i) => ({ id: `h${i}`, u: at(i)[0], v: at(i)[1], r: 1.25, name: grains[i] ? LINES.name.good : LINES.name.broken })),
-        ...run.rows.filter((r) => r.sack === p.sack).map((r) => ({ id: `row-${r.kind}`, u: PLACES.row + 4.5 * PLACES.cell, v: r.v, r: 1.3, fixed: true, thing: 'none' })),
+        ...rowSpots(),
       ],
       // A touch on a grain and then on a row, or on more of the grain and the button: the hand says the row.
       pick(id, again) {
@@ -156,7 +153,9 @@ export function createChonGao(ctx) {
       press(id) {
         if (id.startsWith('row-')) return;
         const i = Number(id.slice(1));
-        place(i, table.step().helped && two ? right(i) : row); // with one row, a broken grain has no row
+        // With two rows the child says the row too: the button never does (#232).
+        if (two && !table.step().helped) { table.ask(); return; }
+        place(i, two ? right(i) : 'good'); // with one row, a broken grain has no row
       },
       next: () => { const i = nextOne(); const [u, v] = at(i); return grain === i ? { id: `row-${right(i)}`, at: cellAt(rowOf(p.sack, right(i)), 4.5) } : { id: `h${i}`, at: [u, v], drop: cellAt(rowOf(p.sack, right(i)), 4.5) }; },
     });
@@ -169,7 +168,7 @@ export function createChonGao(ctx) {
     const ask = () => (counted.size ? LINES.count.broken : LINES.count.ask);
     let busy = false;
     begin({
-      key: 'count', act: 'count', icon: 'look', ask: ask(), told: ask, show: () => `row-${rows.find((r) => !counted.has(r.kind))?.kind}`,
+      key: 'count', act: 'count', icon: 'look', one: true, ask: ask(), told: ask, show: () => `row-${rows.find((r) => !counted.has(r.kind))?.kind}`,
       spots: () => rows.filter((r) => !counted.has(r.kind)).map((r) => ({ id: `row-${r.kind}`, u: cellAt(r, 4.5)[0], v: r.v, r: 1.3, fixed: true, thing: r.ids[0] })),
       pick(id) { this.press(id); return true; },
       press(id) {
@@ -220,7 +219,7 @@ export function createChonGao(ctx) {
       if (table.step().helped || fit === 'over') while (have() > sack.cells) back();
     }
     begin({
-      key: 'lay', act: 'put', icon: 'hand-give', ask: [LINES.lay.ask, params], askAt: `sack${p.sack}`, of: `sack${p.sack}`, told: [LINES.lay.help, params], keep: true, still: check, right: () => have() === sack.cells,
+      key: 'lay', act: 'put', icon: 'hand-give', ask: [LINES.lay.ask, params], askAt: `sack${p.sack}`, of: `sack${p.sack}`, told: [LINES.lay.help, params], now: () => (row.ids.length ? 'heap' : null), choices: () => [{ id: 'heap' }, { id: 'halves' }].slice(0, half ? 2 : 1), keep: true, still: check, right: () => have() === sack.cells,
       show: () => (sack.cells - have() === 0.5 ? 'halves' : 'heap'),
       spots: () => [
         { id: 'heap', u: PLACES.heap[0], v: PLACES.heap[1], r: 1.9, name: LINES.name.good }, ...(half ? [{ id: 'halves', u: PLACES.half[0], v: PLACES.half[1], r: 1.7, name: LINES.name.half }] : []),
@@ -293,22 +292,22 @@ export function createChonGao(ctx) {
       if (fit === 'over') while (n > need) back();
     }
     begin({
-      key: 'more', act: 'put', icon: 'hand-give', ask: LINES.more.ask, askAt: last(long), told: LINES.more.help, keep: true, still: check, right: () => n === need,
-      show: () => 'long',
+      key: 'more', act: 'put', icon: 'hand-give', ask: LINES.more.ask, askAt: last(long), told: LINES.more.help, now: () => (n ? (long.ids.length ? 'long' : 'host') : null), choices: () => [{ id: last(long) }], keep: true, still: check, right: () => n === need,
+      // All that is too much lies in the bowl (or the whole row, from a child who only presses): now he looks at it.
+      show: () => (n < need && long.ids.length ? 'long' : 'host'),
       spots: () => [
         ...(long.ids.length ? [{ id: 'long', u: cellAt(long, long.ids.length - 1)[0], v: long.v, r: 1.3, thing: last(long) }] : []),
         { id: 'bowl', u: PLACES.bowl[0], v: PLACES.bowl[1], r: 1.8, fixed: true, name: LINES.name.bowl }, { id: 'host', who: table.person(), u: PLACES.host[0], v: PLACES.host[1], up: 2, r: 2.6 },
       ],
       pick(id) { if (id !== 'long') { if (n) check(); else say(LINES.more.ask); return true; } return false; },
       pull(id) { if (id !== 'long') return false; take(); return true; },
-      press() { if (table.step().helped && n >= need) return check(); take(); },
+      press(id) { if (id === 'host' || (table.step().helped && n >= need)) return check(); take(); },
       next: () => (n >= need ? { id: 'host', at: PLACES.host } : { id: 'long', at: cellAt(long, long.ids.length - 1), drop: PLACES.bowl }),
     });
   }
 
   // ---------------------------------------------------------------- The choice, and the cake
   function choose(p) {
-    let asked = 0;
     const out = new Set();
     const sacks = () => [...run.round.sacks.keys()].filter((s) => !out.has(s));
     const at = (s) => [PLACES.sack, table.thing(`sack${s}`)?.v ?? 0];
@@ -348,18 +347,11 @@ export function createChonGao(ctx) {
     }
     function open() {
       begin({
-        key: 'choose', act: 'give', icon: 'hand-give', ask: LINES.choose.ask, told: LINES.choose.help, show: () => `sack${run.round.best}`,
+        key: 'choose', act: 'give', icon: 'hand-give', ask: LINES.choose.ask, question: LINES.choose.touch, told: LINES.choose.help, show: () => `sack${run.round.best}`,
         spots: () => [...sacks().map((s) => ({ id: `sack${s}`, u: at(s)[0], v: at(s)[1], r: 1.6, name: LINES.name.sack })), ...sacks().map((s) => ({ id: `row${s}`, u: PLACES.row + 4.5 * PLACES.cell, v: rowOf(s).v, r: 1.2, thing: `sack${s}`, fixed: true, name: LINES.name.sack }))],
         goal: (id) => (/^sack/.test(id) ? { id: 'here', u: room().cake[0], v: room().cake[1], r: 3 } : null),
-        press(id, { chose }) {
-          const step = table.step();
-          if (!chose && !step.helped) {
-            step.idle = 0;
-            asked += 1;
-            if (asked >= ASKS) table.help();
-            else say(LINES.choose.touch);
-            return;
-          }
+        choices: () => sacks().map((s) => ({ id: `sack${s}` })),
+        press(id) {
           take(Number(id.replace(/\D+/, '')));
         },
       });
@@ -385,6 +377,7 @@ export function createChonGao(ctx) {
     act: (add, reach) => table.act(add, reach),
     targets: () => table.targets(),
     marks: () => table.marks(),
+    glows: () => table.glows(),
     lights: () => table.lights(),
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),

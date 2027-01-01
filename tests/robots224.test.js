@@ -37,8 +37,14 @@ test('a child stands up while the guest still comes, and a talk with bà brings 
   s.command({ type: 'hands' }); // the mat of the evening: the supper of bà
   run(1);
   assert.equal(s.workState('lang-khach')?.key, 'comes');
+  // A touch on a person who has no job here is a small sign, and only the round stick stands the child up (#232).
   s.command({ type: 'tap', target: { person: 'npc:fisher' } });
-  run(4);
+  run(1);
+  assert.ok(s.workState('lang-khach').sits);
+  s.command({ type: 'move', id: 'hero', dx: 1, dz: 1 });
+  run(1.5);
+  s.command({ type: 'stop', id: 'hero' });
+  run(0.5);
   assert.ok(!s.workState('lang-khach').sits);
   for (let i = 0; i < 8 && !s.workState('lang-khach').sits; i++) {
     s.command({ type: 'tap', target: { person: 'npc:grandma' } });

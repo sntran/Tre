@@ -101,6 +101,9 @@ test('the rounds of each grade: the strings of the help are fair, and each one h
   }
 });
 
+// The child chooses a piece by a touch, and then each press gives one more (#232: a press with no choice gives nothing).
+const takePiece = (g) => g.tap(g.s.workTargets().find((q) => /^piece/.test(q.id)).id);
+
 test('each grade with fingers only: first tries, and at most 25 touches', async () => {
   for (let grade = 0; grade <= 5; grade++) {
     const g = await open(grade);
@@ -112,6 +115,7 @@ test('each grade with fingers only: first tries, and at most 25 touches', async 
       for (let k = 0; k < 2; k++) {
         g.until(() => ['give', 'lay'].includes(g.st().part) && g.st().count === 0);
         const leaf = g.st().part === 'lay';
+        takePiece(g);
         while (g.st().count < g.st().need) g.press();
         // The bowl goes to the person by a touch. The leaf that is full is asked for, and one press gives it (#231).
         if (leaf) { g.until(() => g.st().part === 'portion'); g.press(); } else g.tap(g.st().goal);
@@ -289,12 +293,16 @@ test('grade 3: the person who gets too many gives them back, and the voice says 
   pull(g);
   g.until(() => g.st().part === 'give');
   g.press();
+  assert.equal(g.st().count, 0, 'a press with no choice gives no piece (#232)');
+  takePiece(g);
+  g.press();
   g.press();
   assert.equal(g.said(LINES.part), 0);
   g.tap(g.st().goal);
   assert.equal(g.said(LINES.over), 1);
   g.until(() => g.st().count === 0);
   g.run(2);
+  takePiece(g);
   g.press();
   g.tap(g.st().goal);
   const e = g.heard.find((x) => x.textKey === LINES.part);

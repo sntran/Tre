@@ -7,6 +7,7 @@ export const matWork = (table, own = {}) => ({
   act: (add, reach) => table.act(add, reach),
   targets: () => table.targets(),
   marks: () => table.marks(),
+  glows: () => table.glows(),
   lights: () => table.lights(),
   touch: (id, o) => table.touch(id, o),
   drag: (from, to) => table.drag(from, to),
