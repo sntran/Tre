@@ -18,7 +18,7 @@ const AT = Object.freeze({ child: [-4.4, 1.6], host: [4.4, 1.6], look: [0, 8], f
 const TALL = 8.4;
 const VIEW = Object.freeze([[-8.4, -2], [8.4, -2], [0, -13, TALL], [0, 8.4]]);
 const TALK = Object.freeze([[-6.4, 2], [6.4, 2], [0, -13, TALL], [0, 6]]);
-const GREAT = Object.freeze([[-9.2, -12], [9.2, -12], [0, -13, TALL], [0, 6]]);
+const GREAT = Object.freeze([[-9.8, -12], [9.8, -12], [0, -13, TALL], [0, 6]]);
 const SILENT = 3.4; // seconds with no music and no word
 // The four things that the child shows, in the order of the making: { the work, how it opens, what the king says }.
 const L = 'lang.king';

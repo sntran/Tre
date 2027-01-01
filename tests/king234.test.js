@@ -63,6 +63,8 @@ test('the paper covers the picture when the world changes to the dream, and noth
     return until?.() ?? false;
   });
   g.work('giac-mo', () => g.s.workState('giac-mo')?.key === 'riddle');
+  // The button is the bubble of the one who asks.
+  assert.deepEqual([g.s.action()?.act, g.s.action()?.target], ['ask', 'giac-mo:person-of-light']);
   // Both stand, look up, and show their faces.
   for (const id of ['hero', 'npc:lang-lieu']) {
     const e = getEntity(g.s.state, id);

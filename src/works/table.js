@@ -721,6 +721,8 @@ export function createTable(ctx, o) {
     step = null;
     timers = [];
   }
+  // The one who asks has the mark of the button: the person of the mat, or the speaker of the question (#234).
+  const asker = () => { const q = question(); return (Array.isArray(q) ? q[2] : null) ?? o.person; };
   // The acts of the big button.
   function act(add, reach) {
     if (!on || !step) return;
@@ -732,7 +734,7 @@ export function createTable(ctx, o) {
     const s = spotNow();
     // With no choice the button is the bubble of the person who asks. With nothing to choose there is no button.
     if (!s) {
-      if (question() && spotsNow().length) add({ act: 'ask', icon: 'talk', target: o.person, at: { ...h.position }, rank: -20, run: press }, reach + 4);
+      if (question() && spotsNow().length) add({ act: 'ask', icon: 'talk', target: asker(), at: { ...h.position }, rank: -20, run: press }, reach + 4);
       return;
     }
     const icon = typeof step.icon === 'function' ? step.icon(s.id) : step.icon;
