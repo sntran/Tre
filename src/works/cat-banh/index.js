@@ -521,10 +521,11 @@ export function createCat(ctx) {
     };
     begin({
       key: o.key, act: 'give', icon: 'hand-move', ask: o.ask, now: () => (now.length && rest().length ? pieceSpot(rest()[0]).id : null), choices: () => rest().map(pieceSpot), told: o.told, goal: o.goal,
-      spots: () => [...rest().map(pieceSpot), o.goal()],
+      spots: () => [...rest().map(pieceSpot), o.goal(), ...(o.person ? [o.person()] : [])],
+      ...(o.person ? { takers: () => [o.goal(), o.person()] } : {}),
       show: () => (now.length === o.need || !rest().length ? o.goal().id : pieceSpot(rest()[0]).id),
       pick(id) {
-        if (id === o.goal().id) { if (!hold) end(); return true; }
+        if (id === o.goal().id || id === o.person?.().id) { if (!hold) end(); return true; }
         return false;
       },
       press(id) {
@@ -542,14 +543,23 @@ export function createCat(ctx) {
     const need = round.gives[k];
     const who = Object.keys(run.host?.give ?? LINES.give)[k];
     const seat = run.names.indexOf(who);
-    put(`bowl${seat}`, 'tet:bowl', ...run.seats[seat].bowl);
+    // The bowl stands in front of the cake, where a finger finds it, and goes to the person with the pieces (#236: the bowl
+    // of bà was behind the cake, and nobody could touch it).
+    const own = run.seats[seat];
+    put(`bowl${seat}`, 'tet:bowl', ...own.bowl);
+    run.seats = run.seats.map((q) => (q === own ? { ...own, bowl: LAY } : q));
+    fly(`bowl${seat}`, ...LAY, { t: 0.5, arc: 2 });
     run.given ??= [];
     countPart(round, {
       key: 'give', need, who: run.people[seat], level: 1 + k, ask: [(run.host?.give ?? LINES.give)[who], { p: fraction(need) }, run.people[seat]], told: [LINES.help.give, { p: fraction(need) }], short: LINES.short, over: LINES.over,
       goal: () => ({ id: `bowl${seat}`, u: run.seats[seat].bowl[0], v: run.seats[seat].bowl[1], r: 2, look: 'tet:bowl' }),
+      person: () => ({ id: 'to', who: run.people[seat], u: own.at[0], v: own.at[1], up: 2, r: 2.6 }),
       move: (i, n) => toBowl(i, seat, n), place: () => run.seats[seat].bowl,
       done(now) {
         wait();
+        run.seats = run.seats.map((q, i) => (i === seat ? own : q));
+        fly(`bowl${seat}`, ...own.bowl, { t: 0.6, arc: 2 });
+        for (const [n, i] of now.entries()) toBowl(i, seat, n);
         table.sound('win');
         say(LINES.part, { p: { key: `tet.frac.up.${need}` } });
         run.dealt ??= run.people.map(() => []);

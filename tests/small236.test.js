@@ -17,6 +17,7 @@ import { dogFine } from '../src/world/fine.js';
 import { storyOn } from '../src/stories/index.js';
 import { village, childAfter, playTo } from './lang-child.js';
 import { storyStars } from '../src/core/stars.js';
+import { playHand } from '../tools/robot/hand.mjs';
 import { inSafe, figureBox, viewSize } from '../src/world/view.js';
 
 const dict = { vi: load('i18n/vi.json'), en: load('i18n/en.json') };
@@ -335,4 +336,24 @@ test('the star of the seed bed has a place on the screen, also when the picture 
     assert.equal(star?.id, 'lang:lua');
     for (const k of ['x', 'y', 'h']) assert.ok(Number.isFinite(star[k]), `${none}: ${k} is ${star[k]}`);
   }
+});
+
+test('the bowl of the person who asks for a portion stands before the cake, and the person takes the piece too', async () => {
+  const seen = { bowl: 0, hidden: 0 };
+  for (const way of ['press', 'touch', 'place', 'pull']) {
+    const r = await playHand('cat-banh', 3, { way, look: (s, e) => {
+      if (e || s.workState('cat-banh')?.part !== 'give') return;
+      const all = Object.values(s.state.entities);
+      const bowl = all.find((x) => /^cat-banh:bowl\d/.test(x.id) && s.workTargets().some((t) => x.id.endsWith(`:${t.id}`)));
+      if (!bowl) return;
+      // The pieces of the cake that still lie on the mat, seen from the camera.
+      const near = (q) => q.position.x * Math.sin(Math.PI / 4) + q.position.z * Math.cos(Math.PI / 4);
+      const cake = all.filter((x) => /^cat-banh:piece\d/.test(x.id) && Math.hypot(x.position.x - bowl.position.x, x.position.z - bowl.position.z) > 2);
+      seen.bowl += 1;
+      if (cake.some((x) => near(x) > near(bowl))) seen.hidden += 1;
+    } });
+    assert.ok(r.done, way);
+  }
+  assert.ok(seen.bowl > 8, JSON.stringify(seen));
+  assert.ok(seen.hidden <= seen.bowl / 4, `only while it comes: ${JSON.stringify(seen)}`);
 });
