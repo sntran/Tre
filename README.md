@@ -8,10 +8,19 @@ In Tre, an ordinary child walks through the old stories of Vietnam, helps the he
 
 For children from kindergarten to grade 5. In Vietnamese and in English.
 
-| | |
-| --- | --- |
-| <img src="art/story/village.jpg" width="300" alt="The child and Nghé in the village"><br>The village of the child | <img src="art/story/giong.jpg" width="300" alt="Thánh Gióng and the iron horse in the battle"><br>The battle of Thánh Gióng |
-| <img src="art/story/dream.jpg" width="300" alt="Lang Liêu and the old woman of his dream"><br>The dream of Lang Liêu | <img src="art/story/tet.jpg" width="300" alt="The morning of Tết in the yard of bà"><br>The morning of Tết |
+<table>
+  <tr>
+    <td align="center"><img src="art/story/village.jpg" width="300" alt="The child and Nghé in the village"><br>The village of the child</td>
+    <td align="center"><img src="art/story/giong.jpg" width="300" alt="Thánh Gióng and the iron horse in the battle"><br>The battle of Thánh Gióng</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="art/story/dream.jpg" width="300" alt="Lang Liêu and the old woman of his dream"><br>The dream of Lang Liêu</td>
+    <td align="center"><img src="art/story/crown.jpg" width="300" alt="King Hùng gave his crown to Lang Liêu"><br>The crown of King Hùng</td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="art/story/tet.jpg" width="300" alt="The morning of Tết in the yard of bà"><br>The morning of Tết</td>
+  </tr>
+</table>
 
 The game has no ads, no accounts, no cookies, and no analytics. All data stays on the device.
 

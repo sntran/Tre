@@ -92,7 +92,7 @@ test('a link to the game has a card in two languages with a picture of 1200 × 6
 test('the README shows the game first: the card, one sentence, the link, and the pictures, and then the technical part', () => {
   const md = read('README.md');
   const at = (x) => { const i = md.indexOf(x); assert.ok(i >= 0, x); return i; };
-  const order = [at('art/card.jpg'), at('**[Play'), at('art/story/village.jpg'), at('art/story/giong.jpg'), at('art/story/dream.jpg'), at('art/story/tet.jpg'), at('## Test')];
+  const order = [at('art/card.jpg'), at('**[Play'), at('art/story/village.jpg'), at('art/story/giong.jpg'), at('art/story/dream.jpg'), at('art/story/crown.jpg'), at('art/story/tet.jpg'), at('## Test')];
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   at('For children from kindergarten to grade 5.');
   for (const m of md.matchAll(/src="(art\/[^"]+)"/g)) assert.ok(existsSync(new URL(`../${m[1]}`, import.meta.url)), m[1]);
