@@ -6,7 +6,7 @@
 // - a thing of a task never goes to the ground when a place for it was in reach at the press;
 // - a person never says the same line more than three times in a row with no try of the child
 //   (a commit) between (#45), except a help that the child asked for with a wave (#105);
-// - a tap on a cell that the hero can walk to moves the hero;
+// - a tap on a cell that the hero can walk to moves the hero; at a mat the child stays, and the tap makes a sign (#232);
 // - when a task starts, its person, heap, and places fit on a phone held upright with the camera of
 //   the game (the focus led toward the work, src/world/view.js);
 // - the hero never stands on the cell of the person at the start of a talk.
@@ -89,13 +89,19 @@ export function playRestless(session, { steps = 240, seed = 1, repeats = 3 } = {
         const before = { ...c };
         const reach = free && findPath(session.tileMap, { x: Math.floor(c.x), y: Math.floor(c.y) }, { x: Math.floor(x), y: Math.floor(y) }, { maxNodes: 4000 });
         const seen = [];
-        const offSeen = process.env.RESTLESS_DEBUG ? session.listen((ev) => seen.push(ev.type + (ev.id ? `:${ev.id}` : ''))) : () => {};
+        const offSeen = session.listen((ev) => seen.push(ev.type + (ev.id ? `:${ev.id}` : '')));
+        const atMat = session.workSits();
         send({ type: 'tap', target });
         const route = JSON.stringify(hero().route?.points?.slice(0, 2) ?? null);
         for (let i = 0; i < 45; i++) tick();
         offSeen();
         const after = cellOf();
-        if (reach && reach.length > 2 && !hero().riding && !session.screen && Math.hypot(after.x - before.x, after.y - before.y) < 0.2) broken.add(process.env.RESTLESS_DEBUG ? `a tap on a cell that the hero can walk to does not move the hero: ${JSON.stringify({ before, x, y, carry: session.carried(), route, seen: seen.slice(0, 12), fall: hero().fall ?? null, intent: hero().intent ?? null, solids: session.state.entities.filter((e) => e.solid && e.position && Math.hypot(e.position.x - hero().position.x, e.position.z - hero().position.z) < 6).map((e) => `${e.id} ${JSON.stringify(e.solid)} ${e.position.x.toFixed(1)},${e.position.z.toFixed(1)}`), hp: [hero().position.x.toFixed(2), hero().position.z.toFixed(2)] })}` : 'a tap on a cell that the hero can walk to does not move the hero');
+        // At a mat only the round stick stands the child up (#232): a touch on the ground makes a small sign, and the
+        // child stays at the work.
+        if (atMat && free) {
+          if (!seen.includes('tapfx')) broken.add('a tap on the ground at a mat gives no sign');
+          if (session.workSits() && Math.hypot(after.x - before.x, after.y - before.y) > 0.2) broken.add('a tap on the ground moves the child at a mat');
+        } else if (reach && reach.length > 2 && !hero().riding && !session.screen && Math.hypot(after.x - before.x, after.y - before.y) < 0.2) broken.add(process.env.RESTLESS_DEBUG ? `a tap on a cell that the hero can walk to does not move the hero: ${JSON.stringify({ before, x, y, carry: session.carried(), route, seen: seen.slice(0, 12), fall: hero().fall ?? null, intent: hero().intent ?? null, solids: session.state.entities.filter((e) => e.solid && e.position && Math.hypot(e.position.x - hero().position.x, e.position.z - hero().position.z) < 6).map((e) => `${e.id} ${JSON.stringify(e.solid)} ${e.position.x.toFixed(1)},${e.position.z.toFixed(1)}`), hp: [hero().position.x.toFixed(2), hero().position.z.toFixed(2)] })}` : 'a tap on a cell that the hero can walk to does not move the hero');
       } else if (r < 0.6) {
         // A press of the big button with no walk first.
         const targets = session.targets();
