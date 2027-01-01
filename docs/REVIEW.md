@@ -1746,3 +1746,54 @@ The words of the hand that shows how (first press), the healer who points at the
 | `tet.frac.1.2` | nửa | one half |
 | `tet.frac.1.3` | một phần ba | one third |
 | `tet.frac.2.3` | hai phần ba | two thirds |
+
+## The first page and the page for the parents (#238)
+
+The greetings of the friends on the first page, the page for the parents, and the card of a link.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `title.who.hero` | Bạn nhỏ | The child |
+| `title.who.grandma` | Bà | Bà |
+| `title.who.nghe` | Nghé | Nghé |
+| `title.who.chicken` | Gà | The chicken |
+| `title.who.giong` | Gióng | Gióng |
+| `title.who.lang-lieu` | Chàng Liêu | Liêu |
+| `title.who.song` | Sóng | Sóng |
+| `title.who.peach` | Hoa đào | Peach blossom |
+| `title.who.duckling` | Vịt con | The duckling |
+| `title.hi.duckling` | Cạp cạp! Cạp cạp! | Quack, quack! |
+| `title.hi.hero` | Mình đi chơi nào! | Come on, let's go and play! |
+| `title.hi.grandma` | Cháu đấy à? Vào đây với bà. | Is that you, dear? Come and sit with me. |
+| `title.hi.nghe` | Nghé ọ! Nghé ọ! | Moo! Moo! |
+| `title.hi.chicken` | Cục ta cục tác! | Cluck, cluck, cluck! |
+| `title.hi.giong` | Chào bạn! Làng mình vẫn khỏe chứ? | Hello, friend! Is our village well? |
+| `title.hi.lang-lieu` | Em đấy à? Bếp nhà ta còn ấm lắm. | Is that you? My kitchen is still warm. |
+| `title.hi.song` | Bì bõm! Xuống sông chơi với Sóng đi! | Splash! Come and play in the river with me! |
+| `title.hi.peach` | Hoa đào nở rồi, Tết đến rồi! | The peach trees are in flower. Tết is here! |
+| `about.what` | Tre là trò chơi kể lại truyện xưa của nước ta. Con sống trong làng, giúp mọi người, và đi cùng các anh hùng. Con học toán bằng đôi tay: đếm, bó, chia, đo và cắt. | Tre is a game that tells the old stories of Vietnam again. Your child lives in a village, helps its people, and walks with its heroes. Your child learns math with both hands: to count, to bundle, to share, to measure, and to cut. |
+| `about.who.title` | Dành cho ai | Who it is for |
+| `about.who` | Trẻ từ mẫu giáo đến lớp 5. Cả trò chơi có tiếng Việt và tiếng Anh. | Children from kindergarten to grade 5. The whole game is in Vietnamese and in English. |
+| `about.time.title` | Chơi bao lâu | How long one play takes |
+| `about.time` | Một ngày trong làng dài khoảng 8 phút. Con nghỉ lúc nào cũng được, lần sau chơi tiếp từ đó. | One day in the village takes about 8 minutes. Your child can stop at any moment and goes on from there the next time. |
+| `about.learn.title` | Mỗi truyện, con học gì | What a child learns in each story |
+| `about.story.giong` | Thánh Gióng | Thánh Gióng |
+| `about.story.lang-lieu` | Lang Liêu | Lang Liêu |
+| `about.learn.giong` | gom thành chục, chia đều, đo và ước lượng khi cả làng giúp Gióng. | to make tens, to share equally, to measure, and to estimate, while the whole village helps Gióng. |
+| `about.learn.lang-lieu` | hàng và cột, hình khối, thời gian và phân số quanh nồi bánh chưng. | rows and columns, shapes, time, and fractions around the pot of bánh chưng. |
+| `about.true.title` | Chuyện nào thật, chuyện nào kể | What is true and what is a legend |
+| `about.true.legend` | Dấu này là truyện kể, như ngựa sắt bay lên trời. | This seal is for a story that people tell, such as the iron horse that flies to the sky. |
+| `about.true.history` | Dấu này là chuyện có thật, có sách vở hoặc đồ vật làm chứng. | This seal is for what is true, with books or old things that show it. |
+| `about.free.title` | Không mất tiền | It costs nothing |
+| `about.free` | Không có quảng cáo, không bán gì, không cần tài khoản. | There are no ads, nothing to buy, and no account. |
+| `about.home.title` | Thêm Tre vào màn hình chính | Put Tre on the home screen |
+| `about.home` | Lần sau con mở nhanh hơn, và chơi được cả khi không có mạng. | Then it opens faster, and your child can play with no network. |
+| `about.home.apple` | iPhone, iPad: mở bằng Safari, chạm nút Chia sẻ, rồi chọn “Thêm vào Màn hình chính”. | iPhone, iPad: open it in Safari, touch the Share button, and choose “Add to Home Screen”. |
+| `about.home.android` | Android: mở bằng Chrome, chạm nút ba chấm, rồi chọn “Thêm vào màn hình chính”. | Android: open it in Chrome, touch the button with three dots, and choose “Add to Home screen”. |
+| `about.home.computer` | Máy tính: mở bằng Chrome, bấm nút ba chấm, “Truyền, lưu và chia sẻ”, rồi “Cài đặt trang dưới dạng ứng dụng”. | Computer: open it in Chrome, click the three dots, “Cast, save, and share”, and then “Install page as app”. |
+| `about.made.title` | Ai làm ra Tre | Who made Tre |
+| `about.made` | Sơn Trần-Nguyễn làm Tre cho trẻ em Việt Nam ở khắp nơi. | Sơn Trần-Nguyễn makes Tre for Vietnamese children everywhere. |
+| `about.write` | Viết cho tôi trên trang của dự án | Write to me on the page of the project |
+| `about.open` | Mở phần có khóa | Open the locked part |
+| `about.picture.dream` | Giấc mơ của Lang Liêu | The dream of Lang Liêu |
+| `about.picture.crown` | Vua Hùng trao mũ cho Lang Liêu | King Hùng gives the crown to Lang Liêu |

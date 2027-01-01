@@ -520,3 +520,11 @@ I made these choices alone, because the release did not wait. Each one says what
 251. **The red paper** opens with the first touch and shows a page. After that it lies beside the child and opens again at each touch, until the yard is over. The page is in the notebook behind the pages of the ends. Is this the right place?
 252. **The cut of Tết** has its own numbers now: two cakes for four people (K), for six (grade 1), for eight (grade 2), three cakes for four (grade 3), two for three (grade 4), and two for three and then for eight (grade 5). Before the king, grades 4 and 5 cut three cakes for four and for eight people, and two cakes for three people have thirds, which are new. Is this "the next level", or is it easier?
 253. **Three evenings, then another job.** A job that gives way after three evenings can come back on a later day, as each other job. The child hears no word about it. Must the person say "Để hôm khác cũng được"?
+
+## Choices for the first page (#238)
+
+254. **Who stands there.** With more than one child on the device, the picture shows the friends of the child who played last. A new child on the same device sees them too, until the new child plays. Is this right, or must the page be empty for each new child?
+255. **The bamboo counts stories.** The story of Gióng is one section and the story of Lang Liêu is the next one. The exam of the time of Gióng adds no section, because the story has it. An exam of a later time adds one. Is this the promise that you want?
+256. **A touch on the pot of Tết** opens the evening with bà, as the button "Tết ở sân nhà bà" does. All other friends only greet. Is it clear that the pot is a door?
+257. **Your name and the way to write.** The page for the parents says that you make Tre, and it links to the issues of the project. It does not show an email address. Many parents have no account there. Which address may I show?
+258. **The line of the first page** ("Anh hùng nào cũng bắt đầu từ nhỏ.") is on the card of the link too. The card has the two languages together, because one link has only one card. Is this too much text for a small card?

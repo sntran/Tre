@@ -397,3 +397,11 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - **The page is a picture of the game.** The same figures and things stand on one flat stage before a light sun, with a culm of bamboo on each side. The child is in the middle with its own clothes, and the cake is the largest thing. The picture has one light and no moving part, so it can become an image file.
 - **The rice** (`lua` in `src/world/kingthings.js`) has six looks: the grains on the mud, and then one look for each morning. It is taller each time, and on the fifth morning it is gold and bends. The bed lies a little over the water, so that one sees the grains.
 - **The red paper** lies on both hands of Lang Liêu, and then beside the child.
+
+## The first page (#238)
+
+- `src/world/titlescene.js` has the whole picture as data: the land, the sun of the drum with 14 rays, the bamboo, and the place of each friend. The land, the sun, and the bamboo are SVG, so they come with the page. The friends are small pictures of the voxel figures, and they come when the renderer is ready.
+- A new story adds its friend with one line in `TITLE_FRIENDS` (`when`: the flag of the end of the story) and its section in `src/core/bamboo.js`.
+- `src/main.js` loads only the first page (fewer than 40 small files). Then it loads the game behind the page (`src/start.js`). A touch on the large button before the game is ready waits for it.
+- A phone that stands has the picture over the buttons. A tablet or a computer that lies has the picture at the left and the buttons at the right. The large button is never under the picture.
+- `art/card.jpg` (1200 × 630) is the card of a link to the game: the same scene with all friends, and the word "Tre". `art/story/*.jpg` are frames of the game with no buttons, for the README and for the page for the parents. Make them again when the look of these scenes changes.
