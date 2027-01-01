@@ -157,7 +157,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The acts of the child at a work or in a raid, one number for each. Each line of a bubble has the number of the act
   // before it, so that the voice never judges an old act (#237, src/core/bubblevoice.js).
   let deeds = 0;
-  const deed = () => { deeds += 1; emit({ type: 'deed', n: deeds }); };
+  const deed = () => { deeds += 1; wayLost.touches = 0; wayLost.tick = state.tick; emit({ type: 'deed', n: deeds }); };
+  // A child who does not know the way (#241: twelve touches in the river at the bridge, no face at the edge, an empty button,
+  // and a hand with nobody there): LOST_STILL seconds with no act and no walk, or LOST_TOUCHES touches with no act that counts.
+  const LOST_STILL = 8; // seconds
+  const LOST_TOUCHES = 5;
+  const wayLost = { touches: 0, tick: 0 };
+  const lost = () => wayLost.touches >= LOST_TOUCHES || (state.tick - wayLost.tick) * STEP >= LOST_STILL;
   const emit = (event) => {
     // A raid with its own coach has its own words for some lines (#225: Lang Liêu says "em").
     const fight = state && event.type === 'open' && event.textKey ? raidEnt()?.raid : null;
@@ -7719,9 +7725,28 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // STAR_WAIT seconds, the way of the story shows again (#203: at the pots of bà lang no star showed).
   function starsOff() {
     const here = walkWork() ?? workHere();
+    if (here === 'bridge' && lost()) return null;
     if (here === 'puzzle') return puzzles.working() ? here : null;
     if (here !== 'bridge' && here !== 'folk' && !String(here).startsWith('event')) return here;
     return (state.tick - Math.max(tapTick, lastDone?.tick ?? -Infinity, sideAt(here))) * STEP < STAR_WAIT ? here : null;
+  }
+  // The hand shows the way when nobody can come and help (#241: "Cháu thử trước đã, để xem nào", and nobody was there): at no
+  // work, or at a work whose person is out of sight while the child did nothing at it yet.
+  const HELPER_SEEN = 30; // half blocks
+  function asksWay() {
+    if (practice || raidOn() || works.sits() || playing() || holding() || !goalOfNow(data, cond())) return false;
+    const key = mentoring.activeKey();
+    if (!key) return lost() && !starsOff();
+    if (mentoring.acted(key)) return false;
+    const e = getEntity(state, mentoring.personOf(key));
+    return !e?.position || e.hidden || distHb(e.position, hero().position) > HELPER_SEEN;
+  }
+  function showWay() {
+    if (!asksWay()) return false;
+    wayLost.touches = LOST_TOUCHES;
+    log('ask', { task: 'way', when: 'before', move: 'show' });
+    emit({ type: 'way' });
+    return true;
   }
   // The tick when the hero came to a side work.
   let side = { key: null, at: 0 };
@@ -9218,13 +9243,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   let glowing = [];
   // A person with a star waits (#237: "Bà walks away! I press talk and she says nothing."): while the child is near, this
   // person stands still and turns to the child (src/core/world/systems/schedule.js). Each star of a person, also one of the day.
-  const STAR_WAIT = 16; // half blocks: eight cells
+  const STAND_NEAR = 16; // half blocks: eight cells
   function starPeopleWait() {
     if (state.tick % 8 || raidOn() || practice || restNow()) return;
     const step = goalOfNow(data, cond())?.step;
     for (const tg of step ? [{ npc: step.target }, ...(step.targets ?? [])] : []) {
       const e = !tg.unless || !profile.flags[tg.unless] ? getEntity(state, tg.npc ? `npc:${tg.npc}` : tg.entity ?? '') : null;
-      if (e?.schedule && !e.hidden && e.position && distHb(e.position, hero().position) < STAR_WAIT) e.schedule.waits = state.tick;
+      if (e?.schedule && !e.hidden && e.position && distHb(e.position, hero().position) < STAND_NEAR) e.schedule.waits = state.tick;
     }
   }
   function updateCue() {
@@ -9242,11 +9267,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       setCue(glowing.filter((id) => getEntity(state, id) && !getEntity(state, id).item?.held));
       return;
     }
+    if (screen || busy) wayLost.touches = 0;
     if (screen || busy || raidOn() || hero().fall || (hero().motion?.speed ?? 0) > 0.5) {
+      wayLost.tick = state.tick;
       acted();
       return;
     }
-    idleT += STEP;
+    idleT = wayLost.touches >= LOST_TOUCHES ? CUE_IDLE : idleT + STEP;
     if (idleT >= CUE_IDLE) setCue(cueIds());
   }
   function cueIds() {
@@ -9399,6 +9426,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   function tap(target) {
     tapTick = state.tick;
+    wayLost.touches += 1;
     starWork = null;
     if (target.thing) noteDesk();
     placeTap = target.ground ? workPlaceAt({ x: target.ground.x * 2, z: target.ground.y * 2 }) : null;
@@ -11373,6 +11401,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       else if (!mentoring.activeKey() && puzzles.wave()) return;
       // Near the open rice for Gióng: the help of the rice, also with an event of the day near (#129).
       else if (riceWave()) return;
+      else if (showWay()) return;
       else mentoring.wave();
     }
     else if (type === 'jump') { if (folk.jump()) deed(); else jump(); }
@@ -11626,7 +11655,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The task with a mentor that the hero works on now (the view shows the wave), or null.
     get mentorTask() { return mentoring.activeKey(); },
     // A wave has an answer now: a task, a raid, or a folk game (#99).
-    get canWave() { return Boolean(mentoring.activeKey() || (raidOn() && !raidEnt().raid.result) || playing() || riddles.canWave() || puzzles.canWave() || riceNear()); },
+    get canWave() { return Boolean(mentoring.activeKey() || asksWay() || (raidOn() && !raidEnt().raid.result) || playing() || riddles.canWave() || puzzles.canWave() || riceNear()); },
     // The puzzles of the day (#104).
     puzzles,
     // The activities of Xóm Ruộng, and the place of a person of a job of the day (#205).

@@ -2340,6 +2340,8 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     tick,
     activeKey,
     // The person of a task (an entity id), or null.
+    // Did the child act at the task (a put, a try)?
+    acted: (key) => Boolean(tracks.get(key)?.acted || states.get(key)?.tried),
     personOf: (key) => defOf(key)?.person ?? null,
     // At the end of a task: the line of a bigger task for the next time, when a move raise came in
     // the task (#98), with the id of its person; else null. It is said one time.

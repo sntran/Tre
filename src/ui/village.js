@@ -2169,6 +2169,14 @@ export async function mountVillage(ctx, params = {}) {
         return;
       // The head of the hamlet points at a station: its star (or its arrow at the edge) pulses.
       case 'starPulse': starPulse = { id: ev.id, t: STAR_PULSE }; return;
+      // The hand shows the way (#241): the voice says it, and the face of the next step pulses, also at the edge.
+      case 'way': {
+        const m = markers().find((x) => x.main) ?? markers().find((x) => !x.side);
+        if (!m) return;
+        starPulse = { id: null, way: m.who ?? m.key, t: STAR_PULSE };
+        sayStar(m, true);
+        return;
+      }
       case 'workView':
         // An offer shows its things and does not turn the view (turn: false, #149).
         turnToWork(ev.points, ev.sight, ev.person, ev.key, { turn: ev.turn !== false });
@@ -2470,9 +2478,9 @@ export async function mountVillage(ctx, params = {}) {
   // The targets whose star said its line: a star says it one time (#163: "every single tap, it's
   // kind of annoying").
   const starSaid = new Set();
-  function sayStar(m) {
+  function sayStar(m, again = false) {
     const once = `${m.key}|${m.target ?? m.who ?? m.by ?? ''}`;
-    if (starSaid.has(once)) return;
+    if (starSaid.has(once) && !again) return;
     starSaid.add(once);
     const by = m.who ?? m.by ?? null;
     // A person with the name of another person (Gióng in the sky, #173: the voice said "Đi tìm
@@ -2531,7 +2539,7 @@ export async function mountVillage(ctx, params = {}) {
     const dt = (performance.now() - facePulse.t0) / 1000 - (FACE_FIRST + i * FACE_PACE);
     return dt >= 0 && dt < 1 ? 1 + 0.6 * Math.sin(Math.PI * dt) : 1;
   };
-  const pulseOf = (m) => (marksLine ? 1.15 + 0.2 * Math.sin(time * 6) : starPulse && m.id === starPulse.id ? 1 + 0.6 * Math.sin((Math.PI * starPulse.t) / STAR_PULSE) : namePulse(m));
+  const pulseOf = (m) => (marksLine ? 1.15 + 0.2 * Math.sin(time * 6) : starPulse && (starPulse.way ? (m.who ?? m.key) === starPulse.way : m.id === starPulse.id) ? 1 + 0.6 * Math.sin((Math.PI * starPulse.t) / STAR_PULSE) : namePulse(m));
   // The boxes of the controls (the stick and the buttons) on the screen, and of the hero: the marks
   // keep off them (src/world/marks.js, #53). The boxes of the buttons come again twice a second.
   let controlBoxes = [];
