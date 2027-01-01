@@ -6,7 +6,7 @@ import { createTable, LOW } from '../table.js';
 import { pieceKey } from '../../world/tetthings.js';
 import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, NGHE_AT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
 import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, linesAt, lyingAt, atMiddle, pullLine, pulledOff, farFrom } from './rules.js';
-import { TOP, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, leafKey, barOf, stringOf, onMat, onCake } from './view.js';
+import { TOP, LIE, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, leafKey, barOf, stringOf, onMat, onCake } from './view.js';
 
 const ID = 'cat-banh';
 const TOO_MANY = 3; // so many pieces more than the person asked for: the person stops the child
@@ -62,13 +62,13 @@ export function createCat(ctx) {
     dropAll('s');
     for (const [c, list] of run.strings.entries()) for (const [i, [a, b]] of list.entries()) {
       const s = stringOf(peg(c, a), peg(c, b));
-      put(`s${c}-${i}`, s.look, s.u, s.v, { up: TOP + i * 0.03, turn: s.turn });
+      put(`s${c}-${i}`, s.look, s.u, s.v, { up: LIE + i * 0.01, turn: s.turn });
     }
     drop('pale');
     const pale = paleNow();
     if (pale) {
       const s = stringOf(...pale.map((p) => peg(run.pale.c, p)), true);
-      put('pale', s.look, s.u, s.v, { up: TOP + 0.12, turn: s.turn });
+      put('pale', s.look, s.u, s.v, { up: LIE + 0.05, turn: s.turn });
     }
   }
 
@@ -239,10 +239,10 @@ export function createCat(ctx) {
         const [p, q] = [run.from, at].map(([u, v]) => [u, v + TOP * LOW]);
         if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.3) return true;
         const s = stringOf(p, q);
-        put('loose', s.look, s.u, s.v, { up: TOP + 0.15, turn: s.turn });
+        put('loose', s.look, s.u, s.v, { up: LIE + 0.08, turn: s.turn });
         const { c, off, line } = stringFor(round, run.from, at);
         run.shadow = line && off < 0 ? { c, line } : null;
-        if (run.shadow) { const w = stringOf(...line.map((k) => peg(c, k)), true); put('shadow', w.look, w.u, w.v, { up: TOP + 0.13, turn: w.turn }); } else drop('shadow');
+        if (run.shadow) { const w = stringOf(...line.map((k) => peg(c, k)), true); put('shadow', w.look, w.u, w.v, { up: LIE + 0.06, turn: w.turn }); } else drop('shadow');
         return true;
       },
       next: handNext,
@@ -347,7 +347,7 @@ export function createCat(ctx) {
   }
   // Two bowls with other pieces and as much cake (#231: "Some pieces were big and some tiny. It is not really fair"): the
   // two that look most different lay their pieces together on two leaves, and both make the same block.
-  const BARS = Object.freeze({ at: [[0, -3.2], [0, 2.4]], wide: 1.9, each: 0.3 });
+  const BARS = Object.freeze({ at: [[0, -2.4], [0, 6]], wide: 1.9, each: 0.3 });
   function even(shares, then) {
     const forms = shares.map((s) => s.map((i) => shapeOf(run.pieces[i].poly)));
     const apart = (a, b) => { const left = [...b]; return a.filter((x) => { const i = left.indexOf(x); if (i >= 0) left.splice(i, 1); return i < 0; }).length + left.length; };

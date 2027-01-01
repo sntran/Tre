@@ -4,7 +4,10 @@ import { tetKey, pieceKey, CUT_HIGH, UNIT } from '../../world/tetthings.js';
 import { pointOf, middleOf, SIDE } from './rules.js';
 
 const HALF = Math.SQRT1_2;
-export const TOP = CUT_HIGH + 0.1;
+// The top of a cake, where the finger is, and a string on it: at most 4 pixels from the line of the finger, also on a
+// tablet (#231).
+export const TOP = CUT_HIGH;
+export const LIE = TOP + 0.02;
 export const MAT = ({ mat: [, half] }) => tetKey('chieu-lon', half * Math.SQRT2, half * Math.SQRT2);
 // The cake in its leaves is as big as the open one, so that nothing grows when the leaves come off (#228).
 export const WRAPPED = (set, crook) => tetKey('goi', Math.round((SIDE * set.unit * 10) / UNIT) / 10, 4, crook);

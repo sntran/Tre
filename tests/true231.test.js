@@ -86,7 +86,7 @@ test('the string of a pull: its two ends are under the finger, at each corner an
       const [, w] = e.look.match(/^tet:[a-z-]+:([\d.]+)/) ?? [];
       assert.ok(w, e.look);
       // The string has its middle and its length: the two ends on the screen.
-      const mid = cam.project(e.position.x / 2, (floor + TOP) / 2, e.position.z / 2);
+      const mid = cam.project(e.position.x / 2, (e.position.y + 0.055) / 2, e.position.z / 2); // the middle of its height, as it is drawn
       const centre = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
       assert.ok(Math.hypot(mid.x - centre.x, mid.y - centre.y) <= 4, `${where}: the middle is ${Math.hypot(mid.x - centre.x, mid.y - centre.y).toFixed(1)} pixels away`);
       const half = g.st().strings[c][0].map((k) => at(k, TOP));
