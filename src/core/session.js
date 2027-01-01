@@ -3202,10 +3202,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (!who || who.hidden) continue;
       const line = levelLine(laterLines.who, x.textKey);
       emit({ type: 'open', screen: 'callout', id: who.id, textKey: line.key, params: { ...trialWords(laterLines.who) } });
-      const names = (line.names ?? x.names ?? []).map((n) => n.id ?? n).filter((id) => getEntity(state, id));
+      // A line of a level with no things of its own keeps the things of the talk, and a bed is a place with no rect (#241: the
+      // three beds had no light).
+      const names = (line.names?.length ? line.names : x.names ?? []).map((n) => n.id ?? n).filter((id) => getEntity(state, id));
       // The things of the line bob or glow; they have no red circle, because the line only names them (#210).
       cue = names;
-      emit({ type: 'cue', ids: [], spots: names.map((id) => getEntity(state, id)).filter((e) => e.zone?.rect).map((e) => spotOf(e.zone)), rings: [], bobs: names.filter((id) => !getEntity(state, id).zone) });
+      emit({ type: 'cue', ids: [], spots: names.map((id) => getEntity(state, id)).filter((e) => e.zone).map((e) => spotOf(e.zone)), rings: [], bobs: names.filter((id) => !getEntity(state, id).zone) });
       return;
     }
   }

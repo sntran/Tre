@@ -16,13 +16,13 @@ async function atHealer(grade) {
   let session = null;
   const said = [];
   const puts = [];
-  const names = [];
+  const spots = [];
   const failures = await runHeadless({ ...s0, profile: { ...s0.profile, grade }, steps: [...s0.steps.slice(0, first), { until: { event: 'call', with: { key: 'mentor.first.you' }, timeout: 90 } }, { wait: 2 }] }, {
     onSession: (x) => {
       session = x;
       x.listen((e) => {
         if (e.type === 'open' && e.textKey) said.push(e.textKey);
-        if (e.type === 'names') names.push(...e.ids);
+        if (e.type === 'cue') spots.push(e.spots);
         if ((e.type === 'put' || e.type === 'add') && e.id !== 'hero') puts.push({ by: e.by ?? e.id, zone: e.zone, item: e.item });
       });
     },
@@ -39,7 +39,7 @@ async function atHealer(grade) {
   const zone = (id) => getEntity(session.state, `zone:${id}`)?.zone;
   const tapThing = (id) => { session.command({ type: 'tap', target: { thing: id } }); run(4); };
   const bedThing = (k) => zone(`bed-${k}`).items.find((id) => !getEntity(session.state, id)?.item.held);
-  return { session, said, puts, names, run, press, zone, tapThing, bedThing };
+  return { session, said, puts, spots, run, press, zone, tapThing, bedThing };
 }
 
 test('the model basket stands away from the basket of the healer and the beds, and its first step deals it onto both leaves', async () => {
@@ -132,5 +132,8 @@ test('the line that names the beds comes when the hands do nothing, and makes ea
   const h = await atHealer(1);
   h.run(30);
   assert.ok(h.said.includes('dlg.healer.trial.tap'), h.said.join(', '));
-  for (const k of ['ngai', 'tiato', 'rauma']) assert.ok(h.names.includes(`zone:bed-${k}`), h.names.join(', '));
+  // The light lies on the three beds: at the place of each bed.
+  const beds = ['ngai', 'tiato', 'rauma'].map((k) => h.zone(`bed-${k}`));
+  const on = (p, bed) => Math.hypot(p.x - bed.x, p.z - bed.z) < 0.1;
+  assert.ok(h.spots.some((list) => list.length === 3 && beds.every((bed) => list.some((p) => on(p, bed)))), JSON.stringify(h.spots));
 });
