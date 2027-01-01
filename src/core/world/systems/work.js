@@ -1567,8 +1567,10 @@ function act(world, e, want, env) {
     const teacher = query(world, 'person').find((p) => p.person.ref === 'teacher');
     const form = tz.zone.plan?.form;
     // Grade 4 (#101): the press at the teacher is the check of the desks. Grade 5: with no bundle on
-    // the mat, the check of the table.
-    if ((form === 'share' || (form === 'decimal' && !mat?.zone.items.length)) && !tz.zone.spring) {
+    // the mat, the check of the table. Bundles that are left on the mat are no fault when the table has the number (#237: a
+    // child had the right table and three bundles on the mat, and the teacher counted the three, again and again).
+    const ready = form === 'decimal' && mat?.zone.items.length < mat?.zone.bundle && sizeSum(world, zoneEnt(world, 'table').zone) === tz.zone.plan.x;
+    if ((form === 'share' || (form === 'decimal' && (!mat?.zone.items.length || ready))) && !tz.zone.spring) {
       if (!(near(mat?.position, REACH + 3) || near(teacher?.position, REACH + 3))) return;
       return form === 'share' ? checkDesks(world, tz, task, teacher) : checkTable(world, tz, task, teacher);
     }
