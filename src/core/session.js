@@ -11138,6 +11138,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     });
   }
 
+  // A target of a work with the drawn body of its entity, in blocks (bodyUnder in src/world/hit.js).
+  function withBody(s) {
+    const e = s.body ? getEntity(state, s.body) : null;
+    if (!e?.look || !e.position || e.hidden) return { ...s, body: null };
+    const { x, y = 0, z, facing = 0 } = e.position;
+    return { ...s, body: { id: e.id, key: e.look, look: api.lookOf(e.look), x: x / 2, y: (y + (e.sits?.seat ?? 0)) / 2, z: z / 2, facing } };
+  }
+
   const api = {
     start,
     startPlace,
@@ -11147,7 +11155,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // work for the tests and the plays.
     // The finger pulls from a thing of a work to a point of the ground (half blocks); null: the finger is up.
     workPull: (from, to) => works.drag(from, to),
-    workTargets: () => (screen || holding() ? [] : works.targets()),
+    workTargets: () => (screen || holding() ? [] : works.targets().map(withBody)),
+    // What can take the thing that the finger pulls, and the place of a work at a point (for the tests).
+    workTakers: (id) => (screen ? [] : works.takers(id).map(withBody)),
+    workPlace: (id, p) => works.place(id, p),
     // What a child who knows the right place does now at the mat (the robots of #227).
     workHand: () => (screen ? null : works.hand()),
     workState: (id) => works.state(id),

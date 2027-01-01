@@ -1567,3 +1567,27 @@ The narrator says the first line in a story, and the second line in the days aft
 | `back.days` | Mừng {name} trở lại! Cả làng nhớ em đấy. | Welcome back, {name}! The whole village missed you. |
 
 The notebook has a print for the monkeys: `print.from.raid-monkeys`, "Quả chín ném khỉ" ("Ripe fruit for the monkeys").
+
+## The hand, the portion, and the new torch (#231)
+
+The person asks for a portion, and asks again with both hands when the leaf is full. In the night by the pot, a mark that is too early says what is there and what is missing, and each new try has a new torch. The places in {brackets} become a fraction.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `tet.cat.lay.grandma` | Phần của bà là {p} cái bánh. Cháu xếp cho kín lá nhé. | My share is {p} of a cake. Fill the leaf for me. |
+| `tet.cat.lay.fisher` | Phần của chú là {p} cái bánh. Cháu xếp cho kín lá nhé. | My share is {p} of a cake. Fill the leaf, please. |
+| `tet.cat.help.lay` | Cháu xếp từng miếng cho kín lá nhé. | Lay one piece after another until the leaf is full. |
+| `tet.cat.fits.grandma` | Khít quá! Cho bà xin nào. | It fits so well! Give it to me, please. |
+| `tet.cat.fits.fisher` | Khít quá! Cho chú xin nhé. | It fits so well! For me, please. |
+| `tet.cat.even` | Nhìn thì khác, mà xếp lại thì bằng nhau! | They look different, and together they are the same! |
+| `tet.cat.lay.good` | {p} bằng đúng {q}! | {p} is as much as {q}! |
+| `lang.cat.lay.king` | Phần của ta là {p} cái bánh. Cháu xếp cho kín lá nhé. | My share is {p} of a cake. Fill the leaf for me. |
+| `lang.cat.lay.brother` | Phần của anh là {p} cái bánh. Em xếp cho kín lá nhé. | My share is {p} of a cake. Fill the leaf, please. |
+| `lang.cat.help.lay` | Em xếp từng miếng cho kín lá nhé. | Lay one piece after another until the leaf is full. |
+| `lang.cat.fits.king` | Khít quá! Cho ta xin nào. | It fits so well! Give it to me, please. |
+| `lang.cat.fits.brother` | Khít quá! Cho anh xin nhé. | It fits so well! For me, please. |
+| `tet.noi.early.wood` | Mới có củi thôi, chưa có nước. | Only the wood came. The water did not. |
+| `tet.noi.early.pour` | Mới có nước thôi, chưa có củi. | Only the water came. The wood did not. |
+| `tet.noi.early.both` | Chưa có củi, cũng chưa có nước. | No wood yet, and no water. |
+| `tet.noi.torch.new` | Mình thắp đuốc mới, đếm lại từ đầu nhé. | We light a new torch and count again from its start. |
+| `tet.noi.torch.new.six` | Mình thắp đuốc mới, đếm lại từ sáu giờ tối nhé. | We light a new torch and count again from six in the evening. |

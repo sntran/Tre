@@ -1,7 +1,7 @@
 // The law of the finger (#199): a tap on the middle of the drawn body of a thing that a line names, or
 // that a work asks for, chooses that thing: on the phone and on the iPad, at the four turns of the view.
 // The robot child (tools/robot/robot.mjs) and the child of the whole era (tests/era-whole.js) check it.
-import { tapTarget, matFinger, matPoint, sessionCamera, sessionScreen, bodyUnder, animalOf } from '../../src/world/hit.js';
+import { tapTarget, matFinger, matPoint, dropOver, sessionCamera, sessionScreen, bodyUnder, animalOf } from '../../src/world/hit.js';
 import { partsOf, middleOfBody, rayMeets } from '../../src/world/body.js';
 import { TURNS } from '../../src/world/sight.js';
 import { getEntity } from '../../src/core/world/state.js';
@@ -129,17 +129,26 @@ export function wrongTaps(session) {
   return out;
 }
 
-// What a real finger takes on a phone when a child pulls the thing of the hand h (session.workHand()): { id, at (the
-// ground under the finger, half blocks) }, or null. The finger goes down at h.from, a point of the mat, or on the drawn
-// thing at its own height. A test child that names its thing itself pulled the first of three cakes, but a finger at the
-// same corner took the third one (#226).
-export function fingerTakes(session, h, size = SCREENS[0]) {
+// The pull of a real finger, in pixels (#226, #231): it goes down at h.from, a point of the mat, or on the drawn thing at
+// its own height, and it goes up at h.drop, or on the middle of the drawn body of the person or the pot there. h: the hand
+// of the work (session.workHand()); off: how far beside that point the finger goes up (pixels). Return { work, at, drop }
+// for the command of a tap, or null when the finger takes nothing.
+export function fingerPull(session, h, { size = SCREENS[0], off = [0, 0] } = {}) {
   const spots = session.workTargets();
   const own = spots.find((s) => s.id === h.id);
   if (!own) return null;
   const cam = sessionCamera(session, { az: session.viewAngle(), ...size });
-  const q = h.from ? { x: h.from.x, y: own.floor ?? 0, z: h.from.z } : own.at;
-  const p = cam.project(q.x / 2, q.y / 2, q.z / 2);
+  const px = (q) => cam.project(q.x / 2, q.y / 2, q.z / 2);
+  const p = px(h.from ? { x: h.from.x, y: own.floor ?? 0, z: h.from.z } : own.at);
+  const to = session.workTakers(h.id).filter((t) => t.body).map((t) => ({ t, d: Math.hypot(t.at.x - h.drop.x, t.at.z - h.drop.z) })).sort((a, b) => a.d - b.d)[0]?.t.body;
+  const end = to ? cam.project(...Object.values(middleOfBody(to, to.facing, partsOf(to.key, to.look)))) : px({ x: h.drop.x, y: own.floor ?? 0, z: h.drop.z });
+  return pullFrom(session, cam, p, { x: end.x + off[0], y: end.y + off[1] });
+}
+// The same between two points of the screen.
+export function pullFrom(session, cam, p, q) {
+  const spots = session.workTargets();
   const { pull } = matFinger(p, cam, spots, null);
-  return pull ? { id: pull, at: matPoint(p, cam, own.floor) } : null;
+  if (!pull) return null;
+  const floor = spots[0].floor;
+  return { work: pull, at: matPoint(p, cam, floor), drop: { ...matPoint(q, cam, floor), over: dropOver(q, cam, session.workTakers(pull)) } };
 }

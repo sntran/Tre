@@ -104,6 +104,6 @@ export function createFirst(ctx) {
     tick(dt) { table.tick(dt); if (run) run.busy -= dt; },
     sounds: () => (run && table.has('pot') ? { pot: table.at(...AT.pot), fire: table.at(...AT.pot) } : null),
     end(why) { if (why === 'away') table.stand(); else if (run) end(); },
-    state: () => (run ? { key: table.step()?.key ?? null, sits: table.sits(), chosen: table.chosen(), seen: run.seen.size, helped: Boolean(table.step()?.helped) } : null),
+    state: () => (run ? { lies: table.step()?.key === 'why' ? Object.entries(FINDS).map(([id, [u, v]]) => ({ id, u, v, look: LOOKS[id][run.seen.has(id) ? 1 : 0] })) : [], key: table.step()?.key ?? null, sits: table.sits(), chosen: table.chosen(), seen: run.seen.size, helped: Boolean(table.step()?.helped) } : null),
   });
 }

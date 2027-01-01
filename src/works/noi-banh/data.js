@@ -21,7 +21,8 @@ export const CARD_TIMES = Object.freeze([15 * 60, 18 * 60 + 40, 24 * 60, DAWN]);
 export const LINES = Object.freeze({
   start: 'tet.noi.start', fire: 'tet.noi.fire', torch: 'tet.noi.torch', six: 'tet.noi.torch.six', sleep: 'tet.noi.sleep', sleeps: 'tet.noi.sleeps',
   good: { all: 'tet.noi.good.all', water: 'tet.noi.good.water', both: 'tet.noi.good.both', done: 'tet.noi.good.done' },
-  early: { water: 'tet.noi.early.water', both: 'tet.noi.early.both', done: 'tet.noi.early.done' },
+  early: { water: 'tet.noi.early.water', both: 'tet.noi.early.both', done: 'tet.noi.early.done', wood: 'tet.noi.early.wood', pour: 'tet.noi.early.pour' },
+  fresh: 'tet.noi.torch.new', freshSix: 'tet.noi.torch.new.six',
   late: { water: 'tet.noi.late.water', both: 'tet.noi.late.water', done: 'tet.noi.late.done' },
   name: ['tet.noi.name.0', 'tet.noi.name.1', 'tet.noi.name.2', 'tet.noi.name.3'], // what the four pictures of the youngest show
   past: 'tet.noi.past', help: { card: 'tet.noi.help.card', notch: 'tet.noi.help.notch', all: 'tet.noi.help.all' },

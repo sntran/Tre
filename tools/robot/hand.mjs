@@ -2,8 +2,10 @@
 // the big button. 'touch': a second touch in place of the button. 'place': a touch on the thing and a touch on its
 // place. 'pull': a finger pulls the thing to its place. The work says what the right hand does now (s.workHand()).
 //   az: the angle of the view (radians); look(s, event): a watcher that sees each line and each second of the play.
+//   off: the finger that pulls goes up so far beside the middle of its target (pixels); size: the screen.
 //   wrong: a child who does it wrong so many times in each part before the right way (0).
-// Return the skill events, the touches, the lines, and the lines that point at a place with no red circle.
+// Return the skill events, the touches, the lines, the lines that point at a place with no red circle, and what was wrong
+// in the picture (tools/robot/picture.mjs, #231).
 //   node tools/robot/hand.mjs [--works goi-banh,noi-banh] [--grades 0,1] [--ways press,pull] [--wrong 2] [--log]
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -11,8 +13,9 @@ import { runHeadless } from '../../tests/story-run.js';
 import { getEntity } from '../../src/core/world/state.js';
 import { STEP } from '../../src/core/story.js';
 import { SCENES, workOf } from './signs.mjs';
-import { fingerTakes } from './taps.mjs';
-import { flat } from '../../src/works/table.js';
+import { fingerPull } from './taps.mjs';
+import { pictureEye } from './picture.mjs';
+import { flat, LOW } from '../../src/works/table.js';
 import { onMat, TOP } from '../../src/works/cat-banh/view.js';
 import { ONE, THREE } from '../../src/works/cat-banh/data.js';
 
@@ -22,7 +25,8 @@ export const WAYS = ['press', 'touch', 'place', 'pull'];
 // A line that points at a thing or a place: "chỗ này", "khay này".
 export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|chiếu|bát|cái nút|hạt|hàng|bao|bao gạo) này/i;
 
-export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null, az = null, look = null, eye = null } = {}) {
+export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null, az = null, look = null, off = [0, 0], size } = {}) {
+  const eye = pictureEye(CAKES);
   let s = null;
   const heard = [];
   // A work of the second story starts from its scene (#225).
@@ -39,7 +43,7 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
   function step() {
     s.step();
     if (s.state.tick % 20 === 0) look?.(s, null);
-    eye?.look(s);
+    eye.look(s);
     for (const e of s.events()) {
       heard.push(e);
       if (e.type === 'open') look?.(s, e);
@@ -76,8 +80,8 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
   const pull = (h) => {
     const from = h.from ?? h.at;
     for (let k = 1; k <= 4; k++) { s.workPull(h.id, { x: from.x + ((h.drop.x - from.x) * k) / 4, z: from.z + ((h.drop.z - from.z) * k) / 4 }); run(0.05); }
-    const taken = fingerTakes(s, h);
-    if (taken) tap({ work: taken.id, at: taken.at, drop: h.drop });
+    const taken = fingerPull(s, h, { off, size });
+    if (taken) tap(taken);
     else run(0.35); // the finger takes nothing there
   };
   // The wrong hand: another thing of the same kind, a notch beside, a string beside the middle.
@@ -125,7 +129,7 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
       if (st.strings.some((l) => l.length)) { slips[key] = (slips[key] ?? 0) + 1; press(); return true; }
       // A string at a fourth of the cake.
       const e = getEntity(s.state, 'cat-banh:board0').position;
-      const [u, v] = onMat([0, -1.7 * TOP], st.task.cakes > 1 ? THREE.unit : ONE.unit, [st.task.step === 4 ? 8 : 6, -10]);
+      const [u, v] = onMat([0, -LOW * TOP], st.task.cakes > 1 ? THREE.unit : ONE.unit, [st.task.step === 4 ? 8 : 6, -10]);
       const p = flat(u, v);
       tap({ work: a.id, at: { x: e.x + p.x, z: e.z + p.z } });
       press();
@@ -167,6 +171,7 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
     else tap({ work: h.id, at: h.at });
   }
   out.seconds = Math.round(now() - t0);
+  Object.assign(out, { picture: eye.wrong, looks: eye.looks });
   return out;
 }
 
@@ -175,6 +180,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const opt = (name, value) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : value);
   for (const work of opt('works', CAKES.join()).split(',')) for (const grade of opt('grades', '0,1,2,3,4,5').split(',').map(Number)) for (const way of opt('ways', WAYS.join()).split(',')) {
     const r = await playHand(work, grade, { way, wrong: Number(opt('wrong', 0)), log: args.includes('--log') ? console.log : null });
+    for (const x of r.picture) console.log(`   ${x}`);
     console.log(`${work.padEnd(9)} ${grade || 'K'} ${way.padEnd(6)} ${r.done ? 'done' : 'OPEN'} stood ${r.stood} first ${r.skills.filter((e) => e.solved && e.first).length}/${r.skills.length} touches ${r.touches} ${r.seconds} s blind ${[...new Set(r.blind)].join(' ') || '-'} ${JSON.stringify(r.parts)}`);
   }
 }

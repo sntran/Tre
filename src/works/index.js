@@ -21,6 +21,8 @@
 //                   name of a tune, src/core/music.js), hush (no music now, #225) }, or null
 //   print()         how much the world is a flat gold print on paper now, 0 to 1 (the dream, #225)
 //   marks()         the entities in the red circle of the help
+//   takers(id)      what can take the thing that a finger pulls: [{ id, at, r, body (an entity, or null), high }]
+//   place(p)        the place of the mat at a point (half blocks), for the tests: [u, v]
 //   drag(from, to)  the finger pulls a target and is at a point now: { x, z } (half blocks), or null at the end
 //   commit()        the child says "enough": the act that asks the person to look, or null
 //   event(ev)       something happened in the world (a put, a take)
@@ -85,6 +87,8 @@ export function createWorks(ctx, folders = FOLDERS) {
     lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
     marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),
     hand: () => now()?.[1].hand?.() ?? null,
+    takers: (id) => list.flatMap((w) => (w.sits?.() ? w.takers?.(id) ?? [] : [])),
+    place: (id, p) => works.get(id)?.place?.(p) ?? null,
     drag: (from, to) => list.some((w) => w.sits?.() && Boolean(w.drag?.(from, to))),
     commit: (id) => works.get(id)?.commit?.() ?? null,
     event: (ev) => { for (const w of list) w.event?.(ev); },

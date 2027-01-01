@@ -23,6 +23,8 @@ for (const work of ['goi-banh', 'noi-banh', 'cat-banh']) {
         const where = `${work} ${way} grade ${grade}`;
         assert.ok(r.done, `${where}: ${JSON.stringify(r.parts)}`);
         assert.equal(r.stood, 0, where);
+        assert.ok(r.looks > 20, `${where}: the eye looked ${r.looks} times`);
+        assert.deepEqual(r.picture, [], `${where}: the picture and the state are not the same`);
         assert.ok(r.skills.length >= 2 && r.skills.every((e) => e.solved && e.first), `${where}: ${JSON.stringify(r.skills.map((e) => [e.solved, e.first]))}`);
         assert.deepEqual(r.blind, [], `${where}: a line points at nothing`);
         // The cut: so many touches for a child who knows.
@@ -44,6 +46,7 @@ for (const work of ['goi-banh', 'noi-banh', 'cat-banh']) {
       assert.ok(r.done, where);
       assert.ok(r.skills.some((e) => !e.solved) || work === 'goi-banh', `${where}: a wrong try`);
       assert.deepEqual(r.blind, [], where);
+      assert.deepEqual(r.picture, [], where);
       const told = r.lines.filter((k) => /\.help/.test(k ?? ''));
       assert.ok(told.length, `${where}: the help comes`);
       for (const k of told) helps.add(k);

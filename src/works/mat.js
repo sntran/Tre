@@ -10,6 +10,8 @@ export const matWork = (table, own = {}) => ({
   lights: () => table.lights(),
   touch: (id, o) => table.touch(id, o),
   drag: (from, to) => table.drag(from, to),
+  takers: (id) => table.takers(id),
+  place: (p) => table.place(p),
   hand: () => table.hand(),
   help: () => table.wave(),
   tick: (dt) => table.tick(dt),

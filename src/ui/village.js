@@ -32,7 +32,7 @@ import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, matFrame, leadHolds
 import { createTapCount } from '../core/taps.js';
 import { extentOf, heightOf } from '../world/tetthings.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
-import { tapTarget, matFinger, matPoint, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
+import { tapTarget, matFinger, matPoint, dropOver, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button, putText, shownText } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
@@ -913,7 +913,7 @@ export async function mountVillage(ctx, params = {}) {
         return;
       }
       ctx.diary?.touch('tap', { on: 'thing', id: from });
-      session.command({ type: 'tap', target: { work: from, at: onMat({ x, y }), drop: onMat(p) } });
+      session.command({ type: 'tap', target: { work: from, at: onMat({ x, y }), drop: { ...onMat(p), over: dropOver(p, view, session.workTakers(from)) } } });
       return;
     }
     if (stick.active && stick.id === e.pointerId) {

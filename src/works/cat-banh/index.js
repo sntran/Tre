@@ -2,11 +2,11 @@
 // shows through the notch that is nearest to the finger; the button lays exactly this string (#227). A touch on a string
 // takes it up again, and the pull cuts the cake along each string. A string that is not in the middle gives a big and a
 // small piece, and everybody sees it. After a fair cut each person eats (#229). The next cake is there at once.
-import { createTable } from '../table.js';
-import { tetKey } from '../../world/tetthings.js';
+import { createTable, LOW } from '../table.js';
+import { pieceKey } from '../../world/tetthings.js';
 import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, NGHE_AT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
-import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, linesAt, lyingAt, atMiddle, pullLine, farFrom } from './rules.js';
-import { TOP, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, stringOf, onMat, onCake } from './view.js';
+import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, linesAt, lyingAt, atMiddle, pullLine, pulledOff, farFrom } from './rules.js';
+import { TOP, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, leafKey, barOf, stringOf, onMat, onCake } from './view.js';
 
 const ID = 'cat-banh';
 const TOO_MANY = 3; // so many pieces more than the person asked for: the person stops the child
@@ -40,7 +40,7 @@ export function createCat(ctx) {
   const spread = () => !run.company && put('mat', MAT(run.set), 0, run.set.mat[0]);
   // A new cake (or three) with no string.
   function newCakes(round) {
-    for (const start of ['board', 'cake', 's', 'piece', 'in', 'bowl', 'nut', 'lay']) dropAll(start);
+    for (const start of ['board', 'cake', 's', 'piece', 'in', 'bowl', 'nut', 'phan', 'bar']) dropAll(start);
     run.set = round.cakes > 1 ? THREE : round.kind === 'eight' ? HIGH : ONE;
     run.strings = Array.from({ length: round.cakes }, () => []);
     run.pale = null;
@@ -48,6 +48,7 @@ export function createCat(ctx) {
     run.touched = new Set();
     run.pieces = [];
     run.dealt = null;
+    run.even = null;
     spread();
     for (let c = 0; c < round.cakes; c++) {
       put(`board${c}`, BOARD(run.set, round.step), ...run.set.at[c], { up: 0.02 });
@@ -129,7 +130,7 @@ export function createCat(ctx) {
   }
   // The cake whose top has the place q of the mat, or is nearest to it. The circle of the next cake reaches over a corner
   // (#226: each pull from the corner of the first of three cakes laid the string on the third one, without end).
-  const topAt = ([u, v]) => cakesOf().map((c) => ({ c, far: Math.max(...onCake(run.set.at[c], run.set.unit, [u, v + TOP * table.LOW]).map(Math.abs)) }))
+  const topAt = ([u, v]) => cakesOf().map((c) => ({ c, far: Math.max(...onCake(run.set.at[c], run.set.unit, [u, v + TOP * LOW]).map(Math.abs)) }))
     .sort((x, y) => x.far - y.far)[0].c;
   // The touch on the cake: a string that lies there comes up; else the pale string shows, and a touch on the same place
   // turns it. At the middle, where all strings cross, the string comes up after all the ways.
@@ -181,6 +182,20 @@ export function createCat(ctx) {
     table.point(...run.set.at[0]);
     say(LINES.touch);
   }
+  // What a pull between two places of the mat means: the cake under its middle, the string there that it takes away (off,
+  // or -1), the string whose end it moves (end), and where the string will lie (line, or null).
+  function stringFor(round, from, to) {
+    const on = (c, [u, v]) => onCake(run.set.at[c], run.set.unit, [u, v + TOP * LOW]);
+    const endAt = (c) => { const a = on(c, from); return run.strings[c].map((s, i) => ({ s, i, d: s.map((p) => Math.hypot(...pointOf(p).map((k, j) => k - a[j]))) })).filter((x) => Math.min(...x.d) < 3).sort((x, y) => Math.min(...x.d) - Math.min(...y.d))[0] ?? null; };
+    // The cake whose string the finger has by its end, or the cake under the middle of the pull.
+    const c = cakesOf().find((k) => endAt(k)) ?? topAt([0, 1].map((i) => (from[i] + to[i]) / 2));
+    const [a, b] = [on(c, from), on(c, to)];
+    const end = endAt(c);
+    const off = pulledOff(a, b, round.step, run.strings[c], end?.i ?? -1);
+    const far = Math.hypot(a[0] - b[0], a[1] - b[1]) >= SAME;
+    return { c, off, end, line: far ? pullLine(a, b, round.step, end ? end.s[end.d[0] < end.d[1] ? 1 : 0] : null, run.set.fair) : null };
+  }
+  const clearPull = () => { run.from = null; run.shadow = null; drop('loose', 'shadow'); };
   function stringPart(round, was = null) {
     const asks = LINES.ask;
     const key = round.cakes > 1 ? asks[`3${round.people}`] : round.kind === 'eight' ? asks.eight : round.guests ? asks.guests : round.other ? asks.other : asks[round.people];
@@ -201,34 +216,33 @@ export function createCat(ctx) {
         if (table.step().helped && !run.pale && !helpString()) { pull(round); return true; }
         const c = at ? topAt(at) : Number(id.slice(4));
         // The finger is on the top of the cake: the same point of the screen is nearer on the ground.
-        touchCake(c, at ? onCake(run.set.at[c], run.set.unit, [at[0], at[1] + TOP * table.LOW]) : [0, 0]);
+        touchCake(c, at ? onCake(run.set.at[c], run.set.unit, [at[0], at[1] + TOP * LOW]) : [0, 0]);
         return true;
       },
       press: () => pressStrings(round),
-      // A finger pulls a string over the cake: it lies there at once. A pull from the end of a string moves this end.
+      // A finger pulls a string over the cake: it lies there at once. A pull from the end of a string moves this end, and a
+      // pull off the cake takes it away.
       pull(id, from, to) {
-        run.from = null;
-        drop('loose');
+        clearPull();
         if (!id.startsWith('cake')) return false;
-        // The cake under the middle of the pull.
-        const c = topAt([0, 1].map((i) => (from[i] + to[i]) / 2));
-        const [a, b] = [from, to].map(([u, v]) => onCake(run.set.at[c], run.set.unit, [u, v + TOP * table.LOW]));
-        const list = run.strings[c];
-        const end = list.map((s) => ({ s, d: s.map((p) => Math.hypot(...pointOf(p).map((k, i) => k - a[i]))) })).filter((x) => Math.min(...x.d) < 3).sort((x, y) => Math.min(...x.d) - Math.min(...y.d))[0];
-        const line = pullLine(a, b, round.step, end ? end.s[end.d[0] < end.d[1] ? 1 : 0] : null);
-        if (Math.hypot(a[0] - b[0], a[1] - b[1]) < SAME || !line) { drawStrings(); return true; }
-        if (end) list.splice(list.indexOf(end.s), 1);
+        const { c, off, end, line } = stringFor(round, from, to);
+        if (off >= 0) { table.sound('pickup'); table.step().idle = 0; takeUp(c, off); return true; }
+        if (!line) { drawStrings(); return true; }
+        if (end) run.strings[c].splice(end.i, 1);
         lay(c, line);
         return true;
       },
-      // The string hangs loose at the finger until the finger is up.
+      // The string hangs at the finger, and a pale one shows where it will lie, until the finger is up (#231).
       drag(id, at) {
-        if (!at || !id.startsWith('cake')) { run.from = null; drop('loose'); return Boolean(at); }
-        const q = [at[0], at[1] + TOP * table.LOW];
-        run.from ??= q;
-        if (Math.hypot(q[0] - run.from[0], q[1] - run.from[1]) < 0.3) return true;
-        const s = stringOf(run.from, q);
+        if (!at || !id.startsWith('cake')) { clearPull(); return Boolean(at); }
+        run.from ??= at;
+        const [p, q] = [run.from, at].map(([u, v]) => [u, v + TOP * LOW]);
+        if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.3) return true;
+        const s = stringOf(p, q);
         put('loose', s.look, s.u, s.v, { up: TOP + 0.15, turn: s.turn });
+        const { c, off, line } = stringFor(round, run.from, at);
+        run.shadow = line && off < 0 ? { c, line } : null;
+        if (run.shadow) { const w = stringOf(...line.map((k) => peg(c, k)), true); put('shadow', w.look, w.u, w.v, { up: TOP + 0.13, turn: w.turn }); } else drop('shadow');
         return true;
       },
       next: handNext,
@@ -253,7 +267,7 @@ export function createCat(ctx) {
     const [a, b] = next.map(pointOf);
     const mix = (k) => [0, 1].map((i) => a[i] + (b[i] - a[i]) * k);
     const free = [0.12, 0.88, 0.2, 0.8, 0.3].map(mix).find((q) => bad.length || run.strings[c].every((s) => farFrom(q, s) > 3)) ?? mix(0.12);
-    const ground = (q) => { const [u, v] = onMat(run.set.at[c], run.set.unit, q); return [u, v - TOP * table.LOW]; };
+    const ground = (q) => { const [u, v] = onMat(run.set.at[c], run.set.unit, q); return [u, v - TOP * LOW]; };
     return { id: `cake${c}`, at: ground(free), drop: bad.length ? null : ground(b), from: ground(a) };
   }
   // The pull: the cake is cut along each string, one after another.
@@ -327,9 +341,43 @@ export function createCat(ctx) {
       n += 1;
     }
     later(n * step + 0.8, () => {
-      if (fair && run.cut.again) { say(LINES.same); after(2.4, () => cakePart(round, null)); } else if (fair) good(round);
+      if (fair && run.cut.again) { say(LINES.same); after(2.4, () => cakePart(round, null)); } else if (fair) even(shares, () => good(round));
       else notFair(round, shares, left);
     });
+  }
+  // Two bowls with other pieces and as much cake (#231: "Some pieces were big and some tiny. It is not really fair"): the
+  // two that look most different lay their pieces together on two leaves, and both make the same block.
+  const BARS = Object.freeze({ at: [[0, -3.2], [0, 2.4]], wide: 1.9, each: 0.3 });
+  function even(shares, then) {
+    const forms = shares.map((s) => s.map((i) => shapeOf(run.pieces[i].poly)));
+    const apart = (a, b) => { const left = [...b]; return a.filter((x) => { const i = left.indexOf(x); if (i >= 0) left.splice(i, 1); return i < 0; }).length + left.length; };
+    const pairs = shares.flatMap((_, i) => shares.slice(i + 1).map((__, j) => ({ two: [i, i + 1 + j], d: apart(forms[i], forms[i + 1 + j]) }))).sort((a, b) => b.d - a.d);
+    if (!pairs[0]?.d) return then();
+    dropAll('board');
+    const scale = run.set.unit ** 2 / BARS.wide;
+    let time = 0.3;
+    for (const [row, w] of pairs[0].two.entries()) {
+      const [u0, v] = BARS.at[row];
+      const long = shares[w].reduce((a, i) => a + run.pieces[i].area * scale, 0);
+      put(`bar${row}`, leafKey(barOf(long, BARS.wide)), u0, v, { up: 0.02 });
+      let from = u0 - long / 2;
+      for (const i of shares[w]) {
+        const len = run.pieces[i].area * scale;
+        const u = from + len / 2;
+        from += len;
+        later(time, () => fly(`piece${i}`, u, v, { t: 0.5, up: 0.1, arc: 3, then: () => { change(`piece${i}`, pieceKey(barOf(len, BARS.wide))); table.sound('plank-down'); } }));
+        time += BARS.each;
+      }
+      time += BARS.each;
+    }
+    run.even = pairs[0].two.map((w) => [...shares[w]]);
+    later(time + 0.5, () => { table.sound('win'); say(LINES.even); });
+    after(time + 3.6, () => {
+      for (const w of pairs[0].two) for (const [k, i] of shares[w].entries()) toBowl(i, run.eaters[w], k);
+      dropAll('bar');
+      later(0.8, then);
+    });
+    return undefined;
   }
   const look = (i, to) => table.seat(run.people[i], ...run.seats[i].at, { to });
   function notFair(round, shares, left) {
@@ -418,7 +466,8 @@ export function createCat(ctx) {
   const rest = () => run.order.filter((i) => !run.given.includes(i));
   const pieceSpot = (i) => ({ id: `piece${i}`, u: table.thing(`piece${i}`).u, v: table.thing(`piece${i}`).v, up: TOP, r: 1.6, look: run.pieces[i].look });
   // The part of both: a press (or a touch on a piece) moves one piece, and a touch on the bowl (or on the piece of bà)
-  // says "that is all". o: { key, need, goal (the spot of "that is all"), move(i, k), done(), ask, told, short, over }.
+  // says "that is all". o: { key, need, goal (the spot of "that is all"), move(i, k), done(), ask, told, short, over,
+  // full() (the last piece closed the leaf: the part is over, #231) }.
   function countPart(round, o) {
     const now = [];
     let hold = false;
@@ -450,6 +499,7 @@ export function createCat(ctx) {
       table.step().idle = 0;
       table.sound('pickup');
       o.move(i, now.length - 1);
+      if (o.full && now.length === o.need) { hold = true; later(0.6, () => { table.skill(round.skill, true, o.level); o.full(now); }); return; }
       if (now.length >= o.need + TOO_MANY || !rest().length) later(0.7, () => { if (now.length > o.need) end(); });
     };
     begin({
@@ -467,19 +517,20 @@ export function createCat(ctx) {
       },
     });
     run.now = () => now.length;
+    run.place = o.place;
     run.need = o.need;
   }
   const fraction = (n, of = 8) => ({ key: `tet.frac.${n}.${of}` });
   function givePart(round, k) {
     const need = round.gives[k];
-    const who = run.host ? Object.keys(run.host.give)[k] : ['npc:grandma', 'npc:fisher'][k];
+    const who = Object.keys(run.host?.give ?? LINES.give)[k];
     const seat = run.names.indexOf(who);
     put(`bowl${seat}`, 'tet:bowl', ...run.seats[seat].bowl);
     run.given ??= [];
     countPart(round, {
       key: 'give', need, who: run.people[seat], level: 1 + k, ask: [(run.host?.give ?? LINES.give)[who], { p: fraction(need) }, run.people[seat]], told: [LINES.help.give, { p: fraction(need) }], short: LINES.short, over: LINES.over,
       goal: () => ({ id: `bowl${seat}`, u: run.seats[seat].bowl[0], v: run.seats[seat].bowl[1], r: 2, look: 'tet:bowl' }),
-      move: (i, n) => toBowl(i, seat, n),
+      move: (i, n) => toBowl(i, seat, n), place: () => run.seats[seat].bowl,
       done(now) {
         wait();
         table.sound('win');
@@ -493,41 +544,74 @@ export function createCat(ctx) {
       },
     });
   }
-  // The piece of bà lies on the leaf, and the child lays pieces of eight over it.
+  // The portion of a person: a leaf with its form, and the child lays pieces of eight until the leaf is full. Then the
+  // person asks for it with both hands, and the pieces go there as one thing (#231: nobody asked, and the button gave one
+  // piece more).
   function layPart(round, k) {
     const need = round.lays[k];
-    // The pieces come back to the cake for the second one.
-    for (const i of run.given ?? []) {
-      const p = run.pieces[i];
-      const [cu, cv] = run.set.at[0];
-      fly(`piece${i}`, p.at[0] + (p.at[0] - cu) * 0.12, p.at[1] + (p.at[1] - cv) * 0.12, { t: 0.4, up: 0.06, arc: 2 });
-    }
-    run.given = [];
-    dropAll('lay');
-    // The piece of bà is one piece: it has no cut inside.
+    const asks = run.host?.lay ?? LINES.lay;
+    const who = Object.keys(asks)[k];
+    const seat = run.names.indexOf(who);
+    run.given ??= [];
     const block = blockOf(run.pieces.map((p) => p.poly), need) ?? { set: run.order.slice(0, need), poly: hullOf(run.order.slice(0, need).flatMap((i) => run.pieces[i].poly)) };
     const whole = pieceOf(block.poly, [0, 0], run.set.unit);
     const spot = (poly) => { const [u, v] = onMat([0, 0], run.set.unit, middleOf(poly)); return [LAY[0] + u - whole.at[0], LAY[1] + v - whole.at[1]]; };
-    put('lay0', whole.look, ...LAY, { up: 0.06 });
-    const goal = () => ({ id: 'lay0', u: LAY[0], v: LAY[1], up: 1, r: 2.6, look: whole.look });
+    put('phan', leafKey(whole.points), ...LAY, { up: 0.02 });
+    const goal = () => ({ id: 'phan', u: LAY[0], v: LAY[1], r: 2.6, look: whole.look });
     countPart(round, {
-      key: 'lay', need, who: table.person(), level: 1 + k, ask: [LINES.lay, { p: fraction(need / 2, 4) }], told: [LINES.help.lay], short: LINES.layShort, over: LINES.layOver, goal,
-      // The pieces that are too many lie beside it.
+      key: 'lay', need, who: run.people[seat], level: 1 + k, ask: [asks[who], { p: fraction(need / 2, 4) }, run.people[seat]], told: [LINES.help.lay], short: LINES.layShort, goal,
+      place: (n) => spot(run.pieces[block.set[n]].poly),
       move(i, n) {
-        const [u, v] = n < need ? spot(run.pieces[block.set[n]].poly) : [LAY[0] + 4.8, LAY[1] - (n - need) * 1.2];
-        fly(`piece${i}`, u, v, { t: 0.45, up: n < need ? TOP : 0.06, arc: 3, then: () => { if (n < need && run) change(`piece${i}`, run.pieces[block.set[n]].look); table.sound('plank-down'); } });
+        fly(`piece${i}`, ...spot(run.pieces[block.set[n]].poly), { t: 0.45, up: 0.1, arc: 3, then: () => { if (run) change(`piece${i}`, run.pieces[block.set[n]].look); table.sound('plank-down'); } });
       },
-      done() {
-        wait();
+      full: (now) => portionPart(seat, now, (run.host?.fits ?? LINES.fits)[who], () => {
         table.sound('win');
         say(LINES.layGood, { p: { key: `tet.frac.up.${need}` }, q: fraction(need / 2, 4) });
-        after(3.6, () => {
-          if (k + 1 < round.lays.length) { layPart(round, k + 1); return; }
-          drop('lay0');
-          feast(() => { thank(); after(2.4, next); });
+        after(3.2, () => {
+          thank(who);
+          after(2.4, () => (k + 1 < round.lays.length ? layPart(round, k + 1) : feast(next)));
         });
+      }),
+    });
+  }
+  function portionPart(seat, now, line, then) {
+    const who = run.people[seat];
+    const at = run.seats[seat];
+    table.hands(who);
+    table.tie('phan', now.map((i) => `piece${i}`));
+    table.sound('win');
+    begin({
+      key: 'portion', act: 'give', icon: 'hand-give', ask: [line, {}, who], told: [line, {}, who], show: () => 'portion',
+      spots: () => [{ id: 'portion', thing: 'phan', u: LAY[0], v: LAY[1], up: 1, r: 3 }, { id: 'to', who, u: at.at[0], v: at.at[1], up: 2, r: 2.6 }],
+      goal: () => ({ id: 'to', who, u: at.at[0], v: at.at[1], up: 2, r: 3 }),
+      pick(id) { if (id !== 'to') return false; this.press(id); return true; },
+      press() {
+        wait();
+        table.hands(who, false);
+        table.tie('phan', []);
+        table.sound('pickup');
+        fly('phan', ...at.at, { t: 0.5, up: 1.4, arc: 2, then: () => drop('phan') });
+        put(`bowl${seat}`, 'tet:bowl', ...at.bowl);
+        for (const [n, i] of now.entries()) toBowl(i, seat, n);
+        run.dealt ??= run.people.map(() => []);
+        run.dealt[seat] = [...now];
+        later(0.7, then);
       },
     });
+  }
+
+  // Where the work has its things now, for the eye of the tests (tools/robot/picture.mjs): the strings that lie, and the
+  // pieces in the bowls, on a leaf, or at the cake.
+  function lies() {
+    const step = table.step()?.key;
+    const out = step === 'strings' ? run.strings.flatMap((list, c) => list.map((l, i) => { const s = stringOf(...l.map((p) => peg(c, p))); return { id: `s${c}-${i}`, u: s.u, v: s.v, look: s.look }; })) : [];
+    if (!['give', 'lay', 'portion'].includes(step)) return out;
+    for (const [seat, list] of (run.dealt ?? []).entries()) for (const i of list) out.push({ id: `piece${i}`, u: run.seats[seat].bowl[0], v: run.seats[seat].bowl[1] });
+    const given = new Set((run.dealt ?? []).flat());
+    const [cu, cv] = run.set.at[0];
+    for (const i of rest()) { const p = run.pieces[i].at; out.push({ id: `piece${i}`, u: p[0] + (p[0] - cu) * 0.12, v: p[1] + (p[1] - cv) * 0.12 }); }
+    for (const [n, i] of (run.given ?? []).filter((x) => !given.has(x)).entries()) { const q = run.place?.(n); if (q) out.push({ id: `piece${i}`, u: q[0], v: q[1] }); }
+    return out;
   }
 
   // ---------------------------------------------------------------- The rounds
@@ -601,6 +685,8 @@ export function createCat(ctx) {
     lights: () => table.lights(),
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),
+    takers: (id) => table.takers(id),
+    place: (p) => table.place(p),
     hand: () => table.hand(),
     help: () => table.wave(),
     tick: (dt) => table.tick(dt),
@@ -613,6 +699,6 @@ export function createCat(ctx) {
       table.close();
       run = null;
     },
-    state: () => (run ? { part: table.step()?.key ?? null, round: run.i, task: run.round, strings: run.strings.map((l) => l.map((s) => [...s])), pale: run.pale ? { c: run.pale.c, line: paleNow() } : null, ways: waysOf(run.round.parts, run.round.other ? run.shape : null), pieces: run.pieces.map((p) => p.area), cut: run.cut ?? null, count: run.now?.() ?? 0, need: run.need ?? 0, goal: table.step()?.spots?.().at(-1)?.id ?? null, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
+    state: () => (run ? { lies: lies(), part: table.step()?.key ?? null, round: run.i, task: run.round, even: run.even ?? null, strings: run.strings.map((l) => l.map((s) => [...s])), pale: run.pale ? { c: run.pale.c, line: paleNow() } : null, ways: waysOf(run.round.parts, run.round.other ? run.shape : null), pieces: run.pieces.map((p) => p.area), cut: run.cut ?? null, count: run.now?.() ?? 0, need: run.need ?? 0, goal: table.step()?.spots?.().at(-1)?.id ?? null, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
   };
 }

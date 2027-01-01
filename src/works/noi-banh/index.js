@@ -111,7 +111,9 @@ export function createNoi(ctx) {
   }
 
   // ---------------------------------------------------------------- The start: the cakes and the fire
-  const potGoal = () => ({ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] - 1, r: 4 });
+  // The whole pot takes a cake, from the fire to the water and its steam (#231: on the water, each cake went back).
+  const potGoal = () => ({ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] - 1, r: 4, high: STEAM });
+  const STEAM = 3; // half blocks over the pot
   function loadPart() {
     for (let i = 0; i < CAKES; i++) {
       const own = run.own[i % Math.max(1, run.own.length)];
@@ -137,7 +139,7 @@ export function createNoi(ctx) {
   function firePart() {
     begin({
       // The hand takes the wood to the fire, or touches the place of the fire.
-      key: 'fire', act: 'fire', icon: 'fire', ask: [LINES.fire], goal: () => ({ id: 'pot', u: PLACES.fire[0], v: PLACES.fire[1], r: 4 }), show: () => 'pot',
+      key: 'fire', act: 'fire', icon: 'fire', ask: [LINES.fire], goal: () => ({ id: 'pot', u: PLACES.fire[0], v: PLACES.fire[1], r: 4, high: STEAM }), show: () => 'pot',
       spots: () => [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1] + 2, r: 4, fixed: true }, { id: 'wood', u: PLACES.wood[0], v: PLACES.wood[1], look: WOOD }],
       pulls: () => ({ id: 'wood', from: PLACES.wood, drop: PLACES.fire }),
       press() {
@@ -187,6 +189,7 @@ export function createNoi(ctx) {
     const list = run.cards ? [Math.floor(run.pos), ...places.filter((k) => k !== Math.floor(run.pos))] : places;
     const ask = [round.ask.key, askParams(round)];
     const flame = () => (run.cards ? lampAt(run.pos) : flameAt(run.pos));
+    const under = (at) => { const k = list.map((x) => ({ x, d: Math.hypot(spotAt(x)[0] - at[0], (spotAt(x)[1] - at[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0]; return k && k.d <= 3.4 ? k.x : null; };
     const placeSpot = (k) => ({ id: `n${k}`, u: spotAt(k)[0], v: spotAt(k)[1], up: run.cards ? 0 : 1, r: run.cards ? 2 : 0.8, fixed: true, ...(run.cards ? { thing: `card${k}`, look: pictureKey(k), name: LINES.name[k] } : { look: MARK }) });
     // The button asks again while no place has a mark (#227: "the whole torch burned, and he learned nothing").
     const bare = () => !marks.size && !table.step()?.helped;
@@ -214,10 +217,19 @@ export function createNoi(ctx) {
         toggle(Number(id.slice(1)));
         return Boolean(round.all);
       },
-      // The finger pulls the flame (or the lamp of the pictures) to a place.
+      // The finger pulls the flame (or the lamp of the pictures) to a place. The red string is at the place under the finger
+      // all the time, so that the child sees where it will be (#231).
+      drag(id, at) {
+        const k = id === 'flame' && at ? under(at) : null;
+        if (run.pulled !== (k ?? null)) { drop('pulled'); if (k !== null) { put('pulled', run.cards ? FRAME : MARK, ...spotAt(k), { turn: Math.PI / 4 }); table.sound('notch'); } }
+        run.pulled = k ?? null;
+        return true;
+      },
       pull(id, from, to) {
-        const k = list.map((x) => ({ x, d: Math.hypot(spotAt(x)[0] - to[0], (spotAt(x)[1] - to[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0];
-        if (!k || k.d > 3 || (id !== 'flame' && id !== `n${k.x}`)) return false;
+        drop('pulled');
+        run.pulled = null;
+        const k = { x: under(to) };
+        if (k.x === null || (id !== 'flame' && id !== `n${k.x}`)) return false;
         if (id !== 'flame') { table.touch(id); return true; }
         if (round.all) { if (!marks.has(k.x)) toggle(k.x); return true; }
         clearMarks();
@@ -250,14 +262,23 @@ export function createNoi(ctx) {
     drawMark(k, on);
     table.sound('notch');
   }
-  // Bà asks for the same time again: a new torch from the flame of before, and high water.
-  function sameAgain(round, was) {
+  // Each new try has a new torch with the flame at its start, so that "count from the flame" is true each time (#231: a
+  // child counted six notches from the flame that she saw, and it was "wrong"). The lamp of the pictures goes back.
+  function newTry(round, was) {
     clearMarks();
     run.last = round.last;
-    if (run.torch) light(run.torch.n, round.start);
-    burn(round.start);
+    if (run.cards) burn(round.start);
+    else {
+      light(run.torch.n);
+      burn(0);
+      round.start = 0;
+      if (round.way) { round.need = [round.way]; round.last = run.last = 0; }
+      table.sound('fire');
+      say(run.grade === 3 ? LINES.freshSix : LINES.fresh);
+    }
     pot();
-    markPart(round, was);
+    wait();
+    after(run.cards ? 0.4 : 2.4, () => markPart(round, was));
   }
   const askParams = (round) => (round.way ? { n: hours(round.need[0] - Math.floor(run.pos)) } : round.ask.params ?? {});
   const clearMarks = () => { dropAll('mark'); marks = new Set(); };
@@ -280,16 +301,18 @@ export function createNoi(ctx) {
       then() {
         if (fit === 'early') {
           clearMarks();
-          say(LINES.early[round.act]);
+          say(earlyOf(round, k));
           steam(3);
-          after(2.2, () => markPart(round, was));
+          after(2.4, () => newTry(round, was));
           return;
         }
-        if (fit === 'late') hiss(() => { say(LINES.late[round.act]); after(2.6, () => sameAgain(round, was)); });
+        if (fit === 'late') hiss(() => { say(LINES.late[round.act]); after(2.6, () => newTry(round, was)); });
         else sing(round, () => after(2.2, next));
       },
     });
   }
+  // What a mark that is too early has: the wood or the water only, or none of the two.
+  const earlyOf = (round, k) => (round.act === 'both' && k % round.wood === 0 ? LINES.early.wood : round.act === 'both' && k % round.water === 0 ? LINES.early.pour : LINES.early[round.act]);
   // At the hours between, the world does what each hour needs (the wood of grade 4, the water of grade 5).
   function stops(round, n) {
     if (round.need.includes(n)) return 0;
@@ -350,7 +373,7 @@ export function createNoi(ctx) {
         return 0;
       },
       then() {
-        if (!right) { after(1.4, () => sameAgain(round, { fails: part.fails + 1, helped: part.helped })); return; }
+        if (!right) { after(1.4, () => newTry(round, { fails: part.fails + 1, helped: part.helped })); return; }
         clearMarks();
         table.sound('pot-song');
         ctx.cheer(table.person(), table.at(...PLACES.pot, 6), false);
@@ -478,6 +501,17 @@ export function createNoi(ctx) {
       },
     });
   }
+  // Where the work has its things now, for the eye of the tests: the cakes that are not in the pot, the pot with its
+  // cakes, and the marks.
+  function lies() {
+    const out = [];
+    if (table.step()?.key === 'load') {
+      for (let i = 0; i < CAKES; i++) if (!run.gone.has(`cake${i}`)) out.push({ id: `cake${i}`, u: PLACES.cakes[i][0], v: PLACES.cakes[i][1] });
+      out.push({ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], look: potKey(run.gone.size, run.water, run.fire) });
+    }
+    if (table.step()?.key === 'mark') for (const k of marks) out.push({ id: `mark${k}`, u: spotAt(k)[0], v: spotAt(k)[1] });
+    return out;
+  }
   function tick(dt) {
     table.tick(dt);
     if (!run) return;
@@ -538,6 +572,8 @@ export function createNoi(ctx) {
     },
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),
+    takers: (id) => table.takers(id),
+    place: (p) => table.place(p),
     hand: () => table.hand(),
     help: () => table.wave(),
     tick,
@@ -551,6 +587,6 @@ export function createNoi(ctx) {
       run = null;
       ctx.clock(null);
     },
-    state: () => (run ? { part: table.step()?.key ?? null, round: run.i, need: run.round.need, all: Boolean(run.round.all), pos: run.pos, water: run.water, marks: [...marks], small: run.seen, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen(), minutes: run.minutes, asleep: Boolean(run.asleep), task: run.round } : null),
+    state: () => (run ? { lies: lies(), gone: [...run.gone].filter((id) => !table.thing(id)?.fly), flame: run.pos, part: table.step()?.key ?? null, round: run.i, need: run.round.need, all: Boolean(run.round.all), pos: run.pos, water: run.water, marks: [...marks], small: run.seen, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen(), minutes: run.minutes, asleep: Boolean(run.asleep), task: run.round } : null),
   };
 }

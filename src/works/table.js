@@ -10,6 +10,7 @@
 import { getEntity, removeEntity } from '../core/world/state.js';
 import { ON_MAT } from './place.js';
 import { extentOf, tetKey } from '../world/tetthings.js';
+import { VIEW as CAMERA } from '../world/view.js';
 
 const SEAT = -0.55; // how low a person sits
 const FAILS = 2; // so many tries that do not fit bring the help (#215)
@@ -18,6 +19,9 @@ const FRONT = 6; // half blocks more before the mat, where a person would stand 
 const LEAVE = 0.45; // seconds of the stick: the child stands up
 const HALF = Math.SQRT1_2;
 export const REACH = 2.4; // half blocks around a thing that a finger can touch
+// So many half blocks down the mat look like one half block up, as the camera looks (#231: a guess of 1.7 laid each string
+// 13 pixels beside the finger).
+export const LOW = 1 / Math.tan(CAMERA.elevation);
 const mix = (a, b, k) => a + (b - a) * k;
 
 // The place on the ground: u, v (as the child sees them) to the side of the mat (x, z).
@@ -25,7 +29,8 @@ export const flat = (u, v) => ({ x: (v + u) * HALF, z: (v - u) * HALF });
 
 // ctx: what a work can use of the game (src/works/index.js). o: { id, person (the entity of the person who sits
 // with the child), child, host (places [u, v]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
-// extras (a function: things beside the work that answer a touch at each time: { id, u, v, r, touch() }),
+// extras (a function: things beside the work that answer a touch at each time: { id, u, v, r, touch(), still (a finger
+// never pulls it: the gifts stood under the cake and went with it, #231) }),
 // lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat], or a function that gives them), mat (the
 // woven mat under the work, straight to the picture: { at, size }), view (what the camera shows: [u, v, up], or a function) }.
 const VIEW_OF = (o) => (typeof o.view === 'function' ? o.view() : o.view) ?? [[-6, -5], [6, -5], [-6, 9], [6, 9]];
@@ -98,6 +103,11 @@ export function createTable(ctx, o) {
     if (!e) return;
     e.fly = { from: { u: e.u, v: e.v, up: e.up, turn: e.turn }, to: { u, v, up, turn: turn ?? e.turn }, arc, time: t, age: 0, then };
   }
+  // Some things go as one thing (#231: the pieces of a portion): the others keep their places beside the first one.
+  function tie(id, ids) {
+    const e = things.get(id);
+    e.with = ids.map((x) => { const t = things.get(x); delete t.fly; return { id: x, u: t.u - e.u, v: t.v - e.v, up: t.up - e.up }; });
+  }
   function moveThings(dt) {
     for (const e of [...things.values()]) {
       if (e.fly) {
@@ -109,11 +119,11 @@ export function createTable(ctx, o) {
         if (k >= 1) {
           delete e.fly;
           f.then?.();
-          if (!things.has(e.id)) continue;
         }
       }
-      show(e);
     }
+    for (const e of things.values()) for (const w of e.with ?? []) { const t = things.get(w.id); if (t) Object.assign(t, { u: e.u + w.u, v: e.v + w.v, up: e.up + w.up }); }
+    for (const e of things.values()) show(e);
   }
   function show(e) {
     const p = at(e.u, e.v, e.up);
@@ -185,6 +195,9 @@ export function createTable(ctx, o) {
     guests.add(id);
     return id;
   }
+  // A person holds out both hands for a thing, or takes them back (#231).
+  const HANDS = Object.freeze({ right: -1.25, both: true });
+  const hands = (id, out = true) => { const e = ent(id); if (e) { if (out) e.arm = HANDS; else delete e.arm; } };
   function rise(id) {
     const e = ent(id);
     seated.delete(id);
@@ -192,6 +205,7 @@ export function createTable(ctx, o) {
     HOLDS.delete(e);
     delete e.sits;
     delete e.pose;
+    delete e.arm;
     delete e.asleep;
     delete e.lie;
     if (e.follow) delete e.act;
@@ -273,7 +287,10 @@ export function createTable(ctx, o) {
   //            takes, so it is never the right one when the child must find it
   //   goal(id) the place where the things go: { id, u, v, r }. A touch there, or a pull to it, does the act of the
   //            thing that the child chose. any: a pull in any direction does the act
-  //   pull(id, from, to)  the work takes the pull itself (places [u, v]); true when it did
+  //   pull(id, from, to, over)  the work takes the pull itself (places [u, v]); true when it did. over: the taker under
+  //            the finger, or null
+  //   takers(id) what can take the thing (spots), when it is not only the goal. high: so many half blocks over its body
+  //            take it too (the steam of a pot)
   //   keep     the thing stays chosen after its act: the next touch does the act again
   //   next()   what the hand of a child who knows does now, when it is not a touch on show() (see hand)
   //   pulls()  the pull of that hand, when another thing goes to the place of show() (the flame to a notch)
@@ -297,6 +314,8 @@ export function createTable(ctx, o) {
   const helpSpot = () => (step?.helped ? spotOf(step.show?.()) : null);
   const spotNow = () => spotOf(chosen) ?? helpSpot() ?? spotsNow()[0] ?? null;
   const goalOf = (id) => { const g = step?.goal?.(id); return g ? { id: 'goal', r: REACH, ...g } : null; };
+  // What can take the thing id: the finger that lets it go over the drawn body of one of them gives it there (#231).
+  const takersOf = (id) => (step?.takers?.(id) ?? [goalOf(id)]).filter((g) => g && g.id !== id);
   // The thing that a finger chose makes a small hop.
   const HOP = 0.12; // seconds up, and down
   function hop(id) {
@@ -305,7 +324,8 @@ export function createTable(ctx, o) {
     const { u, v, up } = e;
     fly(id, u, v, { t: HOP * 2, up, arc: 0.7 });
   }
-  // o: { at (the point under the finger), drop (where the finger let go after a pull): { x, z } }.
+  // o: { at (the point under the finger), drop (where the finger let go after a pull): { x, z, over (the id of the taker
+  // whose drawn body is under the finger, see dropOver in src/world/hit.js) } }.
   function touch(id, { at: p = null, drop: to = null } = {}) {
     answer = true;
     // A thing beside the work answers a touch, also while another work has the child (a gift, #229).
@@ -342,8 +362,6 @@ export function createTable(ctx, o) {
   // ---------------------------------------------------------------- A finger that pulls
   let held = null; // { id, u, v, up }: the thing that hangs at the finger, and its place before
   const LIFT = 1; // how high it hangs (half blocks)
-  // So many half blocks down the mat look like one half block up.
-  const LOW = 1.7;
   // The finger lets the thing go. A thing that the work sent to its place flies on (#231: each grain went back to the
   // mat, and the work counted it in its row); a thing that nobody took goes back.
   function letGo() {
@@ -376,12 +394,12 @@ export function createTable(ctx, o) {
     const e = things.get(spotOf(id)?.thing ?? id);
     const start = held ? [held.u, held.v] : from ? place(from) : e ? [e.u, e.v] : null;
     const end = place(to);
-    if (step.pull?.(id, start ?? end, end)) { letGo(); return true; }
+    if (step.pull?.(id, start ?? end, end, to.over ?? null)) { letGo(); return true; }
     const s = spotOf(id);
     if (!s) return true;
     const g = goalOf(id);
     const d = (a) => Math.hypot(a[0] - g.u, (a[1] - g.v) * 0.6);
-    if (step.any || (g && g.id !== id && start && d(end) <= Math.max(g.r, d(start) * 0.5))) {
+    if (step.any || (g && g.id !== id && to.over === g.id) || (g && g.id !== id && start && d(end) <= Math.max(g.r, d(start) * 0.5))) {
       chosen = id;
       press();
       letGo(); // a tray of rice goes back to its place
@@ -674,7 +692,7 @@ export function createTable(ctx, o) {
   }
 
   return {
-    host, person: () => o.person, put, change, drop, dropAll, fly, at, place, seat, walk, guest, rise, say, reply, point, sound, tell, LOW, begin, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, again, stand, rest, eat, close, view, frames, covers,
+    host, person: () => o.person, put, change, drop, dropAll, fly, tie, at, place, seat, walk, guest, hands, rise, say, reply, point, sound, tell, begin, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, again, stand, rest, eat, close, view, frames, covers,
     // The place of the child at the mat while the child stands somewhere else (the star shows it), or null.
     seatLeft: () => (on && !sits && step ? at(...o.child) : null),
     thing: (id) => things.get(id) ?? null,
@@ -697,7 +715,9 @@ export function createTable(ctx, o) {
       if (!on) return [];
       const spots = spotsNow();
       const g = goalOf(chosen);
-      return (g && chosen && !spots.some((s) => s.id === g.id) ? [...spots, g] : spots).concat(extrasNow()).map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, floor: mid.y }));
+      return (g && chosen && !spots.some((s) => s.id === g.id) ? [...spots, g] : spots).concat(extrasNow()).map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, floor: mid.y, ...(s.who ? { body: s.who } : {}), ...(s.still ? { still: true } : {}) }));
     },
+    // What can take the thing that the finger pulls: [{ id, at, r, body (an entity), high }].
+    takers: (id) => (sits ? takersOf(id) : []).map((g) => ({ id: g.id, at: at(g.u, g.v, g.up ?? 0.5), r: g.r ?? REACH, floor: mid.y, high: g.high ?? 0, body: g.who ?? (ent(name(g.id)) ? name(g.id) : null) })),
   };
 }

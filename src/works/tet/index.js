@@ -76,8 +76,8 @@ export function createTet(ctx) {
   function extras() {
     if (!run?.gifts) return [];
     const list = MORNING.map((g, i) => ({ g, i, e: table.thing(`gift${i}`) })).filter((x) => x.e && !x.e.fly && !held(x.i))
-      .map(({ g, i, e }) => ({ id: `gift${i}`, u: e.u, v: e.v, r: 1.3, touch: () => playWith(g, i) }));
-    if (run.free) list.push({ id: 'host', u: HOST[0], v: HOST[1], up: 2, r: 2.6, touch: () => ctx.talk('grandma.tet.end') });
+      .map(({ g, i, e }) => ({ id: `gift${i}`, u: e.u, v: e.v, r: 1.3, still: true, touch: () => playWith(g, i) }));
+    if (run.free) list.push({ id: 'host', u: HOST[0], v: HOST[1], up: 2, r: 2.6, still: true, touch: () => ctx.talk('grandma.tet.end') });
     return list;
   }
   // A touch on a gift: it hops, and the voice says what it is. The duckling quacks and shakes its ribbon.
@@ -214,11 +214,12 @@ export function createTet(ctx) {
     begin({
       key: 'last', act: 'give', icon: 'hand-give', ask: [LINES.who], askAt: 'cake', told: [LINES.help], show: () => adviceOf(run.sets),
       spots: () => [...takers.map((t) => ({ id: t.id, who: t.who, u: t.at[0], v: t.at[1], up: 2, r: 2.8, look: cakeKey(own()[0]) })), { id: 'cake', u: CAKE[0], v: CAKE[1], r: 2 }],
-      // A finger pulls the cake to a person.
-      pull(id, from, to) {
-        const near = takers.map((t) => ({ t, d: Math.hypot(t.at[0] - to[0], (t.at[1] - 2 - to[1]) * 0.6) })).sort((a, b) => a.d - b.d)[0];
-        if (id !== 'cake' || near.d > 4) return false;
-        give(near.t);
+      // A finger pulls the cake to a person: the one under the finger has it, from the head to the feet (#231).
+      takers: (id) => (id === 'cake' ? takers.map((t) => ({ id: t.id, who: t.who, u: t.at[0], v: t.at[1], up: 2 })) : []),
+      pull(id, from, to, over) {
+        const t = id === 'cake' && takers.find((x) => x.id === over);
+        if (!t) return false;
+        give(t);
         return true;
       },
       press(id, { chose }) {
@@ -332,6 +333,8 @@ export function createTet(ctx) {
     sounds: () => (run ? { tet: true } : null),
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),
+    takers: (id) => table.takers(id),
+    place: (p) => table.place(p),
     hand: () => table.hand(),
     help: () => table.wave(),
     tick(dt) {
@@ -355,6 +358,6 @@ export function createTet(ctx) {
       run = null;
       clock = 0;
     },
-    state: () => (run ? { part: run.part, key: table.on() ? table.step()?.key ?? null : null, greeted: run.greeted.size, guests: run.guests.map((g) => g.who), last: run.last, free: Boolean(run.free), helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
+    state: () => (run ? { lies: table.step()?.key === 'last' ? [{ id: 'cake', u: CAKE[0], v: CAKE[1] }, ...MORNING.map((_, i) => ({ id: `gift${i}`, u: giftAt(i)[0], v: giftAt(i)[1] }))] : [], part: run.part, key: table.on() ? table.step()?.key ?? null : null, greeted: run.greeted.size, guests: run.guests.map((g) => g.who), last: run.last, free: Boolean(run.free), helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
   };
 }

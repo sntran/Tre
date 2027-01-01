@@ -28,6 +28,7 @@ const along = (x) => [x + H, 5 * H - x];
 const across = (z) => [3 * H + z, 7 * H - z];
 const CORNER = 4; // so near to a corner, the finger means the notch of the corner
 const NEAR = 2.2; // so near to a string, the finger means the string
+const OFF = 4; // so far outside of the cake, the finger took a thing away from it
 // How far a point is from a string.
 export function farFrom([x, z], [a, b]) {
   const [[ax, az], [bx, bz]] = [pointOf(a), pointOf(b)];
@@ -59,25 +60,46 @@ export function lyingAt(point, step, lying) {
   for (const [i, s] of lying.entries()) if (farFrom(point, s) < Math.min(NEAR, step * 0.45) && (best < 0 || farFrom(point, s) < farFrom(point, lying[best]))) best = i;
   return best;
 }
-// The string of a pull from one point to another: it goes on to the two edges, and its ends go to the nearest notches.
-// A pull that is almost straight is straight. from: a peg where the string is tied already. Null: no cut.
-export function pullLine(from, to, step, peg = null) {
+// A pull that starts on the string i and ends beside the cake, and not on its other side, takes the string away (#231).
+export function pulledOff(from, to, step, lying, end) {
+  const out = ([x, z]) => Math.max(Math.abs(x), Math.abs(z)) - H;
+  const i = end >= 0 ? end : lyingAt(from, step, lying);
+  if (i < 0 || out(to) < OFF) return -1;
+  // So much of the way is over the cake: a pull from one end over the cake to the other side moves the string.
+  const over = [0.2, 0.4, 0.6, 0.8].filter((k) => out([0, 1].map((j) => from[j] + (to[j] - from[j]) * k)) < -NEAR).length;
+  return end >= 0 && over > 1 ? -1 : i;
+}
+// The string of a pull from one point to another: the one whose two ends are nearest to the two ends of the pull, as the
+// child sees them. A straight one and one from corner to corner come before one that is a little beside it, so a finger
+// that ends 20 pixels away still has them (#231). A short pull goes on to the two edges. from: a peg where the string is
+// tied already. fair: so much (units) comes a straight string before another one. Null: no cut.
+const LONG = 0.5; // of the side: a pull so long has its own ends
+const DOWN = 0.447; // the picture is so much lower than the ground
+const seen = ([x, z]) => [(x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2 * DOWN];
+const apart = (p, q) => { const [a, b] = [seen(p), seen(q)]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+const straight = (a, b) => CORNERS.some((w) => sameLine(w, [a, b])) || a + b === 3 * SIDE || a + b === 5 * SIDE;
+export function pullLine(from, to, step, peg = null, fair = 2.7) {
   const a = peg === null ? from : pointOf(peg);
-  let [dx, dz] = [to[0] - a[0], to[1] - a[1]];
-  if (Math.hypot(dx, dz) < 1) return null;
-  const mid = [(a[0] + to[0]) / 2, (a[1] + to[1]) / 2];
-  if (peg === null && Math.abs(dx) < Math.abs(dz) * 0.2) dx = 0;
-  else if (peg === null && Math.abs(dz) < Math.abs(dx) * 0.2) dz = 0;
-  const base = peg === null ? mid : a;
+  const [dx, dz] = [to[0] - a[0], to[1] - a[1]];
+  const long = Math.hypot(dx, dz);
+  if (long < 1) return null;
   // Where the line leaves the cake, in the two directions.
-  const ends = [1, -1].map((s) => {
+  const edge = (s) => {
     let t = Infinity;
-    for (const [p, d] of [[base[0], dx * s], [base[1], dz * s]]) if (Math.abs(d) > EPS) t = Math.min(t, (Math.sign(d) * H - p) / d);
-    return [base[0] + dx * s * t, base[1] + dz * s * t];
-  });
-  const snap = (p) => pegsOf(step).map((q) => ({ q, d: Math.hypot(pointOf(q)[0] - p[0], pointOf(q)[1] - p[1]) })).sort((u, v) => u.d - v.d)[0].q;
-  const line = [peg ?? snap(ends[1]), snap(ends[0])];
-  return cuts(...line) ? line : null;
+    for (const [p, d] of [[a[0], dx * s], [a[1], dz * s]]) if (Math.abs(d) > EPS) t = Math.min(t, Math.max(0, (Math.sign(d) * H - p) / d));
+    return [a[0] + dx * s * t, a[1] + dz * s * t];
+  };
+  // A pull along one side is no cut.
+  if ([0, 1].some((i) => a[i] * to[i] > 0 && Math.min(Math.abs(a[i]), Math.abs(to[i])) > H - 1.5)) return null;
+  const ends = long >= LONG * SIDE ? [a, to] : [edge(-1), edge(1)];
+  const pegs = pegsOf(step);
+  let best = null;
+  for (const p of peg === null ? pegs : [peg]) for (const q of pegs) {
+    if (!cuts(p, q)) continue;
+    const d = apart(pointOf(p), ends[0]) + apart(pointOf(q), ends[1]) - (straight(p, q) ? fair : 0);
+    if (!best || d < best.d) best = { d, line: [p, q] };
+  }
+  return best?.line ?? null;
 }
 
 export function areaOf(poly) {

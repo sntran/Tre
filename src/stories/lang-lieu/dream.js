@@ -131,7 +131,7 @@ export function createDream(ctx) {
       table.skill('math.shapes', true, 1);
       wait();
       table.sound('pickup');
-      fly('cake', ...at(id), { t: 0.5, up: 0.15, arc: 1.4, then: () => { table.drop('cake'); put(`laid${i}`, cake === 'round' ? ROUND : SQUARE, ...at(id), { up: 0.15, turn: Math.PI / 4 }); } });
+      fly('cake', ...at(id), { t: 0.5, up: 0.15, arc: 1.4, then: () => { table.drop('cake'); put(`laid${i}`, cake === 'round' ? ROUND : SQUARE, ...at(id), { up: 0.15, turn: Math.PI / 4 }); run.laid.push([`laid${i}`, id]); } });
       later(1, () => next(i + 1));
     };
     begin({
@@ -182,6 +182,13 @@ export function createDream(ctx) {
       after(0.5, () => { const { done } = run; end(); done?.(); });
     });
   }
+  // Where the work has its things now, for the eye of the tests: the four dishes, and the cakes that lie on a picture.
+  function lies() {
+    const step = table.step()?.key;
+    if (step === 'riddle') return run.foods.map((k, i) => ({ id: k, u: PLATES[i][0], v: PLATES[i][1] }));
+    if (step !== 'shapes') return [];
+    return [...run.laid.map(([id, side]) => ({ id, u: SIDES[run.sides.indexOf(side)][0], v: SIDES[run.sides.indexOf(side)][1] })), { id: 'cake', u: CAKE[0], v: CAKE[1] }];
+  }
   function end() {
     table.close();
     ctx.clock(null);
@@ -194,7 +201,7 @@ export function createDream(ctx) {
       if (table.on()) return table.again();
       const rng = ctx.rng(`${DREAM}:${ctx.day()}`);
       const flip = rng.int(0, 1);
-      run = { done, light: null, print: 0, to: 0, foods: foodsOf(rng), sides: flip ? ['troi', 'dat'] : ['dat', 'troi'], cakes: rng.int(0, 1) ? ['round', 'square'] : ['square', 'round'] };
+      run = { done, laid: [], light: null, print: 0, to: 0, foods: foodsOf(rng), sides: flip ? ['troi', 'dat'] : ['dat', 'troi'], cakes: rng.int(0, 1) ? ['round', 'square'] : ['square', 'round'] };
       evening();
       return true;
     },
@@ -208,6 +215,6 @@ export function createDream(ctx) {
     print: () => run?.print ?? 0,
     sounds: () => (run?.to || run?.print ? { tune: 'pot' } : null),
     end(why) { if (why === 'away') table.stand(); else if (run) end(); },
-    state: () => (run ? { key: table.step()?.key ?? null, sits: table.sits(), chosen: table.chosen(), helped: Boolean(table.step()?.helped), print: run.print } : null),
+    state: () => (run ? { lies: lies(), key: table.step()?.key ?? null, sits: table.sits(), chosen: table.chosen(), helped: Boolean(table.step()?.helped), print: run.print } : null),
   });
 }

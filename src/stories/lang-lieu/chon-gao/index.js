@@ -5,7 +5,7 @@
 import { createTable } from '../../../works/table.js';
 import { getEntity } from '../../../core/world/state.js';
 import { tetKey } from '../../../world/tetthings.js';
-import { PERSON, CENTRE, PLACES, MAT, VIEW, LINES, rowV } from './data.js';
+import { PERSON, CENTRE, PLACES, UNDER, WIDE, SMALL, LINES, rowV } from './data.js';
 import { TEN, roundOf, grainsOf, fitOf, moreOf, piecesOf, skillOf } from './rules.js';
 
 const ID = 'chon-gao';
@@ -19,7 +19,8 @@ const num = (n) => ({ key: `num.${n}` });
 
 export function createChonGao(ctx) {
   let run = null;
-  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: VIEW, mat: MAT, lamps: PLACES.lamps,
+  const room = () => (run?.round.parts[0].rows === 2 ? WIDE : SMALL);
+  const table = createTable(ctx, { id: ID, person: PERSON, child: PLACES.child, host: PLACES.host, look: PLACES.look, centre: CENTRE, view: () => room().view, get mat() { return room().mat; }, lamps: PLACES.lamps,
     light: [[0, 0, 12, 0.95, 0.6], [0, 8, 9, 0.85, 0.5]] });
   const { put, drop, fly, say, begin, later, after } = table;
   const wait = () => begin({ key: 'wait', act: 'look', icon: 'look', spots: () => [{ id: 'mat', u: 0, v: 4 }], press: () => {} });
@@ -52,11 +53,12 @@ export function createChonGao(ctx) {
     const two = r.parts[0].rows === 2;
     const kinds = two ? ['good', 'broken'] : ['good'];
     run.rows = r.sacks.flatMap((_, s) => kinds.map((kind) => ({ sack: s, kind, ids: [] })));
+    if (two) for (const [i, { v, deep }] of UNDER.entries()) put(`under${i}`, tetKey('chieu-lon', 13.2, deep), PLACES.row + ((TEN - 1) / 2) * PLACES.cell - 0.6, v, { up: 0.01, ...SQUARE });
     for (const [i, row] of run.rows.entries()) {
       row.v = rowV(run.rows.length, i);
       put(`cloth${i}`, tetKey('hang-gao', TEN, row.kind === 'good' ? 1 : 0), PLACES.row + ((TEN - 1) / 2) * PLACES.cell, row.v, SQUARE);
     }
-    for (const s of r.sacks.keys()) put(`sack${s}`, tetKey('bao-gao', s), PLACES.sack, rowOf(s).v + (two ? 1.2 : 0), SQUARE);
+    for (const s of r.sacks.keys()) put(`sack${s}`, tetKey('bao-gao', s), PLACES.sack, two ? UNDER[s].v : rowOf(s).v, SQUARE);
     wait();
     if (short) {
       let time = 0;
@@ -97,7 +99,7 @@ export function createChonGao(ctx) {
   function sort(p) {
     const { cells } = run.round.sacks[p.sack];
     const grains = grainsOf(cells, run.rng);
-    const at = (i) => [-4.6 + (i % 5) * 2.3 + (i > 4 ? 0.5 : 0), i > 4 ? 9.7 : 7.1];
+    const at = (i) => [-4.6 + (i % 5) * 2.3 + (i > 4 ? 0.5 : 0), room().loose[i > 4 ? 1 : 0]];
     for (const [i, ok] of grains.entries()) { put(`h${i}`, ok ? GRAIN : BROKEN, PLACES.sack, rowOf(p.sack).v, { up: 0.4, ...SQUARE }); fly(`h${i}`, ...at(i), { t: 0.4 + i * 0.05, up: 0.1, arc: 2.4 }); }
     const two = p.rows === 2;
     const done = new Set();
@@ -146,7 +148,7 @@ export function createChonGao(ctx) {
         return true;
       },
       pull(id, a, b) {
-        if (!/^h\d/.test(id) || b[1] > 5.6) return false;
+        if (!/^h\d/.test(id) || b[1] > rowOf(p.sack, two ? 'broken' : 'good').v + (two ? 3 : 9.6)) return false;
         const r = run.rows.filter((x) => x.sack === p.sack).sort((x, y) => Math.abs(x.v - b[1]) - Math.abs(y.v - b[1]))[0];
         place(Number(id.slice(1)), r.kind);
         return true;
@@ -318,7 +320,7 @@ export function createChonGao(ctx) {
       wait();
       table.sound('pickup');
       put('cake', tetKey('banh-gao', 0), ...at(s), { up: 0.6, ...SQUARE });
-      fly('cake', ...PLACES.cake, { t: 0.8, up: 0.1, arc: 3 });
+      fly('cake', ...room().cake, { t: 0.8, up: 0.1, arc: 3 });
       later(1.5, () => {
         if (!good) {
           table.change('cake', tetKey('banh-gao', 2));
@@ -337,7 +339,7 @@ export function createChonGao(ctx) {
         table.change('cake', tetKey('banh-gao', 1));
         table.sound('win');
         for (const id of [table.person(), 'hero']) cheer(id);
-        ctx.cheer(table.person(), table.at(...PLACES.cake, 2), true);
+        ctx.cheer(table.person(), table.at(...room().cake, 2), true);
         say(LINES.choose.good);
         run.chosen = s;
         ctx.keep(ID, { times: (ctx.kept(ID)?.times ?? 0) + 1 });
@@ -348,7 +350,7 @@ export function createChonGao(ctx) {
       begin({
         key: 'choose', act: 'give', icon: 'hand-give', ask: LINES.choose.ask, told: LINES.choose.help, show: () => `sack${run.round.best}`,
         spots: () => [...sacks().map((s) => ({ id: `sack${s}`, u: at(s)[0], v: at(s)[1], r: 1.6, name: LINES.name.sack })), ...sacks().map((s) => ({ id: `row${s}`, u: PLACES.row + 4.5 * PLACES.cell, v: rowOf(s).v, r: 1.2, thing: `sack${s}`, fixed: true, name: LINES.name.sack }))],
-        goal: (id) => (/^sack/.test(id) ? { id: 'here', u: PLACES.cake[0], v: PLACES.cake[1], r: 3 } : null),
+        goal: (id) => (/^sack/.test(id) ? { id: 'here', u: room().cake[0], v: room().cake[1], r: 3 } : null),
         press(id, { chose }) {
           const step = table.step();
           if (!chose && !step.helped) {
@@ -386,6 +388,8 @@ export function createChonGao(ctx) {
     lights: () => table.lights(),
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),
+    takers: (id) => table.takers(id),
+    place: (p) => table.place(p),
     hand: () => table.hand(),
     help: () => table.wave(),
     tick(dt) {

@@ -10,7 +10,7 @@ import { createRng } from '../src/core/rng.js';
 import { WHOLE, SIDE, HALVES, CORNERS, THIRDS, EIGHTHS, pegsOf, cuts, piecesOf, areaOf, shapeOf, shareOut, blockOf, roundsOf, waysOf, linesAt, lyingAt, pullLine, pointOf } from '../src/works/cat-banh/rules.js';
 import { LINES, SEATS, MANY, EIGHT, ONE, THREE } from '../src/works/cat-banh/data.js';
 import { pieceOf, pegAt, bowlKey, stringOf, onMat, onCake, BOARD, TOP } from '../src/works/cat-banh/view.js';
-import { flat } from '../src/works/table.js';
+import { flat, LOW } from '../src/works/table.js';
 import { tetLook, tetThing } from '../src/world/tetthings.js';
 
 const vi = JSON.parse(readFileSync(new URL('../i18n/vi.json', import.meta.url), 'utf8'));
@@ -31,7 +31,7 @@ async function open(grade, seed = 7) {
     ground(c, q) {
       const set = g.st().task.cakes > 1 ? THREE : ONE;
       const [u, v] = onMat([0, 0], set.unit, q);
-      const p = flat(u, v - 1.7 * TOP);
+      const p = flat(u, v - LOW * TOP);
       const e = getEntity(s.state, `cat-banh:cake${c}`).position;
       return { x: e.x + p.x, z: e.z + p.z };
     },
@@ -111,8 +111,10 @@ test('each grade with fingers only: first tries, and at most 25 touches', async 
       if (r.kind === 'share') continue;
       for (let k = 0; k < 2; k++) {
         g.until(() => ['give', 'lay'].includes(g.st().part) && g.st().count === 0);
+        const leaf = g.st().part === 'lay';
         while (g.st().count < g.st().need) g.press();
-        g.tap(g.st().goal);
+        // The bowl goes to the person by a touch. The leaf that is full is asked for, and one press gives it (#231).
+        if (leaf) { g.until(() => g.st().part === 'portion'); g.press(); } else g.tap(g.st().goal);
       }
     }
     g.until(() => g.heard.some((e) => e.type === 'practice'));

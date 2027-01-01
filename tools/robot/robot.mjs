@@ -28,7 +28,7 @@ import { goalOfNow } from '../../src/core/daywork.js';
 import { conditionState } from '../../src/core/game.js';
 import { along, postAt } from '../../src/core/world/raids.js';
 import { createRng } from '../../src/core/rng.js';
-import { fingerTakes, wrongTaps } from './taps.mjs';
+import { fingerPull, wrongTaps } from './taps.mjs';
 import { createEye } from './named.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 
@@ -304,8 +304,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     if (hand && random() < 0.8) {
       const target = { work: hand.id };
       if (hand.drop) {
-        const taken = fingerTakes(session, hand);
-        Object.assign(target, { work: taken?.id ?? 'none', at: taken?.at ?? { ...hand.at }, drop: { ...hand.drop } });
+        Object.assign(target, fingerPull(session, hand) ?? { work: 'none', at: { ...hand.at }, drop: { ...hand.drop } });
       }
       session.command({ type: 'tap', target });
     } else if (others.length) session.command({ type: 'tap', target: { work: others[Math.floor(random() * others.length)].id } });

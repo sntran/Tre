@@ -56,7 +56,7 @@ export function createGoi(ctx) {
     begin({
       key: 'frame', act: 'frame', icon: 'hand-move', ask, told: [LINES.square.help],
       spots: () => task.choices.map((c) => ({ id: c.id, thing: `frame-${c.id}`, name: LINES.name.frame, u: spots[c.id][0], v: spots[c.id][1], look: frameKey(c.w, c.d), r: 3 })),
-      goal, show: () => task.right,
+      goal, show: () => task.right, lies: () => Object.fromEntries(Object.entries(spots).map(([id, p]) => [`frame-${id}`, p])),
       press(id) {
         const c = task.choices.find((x) => x.id === id);
         run.frame = c;
@@ -124,6 +124,13 @@ export function createGoi(ctx) {
       put(c.id, partKey(c.shape), ...at[c.id]);
     });
     put('cake', frameKey(task.n, task.n, [], 3), cu, cv);
+    // The place of a leaf on the floor of the frame: from its corners (x, z) to the places of the mat (u, v).
+    const floorAt = ({ shape, place }) => {
+      const { at: [px, pz] } = PLACES_OF[shape][place];
+      const x = shape === 'corner' ? 0 : (px * 2 - 1) * FOURTH;
+      const z = shape === 'small' ? (pz * 2 - 1) * FOURTH : 0;
+      return [cu + (x - z) * Math.SQRT1_2, cv + (x + z) * Math.SQRT1_2];
+    };
     const free = () => task.choices.filter((c) => !laid.some((l) => l.id === c.id));
     const back = (l) => {
       laid.splice(laid.indexOf(l), 1);
@@ -150,6 +157,7 @@ export function createGoi(ctx) {
         return true;
       },
       show: nextOf,
+      lies: () => Object.fromEntries(task.choices.map((c) => [c.id, laid.some((l) => l.id === c.id) ? floorAt(laid.find((l) => l.id === c.id)) : at[c.id]])),
       press(id) {
         const part = table.step();
         if (id !== 'cake') {
@@ -164,12 +172,8 @@ export function createGoi(ctx) {
           }
           laid.push({ id, shape, place });
           part.idle = 0;
-          const { at: [px, pz], turn = 0 } = PLACES_OF[shape][place];
-          const x = shape === 'corner' ? 0 : (px * 2 - 1) * FOURTH;
-          const z = shape === 'small' ? (pz * 2 - 1) * FOURTH : 0;
-          change(id, partKey(shape, turn));
-          // Back from the floor of the frame (x, z) to the places of the mat (u, v).
-          fly(id, cu + (x - z) * Math.SQRT1_2, cv + (x + z) * Math.SQRT1_2, { t: 0.4, up: 0.15 + laid.length * 0.02 });
+          change(id, partKey(shape, PLACES_OF[shape][place].turn ?? 0));
+          fly(id, ...floorAt({ shape, place }), { t: 0.4, up: 0.15 + laid.length * 0.02 });
           table.sound('rustle');
           return;
         }
@@ -209,7 +213,7 @@ export function createGoi(ctx) {
     begin({
       key: task.kind, act: string ? 'string' : 'tray', icon: 'hand-move', ask, told: [lines.help],
       spots: () => task.choices.map((c, i) => ({ id: c.id, name: string ? LINES.name.string : task.kind === 'blocks' ? LINES.name.rice : LINES.name.tray, u: at(i)[0], v: at(i)[1], look: trayKey(task, c), r: 3 })),
-      goal, show: () => task.right,
+      goal, show: () => task.right, lies: () => Object.fromEntries(task.choices.map((c, i) => [c.id, at(i)])),
       press(id) {
         const part = table.step();
         const c = task.choices.find((x) => x.id === id);
@@ -368,6 +372,18 @@ export function createGoi(ctx) {
     });
   }
 
+  // Where the work has its things now, for the eye of the tests: the leaves in the frame and beside it, the trays, and the
+  // cake with its layers and its strings.
+  function lies() {
+    const step = table.step();
+    const out = [];
+    for (const [id, [u, v]] of Object.entries(step?.lies?.() ?? {})) out.push({ id, u, v });
+    if (step?.key === 'layers') for (const k of ['rice', 'bean', 'meat']) out.push({ id: k, u: PLACES[k][0], v: PLACES[k][1] });
+    if (step?.key === 'layers') out.push({ id: 'cake', u: cu, v: cv, look: frameKey(run.frame.w, run.frame.d, [...run.layers]) });
+    if (step?.key === 'ties') out.push({ id: 'cake', u: cu, v: cv, look: cakeKey(run.task.n, ...(run.ties ? [run.ties * 2] : [])) });
+    return out;
+  }
+
   return {
     person: () => table.person(),
     active: () => table.on(),
@@ -391,6 +407,8 @@ export function createGoi(ctx) {
     lights: () => table.lights(),
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),
+    takers: (id) => table.takers(id),
+    place: (p) => table.place(p),
     hand: () => table.hand(),
     help: () => table.wave(),
     tick: (dt) => table.tick(dt),
@@ -404,6 +422,6 @@ export function createGoi(ctx) {
       run = null;
     },
     // What the tests and the plays can see of the open work.
-    state: () => (run ? { cake: run.n, part: table.step()?.key ?? null, task: run.task, layers: [...run.layers], ties: run.ties, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen(), cakes: run.cakes } : null),
+    state: () => (run ? { lies: lies(), cake: run.n, part: table.step()?.key ?? null, task: run.task, layers: [...run.layers], ties: run.ties, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen(), cakes: run.cakes } : null),
   };
 }

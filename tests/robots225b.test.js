@@ -37,6 +37,7 @@ for (const work of Object.keys(SCENES)) {
         const r = await playHand(work, grade, { ...o, minutes: 12 });
         assert.ok(r.done, `${name(grade)} ${JSON.stringify(o)}: the end`);
         assert.equal(r.stood, 0, `${name(grade)}: the child sits all the time`);
+        assert.deepEqual(r.picture, [], `${name(grade)} ${JSON.stringify(o)}: each thing lies where the state has it`);
         assert.deepEqual(r.blind, [], `${name(grade)}: a line that points has its red circle`);
       }
     }

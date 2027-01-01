@@ -19,12 +19,13 @@ export const EIGHT = Object.freeze([
   { at: [-7, 4.4], bowl: [-5.4, 2.6] }, { at: [2.4, -10.8], bowl: [1.9, -8.2] }, { at: [-5.2, -8.8], bowl: [-4.2, -6.2] }, { at: [6.8, -7], bowl: [5.2, -5.2] },
 ]);
 // The cakes of a round and the mat under them ([its middle, half of its way from corner to corner]). One cake takes
-// 60 % of the width of a phone.
+// 60 % of the width of a phone. fair: a straight string comes so much (units) before one beside it, so that a finger that
+// ends 20 pixels away still has it; three small cakes need more (#231).
 const UNIT = 8.5 / 24;
-export const ONE = Object.freeze({ unit: UNIT, at: [[0, 0]], mat: [0, 9.6] });
-export const THREE = Object.freeze({ unit: 0.18, at: [[-4.2, -1.2], [4.2, -1.2], [0, 3]], mat: [0, 12.4] });
-export const HIGH = Object.freeze({ unit: UNIT, at: [[0, -2]], mat: [1.6, 12.6] });
-export const LAY = Object.freeze([0, 8.4]); // the piece of bà, where the others lie over it
+export const ONE = Object.freeze({ unit: UNIT, fair: 2.7, at: [[0, 0]], mat: [0, 9.6] });
+export const THREE = Object.freeze({ unit: 0.18, fair: 7.5, at: [[-4.2, -1.2], [4.2, -1.2], [0, 3]], mat: [0, 12.4] });
+export const HIGH = Object.freeze({ unit: UNIT, fair: 2.7, at: [[0, -2]], mat: [1.6, 12.6] });
+export const LAY = Object.freeze([0, 8.4]); // the leaf of a portion, where the child lays the pieces
 export const LEFT = Object.freeze([-8.2, 0.8]); // Nghé, who looks at the piece that is left
 export const NGHE_AT = Object.freeze([-8.2, 11.2]); // Nghé waits for the leaf at the front
 export const BOWL = 0.42; // how much smaller a piece is in a bowl
@@ -40,6 +41,7 @@ export const LINES = Object.freeze({
   touch: 'tet.cat.touch', follow: 'tet.cat.follow', bigger: 'tet.cat.bigger', empty: 'tet.cat.empty', left: 'tet.cat.left', fewer: 'tet.cat.fewer', more: 'tet.cat.more', same: 'tet.cat.same',
   good: 'tet.cat.good', both: 'tet.cat.both', eight: 'tet.cat.eight', each: 'tet.cat.each',
   give: { [PERSON]: 'tet.cat.give.grandma', 'npc:fisher': 'tet.cat.give.fisher' }, short: 'tet.cat.short', over: 'tet.cat.over', part: 'tet.cat.part',
-  lay: 'tet.cat.lay', layShort: 'tet.cat.lay.short', layOver: 'tet.cat.lay.over', layGood: 'tet.cat.lay.good',
+  lay: { [PERSON]: 'tet.cat.lay.grandma', 'npc:fisher': 'tet.cat.lay.fisher' }, layShort: 'tet.cat.lay.short', layGood: 'tet.cat.lay.good', even: 'tet.cat.even',
+  fits: { [PERSON]: 'tet.cat.fits.grandma', 'npc:fisher': 'tet.cat.fits.fisher' },
   thanks: { [PERSON]: 'tet.cat.thanks.grandma', 'npc:fisher': 'tet.cat.thanks.fisher', 'npc:healer': 'tet.cat.thanks.healer', 'npc:smith': 'tet.cat.thanks.smith', 'npc:woodcutter': 'tet.cat.thanks.woodcutter', 'npc:teacher': 'tet.cat.thanks.teacher' },
 });

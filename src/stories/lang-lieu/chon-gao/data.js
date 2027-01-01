@@ -8,10 +8,14 @@ export const PLACES = Object.freeze({
   heap: [-3.4, 9.4], half: [0.2, 9.4], key: [4.9, 9.4], bowl: [-0.2, 9.2], cake: [0, 9], broom: [8, 10.4],
   lamps: [[-8, 11.4], [8, 11.4]],
 });
-export const MAT = Object.freeze({ at: [0, 1.6], size: [17, 23] });
-export const VIEW = Object.freeze([[-8.2, 0], [8.2, 0], [0, -8.6, 5.6], [0, 11.6]]);
-// The rows: two for each sack in K (good grains and broken ones), else one for each sack.
-export const rowV = (count, i) => (count === 4 ? -5.2 + i * 2.5 + (i > 1 ? 0.8 : 0) : count === 2 ? -4 + i * 3.4 : -5 + i * 3.1);
+// The rows: two for each sack in K (good grains and broken ones), else one for each sack. In K the two rows of the child are
+// far from each other, so that a finger that ends 20 pixels beside one row is still not on the other one (#231); a cloth
+// under the two rows of a sack keeps them together.
+export const rowV = (count, i) => (count === 4 ? [-5.2, 0.2, 4.6, 7.6][i] : count === 2 ? -4 + i * 3.4 : -5 + i * 3.1);
+export const UNDER = Object.freeze([{ v: -2.5, deep: 8.2 }, { v: 6.1, deep: 5.8 }]);
+// The loose grains in their two lines, where the cake of a sack lies, and the mat and the view: K has more rows.
+export const WIDE = Object.freeze({ loose: [11.4, 14], cake: [0, 12.6], mat: { at: [0, 3], size: [17, 26] }, view: [[-8.2, 0], [8.2, 0], [0, -8.6, 5.6], [0, 15.2]] });
+export const SMALL = Object.freeze({ loose: [7.1, 9.7], cake: PLACES.cake, mat: { at: [0, 1.6], size: [17, 23] }, view: [[-8.2, 0], [8.2, 0], [0, -8.6, 5.6], [0, 11.6]] });
 
 const L = 'lang.rice';
 export const LINES = Object.freeze({

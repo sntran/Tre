@@ -407,6 +407,9 @@ const THINGS = {
   },
   bowl: () => still([box('foot', -0.45, 0.45, 0, 0.2, -0.45, 0.45, 'indigoPale'), box('bowl', -0.8, 0.8, 0.15, 0.6, -0.8, 0.8, 'indigoPale'), box('in', -0.62, 0.62, 0.55, 0.64, -0.62, 0.62, 'diep')], 0.7, { hold: 'front' }),
   mieng: (...q) => still(pieceParts(cornersOf(q)), CUT_HIGH),
+  // The leaf of a portion (#231): it has the form of the portion, and a dashed line goes around it. Each open place shows
+  // its dark green.
+  'la-phan': (...q) => { const p = cornersOf(q); return still([...slab('la', p, 0, 0.06, 'greenDeep'), ...rim('edge', p, 0.06, 'yellowPale', 0.1)], 0.1); },
   // The same piece in a bowl: scale is in hundredths.
   phan: (scale, ...q) => {
     const k = Number(scale) / 100;

@@ -12,6 +12,7 @@ const LIEU = 'npc:lang-lieu';
 // Places on the mat: the child and Nghé on the left, bà and the guest on the right, and all look to the front.
 const AT = Object.freeze({ child: [-4.6, 3], host: [0, -4.4], guest: [4.6, 3], gate: [13, -8], nghe: [-6.6, 8.6], pole: [7.6, -1.6], cup: [-1.9, 6.4], pot: [0, 1.4], look: [0, 10] });
 const BOWLS = Object.freeze({ guest: [3.1, 5.4], host: [0, -1.9], child: [-3.1, 5.4] });
+const FROM = (i) => [-1.8 + i * 1.8, 7.6]; // the three bowls before the child gives them
 const VIEW = Object.freeze([[-8, 0], [8.4, 0], [0, -4.4, 6], [0, 9.6]]);
 const LAMPS = Object.freeze([[7.4, 7]]);
 const HOUR = 18.4; // the light of the first dark
@@ -71,8 +72,7 @@ export function createGuest(ctx) {
   // next bowl to the guest first.
   function rice() {
     const free = () => Object.keys(BOWLS).filter((k) => !(k in run.fed));
-    const from = (i) => [-1.8 + i * 1.8, 7.6];
-    for (let i = 0; i < 3; i++) put(`bowl${i}`, 'tet:tet-bowl:rice', ...from(i));
+    for (let i = 0; i < 3; i++) put(`bowl${i}`, 'tet:tet-bowl:rice', ...FROM(i));
     const bowls = () => [0, 1, 2].filter((i) => !run.given.has(i));
     const give = (i, to) => {
       run.given.add(i);
@@ -86,10 +86,13 @@ export function createGuest(ctx) {
     };
     begin({
       key: 'rice', act: 'give', icon: 'hand-give', ask: LINES.rice, askAt: 'bowl0', told: LINES.rice, show: () => `bowl${bowls()[0]}`,
-      spots: () => bowls().map((i) => ({ id: `bowl${i}`, u: from(i)[0], v: from(i)[1], r: 1.4 })),
+      spots: () => bowls().map((i) => ({ id: `bowl${i}`, u: FROM(i)[0], v: FROM(i)[1], r: 1.4 })),
       goal: () => ({ id: 'to', u: BOWLS[free()[0]][0], v: BOWLS[free()[0]][1], r: 1.6 }),
-      pull(id, a, b) {
+      // The bowl goes to the person under the finger, or to the nearest place of a bowl.
+      takers: () => free().map((k) => ({ id: k, who: { guest: run.who, host: BA, child: 'hero' }[k], u: BOWLS[k][0], v: BOWLS[k][1] })),
+      pull(id, a, b, over) {
         const i = Number(id.slice(4));
+        if (over) { give(i, over); return true; }
         const to = free().map((k) => ({ k, d: Math.hypot(BOWLS[k][0] - b[0], BOWLS[k][1] - b[1]) })).sort((p, q) => p.d - q.d)[0];
         if (!to || to.d > 4.5) return false;
         give(i, to.k);
@@ -169,6 +172,8 @@ export function createGuest(ctx) {
     lights: () => table.lights(),
     touch: (id, o) => table.touch(id, o),
     drag: (from, to) => table.drag(from, to),
+    takers: (id) => table.takers(id),
+    place: (p) => table.place(p),
     hand: () => table.hand(),
     help: () => table.wave(),
     tick: (dt) => table.tick(dt),
@@ -180,6 +185,6 @@ export function createGuest(ctx) {
       if (why === 'away') table.stand();
       else if (run) end();
     },
-    state: () => (run ? { key: table.step()?.key ?? null, given: run.given.size, sits: table.sits(), chosen: table.chosen(), helped: Boolean(table.step()?.helped) } : null),
+    state: () => (run ? { lies: table.step()?.key === 'rice' ? [0, 1, 2].map((i) => { const k = Object.keys(run.fed).find((x) => run.fed[x] === i); const [u, v] = k ? BOWLS[k] : FROM(i); return { id: `bowl${i}`, u, v }; }) : [], key: table.step()?.key ?? null, given: run.given.size, sits: table.sits(), chosen: table.chosen(), helped: Boolean(table.step()?.helped) } : null),
   };
 }

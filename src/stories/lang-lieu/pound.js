@@ -106,6 +106,6 @@ export function createPound(ctx) {
     tick(dt) { table.tick(dt); if (run) run.busy -= dt; },
     sounds: () => (run ? { tune: 'tet' } : null),
     end(why) { if (why === 'away') table.stand(); else if (run) end(); },
-    state: () => (run ? { key: table.step()?.key ?? null, sits: table.sits(), chosen: table.chosen(), n: run.n, made: run.made.size, helped: Boolean(table.step()?.helped) } : null),
+    state: () => (run ? { lies: table.step()?.key === 'shape' ? LEAVES.map(([u, v], i) => ({ id: `cake${i}`, u, v, look: tetKey(run.made.has(i) ? 'banh-day' : 'bot') })) : [], key: table.step()?.key ?? null, sits: table.sits(), chosen: table.chosen(), n: run.n, made: run.made.size, helped: Boolean(table.step()?.helped) } : null),
   });
 }

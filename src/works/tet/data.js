@@ -13,7 +13,7 @@ export const LAST = PARTS.length; // the last cake
 export const CHILD = Object.freeze([-6.8, 6.4]);
 export const HOST = Object.freeze([0, -12.4]);
 export const LOOK = Object.freeze([0, 9]); // where the persons look, so that the child sees the faces
-export const VIEW = Object.freeze([[-10, 0], [10, 0], [0, -12.4, 5.6], [0, 11.4]]);
+export const VIEW = Object.freeze([[-10, 0], [10, 0], [0, -12.4, 5.6], [0, 13.4]]);
 export const MAT = Object.freeze({ at: [0, -0.6], half: 15.4 }); // from the middle to a corner: a corner is to the child
 
 // The evening: the pot waits, and two neighbours come. from: where the person comes from. They stand between the child
@@ -43,8 +43,9 @@ export const PAIRS = Object.freeze([[0, 1], [2, 3], [4, 5], [6, 7]]);
 export const EATERS = Object.freeze([FISHER, HEALER, 'npc:smith', 'npc:woodcutter', 'npc:teacher', 'npc:duck-girl']);
 export const BOWLS = Object.freeze({ child: [-4.6, 5], host: [0, -10.5] });
 export const NGHE_AT = Object.freeze([-8, 11.6]);
-// The gifts lie at the front of the mat, and no gift lies on another one or hides behind it.
-export const GIFTS = Object.freeze([[4.8, 6.6], [6.3, 4.4], [8.3, 2.6], [8.4, 5.6], [4.6, 9.2], [-4.2, 10], [3.6, 11.4], [6.9, 7.8]]);
+// The gifts lie beside the mat (#231: the herbs of a guest lay under the cake and went with it), and no gift lies on
+// another one or hides behind it.
+export const GIFTS = Object.freeze([[10.3, 6], [10.6, 8.8], [7, 10.6], [9.4, 11.2], [7.2, 13], [-10.4, 6.2], [-5.4, 13], [9.7, 13.6]]);
 export const giftAt = (i) => GIFTS[i];
 export const RACK = Object.freeze([0, 2]); // the cakes hang in a row
 export const CAKE = Object.freeze([0, 0.6]);

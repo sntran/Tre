@@ -354,9 +354,13 @@ export const askingChild = (e, session) => Boolean(e.folkChild && String(e.id).s
 // The place of the mat of a work under a finger (#219): the nearest one on the screen whose circle has the point, or
 // null. spots: [{ id, at (half blocks), r (half blocks) }]. The circle has the same size at each angle of the view (#225:
 // at two of the four angles it was too small, and a pull from the corner of the cake before the king took no string).
+// A person (a spot with a drawn body) takes the finger from the head to the feet, and of two persons the one in front
+// has it (#231); a thing whose middle is under the finger still comes first.
 const WIDE = 1.4; // a finger is not exact: the circle is so much wider than the thing
+const ON_BODY = 16; // pixels: a finger on the body of a person is so near to the person
 export function workUnder(p, cam, spots = []) {
-  let best = null;
+  const front = frontOf(p, cam, spots);
+  let best = front ? { id: front.id, d: ON_BODY } : null;
   for (const s of spots) {
     const q = cam.project(s.at.x / 2, s.at.y / 2, s.at.z / 2);
     const [a, b] = [cam.project(s.at.x / 2 + 0.5, s.at.y / 2, s.at.z / 2), cam.project(s.at.x / 2, s.at.y / 2, s.at.z / 2 + 0.5)];
@@ -365,6 +369,32 @@ export function workUnder(p, cam, spots = []) {
     if (d <= Math.max(28, s.r * px) && (!best || d < best.d)) best = { id: s.id, d };
   }
   return best?.id ?? null;
+}
+
+// The spot whose drawn body is under a point of the screen, the one in front first, or null. high: so many half blocks
+// over the body belong to it too (the steam of a pot).
+function frontOf(p, cam, spots) {
+  if (!spots.some((s) => s.body)) return null;
+  const ray = cam.ray(p.x, p.y);
+  let best = null;
+  for (const s of spots) {
+    if (!s.body) continue;
+    const parts = partsOf(s.body.key, s.body.look);
+    const all = s.high && parts.length ? [...parts, { x0: Math.min(...parts.map((b) => b.x0)), x1: Math.max(...parts.map((b) => b.x1)), z0: Math.min(...parts.map((b) => b.z0)), z1: Math.max(...parts.map((b) => b.z1)), y0: 0, y1: Math.max(...parts.map((b) => b.y1)) + s.high / 2 }] : parts;
+    const t = rayMeets(ray, s.body, s.body.facing, all);
+    if (t !== null && (!best || t < best.t)) best = { id: s.id, t };
+  }
+  return best;
+}
+// The taker under a finger that lets a thing go (#231): the one whose drawn body the finger covers, else the one beside
+// the finger, or null. takers: session.workTakers(id).
+const BESIDE = [8, 16, 24]; // pixels around the finger
+export function dropOver(p, cam, takers) {
+  for (const r of [0, ...BESIDE]) {
+    const hits = (r ? Array.from({ length: 8 }, (_, i) => ({ x: p.x + r * Math.cos((i * Math.PI) / 4), y: p.y + r * Math.sin((i * Math.PI) / 4) })) : [p]).map((q) => frontOf(q, cam, takers)?.id).filter(Boolean);
+    if (hits.length) return hits.sort((a, b) => hits.filter((x) => x === b).length - hits.filter((x) => x === a).length)[0];
+  }
+  return null;
 }
 
 // The place of the mat under a finger, at the height of the mat: { x, z } (half blocks). The camera has no
@@ -383,7 +413,7 @@ export function matPoint(p, cam, floor = 0) {
 // 'still' on each other place: a pull there does nothing, and a tap there is a tap.
 export function matFinger(p, cam, spots, stick) {
   if (stick && Math.hypot(p.x - stick.x, p.y - stick.y) <= stick.r) return 'stick';
-  const id = workUnder(p, cam, spots);
+  const id = workUnder(p, cam, spots.filter((s) => !s.still));
   return id ? { pull: id } : 'still';
 }
 
