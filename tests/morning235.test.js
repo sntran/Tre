@@ -3,7 +3,7 @@
 // look at where the things and the persons are, and not only at the state.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addEntity, getEntity } from '../src/core/world/state.js';
+import { getEntity } from '../src/core/world/state.js';
 import { planDay, openJobs, goalOfNow } from '../src/core/daywork.js';
 import { offerOf } from '../src/core/tet.js';
 import { createRng } from '../src/core/rng.js';
@@ -134,14 +134,15 @@ test('the morning: Lang Liêu comes with the crown, the red paper goes from his 
 });
 
 test('a child who had the morning with bà in these days of Tết has a short end, and never a second Tết', () => {
-  // A ring of a new note does not stand through the mat.
   const g = childAfter('seed', { now: TET, tet: { tet: { done: '2027-02-05', day: 3 }, 'goi-banh': { cakes: [{ n: 4, crook: 0 }] } } });
   g.run(1.5);
   assert.equal(goalOfNow(data, { flags: g.profile.flags, days: g.profile.days }).step.goalKey, 'quest.lang.morning', 'the goal is the morning, and no evening');
-  addEntity(g.s.state, { id: 'mark:note:x', noteRing: { until: 1e9 }, position: { ...at(g, 'npc:grandma') }, look: 'mentor-mark' });
+  // A new picture of the day stays in the notebook until the evening (#236): no flag of it stands through the mat.
+  g.profile.notebook = { seen: {}, wait: ['creature:dog'], shown: 0 };
   openTet(g);
   g.run(0.2);
-  assert.equal(getEntity(g.s.state, 'mark:note:x'), null);
+  assert.deepEqual(g.s.state.entities.filter((e) => String(e.id).startsWith('mark:note')), []);
+  assert.ok(!g.heard.some((e) => e.type === 'notebook'), 'no card at the mat');
   g.works(['tet'], 'end');
   assert.ok(g.said('tet.story.again') && g.said('lang.guest.wish'));
   for (const k of ['tet.goi.start', 'tet.noi.start', 'tet.cat.open']) assert.equal(g.said(k), 0, k);

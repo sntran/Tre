@@ -32,7 +32,7 @@ test('the growth of Gióng comes close in the view, a person out of the screen s
   assert.match(src('src/core/session.js'), /key: 'grow-boy', points: \[\{ \.\.\.boy\.position \}, \{ \.\.\.pot\.position \}\], sight: \[\{ \.\.\.boy\.position \}\], close: GROW_CLOSE/);
   const v = src('src/ui/village.js');
   assert.match(v, /\/\^world\\\.\/\.test\(String\(ev\.textKey \?\? ''\)\) && !onScreen\(ev\.id\)\) return;/);
-  assert.match(v, /if \(pic\.classList\?\.contains\('portrait-wait'\) && waited < PRINT_WAIT\)/);
+  assert.match(v, /if \(pics\.some\(\(pic\) => pic\.classList\?\.contains\('portrait-wait'\)\) && waited < PRINT_WAIT\)/);
   // While a card waits for its print, no other card starts (two cards lay over each other).
   assert.match(v, /if \(printCard \|\| printWait \|\| !printQueue\.length/);
 });

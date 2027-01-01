@@ -8,7 +8,8 @@
 // short, the extra rods go back; the event has happened, #73), 'goal' (the goal of a task, or what
 // is left of it, #106), or 'line' (a hint, a wait, and every other line of a person). asked: the
 // line answers a wave of the child (#105). now: the line answers a touch or a press at a mat (#229): it is said at once, and
-// the lines before it end.
+// the lines before it end. hand: a count that goes with a thing that the hand of the child moved now (#236: the boat said
+// "four" when six posts were in it): the newest one is said, and the older ones go.
 
 const COUNT = /^num\./;
 const GREET = /^world\.greet\./;
@@ -51,7 +52,7 @@ export function speakerOf(id) {
 export function bubbleLine(ev, voice = () => 'narrator') {
   if (!ev || ev.screen !== 'callout' || !ev.textKey) return null;
   const kind = kindOf(ev.textKey);
-  return { id: ev.id ?? null, key: ev.textKey, params: ev.params ?? {}, voice: voice(speakerOf(ev.id)), kind: kind === 'line' && ev.happened ? 'world' : kind, ...(ev.asked ? { asked: true } : {}), ...(ev.now ? { now: true } : {}) };
+  return { id: ev.id ?? null, key: ev.textKey, params: ev.params ?? {}, voice: voice(speakerOf(ev.id)), kind: kind === 'line' && ev.happened ? 'world' : kind, ...(ev.asked ? { asked: true } : {}), ...(ev.now ? { now: true } : {}), ...(ev.hand ? { hand: true } : {}) };
 }
 
 // A hint goes when the child does what it says (#77: "Cắm cái cọc này lên hàng nhé." stayed over the
@@ -78,8 +79,14 @@ export const asks = (line) => Boolean(line.asks) || /^riddle\.ask\./.test(line.k
 // a riddle, and a card keep their voice: the box waits for them, or they are short.
 export const yieldsToTalk = (l) => !l.talk && !ofCard(l) && !asks(l) && (l.kind === 'line' || l.kind === 'greet');
 
-// The queue of the lines of the bubbles. offer(line, speaking): speaking is true while the voice
-// says something (a line of the talk box or of a bubble). Returns:
+// A count of the hand ends the number before it, a hint, and a greeting (#236); a new line of a riddle of the way ends the
+// older line of the same person (the boatman said the sentence before). It never ends a talk, a goal, or a question.
+export const handCuts = (line, current) => Boolean(current) && !current.talk && !ofCard(current) && !asks(current)
+  && (line.hand ? Boolean(current.hand) || current.kind === 'line' || current.kind === 'greet' : /^pz:/.test(String(line.id ?? '')) && current.id === line.id && current.kind === 'line');
+const HAND_OLD = 3; // seconds: a count of the hand that waits longer than this goes with no thing any more
+
+// The queue of the lines of the bubbles. offer(line, speaking, now, current): speaking is true while the voice
+// says something (a line of the talk box or of a bubble); current: that line, or null. Returns:
 //   'now'  the line is the next to speak, at once;
 //   'cut'  the line is the next to speak, and the line that the voice says now ends (now: the answer to a touch);
 //   'wait' the line waits for its turn (a hint, a wait, or a count while the voice is busy; the
@@ -97,13 +104,21 @@ export function createVoiceQueue() {
   const queue = [];
   const said = []; // { line, at }: the lines that the voice said
   return {
-    offer(line, speaking = false, now = null) {
+    offer(line, speaking = false, now = null, current = null) {
       if (!line) return 'drop';
       // The answer to a touch (#229): the voice still named the ducks when the flowers came. The lines of a card stay.
       if (line.now) {
         for (let i = queue.length - 1; i >= 0; i--) if (!ofCard(queue[i])) queue.splice(i, 1);
         queue.unshift(line);
         return speaking ? 'cut' : 'now';
+      }
+      if (line.hand) {
+        for (let i = queue.length - 1; i >= 0; i--) if (queue[i].hand) queue.splice(i, 1);
+        const first = { ...line, at: now };
+        // Before the hints that wait; after a goal and after what happened.
+        const k = queue.findIndex((q) => !q.talk && (q.kind === 'line' || q.kind === 'greet'));
+        queue.splice(k < 0 ? queue.length : k, 0, first);
+        return !speaking && queue[0] === first ? 'now' : handCuts(line, current) && queue[0] === first ? 'cut' : 'wait';
       }
       if (line.kind === 'greet' && (speaking || queue.length)) return 'drop';
       const keep = line.kind === 'count' || line.kind === 'world' || line.kind === 'goal';
@@ -119,9 +134,10 @@ export function createVoiceQueue() {
         for (let i = queue.length - 1; i >= 0; i--) if (queue[i].id === line.id && queue[i].kind === 'line' && !asks(queue[i])) queue.splice(i, 1);
       }
       queue.push(line);
-      return !speaking && queue.length === 1 ? 'now' : 'wait';
+      return !speaking && queue.length === 1 ? 'now' : queue.length === 1 && handCuts(line, current) ? 'cut' : 'wait';
     },
     next(speaking = false, now = null) {
+      if (!speaking && now !== null) while (queue[0]?.hand && queue[0].at != null && now - queue[0].at > HAND_OLD) queue.shift();
       const line = speaking ? null : queue.shift() ?? null;
       if (line && now !== null) {
         said.push({ line, at: now });

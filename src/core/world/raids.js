@@ -224,6 +224,8 @@ export function createRaid(raids, id, level = 0, loss = null, teach = [], easy =
     trapPost: has('traps') ? def.trapPost ?? null : null,
     trapDone: false,
     ball: def.ball ?? null,
+    // How many presses one post stands for (#236: from grade 2 the count is more than "one to four"): { level: presses }.
+    per: def.per?.[level] ?? 1,
     posts: (raids.posts ?? []).map((d) => ({ d, x: wall.x + dir.x * d, z: wall.z + dir.z * d })),
     keep: keepOf(wall, dir, phases, raids.posts ?? []),
     // The prediction before the first shot: pending (the posts wait for a tap), then the post that
@@ -681,14 +683,19 @@ function tickEnemy(raid, e, dt, ctx, out) {
   }
 }
 
+// Half blocks of one press of the big button: the posts stand POST half blocks from each other.
+const POST = 5;
+export const pressStep = (raid) => POST / (raid?.per ?? 1);
+
 // A hungry creature swims (kind.roam, #214: the baby thuồng luồng always stood at post four, and a child stopped
 // the count). It goes to a post and waits for its rice ball. Each rice ball that it eats sends the next one to
 // another post, so that a child counts anew. With no ball for some seconds it swims one post nearer, and from
 // the first post to the wall.
 const ROAM = { speed: 5, stay: 12 }; // half blocks a second, and seconds at a post
+const FAR_PER = 2; // with more presses for a post than this, nobody comes to the last post (twenty presses)
 function nextPost(raid) {
   const free = (d) => !raid.enemies.some((o) => o.goal === d && alive(o));
-  const order = raid.posts.map((q) => q.d).sort((a, b) => hashSeed(`${raid.seed}:${raid.id}:roam:${a}`) - hashSeed(`${raid.seed}:${raid.id}:roam:${b}`));
+  const order = raid.posts.slice(0, raid.per > FAR_PER ? -1 : undefined).map((q) => q.d).sort((a, b) => hashSeed(`${raid.seed}:${raid.id}:roam:${a}`) - hashSeed(`${raid.seed}:${raid.id}:roam:${b}`));
   const open = order.filter((d) => !raid.fed.includes(d));
   return open.find(free) ?? order.find((d) => free(d) && d !== raid.fed.at(-1)) ?? order[0];
 }

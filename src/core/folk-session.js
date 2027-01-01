@@ -517,7 +517,7 @@ export function createFolk(deps) {
       if (ev.type === 'land') {
         jumpTo(hopPoint(game.hops.pos));
         // The children say the number of the square (count on).
-        say(`num.${ev.value}`, {}, childOf(ev.square));
+        say(`num.${ev.value}`, {}, childOf(ev.square), { hand: true });
       } else if (ev.type === 'rest') {
         jumpTo(hopPoint(game.hops.pos));
         // At the half circle a child says the way down the other side (#122: "Did I win?").
@@ -673,7 +673,7 @@ export function createFolk(deps) {
     for (const ev of events) {
       if (ev.type === 'count') {
         game.offBeat = 0;
-        say(`num.${ev.count}`, {});
+        say(`num.${ev.count}`, {}, null, { hand: true });
       }
       if (ev.type === 'miss') ropeMiss(ev, tap);
       if (ev.type === 'done') ropeDone(ev);

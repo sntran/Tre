@@ -79,3 +79,18 @@ export function talkSteps(story) {
   const show = story.steps.findIndex((s) => s.until?.event === 'legend' && s.until.with?.on === false);
   return story.steps.findIndex((s, i) => s.read === true && i > show) + 1;
 }
+
+// The evening of a headless session: the clock goes to dusk, and the child stands still for some seconds and closes each
+// box. Gives the cards of new pictures that come (#236: one card, in the evening): [{ prints: [{ id, ... }] }].
+export function eveningCards(session, seconds = 20) {
+  const cards = [];
+  session.listen((e) => { if (e.type === 'notebook') cards.push(e); });
+  const day = Math.floor(session.state.clock.minutes / 1440) * 1440;
+  session.state.clock.minutes = day + 18.5 * 60;
+  for (let i = 0; i < seconds * 30; i++) {
+    if (session.screen) session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : 'close' });
+    session.step();
+    session.events();
+  }
+  return cards;
+}

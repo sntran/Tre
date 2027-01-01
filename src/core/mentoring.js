@@ -1058,6 +1058,10 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
     const shown = ['demo', 'smaller', 'share'].includes(move) && steps.some((x) => /^num\./.test(x.say?.key ?? ''));
     const watch = shown && (!trk?.watched || steps.some((x) => x.put));
     if (shown && trk) trk.watched = true;
+    // One number alone is the count of what the child did now: it goes with the thing (#236). The numbers of a person who
+    // counts keep their order.
+    const counts = steps.filter((x) => /^num\./.test(x.say?.key ?? ''));
+    if (counts.length === 1) counts[0].say.hand = true;
     addEntity(w, { id: `script:${key}`, script: { key, move, t: 0, watch, i: 0, steps, spawned: [], ...(keyAt !== undefined ? { keyAt } : {}), ...(quiet ? { quiet } : {}) } });
     if (info.asked) asked.set(whoNow, { move, line, n: run && (run.move === move || (line && run.line === line)) ? run.n + 1 : 1 });
     else asked.delete(whoNow);

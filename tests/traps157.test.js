@@ -139,6 +139,9 @@ test('a lost raid with no trap on the road says that no trap was on the road', a
 
 test('at the first raid with posts, the coach counts the posts from the hero, and each post glows', async () => {
   const h = await start('raid-first-sling', 1);
+  // First the throw, then the words (#236): a child who does not throw hears the lines one after another.
+  assert.ok(!h.said.some((l) => l.key === 'raid.posts.count'), 'no count before the child had time to throw');
+  for (let i = 0; i < 40 && !h.said.some((l) => l.key === 'raid.posts.count'); i++) h.run(1);
   assert.ok(h.said.some((l) => l.key === 'raid.posts.count'), h.said.map((l) => l.key).join(', '));
   assert.ok(h.events.some((e) => e.type === 'glowSeq' && e.ids.length === 4), 'the four posts glow');
   assert.equal(h.session.profile.flags['raid.posts.counted'], true);

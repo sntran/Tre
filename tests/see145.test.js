@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runHeadless } from './story-run.js';
 import { STEP } from './restless.js';
-import { load } from './helpers.js';
+import { load, eveningCards } from './helpers.js';
 import { getEntity, query } from '../src/core/world/state.js';
 import { createVoiceQueue } from '../src/core/bubblevoice.js';
 import { createI18n } from '../src/core/i18n.js';
@@ -49,14 +49,13 @@ test('a roof opens a window around a hero that it covers for more than a moment,
   assert.equal(w.open, false, 'the window closes when the hero comes out');
 });
 
-test('no new picture of an animal while a house covers it; the picture comes when the child sees it, with a ring under it', async () => {
+test('no new picture of an animal while a house covers it; the picture waits for the evening from the moment when the child sees it (#236)', async () => {
   const profile = { name: 'An', grade: 1, lang: 'vi', seed: 7, flags: { 'intro.seen': true, 'prologue.started': true } };
   let session = null;
-  const cards = [];
+  const met = () => session.profile.notebook?.wait?.includes('creature:dog') ?? false;
   await runHeadless({ name: 'see-145', profile, clock: 600, at: ['phu-dong', 40, 60], steps: [{ wait: 0.5 }] }, {
     onSession: (s) => {
       session = s;
-      s.listen((e) => { if (e.type === 'notebook' && e.from) cards.push(e); });
     },
   });
   const hero = getEntity(session.state, 'hero');
@@ -79,10 +78,15 @@ test('no new picture of an animal while a house covers it; the picture comes whe
   Object.assign(hero.position, { x: inside.x + 1, z: inside.z + house.h + 3 });
   delete hero.route;
   hold(inside);
-  assert.equal(cards.filter((c) => c.from === dog.id).length, 0, 'no card while the house covers the dog');
+  assert.equal(met(), false, 'no picture while the house covers the dog');
   hold({ x: hero.position.x + 2, y: hero.position.y, z: hero.position.z + 2 });
-  assert.ok(cards.some((c) => c.from === dog.id), 'the card when the child sees the dog');
-  assert.ok(query(session.state, 'noteRing').some((m) => m.id === `mark:note:${dog.id}`), 'a ring under the dog');
+  assert.ok(met(), 'the picture when the child sees the dog');
+  // Nothing stands in the world for it, and the card is one of the evening.
+  assert.ok(!session.state.entities.some((e) => e.look === 'mentor-mark' && /note/.test(e.id)), 'no flag under the dog');
+  Object.assign(dog.position, { x: dog.position.x + 60 });
+  const cards = eveningCards(session);
+  assert.equal(cards.length, 1);
+  assert.ok(cards[0].prints.some((c) => c.id === 'creature:dog'), 'the dog is on the card of the evening');
 });
 
 test('Nghé is a buffalo calf at first look: wide horns, a broad head, a heavy body on short legs; the dog has none of them', () => {

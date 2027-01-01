@@ -9,7 +9,7 @@
 export const WRITES = ['raid', 'orders', 'over', 'horns', 'position', 'look', 'act', 'carry', 'item', 'zone', 'follow', 'raider', 'hot', 'source', 'raidTap', 'raidThing', 'fixedThing', 'raidAway', 'hidden', 'events'];
 
 import { query, getEntity, addEntity, removeEntity } from '../state.js';
-import { stepRaid, shoot, predict, barGate, callHelper, charge, pour, pullBamboo, driveAway, setTraps, trapPut, stoneAt, torchAt, along, releaseHold, offRoad, KEEP_SIDE, walkAway, framePoints, across } from '../raids.js';
+import { stepRaid, pressStep, shoot, predict, barGate, callHelper, charge, pour, pullBamboo, driveAway, setTraps, trapPut, stoneAt, torchAt, along, releaseHold, offRoad, KEEP_SIDE, walkAway, framePoints, across } from '../raids.js';
 import { packHeap } from './work.js';
 import { FIGURES, HERO_HEIGHTS, ELEVATION, clearOf } from '../sight.js';
 
@@ -149,6 +149,10 @@ function mirror(world, raid, env) {
     if (waiting) post.raidTap = { what: 'post', id: raid.posts[i].d };
     else delete post.raidTap;
   }
+  if (raid.per > 1) for (let n = 1; n < raid.posts.length * raid.per; n++) {
+    const peg = n % raid.per ? getEntity(world, `peg:${n}`) : null;
+    if (peg) peg.look = (raid.pull ?? 0) >= n * pressStep(raid) ? 'post-peg-on' : 'post-peg';
+  }
   // A small ring on the road at the count of the pull: the count, not the arc and not the answer.
   if (raid.pull > 0) {
     const at = { x: raid.wall.x + raid.dir.x * raid.pull, z: raid.wall.z + raid.dir.z * raid.pull };
@@ -273,9 +277,18 @@ export function setupRaid(world, raid, def, env, looks = {}) {
     e.raidAway = true;
   }
   // The distance posts, at the side of the road (a post shows its count as bands, no numeral).
+  // postSide -1: on the far side of the road in the picture, so that no post hides who sits there (#236).
   const side = { x: -raid.dir.z, z: raid.dir.x };
+  const row = { x: side.x * (def.postSide ?? 1) * 2.6, z: side.z * (def.postSide ?? 1) * 2.6 };
   const has = (t) => raid.tools.includes(t);
-  if (has('sling')) raid.posts.forEach((p, i) => fixed(`post:${i + 1}`, { x: p.x + side.x * 2.6, z: p.z + side.z * 2.6 }, `post-${i + 1}`));
+  if (has('sling')) raid.posts.forEach((p, i) => fixed(`post:${i + 1}`, { x: p.x + row.x, z: p.z + row.z }, `post-${i + 1}`));
+  // Where a post stands for two or five presses (#236), a low peg stands at each press between the posts.
+  if (has('sling') && raid.per > 1) {
+    for (let n = 1; n < raid.posts.length * raid.per; n++) {
+      const d = n * pressStep(raid);
+      if (n % raid.per) fixed(`peg:${n}`, { x: raid.wall.x + raid.dir.x * d + row.x, z: raid.wall.z + raid.dir.z * d + row.z }, 'post-peg');
+    }
+  }
   // The line of each post across the road: an enemy who stands at the post stands on it (#151).
   if (has('sling')) raid.posts.forEach((p, i) => fixed(`postline:${i + 1}`, { x: p.x, z: p.z }, 'post-line', { facing: Math.atan2(raid.dir.x, raid.dir.z) }));
   const bars = def.barLooks ?? ['bar-up', 'bar-down'];

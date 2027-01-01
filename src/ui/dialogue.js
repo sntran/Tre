@@ -51,11 +51,15 @@ export function markWordLine(ctx, key) {
   const flags = (ctx.profile.flags ??= {});
   for (const id of wordsOfLine(wordsNow(), key)) flags[`word.${id}`] = true;
 }
+// One word for a line, and no word in a ceremony or between a press and its answer (#236): such a word waits for a later
+// line.
 export function wordGloss(ctx, text, key = null) {
+  if (ctx.activeVillage?.session?.quietWords?.()) return [];
   const flags = (ctx.profile.flags ??= {});
   const { say, seen } = freshWords(text, wordsNow(), flags, key);
-  for (const id of seen) flags[`word.${id}`] = true;
-  return say.map((w) => t(w.line));
+  const later = say.slice(1).map((w) => w.id);
+  for (const id of seen) if (!later.includes(id)) flags[`word.${id}`] = true;
+  return say.slice(0, 1).map((w) => t(w.line));
 }
 
 export function speakerName(ctx, speaker) {
@@ -105,6 +109,9 @@ function callingCard(ctx, id) {
 export const FACE_FIRST = 1.2;
 export const FACE_PACE = 1.1;
 // tap(who): a tap on a face (#208: the five faces look like buttons).
+// The line of a face (#236: a touch on the man with the cart said "face.carter"): the line of the person whose name it
+// has, so that one person with two bodies has one line.
+export const faceKey = (data, who) => `face.${/^npc\.([a-z-]+)\.name$/.exec(data.npcs?.npcs?.[who]?.nameKey ?? '')?.[1] ?? who}`;
 function facesRow(ctx, list = [], tap = () => {}) {
   if (!list.length) return null;
   // Each face comes, and then pulses at its name (#89: the children did not know "bà lang" and
@@ -222,8 +229,9 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
     const lineEl = h('p', { class: narrator ? 'line narrator' : 'line', text });
     // A tap on a face says who it is, in the place of the line for a moment.
     const faces = facesRow(ctx, line.faces, (who) => {
-      lineEl.textContent = t(`face.${who}`);
-      speak(`face.${who}`, {}, { force: true, voice });
+      const key = faceKey(ctx.data, who);
+      lineEl.textContent = t(key);
+      speak(key, {}, { force: true, voice });
       clearTimeout(faceEnd);
       faceEnd = setTimeout(() => { putText(lineEl, text); }, OTHER_SHOW_MS);
     });

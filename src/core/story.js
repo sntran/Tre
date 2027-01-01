@@ -563,9 +563,8 @@ export function createLaws({ texts, limits }) {
   // region.*, as a text or as a value) are not checked.
   const exempt = (key) => /^(history|place|region)\./.test(key);
   function text(ev, params = {}) {
-    // The card of a new print of the notebook (#77: "Sổ tay có tranh mới: Cộng trong phạm vi 20."
-    // showed in the village).
-    if (ev.type === 'notebook') return text({ type: 'open', textKey: 'note.newName', params: { name: { key: ev.titleKey } } }, params);
+    // The names of the new prints of the notebook (#77: "Cộng trong phạm vi 20." showed in the village).
+    if (ev.type === 'notebook') return ev.prints.flatMap((p) => text({ type: 'open', textKey: p.titleKey }, params));
     if (ev.type !== 'open') return [];
     // A bubble needs a text: with none the child sees and hears nothing (#226).
     if (ev.screen === 'callout' && !ev.icon && !Object.values(texts).every((dict) => ev.textKey in dict)) return [`a bubble with no text: ${ev.textKey}`];

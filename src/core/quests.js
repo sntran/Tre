@@ -85,6 +85,19 @@ export function starOf(tg, index = 0, trials = [], { raids = null, raidOf = () =
   const name = kind ? `star.thing.${kind}` : null;
   return { who, thing: thingOf(tg, raids, raidOf), key: !name ? 'star.go.place' : tg.object ? 'star.go.find' : 'star.go.to', name, main: index === 0, target };
 }
+// The line of a star with the name of its person (#236: "Go and find the the Hùng King."). person: { key (of the name), text }.
+// A role starts with a small letter inside the line ("Đi tìm cụ già làng.", "Go and find the smith."), and a name of
+// one's own does not ("Đi tìm Gióng.", "Go and find Gióng's mother."). lang: the language. In English a role gets an article, one time. Return { key, who }.
+const OWN_NAME = /^npc\.(giong|song|nghe|loco-child|rope-child|lang-lieu|mother|grandma)/;
+export function starLine(key, person, { side = false, lang = 'vi' } = {}) {
+  const text = person?.text ?? '';
+  const role = /^npc\./.test(person?.key ?? '') && !OWN_NAME.test(person.key) && !/^(the|an?) /i.test(text);
+  const own = OWN_NAME.test(person?.key ?? '') && (lang === 'en' || !/^npc\.(mother|grandma)/.test(person.key));
+  return {
+    key: role && key === 'star.go.person' ? 'star.go.role' : role && side ? `${key}.role` : key ?? 'star.go.place',
+    who: own ? text : text.charAt(0).toLocaleLowerCase('vi') + text.slice(1),
+  };
+}
 // The kind of the thing of a target: the object (ore), or the first enemy of the raid.
 function thingKind(tg, raids, raidOf) {
   if (tg.object) return String(tg.object).replace(/\d+$/, '');

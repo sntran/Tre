@@ -44,7 +44,7 @@ import { isDue } from './review.js';
 import { storyStars } from './stars.js';
 import { timeOfDay, DAY_MINUTES } from './world/clock.js';
 import { addXp, questSteps } from './growth.js';
-import { noteSeen, entriesOfKey, skillPrint, holderOf } from './notebook.js';
+import { noteSeen, entriesOfKey, notebookOf, sentSkills } from './notebook.js';
 import { dateOf, offerOf, callOf } from './tet.js';
 import { offOf, weekOf } from './learnlog.js';
 import { snapFacts } from './planting.js';
@@ -94,7 +94,7 @@ import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
 import { blow, whipScene, bambooScene, farewellScene, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
-import { createRaid, raidLevel, raidTools, toolLine, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn } from './world/raids.js';
+import { createRaid, raidLevel, raidTools, toolLine, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn, pressStep } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
 import { loadWorld, saveWorld, heroPlace, setHeroPlace } from './world/save.js';
@@ -152,10 +152,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const taskViews = new Map(); // the view of the work of each trial, for a child who comes back to it (#203)
   // The person who talks now (#158): the speaker of the last line, for a few seconds.
   let talker = null;
+  let handTick = -1; // the tick of the last thing that the child put down
   const emit = (event) => {
     // A raid with its own coach has its own words for some lines (#225: Lang Liêu says "em").
-    const own = state && event.type === 'open' && event.textKey ? data.raids?.raids[raidEnt()?.raid.id]?.own?.[event.textKey] : null;
+    const fight = state && event.type === 'open' && event.textKey ? raidEnt()?.raid : null;
+    const words = fight ? data.raids?.raids[fight.id]?.own : null;
+    const own = words?.[`${event.textKey}.${fight.per}`] ?? words?.[event.textKey] ?? null;
     const ev = own ? { ...event, textKey: own } : event;
+    // A count of what the hand just put down goes with the thing (#236, src/core/bubblevoice.js).
+    if (ev.screen === 'callout' && state?.tick === handTick && (/^num\./.test(ev.textKey ?? '') || /^num\./.test(ev.params?.n?.key ?? ''))) ev.hand = true;
     if (ev.type === 'workView') lastWork = ev;
     if (ev.type === 'workView' && ev.key?.startsWith('trial-')) taskViews.set(ev.key, ev);
     if (ev.type === 'open' && (ev.speaker || ev.id)) {
@@ -2036,102 +2041,58 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (r) emit({ type: 'growth', kind, ...r });
     return r;
   }
-  // The notebook (#8, src/core/notebook.js): the things that the child meets. A new print sends the
-  // event notebook (the view shows the print for a moment).
-  // from: the entity of the print (an animal), which pulses when its card shows (#113).
-  // A print with a line (say): the person nearest to the hero says it (#113: at the first card of
-  // con trâu, nobody said that Nghé is a young buffalo).
-  // see: the entities of the card when it has no animal (the soldiers of a raid), or point: the
-  // point of a place; the card shows only while one of them is on the screen (#191).
-  function noteKey(key, from = null, { see = null, point = null } = {}) {
+  // The notebook (#8, src/core/notebook.js): the things that the child meets. The new pictures of a day wait together for
+  // the evening (#236: "Tranh mới" came two or three times in a minute), also in the save: profile.notebook.wait = [id],
+  // and shown = the last day with a card. A picture with a line (say): the person nearest to the hero says it at the next
+  // calm moment (#113: nobody said that Nghé is a young buffalo).
+  const sayings = [];
+  function noteKey(key) {
     if (!data.notebook || !noteSeen(profile, key, state?.clock?.minutes ?? 0)) return;
-    // The animal of a new picture does its act, and a ring shows under it for some seconds (#145:
-    // a child took Nghé for the dog of the picture).
-    const animal = from ? getEntity(state, from) : null;
-    if (animal?.position && key.startsWith('creature:')) {
-      animal.hop = { t: 0 };
-      const ring = `mark:note:${animal.id}`;
-      if (getEntity(state, ring)) removeEntity(state, ring);
-      addEntity(state, { id: ring, noteRing: { until: state.tick + NOTE_RING / STEP }, position: { ...animal.position }, look: 'mentor-mark' });
-    }
     for (const e of entriesOfKey(data.notebook, key)) {
-      cards.push({ ev: { type: 'notebook', id: e.id, titleKey: e.titleKey, look: e.look ?? null, ...(e.holder ? { holder: holderOf(profile) } : {}), kind: e.kind, ...(from ? { from } : {}) }, say: e.say ?? null, tick: state.tick, see: see ?? (e.see ? [e.see] : null), point });
+      newPrint(e.id);
+      if (e.say) sayings.push(e.say);
     }
   }
+  function newPrint(id) {
+    const wait = (profile.notebook.wait ??= []);
+    if (!wait.includes(id)) wait.push(id);
+  }
   const NOTE_SAY = 30; // half blocks: the person who says the line of a print
-  // The cards of the notebook wait for a calm moment (#175: the first card came in the middle of
-  // the count of a trap, the press during the card was lost, and the trap went to post 1). A card
-  // waits while the child counts (the pull of a trap or of the slingshot), holds the button, reads a
-  // screen, or plays a raid. The first card of all waits also for a moment with no task and no talk.
-  // The cards come one at a time, CARD_GAP seconds apart. A card shows only while its thing is on
-  // the screen (#170, #191: "Tranh mới: Chân núi Trâu Sơn." with no mountain on the screen): the
-  // animal, the soldiers of the raid, the things of the task of a skill, the point of a place, or
-  // the person of a legend. A card waits for its thing for CARD_KEEP seconds, and then it goes (its
-  // print stays in the notebook). No card comes while a work, the share, a talk, or a raid is open
-  // (#191: the first card came at a pick of the share).
-  const cards = [];
-  const CARD_GAP = 3; // seconds from one card to the next
-  const CARD_VIEW = 40; // half blocks: a thing farther from the hero than this is not in view
-  const CARD_KEEP = 90; // seconds: a card whose thing does not come on the screen goes
-  const CARD_CALM = 2; // seconds of calm (no work, talk, screen, or count) before a card
-  let cardAt = -Infinity; // the tick of the last card
+  const SIGHT = 40; // half blocks: a thing farther from the hero than this is not in view
+  const CARD_CALM = 2; // seconds of calm (no work, talk, screen, or count) before the card
   let calmAt = -Infinity; // the last tick that was not calm
-  let firstCard = false; // the first card of the notebook came in this visit
   const counting = () => Boolean(trapPull || slingPull || dragPull > 0 || holdAct);
+  // The card never comes while the child counts (the pull of a trap or of the slingshot), holds the button, reads a screen,
+  // or plays a raid (#175), nor in a work, a feeding, a ceremony, or a walk.
   function cardsWait() {
     if (counting() || screen || busy || raidOn()) return true;
     if (query(state, 'script').some((x) => x.script?.waitChild === false)) return true;
-    if (legend || comeTalk || workKey() || taskHere() || playing() || puzzles.here() || holdingPlank()) return true;
-    // The first card of all comes at a calm moment: the hero stands still.
-    if (!profile.notebook?.told && !firstCard) return Boolean(hero()?.route);
-    return false;
+    return Boolean(legend || comeTalk || workKey() || taskHere() || playing() || puzzles.here() || holdingPlank() || stories.ending() || hero()?.route);
   }
   const holdingPlank = () => Boolean(openSpan(getEntity(state, holding())?.item?.task));
-  // Is the thing of a card on the screen now?
-  function cardSeen(c, hp) {
-    if (!hp) return false;
-    if (c.point) return onScreen(c.point, hp);
-    const near = (e) => Boolean(e?.position && !e.hidden && Math.hypot(e.position.x - hp.x, e.position.z - hp.z) <= CARD_VIEW && onScreen(e.position, hp) && !covered(e.position));
-    if (c.ev.from) return near(getEntity(state, c.ev.from));
-    if (c.see) return c.see.some((id) => near(getEntity(state, id)));
-    if (c.ev.kind === 'skill') {
-      const task = c.task ?? null;
-      if (!task) return true;
-      const of = task.startsWith('raid-') ? 'raid' : task;
-      return state.entities.some((e) => (e.item?.task === of || e.zone?.task === of || e.id === `zone:${task}`) && near(e));
-    }
-    // A legend: its person, when the world has one of that look (the messenger of the exam may be
-    // far away: then the card comes with no person).
-    const people = c.ev.look ? state.entities.filter((e) => e.look === c.ev.look && e.position) : [];
-    return !people.length || people.some(near);
-  }
   function stepCards() {
-    if (!cards.length) return;
+    const waits = profile.notebook?.wait;
+    if (!waits?.length && !sayings.length) return;
     if (cardsWait()) {
       calmAt = state.tick;
       return;
     }
-    if (state.tick - cardAt < CARD_GAP / STEP || state.tick - calmAt < CARD_CALM / STEP) return;
+    if (state.tick - calmAt < CARD_CALM / STEP) return;
     const hp = hero()?.position;
-    for (let i = 0; i < cards.length; i++) {
-      const old = (state.tick - (cards[i].tick ?? state.tick)) * STEP > CARD_KEEP;
-      if (old) {
-        cards.splice(i--, 1);
-        continue;
-      }
-      if (!cardSeen(cards[i], hp)) continue;
-      const [c] = cards.splice(i, 1);
-      cardAt = state.tick;
-      firstCard = true;
-      emit(c.ev);
-      if (c.say) {
-        const who = hp ? persons().filter((p) => p.kind === 'npc' && !getEntity(state, p.entity)?.hidden).map((p) => getEntity(state, p.entity)).filter((x) => x?.position && Math.hypot(x.position.x - hp.x, x.position.z - hp.z) <= NOTE_SAY).sort((a, b) => Math.hypot(a.position.x - hp.x, a.position.z - hp.z) - Math.hypot(b.position.x - hp.x, b.position.z - hp.z))[0] : null;
-        if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: c.say, params: {} });
-      }
+    if (sayings.length && hp) {
+      const who = persons().filter((p) => p.kind === 'npc' && !getEntity(state, p.entity)?.hidden).map((p) => getEntity(state, p.entity)).filter((x) => x?.position && distHb(x.position, hp) <= NOTE_SAY).sort((a, b) => distHb(a.position, hp) - distHb(b.position, hp))[0];
+      const textKey = sayings.shift();
+      calmAt = state.tick;
+      if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey, params: {} });
       return;
     }
+    if (!waits?.length || !darkNow() || profile.notebook.shown === today()) return;
+    const all = notebookOf(data.notebook, data.skills?.skills ?? [], profile, sentSkills(data.trials ?? {}));
+    const prints = waits.map((id) => all.find((e) => e.id === id)).filter((e) => e?.met).map(({ id, titleKey, look = null, kind, subject, holder }) => ({ id, titleKey, look, kind, ...(subject ? { subject } : {}), ...(holder ? { holder } : {}) }));
+    profile.notebook.wait = [];
+    profile.notebook.shown = today();
+    if (prints.length) emit({ type: 'notebook', prints });
   }
-  const NOTE_RING = 4; // seconds: the ring under an animal of a new picture
   const NOTE_NEAR = 20; // half blocks: an animal this near the hero is met
   // An animal is met only while it is on the screen (#113: "Tranh mới: Con cú" came, and no owl was
   // in view): in the near view of a phone held upright, the narrowest screen.
@@ -2156,8 +2117,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // About each second: the animals near the hero, the enemies of a raid, and the place of the map.
   function checkNotebook() {
     if (state.tick % 30 !== 15 || !data.notebook) return;
-    // The rings under the animals of new pictures go after their time.
-    for (const e of query(state, 'noteRing')) if (state.tick >= e.noteRing.until || works.sits()) removeEntity(state, e.id); // no flag stands through a mat (#235)
     const kinds = creatureKinds();
     const hp = hero()?.position;
     if (!hp) return;
@@ -2165,11 +2124,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (!e.kind || !kinds.has(e.kind) || !e.position) continue;
       // Only when the child sees it (#145: "Tranh mới: Con chó." came while a roof hid the dog): on the
       // screen, with no talk panel over it, and with no house or roof between it and the camera.
-      if (!e.hidden && !screen && Math.hypot(e.position.x - hp.x, e.position.z - hp.z) <= NOTE_NEAR && onScreen(e.position, hp) && !covered(e.position)) noteKey(`creature:${e.kind}`, e.id);
+      if (!e.hidden && !screen && Math.hypot(e.position.x - hp.x, e.position.z - hp.z) <= NOTE_NEAR && onScreen(e.position, hp) && !covered(e.position)) noteKey(`creature:${e.kind}`);
     }
-    // An enemy of a raid: its card waits for an enemy of that kind on the screen.
-    const foes = raidEnt()?.raid.enemies ?? [];
-    for (const en of foes) if (kinds.has(en.kind)) noteKey(`creature:${en.kind}`, null, { see: foes.filter((x) => x.kind === en.kind).map((x) => `raider:${x.id}`) });
+    // An enemy of a raid.
+    for (const en of raidEnt()?.raid.enemies ?? []) if (kinds.has(en.kind)) noteKey(`creature:${en.kind}`);
     // A place: the hero is in the rect of its map on the plane, and the point of the place (the
     // đình of Phù Đổng, the top of the hills of Trâu Sơn) is on the screen (#191: "Tranh mới: Chân
     // núi Trâu Sơn." came in the rice fields, with no mountain on the screen).
@@ -2181,7 +2139,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const at = frame ? data.world.at(p.id, frame.cell[0], frame.cell[1]) : null;
       const point = at ? { x: at[0] * 2 + 1, y: env.groundY?.(at[0] + 0.5, at[1] + 0.5) ?? 0, z: at[1] * 2 + 1 } : null;
       if (point && !onScreen(point, hp)) continue;
-      noteKey(`map:${p.id}`, null, { point });
+      noteKey(`map:${p.id}`);
     }
   }
 
@@ -2195,7 +2153,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const g = getEntity(state, 'mount:giong-hero') ? getEntity(state, 'npc:giong-hero') : steed?.look === 'iron-steed' ? getEntity(state, 'companion:raid') : null;
     const hp = hero()?.position;
     if (!g?.position || g.hidden || !hp) return;
-    if (Math.hypot(g.position.x - hp.x, g.position.z - hp.z) > CARD_VIEW || !onScreen(g.position, hp) || covered(g.position)) return;
+    if (Math.hypot(g.position.x - hp.x, g.position.z - hp.z) > SIGHT || !onScreen(g.position, hp) || covered(g.position)) return;
     profile.flags['giong.seen.horse'] = true;
     const nghe = getEntity(state, 'friend:nghe');
     emit({ type: 'open', screen: 'callout', id: nghe && !nghe.hidden ? nghe.id : 'hero', textKey: 'giong.seen.horse', params: {} });
@@ -4884,28 +4842,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // One line, and then the raid starts on this map. The first raid of the slingshot has its
       // own line (firstKey): it has no gate, and so no torch (#67).
       say(def.firstKey && !profile.flags['raid.tool.sling'] ? def.firstKey : def.introKey);
-      // The creature of the raid first, at every grade (#163: "What is a thuồng luồng? I don't
-      // know that word. A fish? A snake?"): one line at its first intro, and it glows.
-      if (def.creature && !profile.flags[`word.${def.creature}`]) {
-        profile.flags[`word.${def.creature}`] = true;
-        const id = `encounter:${enc.id}`;
-        queue(() => {
-          openScreen({ screen: 'say' }, { speaker: 'narrator', textKey: `word.${def.creature}`, params: {} });
-          const e = getEntity(state, id);
-          if (e?.position) emit({ type: 'names', ids: [id], spots: [], bobs: [], seq: [], points: [{ ...e.position }] });
-        });
-      }
-      // A word that a child of K to grade 2 hears for the first time: one short line, and the thing
-      // glows (#122: "trinh sát"). The flag word.<id> keeps it.
-      if (def.word && Number(profile.grade ?? 1) <= WORD_GRADE && !profile.flags[`word.${def.word}`]) {
-        profile.flags[`word.${def.word}`] = true;
-        const id = `encounter:${enc.id}`;
-        queue(() => {
-          openScreen({ screen: 'say' }, { speaker: 'narrator', textKey: `word.${def.word}`, params: {} });
-          const e = getEntity(state, id);
-          if (e?.position) emit({ type: 'names', ids: [id], spots: [], bobs: [], seq: [], points: [{ ...e.position }] });
-        });
-      }
+      // No page more before the first throw (#236: "He talks and talks. Where are the monkeys??"). The talk box explains a
+      // new word of this line in a small text under it (src/core/words.js).
       queue(() => startRaid(enc.raid, enc.id));
     }
   }
@@ -5164,7 +5102,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Post one is clear (#157: a boy counted from the soldiers, then from the hero): at the first raid
     // of a child with posts, the coach counts the posts one time from the hero, and each post glows.
     if (raid.posts.length && (raid.tools.includes('sling') || raid.tools.includes('traps')) && !profile.flags['raid.posts.counted']) {
-      profile.flags['raid.posts.counted'] = true;
+      if (raid.trapPost !== null) profile.flags['raid.posts.counted'] = true;
       const k = lines.findIndex((l) => l.textKey === 'raid.rule');
       const count = { textKey: 'raid.posts.count', speaker: coachKey, glowAll: true, with: true };
       if (k >= 0) lines.splice(k + 1, 0, count);
@@ -5195,6 +5133,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (c > a && a >= 0) rest.splice(a, 0, ...rest.splice(c, 1));
       slingLines.forEach((l, i) => Object.assign(l, { with: i > 0, after: 'traps' }));
       lines.splice(0, lines.length, ...rest, ...slingLines);
+    }
+    // First the throw, then the words (#236): one line opened the raid, and the child throws. The lines of the slingshot come
+    // one after another, each after a throw that missed, or when the child does not throw for THROW_WAIT seconds. The
+    // line of a tool that the raid waits for comes at the start.
+    if (raid.trapPost === null) {
+      const isSling = (l) => ['sling', 'drag'].includes(l.tool) || ['raid.rule', 'raid.tool.sling', 'raid.posts.count'].includes(l.textKey);
+      const own = raid.hold && raid.hold.tool !== 'sling' ? lines.filter((l) => (l.tool ?? l.part) === raid.hold.tool) : [];
+      const later = lines.filter((l) => !isSling(l) && !own.includes(l));
+      const throws = lines.filter(isSling).map((l) => ({ ...l, after: 'throw', with: l.textKey === 'raid.rule' }));
+      lines.splice(0, lines.length, ...own, ...throws, ...later);
+      if (!own.length && later.length) later[0].after ??= 'start';
     }
     // Now: the lines up to the first new tool, that line, and the lines that go with it; never a
     // line that waits for a tool.
@@ -5229,7 +5178,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     lastSaid = false;
     gateTapped = false;
     if (lines.slice(0, now).some((l) => l.tool === 'gate')) gateHint();
-    toolLines = { list: lines.slice(now), t: TOOL_GAP };
+    toolLines = { list: lines.slice(now), t: lines[now]?.after === 'throw' ? 0 : TOOL_GAP };
     emit({ type: 'raid', on: true, id });
     emit({ type: 'hud' });
     return true;
@@ -5393,7 +5342,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The post of the enemy at the count, never the post where he went after it (#194).
     const his = ev.post ?? postOf(raid, front);
     const short = ev.count < (ev.unit > 1 && his ? his : along(raid, front));
-    teach.singles = short && ev.count <= POST_STEP ? teach.singles + 1 : 0;
+    teach.singles = short && ev.count <= pressStep(raid) ? teach.singles + 1 : 0;
     if (teach.sling && !teach.shown && !teach.demo && teach.singles >= 2 && near) {
       // Never in the middle of a count of the child (#166: four presses of a girl of grade 4 went
       // into the example of the fisher): the example waits until the child stops pressing.
@@ -5404,11 +5353,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A count of presses says the count and the post where the stone fell, and that post glows
     // (#166: "Hòn đá rơi trước lính rồi." did not say what to do next; feedback helps when it says
     // where to go next, Hattie and Timperley 2007). A drag that is not at a post: the side only.
-    const n = ev.unit > 1 ? Math.round(ev.count / ev.unit) : 0;
+    // Where a post stands for more presses, the count goes with the steps of the road (#236).
+    const n = ev.unit > 1 || raid.per > 1 ? Math.round(ev.count / pressStep(raid)) : 0;
+    const steps = raid.per > 1 && n > 0;
     const fell = n > 0 ? raid.posts.findIndex((q) => Math.abs(q.d - ev.count) <= AT_POST) + 1 : 0;
     const side = short ? 'raid.miss.short' : 'raid.miss.long';
-    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: fell === n && n > 0 ? `${side}.at` : side, params: { ...raidWords(), n: { key: `num.${n}` }, m: { key: `num.${raid.posts.findIndex((q) => q.d === his) + 1}` } } });
-    if (fell === n && n > 0) emit({ type: 'glowSeq', ids: [`post:${n}`] });
+    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: steps || (fell === n && n > 0) ? `${side}.at` : side, params: { ...raidWords(), n: { key: `num.${n}` }, m: { key: `num.${(raid.posts.findIndex((q) => q.d === his) + 1) * raid.per}` } } });
+    if (fell > 0) emit({ type: 'glowSeq', ids: [`post:${fell}`] });
     raidMisses += 1;
     if (raidMisses < 2 || !near) return;
     raidMisses = 0;
@@ -5426,6 +5377,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // time (seconds in the raid), help (the tick when Nghé and the child drive the enemy away) }.
   let raidTeach = { sling: false, singles: 0, demo: null, shown: false, misses: 0, time: 0, help: null };
   const DEMO_PRESS = 0.6; // seconds between two presses of the elder
+  const DEMO_FAST = 0.45; // the same, where a post stands for more presses
   const DEMO_LOOK = 1.2; // seconds of "Xem ông này." before the elder looks for an enemy at a post
   const RAID_HELP_MISSES = 4;
   const RAID_HELP_TIME = 180; // seconds in the raid
@@ -5491,21 +5443,24 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       d.t = 0;
       raid.aim = { id: at.e.id, all: true };
       raid.still = true;
-      emit({ type: 'open', screen: 'callout', id: d.coach, textKey: 'raid.demo.at', params: { ...raidWords(), post: { key: `num.${d.k}` } } });
+      emit({ type: 'open', screen: 'callout', id: d.coach, textKey: 'raid.demo.at', params: { ...raidWords(), post: { key: `num.${d.k * raid.per}` } } });
       return;
     }
-    const due = Math.min(d.k, Math.floor((d.t - 1.2) / DEMO_PRESS) + 1);
+    const pace = raid.per > 1 ? DEMO_FAST : DEMO_PRESS;
+    const all = d.k * raid.per;
+    const due = Math.min(all, Math.floor((d.t - 1.2) / pace) + 1);
     while (d.posts < due) {
       d.posts += 1;
       emit({ type: 'open', screen: 'callout', id: d.coach, textKey: `num.${d.posts}`, params: {} });
       emit({ type: 'pulse', id: 'ring:pull' });
-      emit({ type: 'pulse', id: `post:${d.posts}` });
-      emit({ type: 'glowSeq', ids: [`post:${d.posts}`] });
+      const at = d.posts % raid.per ? `peg:${d.posts}` : `post:${d.posts / raid.per}`;
+      emit({ type: 'pulse', id: at });
+      emit({ type: 'glowSeq', ids: [at] });
     }
-    const fire = 1.2 + (d.k - 1) * DEMO_PRESS + 1;
+    const fire = 1.2 + (all - 1) * pace + 1;
     if (!d.fired && d.t >= fire) {
       d.fired = true;
-      order({ act: 'shoot', count: d.k * POST_STEP, unit: POST_STEP, demo: true });
+      order({ act: 'shoot', count: d.k * POST_STEP, unit: pressStep(raid), demo: true });
     }
     if (d.t >= fire + 2.5) {
       emit({ type: 'open', screen: 'callout', id: d.coach, textKey: addressed(d.coach, 'mentor.first.you'), params: {} });
@@ -6098,7 +6053,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // A slow count of the trap: the slingshot waits as long (#9).
         if (trapPull?.t > FIRE_WAIT) slowCount = true;
         trapPull = { posts: n, t: 0 };
-        emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${n}`, params: {} });
+        emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${n}`, params: {}, hand: true });
         later.push(() => {
           emit({ type: 'pulse', id: `post:${n}` });
           emit({ type: 'glowSeq', ids: [`post:${n}`] });
@@ -6129,17 +6084,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Up to grade 1, a raid of the traps has the slingshot only after the first trap is down (#157).
     if (r.slingAfter && !r.usedTools?.includes(r.slingAfter)) return null;
     return { act: 'sling', icon: 'sling', target: 'hero', run: () => {
-      const most = Math.floor(r.sling.max / POST_STEP);
+      const most = Math.floor(r.sling.max / pressStep(r));
       if (!slingPull && r.aimHold && (state.tick - firedTick) * STEP < STILL_COUNTS) slowCount = true;
       // At the longest pull the next press adds nothing, and the wait goes on (#9: with a press each
       // second the stone never flew).
-      slingPull = { posts: Math.min(most, (slingPull?.posts ?? 0) + 1), t: slingPull?.posts === most ? slingPull.t : 0 };
-      // Each press says its count (#166): the last word is the number of the post.
-      emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${slingPull.posts}`, params: {} });
+      const full = slingPull?.posts === most;
+      slingPull = { posts: Math.min(most, (slingPull?.posts ?? 0) + 1), t: full ? slingPull.t : 0 };
+      // Each press says its count (#166): the last word is the number of the post. A press that adds nothing says
+      // nothing (#236: "sáu" came two times).
+      if (!full) emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${slingPull.posts}`, params: {}, hand: true });
       // The ring and the post of the pull pulse at each press (#93).
       later.push(() => {
         emit({ type: 'pulse', id: 'ring:pull' });
-        emit({ type: 'pulse', id: `post:${slingPull?.posts ?? 1}` });
+        const n = slingPull?.posts ?? 1;
+        emit({ type: 'pulse', id: n % r.per ? `peg:${n}` : `post:${n / r.per}` });
       });
     } };
   }
@@ -6187,13 +6145,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const count = pullCount();
     slingPull = null;
     firedTick = state.tick;
-    if (count >= 1) shootFromWall(count, POST_STEP);
+    if (count >= 1) shootFromWall(count, pressStep(raidEnt()?.raid));
   }
   // One step of the pull of the button: the stone flies FIRE_WAIT seconds after the last press.
   function stepSling() {
     const r = raidEnt()?.raid;
     // The posts up to the pull light up, and a ring lies on the road at the count.
-    if (r) r.pull = raidTeach.demo ? raidTeach.demo.posts * POST_STEP : slingPull ? pullCount() : dragPull;
+    if (r) r.pull = raidTeach.demo ? raidTeach.demo.posts * pressStep(r) : slingPull ? pullCount() : dragPull;
     if (r) aimAt(r);
     if (!slingPull || screen || busy) return;
     slingPull.t += STEP;
@@ -6254,29 +6212,44 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     bambooWait -= STEP;
     if (bambooWait <= 0) bambooWait = -1;
   }
+  const THROW_WAIT = 10; // seconds with no throw: then the line of the slingshot comes
   function stepToolLines() {
     const r = raidEnt()?.raid;
     if (!r || r.result || !toolLines.list.length) return;
-    if (r.hold || busy || screen) return;
+    if (busy || screen || r.demo) return;
     // No line of the rules during a count, or while the stone flies (#186: "một", and at once
     // "Đếm cột từ chỗ cháu đứng: cột này là một.").
-    if (slingPull || trapPull || r.stones.some((st) => !st.done)) return;
-    // A line that waits for a tool (the slingshot after the first trap, #165) comes after it.
-    const after = toolLines.list[0]?.after;
-    if (after && !r.usedTools?.includes(after)) return;
+    if (slingPull || trapPull || r.stones.some((st) => !st.done)) {
+      toolLines.idle = 0;
+      return;
+    }
+    toolLines.idle = (toolLines.idle ?? 0) + STEP;
+    // The first line whose time came: a line of the throw after each miss (#236), a line that waits for a tool after it
+    // (the slingshot after the first trap, #165), and the others when the raid does not wait.
+    const ready = (l) => {
+      if (l.with) return false;
+      if (l.after === 'throw') return raidAllMisses > (toolLines.told ?? 0) || (!raidAllMisses && !raidHits && toolLines.idle >= THROW_WAIT);
+      return !r.hold && (!l.after || l.after === 'start' || r.usedTools?.includes(l.after));
+    };
+    const k = toolLines.list.findIndex(ready);
+    if (k < 0) return;
     toolLines.t -= STEP;
+    const next = toolLines.list[k];
     // A tool that the raid needs now comes at once: the gate when a scout lights a torch.
-    const now = toolLines.list[0]?.tool === 'gate' && state.events.some((ev) => ev.type === 'light');
+    const now = next.tool === 'gate' && state.events.some((ev) => ev.type === 'light');
     if (toolLines.t > 0 && !now) return;
+    if (next.after === 'throw') toolLines.told = Math.max(raidAllMisses, 1);
     // In the raid the line is a bubble of the person: it does not stop the play.
     const bubble = (l) => {
       emit({ type: 'open', screen: 'callout', id: `npc:${l.speaker}`, textKey: l.textKey, params: l.params ?? {} });
       if (l.tool === 'gate') gateHint();
+      if (l.textKey === 'raid.posts.count') profile.flags['raid.posts.counted'] = true;
       if (l.glow) emit({ type: 'glowSeq', ids: ['post:1'] });
+      if (l.glowAll) emit({ type: 'glowSeq', ids: r.posts.map((_, i) => `post:${i + 1}`) });
     };
-    bubble(toolLines.list.shift());
+    bubble(toolLines.list.splice(k, 1)[0]);
     // The lines that go with it (the post of a trap) come at once.
-    while (toolLines.list[0]?.with) bubble(toolLines.list.shift());
+    while (toolLines.list[k]?.with) bubble(toolLines.list.splice(k, 1)[0]);
     toolLines.t = TOOL_GAP;
   }
   // The pull of the slingshot with the big button: { posts (the count of presses), t (seconds
@@ -6307,7 +6280,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function pullCount() {
     const r = raidEnt()?.raid;
     if (!slingPull || !r) return 0;
-    return Math.min(r.sling.max, slingPull.posts * POST_STEP);
+    return Math.min(r.sling.max, slingPull.posts * pressStep(r));
   }
 
   // Walks -------------------------------------------------------------------------
@@ -10252,16 +10225,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (due) delete owed[ev.skill];
     if (due && (profile.learning?.skills?.[ev.skill]?.n ?? 0) > 0 && data.notebook) {
       const skill = data.skills?.skills?.find((s) => s.id === ev.skill);
-      // The card has the name that a child knows and the picture of the task (#77), never the
-      // name of the curriculum.
       if (skill && (skill.era ?? 1) <= (data.notebook.skillEra ?? 1)) {
         // The print of the task where the child earned the skill (#81).
         const from = ev.task ?? null;
         profile.notebook ??= { seen: {} };
         profile.notebook.from ??= {};
         profile.notebook.from[skill.id] ??= from;
-        const print = skillPrint(data.notebook, skill, profile.notebook.from[skill.id], profile.notebook.from);
-        cards.push({ ev: { type: 'notebook', id: print.id, titleKey: print.titleKey, look: print.look, kind: 'skill', subject: skill.subject }, say: null, tick: state.tick, task: profile.notebook.from[skill.id] });
+        newPrint(`skill:${skill.id}`);
       }
     }
     const pAfter = l?.entry(ev.skill).p ?? null;
@@ -10365,7 +10335,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (task && (childPut.has(task) || yourTurn.has(task))) return;
       if (task) yourTurn.add(task);
     }
-    if (ev.type === 'call' && !busy) emit({ type: 'open', screen: 'callout', id: ev.id, textKey: addressed(ev.id, ev.key), params: ev.params ?? {}, ...(ev.happened ? { happened: true } : {}), ...(ev.asked ? { asked: true } : {}) });
+    if (ev.type === 'call' && !busy) emit({ type: 'open', screen: 'callout', id: ev.id, textKey: addressed(ev.id, ev.key), params: ev.params ?? {}, ...(ev.happened ? { happened: true } : {}), ...(ev.asked ? { asked: true } : {}), ...(ev.hand ? { hand: true } : {}) });
     // The mentors read the commits (before the learner takes them), the plank too long, and the
     // actions of the hands.
     if (ev.type === 'skill') mentoring.skill(ev);
@@ -10527,6 +10497,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   let eveningTask = null;
   let eveningFrom = -Infinity; // the tick when a late task started, or -Infinity for a task of the day
   let lastPress = -Infinity;
+  const WORD_WAIT = 4; // seconds after a press in a work
   // The task of a person that the child works on now (its mentor key), or null. In a visit of a
   // practice, the set is open while the hero is at its place (#45).
   const workKey = () => (practice || (state.tick - lastPress) * STEP < WORK_HOLD ? mentoring.activeKey() : null);
@@ -10591,7 +10562,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return [0, 1, 2, 3].every((k) => clearOf({ ...q, y: env.groundY(q.x / 2, q.z / 2) }, FIGURES.person, seen, viewAz + (k * Math.PI) / 2, VIEW.elevation));
   }
   function gatherSpot(center, own = null) {
-    const spots = ringSpots(center, [3.4, 5, GATHER_R, 7.5, 9, 10.5], 24);
+    const spots = ringSpots(center, [3.4, 5, GATHER_R, 7.5, 9, 9.8, 10.5], 24);
     return spots.find((q) => goodSpot(q, center, own)) ?? spots.find((q) => goodSpot(q, center, own, true)) ?? null;
   }
   function gatherFor(gather, { now = false } = {}) {
@@ -10765,6 +10736,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The kind of the last thing of a task that the child took or put: a press does the same
       // again (#54). The mentor sets it only before the child's first act in the task (the first
       // step); a later move of the mentor never changes the kind of a press (#63).
+      if (ev.type === 'put' && ev.id === 'hero') handTick = state.tick;
       if ((ev.type === 'pick' || ev.type === 'put') && ev.item) {
         // The circle ends when the child takes a thing (#85). Until #210 only a thing taken by another person ended
         // it, and the circle came back on the plank that did not fit.
@@ -10872,7 +10844,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // counts the rings, so that the child lets go at the count of the sample).
       if (ev.type === 'ring' && ev.id === 'zone:trial-staffs' && holdAct) {
         const wc = getEntity(state, 'npc:woodcutter');
-        emit({ type: 'open', screen: 'callout', id: wc && !wc.hidden ? wc.id : 'hero', textKey: `num.${Math.min(30, ev.at)}`, params: {} });
+        emit({ type: 'open', screen: 'callout', id: wc && !wc.hidden ? wc.id : 'hero', textKey: `num.${Math.min(30, ev.at)}`, params: {}, hand: true });
       }
       // A quick tap at a culm (#161): the woodcutter (or Nghé, when he is not there) says to hold.
       if (ev.type === 'quick' && ev.id === 'zone:trial-staffs') {
@@ -11276,6 +11248,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // shows until the hero is at the clump (#187: "He said he would show me chop, but no chop.").
     // Does the child sit at the mat of a work now (src/works)?
     hears,
+    // Is this a time when no word gets its explanation: a ceremony, or the time between a press and its answer (#236)?
+    quietWords: () => Boolean(legend || stories.ending() || ((state.tick - lastPress) * STEP < WORD_WAIT && (works.sits() || taskHere() || raidOn()))),
     workSits: () => works.sits(),
     viewAngle: () => viewAz, // the turn of the view around the hero, as the view said last
     workOpen: () => works.active(), // the id of the work at a mat, also when the child stands beside it

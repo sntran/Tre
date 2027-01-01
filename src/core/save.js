@@ -418,6 +418,12 @@ export function validate(profile, { grades = null } = {}) {
   if (profile.notebook !== undefined) {
     if (!isObj(profile.notebook)) fail('notebook');
     for (const [, v] of entries(profile.notebook.seen ?? {}, 'notebook.seen')) int(v, 'notebook.seen value', 0, 1e9);
+    // The new pictures that wait for the evening, and the last day with a card of them (#236).
+    if (profile.notebook.wait !== undefined) {
+      list(profile.notebook.wait, 'notebook.wait', 200);
+      for (const v of profile.notebook.wait) str(v, 'notebook.wait value', 80, 1);
+    }
+    if (profile.notebook.shown !== undefined) int(profile.notebook.shown, 'notebook.shown', 0, 1e7);
     // The task where the child earned each skill first (#81): its print.
     for (const [, v] of entries(profile.notebook.from ?? {}, 'notebook.from')) if (v !== null) str(v, 'notebook.from value', 60, 1);
   }

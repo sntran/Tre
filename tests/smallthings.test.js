@@ -109,10 +109,11 @@ test('the cards and the words: the card fits the screen, the pupil says who they
   assert.deepEqual(trials.find((t) => t.id === 'smith').reward, { iron: 2 });
   assert.deepEqual(trials.find((t) => t.id === 'woodcutter').reward, { bamboo: 3 });
   assert.equal(vi['note.first'], 'Sổ tay của cháu đây. Mỗi khi gặp một điều mới, cháu có thêm một tranh.');
-  assert.ok(!/Sổ tay/.test(vi['note.newName']));
+  assert.ok(!/Sổ tay/.test(vi['note.today']));
   const village = source('src/ui/village.js');
   assert.match(village, /const first = !profile\.notebook\?\.told;/);
-  assert.match(village, /key: 'note\.newName'/);
+  // The card of the evening has one line and no voice, but for "Sổ tay" the first time (#236).
+  assert.match(village, /t\('note\.today'\)/);
   assert.ok(!/world\.chapter/.test(source('src/ui/worldmap.js')), 'no number of a chapter on the map of the child');
 });
 

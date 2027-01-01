@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { load } from './helpers.js';
+import { load, eveningCards } from './helpers.js';
 import { runHeadless } from './story-run.js';
 import { createLaws } from '../src/core/story.js';
 import { createI18n } from '../src/core/i18n.js';
@@ -47,12 +47,12 @@ test('each skill has its own picture and a name that a child knows, with no digi
 
 test('the law of the stories checks the card of a new print', () => {
   const laws = createLaws({ texts: { vi, en }, limits });
-  assert.equal(laws.text({ type: 'notebook', id: 'skill:math.add.20', titleKey: 'skill.math.add.20', kind: 'skill' }).length, 2, 'the name of the curriculum breaks the rule, in each language');
-  assert.deepEqual(laws.text({ type: 'notebook', id: 'skill:math.add.20', titleKey: 'print.math.add.20', kind: 'skill' }), []);
-  assert.deepEqual(laws.text({ type: 'notebook', id: 'creature:nghe', titleKey: 'note.creature.nghe', kind: 'creature' }), []);
+  assert.equal(laws.text({ type: 'notebook', prints: [{ id: 'creature:nghe', titleKey: 'note.creature.nghe', kind: 'creature' }, { id: 'skill:math.add.20', titleKey: 'skill.math.add.20', kind: 'skill' }] }).length, 2, 'the name of the curriculum breaks the rule, in each language');
+  assert.deepEqual(laws.text({ type: 'notebook', prints: [{ id: 'skill:math.add.20', titleKey: 'print.math.add.20', kind: 'skill' }] }), []);
+  assert.deepEqual(laws.text({ type: 'notebook', prints: [{ id: 'creature:nghe', titleKey: 'note.creature.nghe', kind: 'creature' }] }), []);
 });
 
-test('the first cut of the woodcutter sends the card of a print with the name that a child knows and the picture of the woodcutter, after the work (#191)', async () => {
+test('the first cut of the woodcutter gives a print with the name that a child knows and the picture of the woodcutter, and its card waits for the evening (#191, #236)', async () => {
   const cards = [];
   let session = null;
   const story = load('tests/stories/trial-woodcutter.json');
@@ -65,14 +65,17 @@ test('the first cut of the woodcutter sends the card of a print with the name th
   } });
   assert.deepEqual(failures.map((f) => `step ${f.step}: ${f.message}`), []);
   assert.ok(session);
-  const card = cards.find((c) => c.kind === 'skill');
-  assert.ok(card, cards.map((c) => c.id).join(' '));
-  // No card while the work is open (#191): the card comes after the bundle.
-  assert.ok(card.done, 'the card after the work');
+  // No card in the work and after it (#191, #236): the picture waits for the evening, also in the save.
+  assert.deepEqual(cards, [], 'no card in the day');
+  assert.ok(session.profile.notebook.wait.includes('skill:math.add.20'));
+  const [evening, ...more] = eveningCards(session);
+  assert.equal(more.length, 0, 'one card');
+  const card = evening.prints.find((c) => c.kind === 'skill' && c.id === 'skill:math.add.20');
+  assert.ok(card, evening.prints.map((c) => c.id).join(' '));
   // The print of the task where the child earned the skill (#81): the bundle of the woodcutter.
   assert.equal(card.titleKey, 'print.math.add.20.trial-woodcutter');
   assert.equal(card.look, 'sticks-2');
-  assert.equal(createI18n(vi, 'vi').t('note.newName', { name: { key: card.titleKey } }), 'Tranh mới: Bó tre.');
+  assert.equal(createI18n(vi, 'vi').t(card.titleKey), 'Bó tre');
 });
 
 test('the notebook uses the name that the child gave to the calf', () => {

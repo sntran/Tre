@@ -95,7 +95,7 @@ function play(world, ent, dt, env) {
     // The child went away from the open work: nobody talks to him or her about the mat (#206: "Chiếu còn chỗ
     // trống." came while the child was with a chicken at the other end of the village).
     const away = sc.inTask && env.here && !env.here(key);
-    if (st.say && !away) world.events.push({ type: 'call', id: st.say.id, key: st.say.key, params: st.say.params ?? {}, ...(st.say.happened ? { happened: true } : {}), ...(st.say.ready ? { ready: st.say.ready } : {}), ...(st.say.asked ? { asked: true } : {}) });
+    if (st.say && !away) world.events.push({ type: 'call', id: st.say.id, key: st.say.key, params: st.say.params ?? {}, ...(st.say.happened ? { happened: true } : {}), ...(st.say.ready ? { ready: st.say.ready } : {}), ...(st.say.asked ? { asked: true } : {}), ...(st.say.hand ? { hand: true } : {}) });
     // The star of a person pulses (the view shows it, also at the edge of the screen).
     if (st.star) world.events.push({ type: 'starPulse', id: st.star });
     if (st.mark) {

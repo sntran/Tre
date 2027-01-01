@@ -105,7 +105,7 @@ test('the star of a thing names it: the iron ore, the soldiers, the thuồng lu�
   const ore = starOf({ object: 'ore2' }, 0, [], { raids, raidOf });
   assert.equal(ore.key, 'star.go.find');
   assert.equal(vi[ore.key].replace('{thing}', vi[ore.name]), 'Đi tìm quặng sắt.');
-  const river = Object.entries(raids.raids).find(([, r]) => r.creature === 'thuongluong')?.[0];
+  const river = Object.entries(raids.raids).find(([, r]) => (r.waves ?? []).some((w) => w.kind === 'serpent'))?.[0];
   const serpent = starOf({ encounter: river }, 0, [], { raids, raidOf });
   assert.equal(vi[serpent.key].replace('{thing}', vi[serpent.name]), 'Đi tới chỗ thuồng luồng.');
   const soldiers = Object.entries(raids.raids).find(([, r]) => (r.waves ?? r.phases?.[0]?.waves ?? []).some((w) => w.kind === 'soldier'))?.[0];
@@ -127,19 +127,21 @@ test('a word line comes one time: the word of the card of a line is heard with i
   assert.equal(vi['word.tieuphu'], 'Tiều phu là người chặt cây trong rừng.');
 });
 
-test('the raid of the river says what a thuồng luồng is at its first intro, at every grade, before "chỗ lội"', async () => {
-  for (const grade of [1, 4]) {
+// Issue 236: "He talks and talks. Where are the monkeys??" One page opens a raid, and then the child throws. The meaning of
+// the word stands under that page (the gloss of the talk box), never as one more page.
+test('the raid of the river opens with one page, at every grade; the meaning of "thuồng luồng" stands under it', async () => {
+  const words = wordList(vi);
+  const text = vi['raid.river.intro'].replace('[[thuongluong]]', vi['gloss.thuongluong.name']);
+  assert.ok(freshWords(text, words, {}, 'raid.river.intro').say.some((w) => w.id === 'thuongluong'), 'the word has its line there');
+  for (const grade of [0, 1, 4]) {
     const s = load('tests/stories/raid-river.json');
     const upto = s.steps.findIndex((x) => x.read === true);
     const said = [];
     const failures = await runHeadless({ ...s, profile: { ...s.profile, grade }, steps: s.steps.slice(0, upto + 1) }, { onSession: (x) => {
-      x.listen((e) => { if (e.type === 'open' && e.textKey) said.push(e.textKey); });
+      x.listen((e) => { if (e.type === 'open' && e.textKey && e.screen !== 'callout') said.push(e.textKey); });
     } });
     assert.deepEqual(failures.map((f) => f.message), []);
-    const t = said.indexOf('word.thuongluong');
-    assert.ok(t >= 0, `grade ${grade}: ${said.join(', ')}`);
-    const c = said.indexOf('word.choloi');
-    assert.ok(c === -1 || c > t, 'before chỗ lội');
+    assert.deepEqual(said, ['raid.river.intro'], `grade ${grade}: one page`);
   }
   assert.equal(vi['word.thuongluong'], 'Thuồng luồng là con vật sống dưới sông trong truyện xưa.');
 });

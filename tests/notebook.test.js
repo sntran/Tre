@@ -90,9 +90,9 @@ test('in play, the notebook fills in: the talk of the fisher, the animals at the
   const story = JSON.parse(readFileSync(new URL('./stories/trial-fisher.json', import.meta.url)));
   let session = null;
   const prints = [];
-  const failures = await runHeadless(story, { onSession: (s) => { session = s; s.listen((ev) => { if (ev.type === 'notebook') prints.push(ev.id); }); } });
+  const failures = await runHeadless(story, { onSession: (s) => { session = s; s.listen((ev) => { if (ev.type === 'notebook') prints.push(...ev.prints.map((p) => p.id)); }); } });
   assert.deepEqual(failures, []);
-  // The cards come one at a time, at a calm moment (#175): the hero waits by the river.
+  // The pictures wait for the evening (#236): the hero waits by the river.
   for (let i = 0; i < 60 / STEP; i++) {
     if (session.screen) session.command({ type: session.screen === 'dialogue' || session.screen === 'say' ? 'next' : 'close' });
     session.step();
@@ -100,10 +100,9 @@ test('in play, the notebook fills in: the talk of the fisher, the animals at the
   }
   const seen = session.profile.notebook.seen;
   assert.ok('talk:fisher.trial' in seen);
-  // An animal at the river is in the notebook; its card does not come while the work of the
-  // fisher is open (#191).
+  // An animal at the river is in the notebook; no card comes in the day (#191, #236).
   assert.ok(Object.keys(seen).some((k) => k.startsWith('creature:')), 'an animal at the river');
-  assert.deepEqual(prints.filter((id) => id.startsWith('creature:')), [], 'no card in the work');
+  assert.deepEqual(prints, [], 'no card in the day');
   // The place fills in when its point (the đình of Phù Đổng) is on the screen (#191), not at the
   // river.
   assert.ok(!('map:phu-dong' in seen), 'not at the river');
@@ -119,7 +118,13 @@ test('in play, the notebook fills in: the talk of the fisher, the animals at the
     session.events();
   }
   assert.ok('map:phu-dong' in seen);
-  assert.ok(prints.includes('place:phu-dong'));
+  assert.deepEqual(prints, [], 'still no card in the day');
+  const { eveningCards } = await import('./helpers.js');
+  const waits = [...session.profile.notebook.wait];
+  assert.equal(eveningCards(session).length, 1, 'one card in the evening');
+  assert.ok(prints.includes('place:phu-dong') && prints.some((id) => id.startsWith('creature:')));
+  for (const id of waits) assert.ok(prints.includes(id), `${id} is on the card`);
+  assert.equal(eveningCards(session).length, 0, 'not two cards in one evening');
   assert.equal(new Set(prints).size, prints.length, 'each print comes one time');
 });
 

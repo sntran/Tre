@@ -88,9 +88,15 @@ async function atRaid(id, grade, flags = {}) {
   return { session, got, run, read };
 }
 
-test('the rule of the count with the side comes at the start of a raid after a raid with no hit, and the first post glows', async () => {
+// Issue 236: first the throw, then the words. The rule waits for a throw that missed, or for a child who does not throw.
+test('the rule of the count with the side comes after the first throw that misses, after a raid with no hit, and the first post glows', async () => {
   const none = await atRaid('scouts', 1, { 'raid.hits.last': 0 });
+  const ofSling = (l) => ['raid.tool.sling', 'raid.rule', 'raid.posts.count'].includes(l.key);
+  assert.deepEqual(none.got.lines.filter(ofSling), [], 'the child throws first');
+  none.session.command({ type: 'hands' });
+  none.run(6);
   const keys = none.got.lines.map((l) => l.key);
+  assert.ok(keys.some((k) => /^raid\.miss/.test(k)), `a miss: ${keys.join(', ')}`);
   assert.ok(keys.includes('raid.tool.sling') && keys.includes('raid.rule'), `the lines: ${keys.join(', ')}`);
   assert.ok(none.got.glows.some((g) => g.length === 1 && g[0] === 'post:1'), 'the first post glows');
   // The next raid of the same day after a raid with hits: no rule line.

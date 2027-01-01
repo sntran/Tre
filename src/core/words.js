@@ -6,7 +6,8 @@
 
 const LETTER = /[\p{L}\p{N}]/u;
 
-// The words of a dictionary of texts: [{ id, line, forms }].
+// The words of a dictionary of texts: [{ id, line, forms, at }]. at ("word.<id>.at"): the starts of the keys of the
+// lines where the word has this meaning (#236: at the leaves of the cake, "a gap is the open space between two stakes").
 export function wordList(dict) {
   const out = [];
   for (const [key, value] of Object.entries(dict ?? {})) {
@@ -15,7 +16,8 @@ export function wordList(dict) {
     const id = m[1];
     const line = `word.${id}.what` in dict ? `word.${id}.what` : `word.${id}`;
     if (!(line in dict)) continue;
-    out.push({ id, line, forms: String(value).split('|').map((f) => f.trim().toLocaleLowerCase()).filter(Boolean) });
+    const at = dict[`word.${id}.at`];
+    out.push({ id, line, ...(at ? { at: String(at).split('|') } : {}), forms: String(value).split('|').map((f) => f.trim().toLocaleLowerCase()).filter(Boolean) });
   }
   return out;
 }
@@ -42,6 +44,7 @@ export function freshWords(text, list, flags = {}, lineKey = null) {
   const seen = [];
   for (const w of list) {
     if (flags[`word.${w.id}`]) continue;
+    if (w.at && !w.at.some((p) => String(lineKey ?? '').startsWith(p))) continue;
     const at = w.forms.map((f) => [f, wordAt(low, f)]).filter(([, i]) => i >= 0);
     if (!at.length) continue;
     seen.push(w.id);

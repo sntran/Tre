@@ -44,10 +44,14 @@ test('the line of Gióng says "bụi tre" and shows the card of "quặng sắt"'
   assert.equal(vi['word.ore.what'], 'Quặng sắt là đá có sắt bên trong.');
 });
 
-test('the card of a new print says what the voice says, and the practice list is read aloud', () => {
+test('the card of the new prints has no name of one picture and no voice (#236), and the practice list is read aloud', () => {
   const vi = load('i18n/vi.json');
   assert.equal(vi['note.new'], undefined);
-  assert.equal(vi['note.newName'], 'Tranh mới: {name}.');
+  assert.equal(vi['note.newName'], undefined);
+  assert.equal(vi['note.today'], 'Tranh mới hôm nay');
+  const view = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
+  const show = view.slice(view.indexOf('function showPrint'), view.indexOf('let cheerLights'));
+  assert.deepEqual([...show.matchAll(/key: '([^']+)'/g)].map((m) => m[1]), ['note.first'], 'only the first card of all has a line, and bà says it');
   assert.equal(vi['practice.read'], 'Con muốn luyện gì? Con chạm vào một hình nhé.');
   const src = readFileSync(new URL('../src/ui/modals.js', import.meta.url), 'utf8');
   assert.ok(src.includes("speak('practice.read'"));

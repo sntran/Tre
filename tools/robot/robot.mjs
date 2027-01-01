@@ -320,7 +320,7 @@ export async function playScene(story, { kind = 'star', night = false, commands 
     if (held?.item?.kind === 'trap' && raid.trapPost !== null && !raid.trapDone) n = raid.posts.findIndex((q) => q.d === raid.trapPost) + 1;
     else if (session.action()?.act === 'sling') {
       const at = raid.enemies.filter((e) => (e.state === 'walk' || e.state === 'wait') && postAt(raid, along(raid, e))).map((e) => raid.posts.indexOf(postAt(raid, along(raid, e))) + 1).sort((a, b) => a - b)[0];
-      n = at ?? 0;
+      n = (at ?? 0) * raid.per;
     }
     if (n <= 0) return false;
     if (held?.item?.kind === 'trap') counted = { posts: n, from: command };

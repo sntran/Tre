@@ -4,6 +4,7 @@
 // and the marks over the world.
 import { goalOfNow } from '../core/daywork.js';
 import { storyStars, sideSigns } from '../core/stars.js';
+import { starLine } from '../core/quests.js';
 import { conditionState } from '../core/game.js';
 import { edgeMarker } from '../core/hit.js';
 import { portraitCanvas, heroLookOf, speakerLookOf, prerender, portraitStats } from './portraits.js';
@@ -750,7 +751,7 @@ export async function mountVillage(ctx, params = {}) {
       if (line?.now) for (const b of bubbles.filter((x) => !x.icon && x.line && !ofCard(x.line))) b.el.remove();
       if (line?.now) bubbles = bubbles.filter((x) => x.icon || !x.line || ofCard(x.line));
       showBubble(ev.id, gloss ? `${text}\n${gloss}` : text, null, line, ev.avoid ?? []);
-      if (voiceQueue.offer(line, speaking() || Boolean(spoken), performance.now() / 1000) === 'cut') endLine();
+      if (voiceQueue.offer(line, speaking() || Boolean(spoken), performance.now() / 1000, spoken?.line ?? null) === 'cut') endLine();
       // The gloss is spoken after the line (#106).
       if (gloss && line) voiceQueue.offer({ id: line.id, key: null, text: gloss, params: {}, voice: line.voice, kind: 'world' }, true, performance.now() / 1000);
       return;
@@ -1804,8 +1805,8 @@ export async function mountVillage(ctx, params = {}) {
     };
     requestAnimationFrame(tick);
   }
-  // The card of a new print of the notebook (#8), under the goal bar for a few seconds. The new
-  // prints wait while a talk or a screen is open (the child reads), and show one at a time.
+  // The card of the new prints of a day (#8, #236), under the goal bar for a few seconds, in the evening. It has no voice;
+  // at the first card of all bà says what the notebook is. It waits while a talk or a screen is open (the child reads).
   let printCard = null;
   const SLEEP_DARK = 1400; // milliseconds of the dark screen of a sleep (#155)
   const printQueue = [];
@@ -1851,7 +1852,7 @@ export async function mountVillage(ctx, params = {}) {
       menuBtn.classList.add('got-print');
     };
   }
-  // The card is never over the hero, over a person who speaks or the line, over the animal of the card, or
+  // The card is never over the hero, over a person who speaks or the line, or
   // over the small map (#216). It moves only when its place is not free.
   const CARD_LOW = 0.62; // of the height of the screen: under it are the stick and the big button
   let cardAt = null; // { x, y, top }
@@ -1859,7 +1860,7 @@ export async function mountVillage(ctx, params = {}) {
     if (!printCard) return;
     cardAt ??= { top: printCard.offsetTop };
     const bodies = [];
-    for (const id of new Set(['hero', printEv?.from, ...bubbles.filter((b) => !b.icon).map((b) => b.id)])) {
+    for (const id of new Set(['hero', ...bubbles.filter((b) => !b.icon).map((b) => b.id)])) {
       const f = id ? figures.placeOf(id) : null;
       if (f) bodies.push(view.screenBox({ x0: f.x - 0.6, x1: f.x + 0.6, y0: f.y, y1: f.y + (f.height ?? 1), z0: f.z - 0.6, z1: f.z + 0.6 }));
     }
@@ -1893,8 +1894,7 @@ export async function mountVillage(ctx, params = {}) {
     const modal = ctx.ui.querySelector('.modal-layer');
     // A screen opens over the card: the card goes (the print stays in the notebook), so that it is
     // not a target next to the buttons of the screen. Its line leaves the voice queue with it, and
-    // a card whose line did not play yet comes back after the screen (#162: "Tranh mới: …" played
-    // during a talk, with no card on the screen).
+    // a card whose line did not play yet comes back after the screen (#162).
     stepPrint({ screen: Boolean(modal || box) });
     placeCard();
     if (speaking() || spoken || voiceQueue.size()) voiceAt = performance.now();
@@ -1902,11 +1902,7 @@ export async function mountVillage(ctx, params = {}) {
     // sack in the hands).
     if (printCard || printWait || !printQueue.length || box || busy || modal || session.legend() || session.workHere() || session.carried()) return;
     if (performance.now() - Math.max(printGone, voiceAt) < PRINT_GAP || query(state, 'script').length) return;
-    // A card of an animal that is not on the screen goes (#175: "Tranh mới: Con vịt" with no duck
-    // in view); its print stays in the notebook.
-    const ev = printQueue.shift();
-    if (ev.from && figures.placeOf(ev.from) && !onScreen(ev.from)) return;
-    showPrint(ev);
+    showPrint(printQueue.shift());
   }
   // Is a figure on the screen now (its head, inside the canvas)?
   function onScreen(id) {
@@ -1921,10 +1917,13 @@ export async function mountVillage(ctx, params = {}) {
   let printWait = false; // a card waits for its print: no other card starts
   // A touch on the card opens the print big, with its word, and the next touch closes it (#229: four of five children
   // touched the card to see it, and it went away).
-  function openPrint(ev, name, words) {
+  function openPrint(print) {
     dropPrint({ slide: false });
+    // The name that the child gave to Nghé (#77: "Mít, bạn của em"), and a word that the child did not hear yet (#154).
+    const name = tn(print.titleKey);
+    const words = wordGloss(ctx, name, print.titleKey);
     const layer = h('div', { class: 'modal-layer print-big' }, [h('div', { class: 'panel' }, [
-      printOf(ctx, ev, 260),
+      printOf(ctx, print, 260),
       h('span', { class: 'print-name', text: name }),
       ...words.map((w) => h('small', { class: 'print-word', text: w })),
     ])]);
@@ -1933,41 +1932,33 @@ export async function mountVillage(ctx, params = {}) {
     hushVoice();
     speakText([name, ...words].join('. '), undefined, { voice: lineVoice(null), queue: true });
   }
+  const PRINTS = 4; // the pictures on the card; the notebook has them all
   function showPrint(ev, waited = 0) {
     // The first card of all says also what the notebook is. It comes with empty hands and with no work
     // (#191), and it is as small as each other card (#216: it covered the first ride).
     const first = !profile.notebook?.told;
-    const pic = printOf(ctx, ev, 48);
+    const some = ev.prints.slice(0, PRINTS);
+    const pics = some.map((print) => printOf(ctx, print, 48));
     printWait = false;
-    if (pic.classList?.contains('portrait-wait') && waited < PRINT_WAIT) {
+    if (pics.some((pic) => pic.classList?.contains('portrait-wait')) && waited < PRINT_WAIT) {
       printWait = true;
-      pic.style.position = 'absolute';
-      pic.style.left = '-9999px';
-      ctx.ui.append(pic);
+      const box = h('div', { style: { position: 'absolute', left: '-9999px' } }, pics);
+      ctx.ui.append(box);
       setTimeout(() => {
-        pic.remove();
-        if (alive) showPrint(ev, pic.classList.contains('portrait-wait') ? waited + 150 : PRINT_WAIT);
+        box.remove();
+        if (alive) showPrint(ev, pics.some((pic) => pic.classList.contains('portrait-wait')) ? waited + 150 : PRINT_WAIT);
       }, 150);
       return;
     }
-    // The name that the child gave to Nghé (#77: "Mít, bạn của em").
-    const name = tn(ev.titleKey);
-    // The animal of the card pulses, so that the child sees which one it is (#113).
-    if (ev.from) figures.pulse(ev.from);
-    // The card shows the picture of the notebook next to the new print, so that a child who
-    // does not know the word "sổ tay" sees what it is (#72).
-    // A word of the name that the child did not hear yet comes with its line (#154: "Tranh mới:
-    // Cái đăng." "what is a 'đăng'?").
-    const words = wordGloss(ctx, name, ev.titleKey);
-    // A tap on the card opens the print big; the small button with the notebook opens the notebook (#207).
+    // The card shows the picture of the notebook next to the new prints, so that a child who
+    // does not know the word "sổ tay" sees what it is (#72). A touch on a print opens it big; the small button with the
+    // notebook opens the notebook (#207).
     const book = button(null, (e) => { e?.stopPropagation(); dropPrint(); modals.notebook?.(ctx); }, { cls: 'print-open', icon: 'ui/notebook', aria: t('ui.notebook') });
     const card = h('div', { class: first ? 'print-card first' : 'print-card' }, [
       book,
-      h('span', { class: 'note-print' }, [waited ? printOf(ctx, ev, 48) : pic]),
-      // The card says what the voice says (#89).
-      h('span', {}, [h('span', { text: t('note.newName', { name }) }), ...words.map((w) => h('small', { class: 'print-word', text: w }))]),
+      h('span', { class: 'print-row' }, some.map((print, i) => h('button', { type: 'button', class: 'note-print', 'aria-label': tn(print.titleKey), onclick: () => openPrint(print) }, [waited ? printOf(ctx, print, 48) : pics[i]]))),
+      h('span', { text: t('note.today') }),
     ]);
-    card.addEventListener('click', () => openPrint(ev, name, words));
     ctx.ui.append(card);
     printCard = card;
     printEv = ev;
@@ -1975,11 +1966,7 @@ export async function mountVillage(ctx, params = {}) {
     placeCard();
     printAt = performance.now();
     printSaid = printAt;
-    // The voice says the card in its turn, as a line of a bubble (#72: a child who cannot read
-    // yet did not know the card). A print of a skill has the name that a child knows (#77). The
-    // word "sổ tay" is said one time (#81: the voice said "Sổ tay có tranh mới" eight times, and a
-    // child did not know the word): at the first card grandma says what the notebook is, and the
-    // menu button (where the notebook is) glows; each card then says only the new picture.
+    // The word "sổ tay" is said one time (#81), by bà, and the menu button (where the notebook is) glows.
     if (first) {
       profile.notebook ??= { seen: {} };
       profile.notebook.told = true;
@@ -1988,9 +1975,6 @@ export async function mountVillage(ctx, params = {}) {
       void menuBtn.offsetWidth;
       menuBtn.classList.add('glow-once');
     }
-    const line = { id: 'print', key: 'note.newName', params: { name }, voice: lineVoice(null), kind: 'line' };
-    voiceQueue.offer(line, speaking() || Boolean(spoken), performance.now() / 1000);
-    words.forEach((w, i) => voiceQueue.offer({ id: `print-word-${i}`, key: null, text: w, params: {}, voice: lineVoice('grandma'), kind: 'line' }, true, performance.now() / 1000));
   }
   // The lights of the bursts of a success (#62): a warm light for a moment, also at night.
   let cheerLights = [];
@@ -2421,14 +2405,9 @@ export async function mountVillage(ctx, params = {}) {
     // npc.giong-sky.name."): its name key.
     const name = by ? namesOf(data, mapData.region)[by] ?? { key: data.npcs?.npcs?.[by]?.nameKey ?? `npc.${by}.name` } : null;
     const who = name ? t(name.key, name.params) : '';
-    // A role starts with a small letter in the line ("Đi tìm cụ già làng."), and a name of one's own
-    // does not ("Đi tìm Gióng.").
-    const own = /^npc\.(giong|song|nghe|loco-child|rope-child)/.test(name?.key ?? '');
-    const params = { who: own ? who : who.charAt(0).toLocaleLowerCase(lang()) + who.slice(1), ...(m.name ? { thing: { key: m.name } } : {}) };
-    // A person with the name of a role (the smith) gets an article in English (#67: "Go and find the
-    // smith."); a person with a name of the region does not.
-    const role = name?.key === `npc.${by}.name`;
-    const key = m.key === 'star.go.person' && role ? 'star.go.role' : m.side && m.by && role ? `${m.key}.role` : m.key ?? 'star.go.place';
+    const star = starLine(m.key, name ? { key: name.key, text: who } : null, { side: Boolean(m.side && m.by), lang: lang() });
+    const key = star.key;
+    const params = { who: star.who, ...(m.name ? { thing: { key: m.name } } : {}) };
     const line = { id: 'hero', key, params, voice: lineVoice('hero'), kind: 'line' };
     // A word of the line that the child hears the first time: its line right after it (#139: "Đi
     // tìm anh tiều phu." came before "Tiều phu là người đốn củi.").

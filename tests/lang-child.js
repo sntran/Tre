@@ -131,7 +131,7 @@ const NEXT = {
       const r = getEntity(g.s.state, 'raid')?.raid;
       const foe = r?.enemies.find((e) => !['retreat', 'gone'].includes(e.state));
       const post = foe && r.posts.map((p, n) => [n + 1, Math.abs(p.d - Math.abs(foe.x - r.wall.x))]).sort((a, b) => a[1] - b[1])[0];
-      if (post && post[1] < 2.5 && i % 10 === 0) for (let n = 0; n < post[0]; n++) { g.s.command({ type: 'hands' }); g.run(0.2); }
+      if (post && post[1] < 2.5 && i % 10 === 0) for (let n = 0; n < post[0] * r.per; n++) { g.s.command({ type: 'hands' }); g.run(0.2); }
       g.run(0.5);
     }
   },

@@ -98,7 +98,8 @@ test('two cuts at the first ring break, and the woodcutter says the rings of the
   assert.ok(piece && sample, keys.join(', '));
   assert.equal(sample.params.n.key, `num.${h.tz().pieces.length === 2 ? 4 : 0}`);
   assert.ok(h.events.some((e) => e.type === 'workView' || e.type === 'glowSeq' || e.type === 'call'), 'the count shows');
-  const skillPrints = () => h.events.filter((e) => e.type === 'notebook' && e.kind === 'skill');
+  // The picture waits in the notebook for the evening (#236).
+  const skillPrints = () => (h.session.profile.notebook?.wait ?? []).filter((id) => id.startsWith('skill:'));
   assert.deepEqual(skillPrints(), [], 'no print at a break');
   // The right staffs: four rings each.
   h.run(4);
