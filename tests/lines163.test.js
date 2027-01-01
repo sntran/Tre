@@ -114,7 +114,11 @@ test('the star of a thing names it: the iron ore, the soldiers, the thuồng lu�
   assert.equal(sold.target, soldiers);
   const say = src('src/ui/village.js');
   const fn = say.slice(say.indexOf('function sayStar'), say.indexOf('function sayStar') + 600);
-  assert.match(fn, /if \(starSaid\.has\(once\)\) return;/);
+  assert.match(fn, /if \(starSaid\.has\(once\) && !again\) return;/);
+  // Only the face of the hand button says it again, when the child asks for the way (#241).
+  const calls = [...say.matchAll(/(?<!function )sayStar\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(calls.filter((c) => c.includes(',')), ['m, true']);
+  assert.ok(calls.length >= 4);
 });
 
 test('a word line comes one time: the word of the card of a line is heard with it, and the gloss does not say it again; "tiều phu" is said with words that a child knows', () => {

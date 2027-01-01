@@ -140,7 +140,7 @@ test('after the first visit the worker keeps each height tile of each land, one 
   const store = new Map();
   const asked = [];
   let network = true;
-  for (const f of ['land-giong', 'land-van-lang']) store.set(`data/world/${f}.json`, readFileSync(join(root, `data/world/${f}.json`), 'utf8'));
+  for (const f of readdirSync(join(root, 'data/world')).filter((x) => /^land-.*\.json$/.test(x)).map((x) => x.replace('.json', ''))) store.set(`data/world/${f}.json`, readFileSync(join(root, `data/world/${f}.json`), 'utf8'));
   const first = 'data/geo/heights/N20E105.bin';
   store.set(first, 'kept');
   const cache = {
