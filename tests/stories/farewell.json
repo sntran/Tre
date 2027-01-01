@@ -20,7 +20,9 @@
     { "wait": 7 },
     { "expect": [{ "event": "farewell", "with": { "on": false } }, { "entity": "farewell:giong", "gone": true }, { "entity": "legend:cloud:1", "gone": true }, { "entity": "npc:giong-sky", "gone": true }, { "flag": "giong.farewell" }, { "text": { "shown": "dlg.giong.farewell.home" } }] },
     { "read": true },
-    { "until": { "event": "open", "with": { "textKey": "dlg.giong.farewell.drum" }, "timeout": 12 } },
-    { "expect": [{ "event": "sleep" }, { "event": "wakeHome" }, { "entity": "hero", "near": "friend:nghe", "within": 8 }, { "flag": "farewell.drum" }] }
+    { "until": { "event": "legendLine", "with": { "textKey": "day.meal.giong" }, "timeout": 12 } },
+    { "expect": [{ "event": "wakeHome" }, { "flag": "farewell.drum", "is": false }, { "entity": "npc:grandma", "near": "hero", "within": 8 }] },
+    { "until": { "event": "open", "with": { "textKey": "dlg.giong.farewell.drum" }, "timeout": 30 } },
+    { "expect": [{ "entity": "hero", "near": "friend:nghe", "within": 8 }, { "flag": "farewell.drum" }] }
   ]
 }

@@ -108,7 +108,9 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
     const z = E(`zone:${to}`).zone;
     await io.send({ type: 'tap', target: now().targetAt(z.x / 2, z.z / 2) });
     await wait(6, () => !hero().route);
-    await io.send({ type: 'hands', id: now().action()?.id });
+    await wait(0.5);
+    // A touch on the heap lays the thing there (#241): a press after it takes the next one.
+    if (holds() !== null) await io.send({ type: 'hands', id: now().action()?.id });
     await wait(5, () => holds() === null);
     await wait(1);
   };

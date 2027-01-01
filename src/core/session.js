@@ -1921,13 +1921,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const HOME_IN_VIEW = 60; // half blocks: the yard is on the screen, and its land is awake
   let alone = null; // in the night of the sleep: each other person who comes into the yard goes again
   const YARD = [-3.4, 3.4]; // half blocks from the door of the house to the middle of the mat
+  const GOODBYE_EVE = 'giong.farewell.eve'; // the evening after the goodbye of Gióng (#241)
   function supper() {
     const mat = { x: map.spawn.x * 2 + YARD[0], z: map.spawn.y * 2 + YARD[1] };
     const from = state.clock.minutes;
     const day = env.day ?? DEFAULT_DAY;
     const nghe = getEntity(state, 'friend:nghe');
+    const goodbye = Boolean(profile.flags[GOODBYE_EVE]);
     if (distHb(hero().position, mat) > HOME_IN_VIEW) {
-      profile.days = { ...profile.days, eve: true };
+      if (!goodbye) profile.days = { ...profile.days, eve: true };
       delete hero().riding;
       placeHero(map.spawn.x, map.spawn.y);
       Object.assign(hero().position, { x: map.spawn.x * 2, z: map.spawn.y * 2 });
@@ -1937,14 +1939,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     // A guest of a story has this evening at the mat of bà (#224).
-    if (stories.supper(() => { delete profile.days?.eve; goHome(); })) return;
+    if (!goodbye && stories.supper(() => { delete profile.days?.eve; goHome(); })) return;
     dusk = null;
     delete hero().riding;
     const midnight = Math.floor(from / DAY_MINUTES) * DAY_MINUTES + (from % DAY_MINUTES < day.dawn[1] * 60 ? 0 : DAY_MINUTES);
     const wake = nextDawn(from, day.dawn[1]);
     const eve = Math.max(from, midnight - DAY_MINUTES + (day.dusk[0] + (day.dusk[1] - day.dusk[0]) * DUSK_LIGHT) * 60);
     const night = Math.max(eve, midnight - 60);
-    const { food, gift, line } = mealOf(profile.days?.done ?? [], dayDefs, { fish: Boolean(profile.days?.fish) });
+    const { food, gift, line } = goodbye ? { food: {}, gift: null, line: 'day.meal.giong' } : mealOf(profile.days?.done ?? [], dayDefs, { fish: Boolean(profile.days?.fish) });
     // The small animals of the yard are not on the mat, and only the family is in the yard (#236: a dark man stood at the
     // jar while the child slept).
     const family = new Set(['hero', 'npc:grandma', 'friend:nghe']);
@@ -1967,6 +1969,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (nghe?.follow) nghe.follow.trail = [];
       haltFor(grandma.id);
       delete profile.days?.eve;
+      delete profile.flags[GOODBYE_EVE];
       setClock(wake);
       log('sleep', { from, to: wake });
       refreshPeople();
@@ -2035,6 +2038,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const DRUM_NEAR = 24; // half blocks
   let drumT = 0;
   function stepDrum() {
+    if (profile.flags[GOODBYE_EVE] && !practice && atHome()) {
+      if (!screen && !pending.length && !busy && !legend) supper();
+      return;
+    }
     const news = practice || !atHome() ? null : stories.drum();
     if (!news) return;
     if (screen || pending.length || busy || legend || raidOn() || taskOn() || holding() || walking()) return;
@@ -2086,10 +2093,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       refreshPeople();
       emit({ type: 'hud' });
       emit({ type: 'farewell', on: false });
-      // The evening comes, and the child wakes at home (#196: the way back had no new thing in it).
-      // The drum of the village hall comes there (stepDrum).
+      // The evening comes, and Nghé brings the child home (#196: the way back had no new thing in it): one evening at the mat
+      // of bà, and one night. The drum of the village hall comes on the next morning (stepDrum; #241: "He was my friend. I want
+      // him to come back.", and the next thing was the test).
       say('dlg.giong.farewell.home');
-      queue(goHome);
+      queue(() => {
+        profile.flags[GOODBYE_EVE] = true;
+        supper();
+      });
     };
     if (!g) return done();
     const from = { ...g.position };

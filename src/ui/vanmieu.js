@@ -4,7 +4,7 @@
 // from chapter 7 (the Lý), Văn Miếu, the Temple of Literature, with the stone stele of the doctors on
 // the turtle and the board at the gate (the scene "vanmieu").
 import { doorOf } from '../core/session.js';
-import { examLadder, createExam, skillsToPractice, examSkills, strengths, placedGrade, eraExam, againExam, practiceSkill, missExam } from '../core/exam.js';
+import { examLadder, createExam, bestKnown, eraSettings, skillsToPractice, examSkills, strengths, placedGrade, eraExam, againExam, practiceSkill, missExam } from '../core/exam.js';
 import { helpPictureOf } from '../core/generators.js';
 import { examinerOf, vanMieuOf, lineOf } from '../core/examiners.js';
 import { gradeBase } from '../core/rating.js';
@@ -12,6 +12,7 @@ import { gradeIds } from '../core/grades.js';
 import { levelFor } from '../core/world/trials.js';
 import { createSeen } from '../core/fresh.js';
 import { checkAnswer } from '../core/solver.js';
+import { tableOf } from '../core/table.js';
 import { giveTitle, eraComplete, setFlag } from '../core/profile.js';
 import { registerScene, registerModal } from './registry.js';
 import { h, img, button, wait } from './dom.js';
@@ -47,20 +48,24 @@ function runExam(ctx, kind, ex) {
   const cfg = ctx.data.learning;
   const era = kind === 'era1' ? eraExam(ctx.graph, cfg.exam.era1, ctx.profile.grade, cfg.rating) : null;
   const ladder = era?.ladder ?? ladderFor(ctx, kind);
-  // The placement exam starts near the grade of the player. The Era 1 exam starts easy.
-  const start = kind === 'placement' ? gradeBase(ctx.profile.grade, cfg.rating) + cfg.exam.placement.startOffset : null;
-  const exam = again ? againExam({ ladder, skill: again, count: cfg.exam.era1.again }) : createExam({ ladder, settings: cfg.exam.subject, rng: ctx.rng, scale: cfg.rating.scale, start });
-  const max = again ? cfg.exam.era1.again : cfg.exam.subject.max;
+  // The placement exam starts near the grade of the player. The test of Era 1 starts at the grade of the child, with what it
+  // did well in the village, and it has five tasks (#241).
+  const base = gradeBase(ctx.profile.grade, cfg.rating);
+  const start = kind === 'placement' ? base + cfg.exam.placement.startOffset : era ? base : null;
+  const settings = era ? eraSettings(cfg.exam) : cfg.exam.subject;
+  const first = era ? bestKnown(ladder, (id) => (ctx.profile.learning.skills[id]?.n ? ctx.profile.learning.skills[id].p : null)) : null;
+  const exam = again ? againExam({ ladder, skill: again, count: cfg.exam.era1.again }) : createExam({ ladder, settings, rng: ctx.rng, scale: cfg.rating.scale, start, first });
+  const max = again ? cfg.exam.era1.again : settings.max;
   return new Promise((resolve) => {
     const layer = h('div', { class: 'modal-layer' });
-    const panel = h('div', { class: 'panel quiz exam' });
+    const panel = h('div', { class: era ? 'panel quiz exam tables' : 'panel quiz exam' });
     // How many questions are left: one dot for each question, at most "max" (#136).
     const dots = h('div', { class: 'exam-dots', 'aria-label': t('exam.question', { n: 1 }) }, Array.from({ length: max }, () => h('span', { class: 'exam-dot' })));
     const slot = h('div');
     const feedback = feedbackLine();
     // The rule and the line of the button "not learned yet" show on the first question only (#136).
     const rule = h('div', { class: 'exam-rule' }, [
-      h('p', { text: t(lineOf(ex, again ? 'rule.again' : 'rule'), again ? { n: { key: `num.${max}` } } : { max }) }),
+      h('p', { text: t(lineOf(ex, again ? 'rule.again' : era ? 'rule.table' : 'rule'), era ? { n: { key: `num.${max}` } } : { max }) }),
       h('p', { text: t(lineOf(ex, 'skip.tell')) }),
     ]);
     // The title of the exam, the place, and the examiner (the messenger at the village hall in Era 1).
@@ -86,6 +91,8 @@ function runExam(ctx, kind, ex) {
       const make = () => ctx.learner.problem(item.skill, { level: item.level, exam: true, params: era?.params[item.skill] });
       const problem = seen.fresh([make], 40) ?? make();
       if (again) problem.visual = helpPictureOf(problem);
+      // The things of the task, which the child moves (#241).
+      if (era) problem.table = tableOf(problem);
       ctx.activeProblem = problem;
       [...dots.children].forEach((d, i) => d.classList.toggle('done', i < exam.count));
       dots.setAttribute('aria-label', t('exam.question', { n: exam.count + 1 }));
@@ -134,7 +141,7 @@ function runExam(ctx, kind, ex) {
           ask();
         }
       };
-      q = renderQuestion(problem, { onAnswer: (response) => done(checkAnswer(problem, response)), fixedVisual: true });
+      q = renderQuestion(problem, { onAnswer: (response) => done(checkAnswer(problem, response)), fixedVisual: true, onMove: () => ctx.bus.emit('sound', 'tap') });
       const skip = button(t(lineOf(ex, 'skip.button')), () => done(false, true), { cls: 'btn paper exam-skip' });
       slot.replaceChildren(q.el);
       // The button goes in the free row of the keypad, next to the zero; under the choices else.

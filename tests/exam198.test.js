@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 import { createRng } from '../src/core/rng.js';
 import { createSkillGraph } from '../src/core/skills.js';
 import { gradeBase } from '../src/core/rating.js';
-import { createExam, eraExam, againExam, passMarkFor, simulateExams, strengths, practiceSkill } from '../src/core/exam.js';
+import { createExam, eraExam, eraSettings, bestKnown, againExam, passMarkFor, simulateExams, strengths, practiceSkill } from '../src/core/exam.js';
 import { generate, helpPictureOf } from '../src/core/generators.js';
 import { createI18n } from '../src/core/i18n.js';
 import { heroLook } from '../src/world/figures.js';
+import { tableOf } from '../src/core/table.js';
 import { currentGoal } from '../src/core/quests.js';
 import { conditionState } from '../src/core/game.js';
 import { validate } from '../src/core/save.js';
@@ -20,7 +21,7 @@ import { skillsData, learningConfig as cfg, load } from './helpers.js';
 
 const graph = createSkillGraph(skillsData);
 const era1 = cfg.exam.era1;
-const settings = cfg.exam.subject;
+const settings = eraSettings(cfg.exam);
 const GRADES = Object.keys(era1.grades).map(Number);
 const examOf = (grade) => eraExam(graph, era1, grade, cfg.rating);
 const vi = createI18n(load('i18n/vi.json'), 'vi');
@@ -31,7 +32,7 @@ test('the pass mark of each grade comes from the simulation, and at the base rat
   for (const grade of GRADES) {
     const { ladder, pass } = examOf(grade);
     const ability = gradeBase(grade, cfg.rating);
-    const run = (seed, runs) => simulateExams({ ladder, settings, ability, runs, seed, rngOf: createRng });
+    const run = (seed, runs) => simulateExams({ ladder, settings, ability, start: ability, runs, seed, rngOf: createRng });
     const mark = passMarkFor(run(era1.simulationSeed, era1.simulationRuns), era1.passShare, ladder[0].rating - 200);
     assert.equal(pass, mark, `grade ${grade}: run node tools/pass-marks.mjs, and copy the marks`);
     // Pre-K has the questions of K, one year too hard: the mark cannot go lower than all answers wrong.
@@ -62,7 +63,7 @@ test('the questions are of the grade of the child and of the grade below it, and
     assert.ok(ladder.length >= 5, `grade ${grade}: five kinds or more`);
     for (const it of ladder) {
       const own = graph.get(it.skill).grade;
-      // Grades 1 and 2 have one set: the eight kinds of the numbers to 100.
+      // Grade 1 has one kind of grade 2: to go over ten with the sticks (#241: each grade has its own five kinds or more).
       const top = grade === 1 ? 2 : Math.max(1, grade);
       assert.ok(own <= top, `grade ${grade}: ${it.skill} is of grade ${own}`);
       // From grade 3, no "1 + 3 = ?" (a share with a rest is of grade 3 by its own numbers).
@@ -109,7 +110,7 @@ test('after a miss the messenger names one good thing and one thing to practice 
       for (let i = 0; i < 20; i++) {
         const p = generate(skill, 1, rng, { exam: true });
         const pic = helpPictureOf(p);
-        if (pic || p.choices?.some((c) => c.shape)) seen += 1;
+        if (pic || p.choices?.some((c) => c.shape) || tableOf(p)) seen += 1;
         if (pic?.type === 'row' && ['next', 'prev', 'plus10'].includes(p.expr.op)) assert.ok(!pic.items.includes(String(p.answer)), `${it.skill}: ${pic.items}`);
       }
       if (grade <= 2) assert.ok(seen >= 10, `grade ${grade}: ${it.skill} has a picture in ${seen} of 20`);

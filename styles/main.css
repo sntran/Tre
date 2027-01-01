@@ -706,6 +706,15 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .quiz.exam .prompt.long { font-size: 17px; line-height: 1.2; }
 .quiz.exam .visual { height: min(17vh, 150px); display: flex; align-items: center; justify-content: center; }
 .quiz.exam .answer-box { min-height: 46px; line-height: 38px; }
+/* The table of a task (issue 241): the things on it follow the finger, so the page does not move under them. */
+.quiz.exam.tables .visual { height: min(24vh, 206px); }
+.quiz.exam.tables .visual svg { max-height: 100%; max-width: 100%; }
+.task-table { width: 100%; height: 100%; touch-action: none; cursor: grab; }
+/* Two numbers for a share with something left over: the box that the keys fill has a heavy edge. */
+.answer-two { display: flex; gap: 12px; justify-content: center; }
+.answer-two > div { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.answer-two .answer-box { min-width: 64px; padding: 4px 8px; }
+.answer-two .answer-box.on { background: var(--yellow-pale); box-shadow: 0 0 0 3px var(--vermilion); }
 .quiz.exam .numpad { gap: 6px; grid-template-columns: repeat(4, minmax(48px, 70px)); }
 .quiz.exam .numpad .btn { min-height: 46px; }
 .quiz.exam .numpad .exam-skip { grid-column: 3 / span 2; grid-row: 4; font-size: 14px; white-space: normal; line-height: 1.1; padding: 0 4px; }

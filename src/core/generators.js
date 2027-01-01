@@ -2,7 +2,7 @@
 // the level, and a seeded random generator. Each problem has an "expr"
 // that the solver (solver.js) uses to check the answer.
 // All text is a key with params. There is no text in this file.
-import { SHAPE_SIDES, solveCards, lcm, evaluate } from './solver.js';
+import { SHAPE_SIDES, solveCards, lcm, evaluate, restOf } from './solver.js';
 
 const k = (key, params = {}) => ({ key, params });
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -246,24 +246,23 @@ const GENERATORS = {
     };
   },
 
-  // Fair sharing: n things shared equally among m friends. Ask the share of each friend, or (with
-  // p.rest) the things that are left over.
+  // Fair sharing: n things shared equally among m friends. When something is left over, the task asks for both: the share of
+  // each friend, and what is left (#241: "2 fruits are left! It does not work", and nobody spoke of the two fruits).
   share(p, rng) {
     const m = rng.int(p.minK, p.maxK);
-    const each = rng.int(1, p.maxEach);
+    const each = rng.int(p.minEach ?? 1, p.maxEach);
     const n = each * m + (p.rest ? rng.int(0, m - 1) : 0);
-    const ask = p.rest && rng.chance(0.5) ? 'left' : 'each';
-    const answer = ask === 'left' ? n % m : each;
+    const ask = n % m ? 'both' : 'each';
     const [x, y, r] = retry(() => {
       const yy = rng.int(2, 4);
       return [rng.int(1, 5), yy, p.rest ? rng.int(0, yy - 1) : 0];
-    }, ([u, v, w]) => (ask === 'left' ? w : u) !== answer && ![n, m].every((z) => [u * v + w, v, u, w].includes(z)));
+    }, ([u, v, w]) => u !== each && (ask === 'each' || w !== n % m) && ![n, m].every((z) => [u * v + w, v, u, w].includes(z)));
     return {
       kind: 'numeric',
-      prompt: k(ask === 'left' ? 'prob.share.left' : 'prob.share.each', { n, k: m }),
+      prompt: k(`prob.share.${ask}`, { n, k: m }),
       expr: { op: 'share', n, k: m, ask },
       hint: k('hint.share', { n, k: m }),
-      example: k(ask === 'left' ? 'ex.share.left' : 'ex.share.each', { p: x * y + r, y, x, r }),
+      example: k(ask === 'both' ? 'ex.share.left' : 'ex.share.each', { p: x * y + r, y, x, r }),
     };
   },
 
@@ -499,8 +498,8 @@ function explainOf(problem) {
       return k('why.mul.split', { a: e.a, b: e.b, big, rest, o: b, p1: big * b, p2: rest * b, z });
     }
     case 'div': return k('why.div', { a: e.a, b: e.b, z });
-    case 'share': return e.ask === 'left'
-      ? k('why.share.left', { n: e.n, k: e.k, e: Math.floor(e.n / e.k), z })
+    case 'share': return e.ask === 'both'
+      ? k('why.share.left', { n: e.n, k: e.k, e: z, z: e.n % e.k })
       : k('why.share.each', { n: e.n, k: e.k, z });
     case 'digit': return k('why.digit', { n: e.n, place: k(['place.ones', 'place.tens', 'place.hundreds'][e.place]), z });
     case 'sum': return k('why.sum', { h: e.values[0], t: e.values[1], o: e.values[2], z });
@@ -576,8 +575,8 @@ export function explainNewOf(problem) {
       const each = Math.floor(e.n / e.k);
       const left = e.n % e.k;
       const visual = { type: 'dots', groups: [...groupsOf(e.k, each), ...(left ? [left] : [])] };
-      return e.ask === 'left'
-        ? { explain: k('why.share.left', { n: e.n, k: e.k, e: each, z }), visual }
+      return e.ask === 'both'
+        ? { explain: k('why.share.left', { n: e.n, k: e.k, e: each, z: left }), visual }
         : { explain: k('why.share.each.new', { n: e.n, k: e.k, z }), visual };
     }
     case 'digit': {
@@ -675,6 +674,8 @@ export function generate(skill, level, rng, ctx = {}) {
   problem.answer = problem.kind === 'choice' && problem.expr.op !== 'bank'
     ? answerIndex(problem)
     : problem.expr.op === 'bank' ? problem.expr.answer : evaluate(problem.expr);
+  // A share with something left over has two answers: the share of each (answer), and the rest.
+  if (problem.expr.op === 'share' && problem.expr.ask === 'both') problem.rest = restOf(problem.expr);
   if (!problem.explain && problem.expr.op !== 'bank') problem.explain = explainOf(problem);
   if (problem.expr.op !== 'bank') {
     const fresh = explainNewOf(problem);

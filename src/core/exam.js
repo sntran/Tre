@@ -63,10 +63,20 @@ export function eraExam(graph, cfg, grade, ratingCfg) {
   return { ladder, params, pass, grade: own };
 }
 
+// The settings of the test of Era 1: five tasks (#241). exam: exam of data/config/learning.json.
+export const eraSettings = (exam) => ({ ...exam.subject, ...exam.era1.test });
+
 // The pass mark of a grade (#198): a child at the ability passes the first test in at least this
 // share of the tests. results: the sorted abilities of simulateExams. floor: the ability of a test with
 // no right answer (the lowest rating of the ladder less 200): such a test never passes.
 export const passMarkFor = (results, share, floor = -Infinity) => Math.max(floor + 1, results[Math.floor(results.length * (1 - share))]);
+
+// What the child did well in the village (#241): of the skills of the test, the one that it knows best. pOf(skill): the chance
+// that the child knows it, or null for a skill that it never did.
+export function bestKnown(ladder, pOf) {
+  const known = ladder.map((it) => ({ skill: it.skill, p: pOf(it.skill) })).filter((x) => x.p !== null);
+  return known.sort((a, b) => b.p - a.p)[0]?.skill ?? null;
+}
 
 // The maximum likelihood ability for answers [{ rating, correct }], in the range [lo, hi],
 // rounded to a whole number. With only correct answers, it is hi. With only wrong answers, it is lo.
@@ -91,11 +101,12 @@ export function maxLikelihood(answers, lo, hi, scale = 400) {
 }
 
 // settings: { min, max, maxMistakes, kStart, kAfterMistake, kMin, window, startOffset, target }
-// start: the first ability estimate (for example near the grade of the player).
-export function createExam({ ladder, settings, rng, scale = 400, start = null }) {
-  if (ladder.length === 0) throw new Error('The exam has no items');
-  const low = ladder[0].rating;
-  const high = ladder[ladder.length - 1].rating;
+// start: the first ability estimate (for example near the grade of the player). first: the skill of the first question, or
+// null (#241: the test starts with what the child did well in the village).
+export function createExam({ ladder: all, settings, rng, scale = 400, start = null, first = null }) {
+  if (all.length === 0) throw new Error('The exam has no items');
+  const low = all[0].rating;
+  const high = all[all.length - 1].rating;
   const lo = low - 200;
   const hi = high + 200;
   const state = {
@@ -117,6 +128,13 @@ export function createExam({ ladder, settings, rng, scale = 400, start = null })
   // The next item: an item near the target. Prefer a skill that was not asked recently.
   function next() {
     if (state.done) return null;
+    // once: each kind comes one time, as long as there is another one (#241: five tasks, and five kinds).
+    const ladder = settings.once && all.some((it) => !state.asked.some((a) => a.skill === it.skill)) ? all.filter((it) => !state.asked.some((a) => a.skill === it.skill)) : all;
+    const opener = state.asked.length ? null : ladder.find((it) => it.skill === first);
+    if (opener) {
+      state.current = opener;
+      return opener;
+    }
     const target = state.ability - below;
     const near = ladder.filter((it) => Math.abs(it.rating - target) <= settings.window);
     let pool = near.length ? near : [ladder.reduce((a, b) => (Math.abs(b.rating - target) < Math.abs(a.rating - target) ? b : a))];

@@ -83,3 +83,24 @@ test('a person says "Your mat", and never "the mat of you"', () => {
   assert.equal(say('share.put', { mat: { key: 'share.mat.hero' }, n: { key: 'num.2' } }), 'Your mat: two sacks.');
   for (const [k, text] of Object.entries(load('i18n/en.json'))) assert.ok(!/mat of \{?(you|who|to)\b/i.test(text), `${k}: ${text}`);
 });
+
+test('between the goodbye and the drum of the messenger there is one evening with bà, one night, and a new day', async () => {
+  const { session, e, run } = await start(['soc-son', sky.x, sky.y + 2]);
+  const lines = [];
+  let drum = null;
+  session.listen((ev) => {
+    if (ev.type === 'legendLine') lines.push(ev.textKey);
+    if (ev.textKey === 'dlg.giong.farewell.drum') drum = session.state.clock.minutes;
+  });
+  run(2);
+  const from = session.state.clock.minutes;
+  session.command({ type: 'tap', target: { person: 'npc:giong-sky' } });
+  run(8, () => session.action()?.act === 'talk');
+  session.command({ type: 'hands', id: session.action()?.id });
+  run(90, () => drum !== null);
+  assert.ok(session.profile.flags['giong.farewell'] && drum !== null, lines.join(' '));
+  assert.deepEqual(lines.slice(-3), ['day.supper.1', 'day.meal.giong', 'day.supper.2'], 'the evening comes before the drum');
+  assert.ok(Math.floor(drum / 1440) > Math.floor(from / 1440), 'the next day');
+  assert.ok(drum % 1440 > 300 && drum % 1440 < 660, `in the morning: ${drum % 1440}`);
+  assert.ok(!e('npc:grandma').hidden);
+});

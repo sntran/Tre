@@ -27,7 +27,7 @@ export function evaluate(expr) {
       if (expr.b === 0 || expr.a % expr.b !== 0) throw new Error('Division has a remainder');
       return expr.a / expr.b;
     }
-    case 'share': return expr.ask === 'left' ? expr.n % expr.k : Math.floor(expr.n / expr.k);
+    case 'share': return Math.floor(expr.n / expr.k);
     case 'next': return expr.n + 1;
     case 'prev': return expr.n - 1;
     case 'plus10': return expr.n + 10;
@@ -163,12 +163,16 @@ export function solveCards(cards, target, ops, { requireOp = null } = {}) {
   return best ? best.moves : null;
 }
 
-// Check the answer of the player.
+// What is left over of a fair share.
+export const restOf = (expr) => expr.n % expr.k;
+
+// Check the answer of the player. A problem with a rest (a share with something left over) has two numbers: [each, rest].
 export function checkAnswer(problem, response) {
   if (problem.kind === 'choice') return response === problem.answer;
   if (problem.kind === 'cards') {
     return cardMovesValid(problem, response) && evaluateCards(problem.cards, response) === problem.target;
   }
+  if (problem.rest !== undefined) return Array.isArray(response) && parseNumber(response[0]) === problem.answer && parseNumber(response[1]) === problem.rest;
   const value = parseNumber(response);
   if (Number.isNaN(value)) return false;
   // Compare decimals as whole numbers of hundredths.

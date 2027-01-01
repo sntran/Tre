@@ -5,6 +5,7 @@ import { t, tg, lang, otherLang, tOther, shownNumber, pointKey } from './i18n.js
 import { speak, speakText, stop, whenQuiet } from './speak.js';
 import { otherOnce, otherLineOn } from './dialogue.js';
 import { renderVisual, shapeSvg } from './visuals.js';
+import { renderTable } from './table.js';
 import { formatNumber } from '../core/i18n.js';
 import { helpPictureOf } from '../core/generators.js';
 
@@ -25,6 +26,7 @@ export function speakPart(part, force = false, onEnd = null) {
 // The text of the correct answer.
 export function answerText(problem) {
   if (problem.kind === 'choice') return choiceText(problem.choices[problem.answer]);
+  if (problem.rest !== undefined) return t('prob.share.answer', { n: shownNumber(problem.answer), r: shownNumber(problem.rest) });
   return shownNumber(problem.answer);
 }
 
@@ -55,7 +57,7 @@ const LONG_ANSWER = 7; // letters: more is a text and not a number
 const LONG_PROMPT = 36; // letters: more than two lines of 22 px on a phone, beside the buttons of the voice
 // fixedVisual: the place of the picture is there also with no picture (#143: in an exam the keypad
 // moved from one question to the next).
-export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null, fixedVisual = false } = {}) {
+export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null, fixedVisual = false, onMove = () => {} } = {}) {
   // A button under the question must not keep the keyboard focus.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   const el = h('div', { class: 'question' });
@@ -84,7 +86,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
     other,
   ]);
   el.append(promptRow);
-  const visual = renderVisual(problem.visual);
+  const visual = problem.table ? renderTable(problem.table, { onMove }) : renderVisual(problem.visual);
   if (visual || fixedVisual) el.append(h('div', { class: visual ? 'visual' : 'visual empty' }, visual ? [visual] : []));
   let locked = false;
   let cleanup = () => {};
@@ -128,28 +130,46 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
     });
     el.append(grid);
   } else {
-    let value = '';
+    // One number; or two, for a share with something left over (#241): the share of each, and the rest. The key of the
+    // answer goes to the second box first.
+    const two = problem.rest !== undefined;
+    const values = two ? ['', ''] : [''];
+    let on = 0;
     // Each part that looks like a button does something (#208): the box of the answer reads the question
     // again, and the two keys for an answer are pale and still while there is no answer.
-    const box = h('div', { class: 'answer-box', 'aria-live': 'polite', text: '?' });
-    box.addEventListener('click', askAgain);
+    const boxes = values.map((_, i) => {
+      const box = h('div', { class: 'answer-box', 'aria-live': 'polite', text: '?' });
+      box.addEventListener('click', () => {
+        if (locked) return;
+        if (!two || on === i) return askAgain();
+        on = i;
+        update();
+      });
+      return box;
+    });
     const later = [];
     const update = () => {
-      box.textContent = value === '' ? '?' : value;
-      for (const b of later) b.disabled = value === '';
+      boxes.forEach((box, i) => {
+        box.textContent = values[i] === '' ? '?' : values[i];
+        box.classList.toggle('on', two && i === on);
+      });
+      for (const b of later) b.disabled = values[on] === '';
     };
     const press = (k) => {
       if (locked) return;
+      let value = values[on];
       if (k === 'del') value = value.slice(0, -1);
       else if (k === 'ok') {
-        if (value !== '') {
-          speakText(value);
-          onAnswer(value);
-        }
-        return;
+        if (value === '') return;
+        speakText(value);
+        const empty = values.indexOf('');
+        if (empty < 0) return onAnswer(two ? [...values] : value);
+        on = empty;
+        return update();
       } else if (k === 'point') {
         if (!value.includes(pointKey())) value = (value || '0') + pointKey();
       } else if (value.length < 7) value = value === '0' ? k : value + k;
+      values[on] = value;
       update();
     };
     const pad = h('div', { class: 'numpad' });
@@ -166,7 +186,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
       if (k === 'ok' || k === 'del') pad.append(later.at(-1));
     }
     update();
-    el.append(box, pad);
+    el.append(two ? h('div', { class: 'answer-two' }, boxes.map((box, i) => h('div', {}, [h('span', { text: t(i ? 'prob.share.box.rest' : 'prob.share.box.each') }), box]))) : boxes[0], pad);
     // The keyboard of a laptop also works.
     const onKey = (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -181,7 +201,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
     };
     window.addEventListener('keydown', onKey);
     cleanup = () => window.removeEventListener('keydown', onKey);
-    el.clearValue = () => { value = ''; update(); };
+    el.clearValue = () => { values.fill(''); on = 0; update(); };
   }
 
   if (autoSpeak) readAll(false);
@@ -213,7 +233,7 @@ export function renderQuestion(problem, { onAnswer, autoSpeak = true, ctx = null
       const text = answerText(problem);
       const big = h('div', { class: text.length > LONG_ANSWER ? 'answer-big long' : 'answer-big' }, [c?.shape ? shapeSvg(c.shape) : h('span', { text })]);
       const next = button(null, go, { cls: 'btn red answer-next', icon: 'ui/back', aria: t('ui.next') });
-      el.querySelectorAll('.answer-box, .numpad, .choice-grid').forEach((x) => x.remove());
+      el.querySelectorAll('.answer-two, .answer-box, .numpad, .choice-grid').forEach((x) => x.remove());
       el.append(big, next);
     },
     unlock() { locked = false; if (el.clearValue) el.clearValue(); },

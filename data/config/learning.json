@@ -78,63 +78,67 @@
       "startOffset": 0
     },
     "era1": {
-      "_about": "The test at the end of Era 1 (#198). sets: the questions, of the grade of the child and of the grade below it, of the kinds that the child did in the village. Each question has a skill, and its first level gives the numbers; params: its own numbers (K counts to 10); rating: its own rating (the questions of K lie around the base rating of K; to count to 20 and to name a shape are of K too, so they lie under grade 1). grades: the set and the pass mark of each grade. The pass marks come from a simulation: a child at the base rating of the grade passes the first test in passShare of the tests. After a change, run node tools/pass-marks.mjs, and copy its marks. The test tests/exam198.test.js checks them. again: the questions after the practice with the teacher; practice: the questions of that practice, at most mostPractice with the new tries.",
+      "_about": "The test at the end of Era 1 (#198). sets: the questions, of the grade of the child and of the grade below it, of the kinds that the child did in the village. Each question has a skill, and its first level gives the numbers; params: its own numbers (K counts to 10); rating: its own rating (the questions of K lie around the base rating of K). Each kind has a table with things that the child moves (src/core/table.js), so the numbers stay small enough for it, and the ratings of K and grade 1 are a little lower than on a page of keys. test: five tasks, and not ten (#241). grades: the set and the pass mark of each grade. The pass marks come from a simulation: a child at the base rating of the grade passes the first test in passShare of the tests. After a change, run node tools/pass-marks.mjs, and copy its marks. The test tests/exam198.test.js checks them. again: the questions after the practice with the teacher; practice: the questions of that practice, at most mostPractice with the new tries.",
       "passShare": 0.93,
       "simulationRuns": 4000,
       "simulationSeed": "passmark",
       "again": 3,
       "practice": 3,
       "mostPractice": 5,
+      "test": { "min": 5, "max": 5, "maxMistakes": 5, "once": true },
       "sets": {
         "k": [
           { "skill": "math.count.120", "params": { "max": 10 }, "rating": 450 },
-          { "skill": "math.shapes", "rating": 500 },
-          { "skill": "math.add.10", "rating": 600 },
-          { "skill": "math.sub.10", "rating": 650 },
-          { "skill": "math.share.equal", "params": { "minK": 2, "maxK": 2, "maxEach": 5 }, "rating": 650 }
+          { "skill": "math.compare.100", "params": { "max": 10 }, "rating": 500 },
+          { "skill": "math.add.10", "params": { "min": 4, "max": 9 }, "rating": 550 },
+          { "skill": "math.sub.10", "params": { "minA": 4, "maxA": 9 }, "rating": 600 },
+          { "skill": "math.share.equal", "params": { "minK": 2, "maxK": 2, "minEach": 2, "maxEach": 5 }, "rating": 600 }
         ],
-        "g12": [
-          { "skill": "math.count.120", "rating": 700 },
-          { "skill": "math.shapes", "rating": 700 },
-          { "skill": "math.share.equal" },
-          { "skill": "math.compare.100" },
-          { "skill": "math.add.10" },
-          { "skill": "math.sub.10" },
+        "g1": [
+          { "skill": "math.count.120", "params": { "max": 40 }, "rating": 700 },
+          { "skill": "math.add.10", "params": { "min": 6, "max": 10 }, "rating": 750 },
+          { "skill": "math.sub.10", "params": { "minA": 6, "maxA": 10 }, "rating": 800 },
+          { "skill": "math.compare.100", "params": { "max": 20 }, "rating": 700 },
+          { "skill": "math.share.equal", "params": { "minK": 2, "maxK": 3, "minEach": 2, "maxEach": 5 } },
+          { "skill": "math.add.20", "rating": 850 }
+        ],
+        "g2": [
+          { "skill": "math.compare.100", "params": { "max": 60 }, "rating": 850 },
+          { "skill": "math.share.equal", "params": { "minK": 3, "maxK": 4, "minEach": 2, "maxEach": 5 }, "rating": 900 },
           { "skill": "math.add.20" },
-          { "skill": "math.sub.20" }
+          { "skill": "math.sub.20" },
+          { "skill": "math.place.1000" }
         ],
         "g3": [
-          { "skill": "math.add.20" },
-          { "skill": "math.place.1000" },
-          { "skill": "math.share.equal", "params": { "minK": 2, "maxK": 4, "maxEach": 5, "rest": true }, "rating": 1000 },
-          { "skill": "math.mul.10", "params": { "minA": 2, "maxA": 5, "minB": 2, "maxB": 5 } },
-          { "skill": "math.div.10", "params": { "minA": 2, "maxA": 5, "minB": 2, "maxB": 5 } },
+          { "skill": "math.place.1000", "rating": 1050 },
+          { "skill": "math.share.equal", "params": { "minK": 3, "maxK": 4, "minEach": 2, "maxEach": 5, "rest": true }, "rating": 1150 },
+          { "skill": "math.mul.10", "params": { "minA": 3, "maxA": 5, "minB": 3, "maxB": 5 } },
+          { "skill": "math.div.10", "params": { "minA": 3, "maxA": 5, "minB": 3, "maxB": 5 } },
           { "skill": "math.frac.unit" }
         ],
         "g4": [
-          { "skill": "math.mul.10", "params": { "minA": 3, "maxA": 9, "minB": 2, "maxB": 5 } },
-          { "skill": "math.div.10", "params": { "minA": 2, "maxA": 9, "minB": 2, "maxB": 5 } },
-          { "skill": "math.frac.unit" },
-          { "skill": "math.share.equal", "params": { "minK": 3, "maxK": 5, "maxEach": 9, "rest": true }, "rating": 1400 },
-          { "skill": "math.mul.multi" },
+          { "skill": "math.div.10", "params": { "minA": 4, "maxA": 8, "minB": 3, "maxB": 5 }, "rating": 1250 },
+          { "skill": "math.frac.unit", "rating": 1250 },
+          { "skill": "math.share.equal", "params": { "minK": 3, "maxK": 5, "minEach": 3, "maxEach": 8, "rest": true }, "rating": 1400 },
+          { "skill": "math.mul.multi", "params": { "minA": 11, "maxA": 16, "minB": 2, "maxB": 4 } },
           { "skill": "math.frac.equiv" }
         ],
         "g5": [
-          { "skill": "math.share.equal", "params": { "minK": 3, "maxK": 5, "maxEach": 9, "rest": true }, "rating": 1400 },
-          { "skill": "math.mul.multi" },
-          { "skill": "math.frac.equiv" },
+          { "skill": "math.share.equal", "params": { "minK": 4, "maxK": 6, "minEach": 3, "maxEach": 7, "rest": true }, "rating": 1450 },
+          { "skill": "math.mul.multi", "params": { "minA": 12, "maxA": 25, "minB": 3, "maxB": 4 }, "rating": 1450 },
+          { "skill": "math.frac.equiv", "rating": 1450 },
           { "skill": "math.decimal" },
           { "skill": "math.frac.unlike" }
         ]
       },
       "grades": {
         "-1": { "set": "k", "pass": 251 },
-        "0": { "set": "k", "pass": 392 },
-        "1": { "set": "g12", "pass": 611 },
-        "2": { "set": "g12", "pass": 733 },
-        "3": { "set": "g3", "pass": 1000 },
-        "4": { "set": "g4", "pass": 1200 },
-        "5": { "set": "g5", "pass": 1400 }
+        "0": { "set": "k", "pass": 293 },
+        "1": { "set": "g1", "pass": 506 },
+        "2": { "set": "g2", "pass": 702 },
+        "3": { "set": "g3", "pass": 913 },
+        "4": { "set": "g4", "pass": 1090 },
+        "5": { "set": "g5", "pass": 1436 }
       }
     },
     "placement": {

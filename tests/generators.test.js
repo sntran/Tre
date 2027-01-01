@@ -138,7 +138,15 @@ test('each generated problem has an answer at the correct level', () => {
           assert.ok(Number.isFinite(solved));
           assert.equal(solved, pr.answer, `${skill.id} L${level}: the solver agrees`);
         }
-        assert.equal(checkAnswer(pr, pr.answer), true);
+        // A share with something left over has two numbers, and one of them alone is not the answer (#241).
+        if (pr.rest !== undefined) {
+          assert.equal(pr.rest, pr.expr.n - pr.answer * pr.expr.k);
+          assert.ok(pr.rest > 0 && pr.rest < pr.expr.k && pr.prompt.key === 'prob.share.both');
+          assert.equal(checkAnswer(pr, [pr.answer, pr.rest]), true);
+          assert.equal(checkAnswer(pr, [pr.answer, pr.rest + 1]), false);
+          assert.equal(checkAnswer(pr, pr.answer), false);
+        } else assert.equal(checkAnswer(pr, pr.answer), true);
+        if (pr.expr.op === 'share' && pr.rest === undefined) assert.equal(pr.expr.n % pr.expr.k, 0, 'nothing is left over and not named');
         LIMITS[skill.generator](params, pr, skill);
       }
     });
@@ -216,7 +224,8 @@ test('worked examples use other numbers and never show the answer', () => {
         if (pr.kind === 'numeric') {
           const key = EXAMPLE_RESULT[pr.example.key];
           assert.ok(key, `${pr.example.key}: the result param is known`);
-          assert.notEqual(ex[key], pr.answer, `${skill.id}: the example result is not the answer`);
+          assert.notEqual(ex[key], key === 'r' ? pr.rest : pr.answer, `${skill.id}: the example result is not the answer`);
+          if (key === 'r') assert.notEqual(ex.x, pr.answer, `${skill.id}: the share of the example is not the answer`);
         }
         if (skill.generator === 'compare') {
           assert.ok(!pr.expr.values.includes(ex.big) && !pr.expr.values.includes(ex.small));
