@@ -474,6 +474,8 @@ export function createTable(ctx, o) {
     const chose = chosen === s.id;
     if (!step.keep) chosen = null; // the act is done: the next press is for the next thing
     step.press(s.id, { chose });
+    // The help shows another thing now: the button goes with the circle, and not with the old choice.
+    if (step === was && step.helped && chosen && step.show?.() !== chosen) chosen = null;
     ctx.emit({ type: 'hud' });
     if (step === was && step && !step.helped && step.idle >= PRESSES) help();
   }

@@ -204,7 +204,8 @@ export function createCat(ctx) {
         // The circle of the help is in the middle of the cake, as the words say (#232: "chính giữa bánh. Chỗ này này", and
         // the circle was at the notch of the string).
         const way = pale && !run.pale.at ? [{ id: 'way', thing: 'none', u: run.set.at[run.pale.c][0], v: run.set.at[run.pale.c][1], up: TOP, r: 0.8, fixed: true, look: 'tet:lat-pile' }] : [];
-        return [...cakesOf().map(cakeSpot), ...way];
+        // The circle comes before the cake under it, so that a finger on it takes it.
+        return [...way, ...cakesOf().map(cakeSpot)];
       },
       show: () => { paleHelp(); return run.pale && !run.pale.at ? 'way' : `cake${run.pale?.c ?? 0}`; },
       pick(id, again, at) {

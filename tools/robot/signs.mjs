@@ -198,7 +198,8 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
       if (a) {
         touched = '';
         // A touch can do the act itself (a drum): the circle is on the next thing then.
-        checkAgree(a, circle.length ? circle : marked);
+        // At a mat the touch on the circle does the act (#232): the circle of before is over, and the button is for what comes next.
+        if (circle.length || !target.work || s.workSits?.() !== true) checkAgree(a, circle.length ? circle : marked);
         press(a);
       }
       quiet = 0;
@@ -270,6 +271,8 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     if (!isFor(a, marked)) find('agree', `the circle marks ${marked[0]}, and the button is for ${a.act} ${a.target}`);
   }
   function isFor(a, marked) {
+    // At a mat, a press with no choice only asks the question again (#232): it works at nothing, so it is against no circle.
+    if (a.act === 'ask') return true;
     if (!a.target || marked.some((m) => (a.keys ?? [a.target]).includes(m))) return true;
     const e = getEntity(s.state, a.target);
     // The place of a thing: its zone, or the zone that it stands on (the basket, the hearth).
