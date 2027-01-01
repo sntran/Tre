@@ -111,7 +111,8 @@ export async function keepImage(ctx, id, profile = ctx.profile) {
   return true;
 }
 
-// The page over the village. read: the voice reads it (at the end of the story).
+// The page over the village. The voice reads it to its last word, and the button comes then, or after a touch (#237).
+const LINE_MOST = 30000; // ms: a voice that never ends does not hold the page
 export function openEnd(ctx, id, { bamboo = false } = {}) {
   const page = END_PAGES[id];
   return new Promise((resolve) => {
@@ -127,14 +128,19 @@ export function openEnd(ctx, id, { bamboo = false } = {}) {
     const lines = [page.top, page.title, page.line, ...(bamboo ? ['story.end.bamboo'] : [])];
     const rows = [h('h2', { class: 'end-top', text: t(page.top) }), h('h3', { class: 'end-title', text: t(page.title) }), h('p', { class: 'end-line', text: t(page.line) }),
       ...(bamboo ? [h('p', { class: 'end-bamboo' }, [img('title/bamboo-section', '', ''), h('span', { text: t('story.end.bamboo') })])] : [])];
-    layer.append(h('div', { class: 'panel end-page', role: 'dialog', 'aria-label': t(page.title) }, [rows[0], endCanvas(ctx, id), ...rows.slice(1), button(t('ui.ok'), close, { cls: 'btn big red' })]));
+    const ok = button(t('ui.ok'), close, { cls: 'btn big red end-ok' });
+    const sheet = h('div', { class: 'panel end-page', role: 'dialog', 'aria-label': t(page.title) }, [rows[0], endCanvas(ctx, id), ...rows.slice(1)]);
+    const ready = () => { if (!ok.parentNode) sheet.append(ok); };
+    layer.addEventListener('pointerdown', ready);
+    layer.append(sheet);
     ctx.ui.append(layer);
     (async () => {
       for (const key of lines) {
         if (!open) return;
         speak(key, {}, { force: true });
-        await whenQuiet(12000);
+        await whenQuiet(LINE_MOST);
       }
+      ready();
     })();
   });
 }

@@ -1233,7 +1233,7 @@ export async function mountVillage(ctx, params = {}) {
     if (book?.hold) acc = 0;
     // A page that the child opened (the menu, the notebook) lies over the village: the world waits for it, so that no
     // talk box opens over the page (#236).
-    if (!session.screen && ctx.ui.querySelector('.modal-layer')) acc = 0;
+    if (!session.screen && paged()) acc = 0;
     while (acc >= STEP && alive) {
       acc -= STEP;
       session.step();
@@ -1626,14 +1626,18 @@ export async function mountVillage(ctx, params = {}) {
   // A new screen (the quiz, a card, the map) empties the queue of the old one, and so does its end (#217: the lines
   // of the teacher came over the test, and the result of the test over the words of the mother). The line of a new
   // print stays with its card.
-  function hushVoice() {
-    voiceQueue.forget((l) => !ofCard(l));
+  // page: only the voice ends, and the lines that came while the page was open are said after it.
+  function hushVoice({ page = false } = {}) {
+    if (!page) voiceQueue.forget((l) => !ofCard(l));
     stopVoice();
     spoken = null;
   }
+  // A page lies over the village (the page of the end, the map, the notebook): the voice belongs to it, and the lines of the
+  // village wait (#237: "Cháu cứ chơi đi" cut the page of the end at its first word, and the best sentence was never heard).
+  const paged = () => Boolean(ctx.ui.querySelector('.modal-layer'));
   // The line that the voice says now ends.
   function endLine() {
-    stopVoice();
+    if (!paged()) stopVoice();
     spoken = null;
   }
   // The lines that test(line) is true for stop: in the voice, in its queue, and in the bubbles.
@@ -1654,7 +1658,7 @@ export async function mountVillage(ctx, params = {}) {
     if (spoken && performance.now() > spoken.end) spoken = null;
     // A talk box that waited for the count opens when the voice said it.
     if (heldScreen && (!voiceBusy() || performance.now() - heldAt > HELD_MAX)) openScreen(heldScreen, true);
-    if (spoken) return;
+    if (spoken || paged()) return;
     const line = voiceQueue.next(speaking(), performance.now() / 1000);
     if (!line) return;
     const now = { line, t: performance.now(), end: performance.now() + 600 + textOf(line).length * 85 };
