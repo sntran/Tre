@@ -66,28 +66,6 @@
       "do": {
         "type": "tap",
         "target": {
-          "work": "h3"
-        }
-      }
-    },
-    {
-      "wait": 0.4
-    },
-    {
-      "do": {
-        "type": "tap",
-        "target": {
-          "work": "row-good"
-        }
-      }
-    },
-    {
-      "wait": 0.4
-    },
-    {
-      "do": {
-        "type": "tap",
-        "target": {
           "work": "h4"
         }
       }
@@ -110,7 +88,29 @@
       "do": {
         "type": "tap",
         "target": {
-          "work": "h8"
+          "work": "h5"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "row-good"
+        }
+      }
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "do": {
+        "type": "tap",
+        "target": {
+          "work": "h7"
         }
       }
     },
