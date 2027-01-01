@@ -1797,3 +1797,49 @@ The greetings of the friends on the first page, the page for the parents, and th
 | `about.open` | Mở phần có khóa | Open the locked part |
 | `about.picture.dream` | Giấc mơ của Lang Liêu | The dream of Lang Liêu |
 | `about.picture.crown` | Vua Hùng trao mũ cho Lang Liêu | King Hùng gives the crown to Lang Liêu |
+
+## The voice (#239)
+
+The page that asks the parents about the voice, and the help for each device. The names of the menus come from the pages of the makers (docs/VOICE.md).
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `title.voice` | Máy này chưa đọc được tiếng Việt | This device cannot speak English yet |
+| `voice.ask` | Chào con! Con có nghe bà nói không? | Hello, my dear! Can you hear Grandma? |
+| `voice.yes` | Nghe rõ tiếng Việt | Yes, in clear English |
+| `voice.no` | Không nghe, hoặc nghe lạ | No, or it sounds odd |
+| `voice.try` | Nghe thử giọng đọc | Test the voice |
+| `voice.none` | Máy này chưa có giọng đọc tiếng Việt. Bố mẹ thêm giọng đọc như sau: | This device has no English voice yet. Here is how to add one: |
+| `voice.odd` | Bố mẹ thử thêm giọng đọc tiếng Việt cho máy này: | Try to add an English voice to this device: |
+| `voice.small` | Bé chưa biết đọc thì cần giọng đọc, hoặc bố mẹ đọc cùng. | A child who cannot read yet needs the voice, or a parent who reads along. |
+| `voice.again` | Xong rồi, nghe lại | Done, listen again |
+| `voice.without` | Chơi không có giọng đọc | Play without a voice |
+| `voice.help.android` | Máy Android | Android |
+| `voice.help.android.1` | Mở “Cài đặt” của máy. | Open the “Settings” of the device. |
+| `voice.help.android.2` | Chọn “Hỗ trợ tiếp cận”. | Choose “Accessibility”. |
+| `voice.help.android.3` | Chọn “Đầu ra cho tính năng chuyển văn bản sang lời nói”. | Choose “Text-to-speech output”. |
+| `voice.help.android.4` | Chọn “Cài đặt dữ liệu thoại”, rồi tải Tiếng Việt. | Choose “Install voice data”, and get English. |
+| `voice.help.ipad` | iPad, iPhone | iPad, iPhone |
+| `voice.help.ipad.1` | Mở “Cài đặt” của máy. | Open the “Settings” of the device. |
+| `voice.help.ipad.2` | Chọn “Trợ năng”. | Choose “Accessibility”. |
+| `voice.help.ipad.3` | Chọn “Đọc & Nói”, rồi “Giọng nói”. | Choose “Read & Speak”, then “Voices”. |
+| `voice.help.ipad.4` | Chọn Tiếng Việt, rồi tải một giọng về. | Choose English, and download a voice. |
+| `voice.help.mac` | Máy Mac | Mac |
+| `voice.help.mac.1` | Mở “Cài đặt hệ thống”. | Open “System Settings”. |
+| `voice.help.mac.2` | Chọn “Trợ năng”, rồi “Đọc & Nói”. | Choose “Accessibility”, then “Read & Speak”. |
+| `voice.help.mac.3` | Bấm nút chữ “i” cạnh “Giọng nói hệ thống”. | Press the “i” button next to “System voice”. |
+| `voice.help.mac.4` | Chọn Tiếng Việt, rồi tải một giọng về. | Choose English, and download a voice. |
+| `voice.help.windows` | Máy Windows | Windows |
+| `voice.help.windows.1` | Mở “Cài đặt”, chọn “Thời gian & Ngôn ngữ”. | Open “Settings”, choose “Time & language”. |
+| `voice.help.windows.2` | Chọn “Ngôn ngữ”, bấm “Thêm ngôn ngữ”, chọn Tiếng Việt. | Choose “Language”, press “Add a language”, choose English. |
+| `voice.help.windows.3` | Đánh dấu “Chuyển văn bản thành giọng nói”. | Tick “Text-to-speech”. |
+| `voice.help.windows.4` | Bấm “Cài đặt”, chờ xong, rồi mở lại trình duyệt. | Press “Install”, wait, and open the browser again. |
+| `voice.help.chromebook` | Máy Chromebook | Chromebook |
+| `voice.help.chromebook.1` | Mở “Cài đặt” của máy. | Open the “Settings” of the device. |
+| `voice.help.chromebook.2` | Chọn “Hỗ trợ tiếp cận”. | Choose “Accessibility”. |
+| `voice.help.chromebook.3` | Chọn “Chuyển văn bản sang lời nói”, rồi phần cài đặt giọng nói. | Choose “Text-to-Speech”, then the voice settings. |
+| `voice.help.chromebook.4` | Chọn Tiếng Việt, rồi bấm nghe thử. | Choose English, and press the button to listen. |
+| `voice.help.other` | Máy khác | Another device |
+| `voice.help.other.1` | Mở phần cài đặt của máy. | Open the settings of the device. |
+| `voice.help.other.2` | Tìm “giọng đọc” hoặc “chuyển văn bản sang lời nói”. | Look for “voice” or “text-to-speech”. |
+| `voice.help.other.3` | Tải giọng Tiếng Việt. Nếu không có, hãy thử máy khác. | Get an English voice. If there is none, try another device. |

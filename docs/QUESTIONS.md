@@ -528,3 +528,11 @@ I made these choices alone, because the release did not wait. Each one says what
 256. **A touch on the pot of Tết** opens the evening with bà, as the button "Tết ở sân nhà bà" does. All other friends only greet. Is it clear that the pot is a door?
 257. **Your name and the way to write.** The page for the parents says that you make Tre, and it links to the issues of the project. It does not show an email address. Many parents have no account there. Which address may I show?
 258. **The line of the first page** ("Anh hùng nào cũng bắt đầu từ nhỏ.") is on the card of the link too. The card has the two languages together, because one link has only one card. Is this too much text for a small card?
+
+## Choices for the voice (#239)
+
+259. **One question for each device.** The page asks when the first child starts on a device, and not again for the second child. The button in the settings asks again. Is one time enough for a tablet that two families use?
+260. **A bubble with no voice** stays until a touch, but at the longest 20 seconds, because the next line and some steps of the world wait for it. Is 20 seconds long enough for a child who reads slowly?
+261. **A quick touch** does not take a bubble away. It must stay for a third of the time that the line needs to read. Is this right, or does a touch that does nothing feel broken?
+262. **English too.** In the English game the same page asks for an English voice. Do you want this?
+263. **Who records.** One person can record all 150 lines, and the page shows who speaks. But the numbers and the praise belong to bà, and each person of the village uses them. So the smith can say "Giỏi lắm!" with the voice of bà. Is this fine, or must only bà have recorded praise?
