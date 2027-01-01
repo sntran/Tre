@@ -8773,12 +8773,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Only to the work of the task whose area the hero is in: never to another task, or back
     // across the village (#66: a press walked the child from the fisher to the bridge, and from the
     // smith back to the healer).
+    // The child chose the person, or the person is the next thing of the way, and the person still shows the work (#237): the
+    // button waits, and never offers another thing than the circle marks.
+    const shows = chosen && getEntity(state, chosen.id)?.person && mentoring.taskOfPerson(chosen.id);
+    if (shows && getEntity(state, `script:${shows}`)) return null;
     // The next thing of the way (stepGuide) is out of reach: the press walks to it.
     if (chosen?.guide && !getEntity(state, chosen.id)) chosen = null; // the thing is gone (a cut culm)
     if (chosen?.guide && !tappedNear) {
       const e = getEntity(state, chosen.id);
-      // The next thing of the way is the person, and the person still shows the work (#237): the button waits.
-      if (e.person && getEntity(state, `script:${mentoring.taskOfPerson(e.id)}`)) return null;
       const c = list.far.find(tapped) ?? { act: holding() ? 'put' : 'pick', icon: holding() ? 'hand-put' : 'hand-pick', target: e.id, at: e.zone ? nearestPoint(e, h.position) : e.position, keys: [e.id], rank: 0, d: 0, work: true };
       return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
     }
