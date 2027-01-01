@@ -121,6 +121,8 @@ test('the button is blind: the same presses make the same puts when the number o
   // [story, trial, number, two values]. The fisher puts the first two stakes of the row, at 0 and
   // at the space: with a space of 8 or 9, his second stake is out of the reach of the presses.
   const cases = [['trial-healer', 'healer', 'each', [2, 3]], ['trial-fisher', 'fisher', 'space', [8, 9]], ['trial-woodcutter', 'woodcutter', 'parts', [2, 4]], ['rice-giong', 'rice', 'heads', [2, 3]], ['forge-horse', 'horse', 'ore', [6, 5]]];
+  // At the woodcutter three presses are one try: after a wrong cut the next press brings a new stem (#241), and a stem that
+  // still needs marks brings none.
   for (const [story, id, key, values] of cases) {
     const def = data.trials.trials.find((t) => t.id === id);
     const set = (value) => () => {
@@ -128,7 +130,7 @@ test('the button is blind: the same presses make the same puts when the number o
       for (const l of def.levels) l[key] = value;
       return () => def.levels.forEach((l, i) => { l[key] = old[i]; });
     };
-    assert.deepEqual(await blindPresses(() => afterTalk(story), values.map(set), { presses: story === 'rice-giong' ? 16 : 8 }), [], story);
+    assert.deepEqual(await blindPresses(() => afterTalk(story), values.map(set), { presses: story === 'rice-giong' ? 16 : story === 'trial-woodcutter' ? 3 : 8 }), [], story);
   }
 });
 

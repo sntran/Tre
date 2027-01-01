@@ -8114,6 +8114,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // While the task of the person is open, a talk is a call for help: it needs a tap on the
       // person. A press with no tap does the work (#54).
       else if (task && !tapped) continue;
+      // While the person shows the work, a talk asks for nothing new, so the button offers none (#237: after two wrong cuts,
+      // each press during the show of the woodcutter asked for help).
+      else if (task && getEntity(state, `script:${task}`)) continue;
       // Next to bà lang while her trial is open, the button gives the basket, never the talk (#144:
       // a press of the talk put back the doses that she laid out); the wave is the help. Only a tap of
       // the child on her with an empty basket, while she lays out nothing, still asks her.
@@ -8769,6 +8772,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (chosen?.guide && !getEntity(state, chosen.id)) chosen = null; // the thing is gone (a cut culm)
     if (chosen?.guide && !tappedNear) {
       const e = getEntity(state, chosen.id);
+      // The next thing of the way is the person, and the person still shows the work (#237): the button waits.
+      if (e.person && getEntity(state, `script:${mentoring.taskOfPerson(e.id)}`)) return null;
       const c = list.far.find(tapped) ?? { act: holding() ? 'put' : 'pick', icon: holding() ? 'hand-put' : 'hand-pick', target: e.id, at: e.zone ? nearestPoint(e, h.position) : e.position, keys: [e.id], rank: 0, d: 0, work: true };
       return { ...c, go: true, hold: false, release: null, run: () => goWork(c) };
     }
