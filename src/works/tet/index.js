@@ -7,7 +7,7 @@
 import { getEntity, removeEntity } from '../../core/world/state.js';
 import { dateOf, seasonOf } from '../../core/tet.js';
 import { createTable } from '../table.js';
-import { PERSON, NGHE, CENTRE, LAST, CHILD, HOST, LOOK, VIEW, MAT, EVENING, MORNING, PAIRS, EATERS, BOWLS, PLAYERS, NGHE_AT, POT, BESIDE, giftAt, RACK, CAKE, PAIR, BROOM as BROOM_AT, LAMPS, NIGHT_LAMPS, TEACH, COME, DAWN_END, LINES } from './data.js';
+import { PERSON, NGHE, CENTRE, LAST, CHILD, HOST, LOOK, VIEW, MAT, EVENING, MORNING, PAIRS, EATERS, BOWLS, PLAYERS, NGHE_AT, POT, BESIDE, giftAt, RACK, CAKE, PAIR, BROOM as BROOM_AT, LAMPS, NIGHT_LAMPS, TEACH, COME, LATE, DAWN_END, LINES } from './data.js';
 import { MAT as NIGHT_MAT, VIEW as NIGHT_VIEW } from '../noi-banh/data.js';
 import { MAT as WIDE } from '../cat-banh/view.js';
 import { gradeOf } from '../noi-banh/rules.js';
@@ -374,7 +374,7 @@ export function createTet(ctx) {
   const AWAY = 26; // half blocks from the mat: the child went away, and the morning of the story is over
   function free() {
     if (run.free) return;
-    run.free = { hop: 0, n: 0 };
+    run.free = { hop: 0, n: 0, late: false };
     for (const id of ['cake', 'long', 'tray']) table.drop(id);
     for (const g of run.guests) table.seat(g.who, ...g.at, { to: LOOK });
     table.seat(PERSON, ...HOST, { to: LOOK });
@@ -383,13 +383,21 @@ export function createTet(ctx) {
     say(LINES.free);
     said(1, () => { const kid = run?.free && kids()[0]; if (kid) say(LINES.play, {}, kid.who); });
   }
-  const kids = () => PLAYERS.map((i) => run.guests.find((g) => g.id === MORNING[i].id)).filter(Boolean);
+  // Night comes while the child still plays: bà calls one time, and the guests go home (#236). The child can stay.
+  function goHome() {
+    run.free.late = true;
+    say(LINES.late);
+    for (const [i, g] of run.guests.entries()) later(0.8 + i * 0.35, () => { if (run?.free) table.leave(g.who, g.at, g.from ?? [g.at[0] * 2, g.at[1]], 2.2); });
+  }
+  const night = () => { const h = (ctx.world().clock.minutes % 1440) / 60; return h >= LATE[0] || h < LATE[1]; };
+  const kids = () => run.free.late ? [] : PLAYERS.map((i) => run.guests.find((g) => g.id === MORNING[i].id)).filter(Boolean);
   // The two children stand beside the mat and hop, one after the other.
   function freeOn(dt) {
     if (run.story) {
       const [u, v] = table.place({ x: ctx.hero().position.x, z: ctx.hero().position.z });
       if (Math.hypot(u, v) > AWAY) { close(); return; }
     }
+    if (!run.free.late && night() && !ctx.voice()) goHome();
     run.free.hop -= dt;
     if (run.free.hop > 0 || !kids().length) return;
     run.free.hop = HOPS;

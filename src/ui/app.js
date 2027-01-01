@@ -77,7 +77,7 @@ export async function startApp(root) {
   let saving = Promise.resolve();
 
   const ctx = {
-    langAsk: createLangAsk(() => ctx.profile),
+    langAsk: createLangAsk(() => ctx.profile, () => ctx.activeVillage?.session?.calmAsk?.() ?? true),
     data,
     graph,
     ui,

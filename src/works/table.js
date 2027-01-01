@@ -200,6 +200,16 @@ export function createTable(ctx, o) {
     guests.add(id);
     return id;
   }
+  // A person walks away from the mat in t seconds: a guest is gone then, and a person of the village is at their place.
+  function leave(id, from, to, t) {
+    walk(id, from, to, t, { sit: false }, () => {
+      const e = ent(id);
+      const home = homes?.get(id);
+      rise(id);
+      if (guests.delete(id)) removeEntity(world(), id);
+      else if (e && home) Object.assign(e.position, home.position);
+    });
+  }
   // A person holds out both hands for a thing, or takes them back (#231).
   const HANDS = Object.freeze({ right: -1.25, both: true });
   const hands = (id, out = true) => { const e = ent(id); if (e) { if (out) e.arm = HANDS; else delete e.arm; } };
@@ -376,11 +386,24 @@ export function createTable(ctx, o) {
     step.blind += 1;
     const list = step.choices?.() ?? spotsNow();
     for (const [i, s] of list.entries()) later(i * IN_TURN, () => (things.has(s.thing ?? s.id) ? hop(s.thing ?? s.id) : s.who ? wave2(s.who) : wink(s, i)));
-    const was = step;
-    if (step.show && step.blind >= (ctx.profile?.grade ? ASKS : ASKS - 1)) { after(0.3, () => { if (step === was) help(); }); return; }
+    if (lost()) return;
     // A child who presses while the person still asks hears the question to its end.
     if (asks.step !== step || !ctx.voice()) say(...[].concat(q));
     asks = { step };
+  }
+  // So many presses or touches that did nothing bring the help.
+  function lost() {
+    const was = step;
+    if (!step.show || step.blind < (ctx.profile?.grade ? ASKS : ASKS - 1)) return false;
+    after(0.3, () => { if (step === was) help(); });
+    return true;
+  }
+  // A touch on a place that means nothing: these things hop, and nobody speaks (#236).
+  function nothing(ids) {
+    sound('tap');
+    for (const id of ids) hop(id);
+    step.blind += 1;
+    lost();
   }
   let asks = {}; // the step of the last question of a press
   const wave2 = (who) => { const e = ent(who); if (e) e.cheer = { t: 0, hops: 1, wave: false, hop: 0.3 }; };
@@ -743,7 +766,7 @@ export function createTable(ctx, o) {
   }
 
   return {
-    host, person: () => o.person, put, change, drop, dropAll, fly, tie, at, place, seat, walk, guest, hands, rise, say, reply, point, sound, tell, begin, wait, ask, later, after, tick, miss, help, wave, touch, drag, hand, press, act, skill, open, sit, again, stand, rest, eat, close, view, frames, covers,
+    host, person: () => o.person, put, change, drop, dropAll, fly, tie, at, place, seat, walk, leave, guest, hands, rise, say, reply, point, sound, tell, begin, wait, ask, later, after, tick, miss, help, nothing, wave, touch, drag, hand, press, act, skill, open, sit, again, stand, rest, eat, close, view, frames, covers,
     // The place of the child at the mat while the child stands somewhere else (the star shows it), or null.
     seatLeft: () => (on && !sits && step ? at(...o.child) : null),
     thing: (id) => things.get(id) ?? null,

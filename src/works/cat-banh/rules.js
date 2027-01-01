@@ -27,6 +27,7 @@ const inside = (k) => Math.max(-H, Math.min(H, k));
 const along = (x) => [x + H, 5 * H - x];
 const across = (z) => [3 * H + z, 7 * H - z];
 const CORNER = 4; // so near to a corner, the finger means the notch of the corner
+const CORE = 5; // so near to the middle, where all strings cross, the finger means no string
 const NEAR = 2.2; // so near to a string, the finger means the string
 const OFF = 4; // so far outside of the cake, the finger took a thing away from it
 // How far a point is from a string.
@@ -34,28 +35,24 @@ export function farFrom([x, z], [a, b]) {
   const [[ax, az], [bx, bz]] = [pointOf(a), pointOf(b)];
   return Math.abs((bx - ax) * (z - az) - (bz - az) * (x - ax)) / Math.hypot(bx - ax, bz - az);
 }
-// The strings that a finger at a point of the cake can mean, the first one first: straight across through the notch
-// that is nearest to the finger, then the other way, and at the middle from corner to corner. lying: the strings of
-// this cake; they are not in the list. last: the string that the child laid before: at the middle, its partner is first.
-export function linesAt([px, pz], step, lying = [], last = null) {
+// What a finger on the cake means (#236: two touches on one side gave two directions, "I didn't want that way."). Nothing
+// turns: at a side, the string that starts at the nearest notch there and goes straight over; at a corner, the string to
+// the corner across ({ line }); on the end of a string that lies there, this string comes up ({ up: its number }); in the
+// middle, nothing (null). lying: the strings of this cake.
+export function touchAt([px, pz], step, lying = []) {
   const [x, z] = [inside(px), inside(pz)];
+  if (Math.max(Math.abs(x), Math.abs(z)) < CORE) return null;
   const notch = (k) => Math.max(step - H, Math.min(H - step, Math.round(k / step) * step));
-  const [xs, zs] = [notch(x), notch(z)];
-  const middle = xs === 0 && zs === 0;
-  const near = [along(xs), across(zs)];
-  // A finger on the diagonal line means the first way (a very small difference is no choice).
-  if (Math.abs(x) - Math.abs(z) > 0.01) near.reverse();
-  let list = near;
-  if (middle) {
-    list = [...near, ...CORNERS];
-    const i = last ? list.findIndex((w) => sameLine(w, last)) : -1;
-    if (i >= 0) list = [list[i ^ 1], ...list.slice(i < 2 ? 2 : 0, i < 2 ? 4 : 2), list[i]];
-  } else if (H - Math.abs(x) < CORNER && H - Math.abs(z) < CORNER) list = [x * z > 0 ? CORNERS[0] : CORNERS[1], ...near];
-  return list.filter((w) => !lying.some((s) => sameLine(s, w)));
+  const corner = H - Math.abs(x) < CORNER && H - Math.abs(z) < CORNER;
+  const line = corner ? CORNERS[x * z > 0 ? 0 : 1] : Math.abs(x) > Math.abs(z) ? across(notch(z)) : along(notch(x));
+  // The peg under the finger is the end of the line on this side.
+  const far = (p) => Math.hypot(pointOf(p)[0] - x, pointOf(p)[1] - z);
+  const at = far(line[0]) <= far(line[1]) ? line[0] : line[1];
+  const up = lying.findLastIndex((s) => s.includes(at));
+  return up >= 0 ? { up } : { line };
 }
-export const atMiddle = ([x, z], step) => Math.abs(x) <= step / 2 && Math.abs(z) <= step / 2;
 // The string that lies under a finger, or -1.
-export function lyingAt(point, step, lying) {
+function lyingAt(point, step, lying) {
   let best = -1;
   for (const [i, s] of lying.entries()) if (farFrom(point, s) < Math.min(NEAR, step * 0.45) && (best < 0 || farFrom(point, s) < farFrom(point, lying[best]))) best = i;
   return best;

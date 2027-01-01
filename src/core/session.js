@@ -368,7 +368,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     ...forWorks, works,
     // What a story can use more than a work: the map, the way to another land, a scene, and the farewell of the first story.
     map: () => map, farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
-    raid: (id) => startStoryRaid(id), goLand: (to) => goLand(to), days: () => profile.days ?? null, practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
+    raid: (id) => startStoryRaid(id), goLand: (to) => goLand(to), days: () => profile.days ?? null, gone: (days) => longAway(lastPlay, now(), days), practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
   });
   let voiceNow = false;
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
@@ -1601,8 +1601,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (j.kind === 'event') return visit.things[`event.${id}`] === today() || !eventSpot(id, today());
     return j.kind === 'puzzle' && profile.puzzles?.[id]?.solved === today();
   };
-  function startDay({ first = false } = {}) {
-    profile.days = planDay(dayDefs, { seed: state.seed, day: today(), grade: profile.grade, calling: profile.calling, days: profile.days ?? null, p: dayMastery, due: dayDue, off: Object.keys(dayDefs.jobs).filter(dayGone) });
+  function startDay({ first = false, back = false } = {}) {
+    profile.days = planDay(dayDefs, { seed: state.seed, day: today(), grade: profile.grade, calling: profile.calling, days: profile.days ?? null, p: dayMastery, due: dayDue, off: Object.keys(dayDefs.jobs).filter(dayGone), back });
     dayThings();
     placeEvents();
     emit({ type: 'hud' });
@@ -1845,6 +1845,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The end of the day (#213, dinnerScene in src/core/legend.js): bà, the hero, and Nghé at the mat with a lamp,
   // the food of the day, and the sleep in view. A child far from the house comes home first.
+  const BY_BA = 16; // half blocks: the child is with bà
   const HOME_IN_VIEW = 60; // half blocks: the yard is on the screen, and its land is awake
   let alone = null; // in the night of the sleep: each other person who comes into the yard goes again
   const YARD = [-3.4, 3.4]; // half blocks from the door of the house to the middle of the mat
@@ -1928,9 +1929,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     save('tet');
     talk(callOf(profile), 'grandma');
   }
-  // A child who comes back after a week or more (#226): the narrator says where the story was. In the days after a
+  // A child who comes back after three days or more (#226, #236): the narrator says where the story was. In the days after a
   // story, the jobs of the day come new, with the works that are due, when the child did none of the old ones.
-  let away = longAway(profile.updatedAt, now()) && Boolean(profile.flags['intro.seen']);
+  const lastPlay = profile.updatedAt; // the end of the last play
+  let away = longAway(lastPlay, now()) && Boolean(profile.flags['intro.seen']);
   const BACK_WAIT = 1.5; // seconds
   let backT = 0;
   function stepBack() {
@@ -1943,7 +1945,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const goal = goalOfNow(data, cond());
     const story = goal && goal.quest.id !== 'day';
     queue(() => openScreen({ screen: 'say' }, { speaker: 'narrator', textKey: story ? 'back.story' : 'back.days', params: story ? { goal: { key: goal.step.goalKey } } : {} }));
-    if (inDays() && !profile.days.eve && !profile.days.done.length && !dayJobs().some(jobOpen) && !darkNow() && !taskOn() && !holding()) startDay();
+    if (inDays() && !profile.days.eve && !profile.days.done.length && !dayJobs().some(jobOpen) && !darkNow() && !taskOn() && !holding()) startDay({ back: true });
   }
   // A new day starts when the child is awake and at no work (after a night with no sleep too).
   function stepDay() {
@@ -8744,7 +8746,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // During the walk to a tapped thing: the act on it at the end of the walk (also when it is in
     // reach on the way: the act comes when the hero stands).
     // On the run of a long way, the ride stays on the button (#201).
-    if (chosen && walking() && a?.act !== 'gallop' && !(a?.act === 'ride' && onTheRun())) {
+    const call = walking() && stories.afoot() ? candidates().find((c) => c.act === 'call') : null;
+    if (call) a = call; // in step with the walk, and the walk goes on (#236)
+    else if (chosen && walking() && a?.act !== 'gallop' && !(a?.act === 'ride' && onTheRun())) {
       if (!ofTap(a)) a = actAtEnd();
       deferred = Boolean(a);
     } else if (walking() && starWalk() && !hero().riding && a?.act === 'ride' && !onTheRun()) {
@@ -8872,6 +8876,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // When the ride shows, a press always gets on (#211): she comes up to the hero.
     if (mount && !hero().riding) {
       runAct({ ...shown.a, run: climb }, pid);
+      return;
+    }
+    if (shown?.a?.act === 'call') {
+      shown.a.run();
+      emit({ type: 'press', id: pid, act: 'call', done: true });
       return;
     }
     const a = pressed(id);
@@ -11280,6 +11289,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     hears,
     // Is this a time when no word gets its explanation: a ceremony, or the time between a press and its answer (#236)?
     quietWords: () => Boolean(legend || stories.ending() || ((state.tick - lastPress) * STEP < WORD_WAIT && (works.sits() || taskHere() || raidOn()))),
+    // Can the game ask for the language now (#236)? Never at a mat, in an evening with bà, or in a ceremony.
+    calmAsk() {
+      const ba = getEntity(state, 'npc:grandma');
+      const evening = darkNow() && ba?.position && !ba.hidden && distHb(ba.position, hero().position) < BY_BA;
+      return !(legend || stories.ending() || works.active() || raidOn() || profile.days?.eve || evening);
+    },
     workSits: () => works.sits(),
     viewAngle: () => viewAz, // the turn of the view around the hero, as the view said last
     workOpen: () => works.active(), // the id of the work at a mat, also when the child stands beside it

@@ -6,7 +6,7 @@
 import { isPresent } from '../../core/game.js';
 import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
 import { STEP } from '../../core/world/step.js';
-import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS } from './data.js';
+import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS, GONE_DAYS } from './data.js';
 import { createGuest, GUEST } from './guest.js';
 import { createChonGao } from './chon-gao/index.js';
 import { createDream, DREAM } from './dream.js';
@@ -135,8 +135,8 @@ export const langLieu = Object.freeze({
         moveSun(dt);
         if (!ctx.practice()) carry.tick(dt);
       },
-      // Some days after the end of the first story, in the morning.
-      drum: () => ((ctx.days()?.n ?? 0) >= WAIT_DAYS && !is('lang.drum') ? { flag: 'lang.drum', key: 'lang.drum', person: 'messenger' } : null),
+      // Some days after the end of the first story, in the morning, or when the child comes back after two real days.
+      drum: () => (!is('lang.drum') && ((ctx.days()?.n ?? 0) >= WAIT_DAYS || (ctx.days() && ctx.gone(GONE_DAYS))) ? { flag: 'lang.drum', key: 'lang.drum', person: 'messenger' } : null),
       // The rest of the day waits while the king decides, and while the yard of Tết is open (#235).
       ending: () => Boolean(ctx.works.state(OFFER) || ctx.works.state('tet')),
       waits: () => Boolean(sweep),
@@ -165,6 +165,7 @@ export const langLieu = Object.freeze({
         return true;
       },
       act(add) {
+        carry.act(add);
         if (ctx.map()?.id !== ctx.data.world.regionOf('phu-dong') || ctx.works.sits()) return;
         const cut = is('lang.gold') && !is('lang.cut');
         const e = (cut || (is('lang.given') && !is('lang.seed'))) && getEntity(ctx.world(), PLANT);

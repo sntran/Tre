@@ -13,7 +13,8 @@ const jobs = load('data/world/daywork.json').jobs;
 // A learner who knows each skill well; only the skills in `due` have their time now.
 const learner = (due) => () => ({ entry: (id) => ({ ...mind, due: due.includes(id) ? -1 : 9 * DAY }) });
 
-test('a week on the device is a long time, and a new profile was never away', () => {
+test('three days on the device are a long time (#236), and a new profile was never away', () => {
+  assert.equal(AWAY_DAYS, 3);
   assert.ok(longAway(0, AWAY_DAYS * DAY));
   assert.ok(!longAway(0, AWAY_DAYS * DAY - 1));
   assert.ok(!longAway(undefined, 99 * DAY));
@@ -54,7 +55,12 @@ test('a child who did a job of the day keeps the day, and a child of yesterday h
   g.run(20, () => (g.box && g.read(), false));
   assert.equal(g.said('back.days'), 1);
   assert.deepEqual([g.profile.days.n, g.profile.days.done], [3, ['fisher']]);
-  const h = village({ gone: 1 });
+  const h = village({ gone: 2 });
   h.run(20);
   assert.equal(h.said('back.days') + h.said('back.story'), 0);
+});
+
+test('the drum comes at once for a child who comes back after two real days, and else on the third morning (#236)', () => {
+  const heard = (o) => { const g = village({ n: 1, ...o }); g.run(12, () => (g.box && g.read(), g.said('lang.drum') > 0)); return g.said('lang.drum'); };
+  assert.deepEqual([{ gone: 0 }, { gone: 1 }, { gone: 2 }, { gone: 9 }, { gone: 0, n: 3 }].map(heard), [0, 0, 1, 1, 1]);
 });

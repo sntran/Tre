@@ -1,11 +1,11 @@
-// Cắt bánh: the cut of the cake with strings and not with a knife (#221). The child touches the cake, and a pale string
-// shows through the notch that is nearest to the finger; the button lays exactly this string (#227). A touch on a string
-// takes it up again, and the pull cuts the cake along each string. A string that is not in the middle gives a big and a
+// Cắt bánh: the cut of the cake with strings and not with a knife (#221). A touch at a side of
+// the cake lays the string that starts there and goes straight over, a touch at a corner the one to the corner across, and
+// a touch on the end of a string takes it up again (#236). The pull cuts the cake along each string. A string that is not in the middle gives a big and a
 // small piece, and everybody sees it. After a fair cut each person eats (#229). The next cake is there at once.
 import { createTable, LOW } from '../table.js';
 import { pieceKey } from '../../world/tetthings.js';
 import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, NGHE_AT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
-import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, linesAt, lyingAt, atMiddle, pullLine, pulledOff, farFrom } from './rules.js';
+import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, touchAt, pullLine, pulledOff, farFrom } from './rules.js';
 import { TOP, LIE, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, leafKey, barOf, stringOf, onMat, onCake } from './view.js';
 
 const ID = 'cat-banh';
@@ -69,16 +69,14 @@ export function createCat(ctx) {
       put(`s${c}-${i}`, s.look, s.u, s.v, { up: LIE + i * 0.01, turn: s.turn });
     }
     drop('pale');
-    const pale = paleNow();
-    if (pale) {
-      const s = stringOf(...pale.map((p) => peg(run.pale.c, p)), true);
+    if (run.pale) {
+      const s = stringOf(...run.pale.line.map((p) => peg(run.pale.c, p)), true);
       put('pale', s.look, s.u, s.v, { up: LIE + 0.05, turn: s.turn });
     }
   }
 
   // ---------------------------------------------------------------- The strings
-  // The pale string: { c (its cake), list (the strings that the finger can mean there), i, at (the finger) }.
-  const paleNow = () => run.pale?.list[run.pale.i] ?? null;
+  // The pale string of the help: { c (its cake), line }.
   const cakesOf = () => run.strings.map((_, c) => c);
   // The cakes that bà still does after the child: the child did not touch them.
   const followers = () => (run.lead === null ? [] : cakesOf().filter((c) => !run.touched.has(c)));
@@ -99,7 +97,7 @@ export function createCat(ctx) {
     const h = helpString();
     if (!h) return;
     if (h.bad.length) run.strings[h.c] = run.strings[h.c].filter((s) => !h.bad.includes(s));
-    if (h.next) run.pale = { c: h.c, list: [h.next], i: 0, at: null };
+    if (h.next) run.pale = { c: h.c, line: h.next };
     drawStrings();
   }
   function changed(c) {
@@ -126,7 +124,6 @@ export function createCat(ctx) {
   }
   function lay(c, line) {
     if (!run.strings[c].some((s) => sameLine(s, line))) run.strings[c].push([...line]);
-    run.last = line;
     run.pale = null;
     table.sound('notch');
     table.step().idle = 0;
@@ -136,39 +133,18 @@ export function createCat(ctx) {
   // (#226: each pull from the corner of the first of three cakes laid the string on the third one, without end).
   const topAt = ([u, v]) => cakesOf().map((c) => ({ c, far: Math.max(...onCake(run.set.at[c], run.set.unit, [u, v + TOP * LOW]).map(Math.abs)) }))
     .sort((x, y) => x.far - y.far)[0].c;
-  // The touch on the cake: a string that lies there comes up; else the pale string shows, and a touch on the same place
-  // turns it. At the middle, where all strings cross, the string comes up after all the ways.
+  // The touch on the cake does one thing, and nothing turns (#236, touchAt in rules.js). Where the help shows a string, a
+  // touch on it or in the middle lays it (#226).
   const SAME = 4.5; // units: so near is the same place
-  const TURNS = 2; // so many whole turns of the string at one place bring the help (#226)
   function touchCake(c, at) {
-    const { step } = run.round;
-    const list = run.strings[c];
-    const near = Math.max(SAME, 1.2 / run.set.unit);
     const { pale } = run;
     table.step().idle = 0;
-    // A touch on the string of the help puts it there (#226: a finger in the middle of the cake brought other strings).
-    if (pale && !pale.at && pale.c === c && farFrom(at, pale.list[0]) <= SAME) { lay(c, pale.list[0]); return; }
-    if (pale?.at && pale.c === c && Math.hypot(pale.at[0] - at[0], pale.at[1] - at[1]) <= near) {
-      if (pale.i + 1 < pale.list.length || !atMiddle(pale.at, step) || !list.length) {
-        pale.i = (pale.i + 1) % pale.list.length;
-        // A child who touches one place again and again waits for a string that is not there.
-        if (pale.i === 0 && (pale.turns = (pale.turns ?? 0) + 1) >= TURNS && helpString()) {
-          run.pale = null;
-          drawStrings();
-          table.help();
-          return;
-        }
-      }
-      else takeUp(c, lyingAt([0, 0], step, list));
-    } else {
-      const under = atMiddle(at, step) ? -1 : lyingAt(at, step, list);
-      const ways = linesAt(at, step, list, run.last);
-      if (under >= 0) takeUp(c, under);
-      else if (ways.length) run.pale = { c, list: ways, i: 0, at };
-      else takeUp(c, lyingAt([0, 0], step, list));
-    }
-    table.sound('tap');
-    drawStrings();
+    const does = touchAt(at, run.round.step, run.strings[c]);
+    if (pale && pale.c === c && (!does || farFrom(at, pale.line) <= SAME)) { lay(c, pale.line); return; }
+    if (does?.up !== undefined) { table.sound('pickup'); takeUp(c, does.up); return; }
+    if (does) { lay(c, does.line); return; }
+    // The middle: the cake hops with its strings. Some of these touches bring the help, as the presses with no choice do.
+    table.nothing([`cake${c}`, ...run.strings[c].map((_, i) => `s${c}-${i}`)]);
   }
   function takeUp(c, i) {
     if (i >= 0) run.strings[c].splice(i, 1);
@@ -180,7 +156,7 @@ export function createCat(ctx) {
   function pressStrings(round) {
     paleHelp();
     const what = buttonDoes();
-    if (what === 'lay') { lay(run.pale.c, paleNow()); return; }
+    if (what === 'lay') { lay(run.pale.c, run.pale.line); return; }
     if (what === 'cut') pull(round);
   }
   // What a pull between two places of the mat means: the cake under its middle, the string there that it takes away (off,
@@ -205,16 +181,15 @@ export function createCat(ctx) {
       key: 'strings', act: 'string', ask: was ? null : [key], question: [LINES.touch], now: () => (buttonDoes() ? `cake${run.pale?.c ?? 0}` : null), told: [LINES.help[round.parts] ?? LINES.help[8]],
       icon: () => (buttonDoes() === 'cut' ? 'hand-pick' : 'rope'),
       spots: () => {
-        const pale = paleNow();
         // The circle of the help is in the middle of the cake, as the words say (#232: "chính giữa bánh. Chỗ này này", and
         // the circle was at the notch of the string).
-        const way = pale && !run.pale.at ? [{ id: 'way', thing: 'none', u: run.set.at[run.pale.c][0], v: run.set.at[run.pale.c][1], up: TOP, r: 0.8, fixed: true, look: 'tet:lat-pile' }] : [];
+        const way = run.pale ? [{ id: 'way', thing: 'none', u: run.set.at[run.pale.c][0], v: run.set.at[run.pale.c][1], up: TOP, r: 0.8, fixed: true, look: 'tet:lat-pile' }] : [];
         // The circle comes before the cake under it, so that a finger on it takes it.
         return [...way, ...cakesOf().map(cakeSpot)];
       },
-      show: () => { paleHelp(); return run.pale && !run.pale.at ? 'way' : `cake${run.pale?.c ?? 0}`; },
+      show: () => { paleHelp(); return run.pale ? 'way' : 'cake0'; },
       pick(id, again, at) {
-        if (id === 'way') { lay(run.pale.c, paleNow()); return true; }
+        if (id === 'way') { lay(run.pale.c, run.pale.line); return true; }
         // The help is there and each string is right: the circle says "cut", and the touch cuts.
         if (table.step().helped && !run.pale && !helpString()) { pull(round); return true; }
         const c = at ? topAt(at) : Number(id.slice(4));
@@ -259,19 +234,18 @@ export function createCat(ctx) {
       after(4.4, () => { if (table.step()?.key === 'strings') say(LINES.follow); });
     }
   }
-  // The hand of a child who knows the right strings, for the robots: a touch near the edge for a straight string, and at
-  // a corner for a slanted one.
+  // The hand of a child who knows the right strings, for the robots: a touch at the side or the corner where the string
+  // starts.
   function handNext() {
     const h = helpString();
     if (!h) return { press: true };
     const { c, bad } = h;
     const next = bad[0] ?? h.next;
-    if (run.pale && !bad.length && run.pale.c === c && sameLine(paleNow(), next)) return { press: true };
+    if (run.pale && !bad.length && run.pale.c === c && sameLine(run.pale.line, next)) return { press: true };
     const [a, b] = next.map(pointOf);
     const mix = (k) => [0, 1].map((i) => a[i] + (b[i] - a[i]) * k);
-    const free = [0.12, 0.88, 0.2, 0.8, 0.3].map(mix).find((q) => bad.length || run.strings[c].every((s) => farFrom(q, s) > 3)) ?? mix(0.12);
     const ground = (q) => { const [u, v] = onMat(run.set.at[c], run.set.unit, q); return [u, v - TOP * LOW]; };
-    return { id: `cake${c}`, at: ground(free), drop: bad.length ? null : ground(b), from: ground(a) };
+    return { id: `cake${c}`, at: ground(mix(bad.length ? 0.01 : 0.1)), drop: bad.length ? null : ground(b), from: ground(a) };
   }
   // The pull: the cake is cut along each string, one after another.
   function pull(round) {
@@ -675,7 +649,6 @@ export function createCat(ctx) {
   }
   function startRound() {
     const round = run.round = run.rounds[run.i];
-    run.last = null;
     run.given = null;
     run.fails = 0;
     sitDown(round);
@@ -743,6 +716,6 @@ export function createCat(ctx) {
       table.close();
       run = null;
     },
-    state: () => (run ? { lies: lies(), part: table.step()?.key ?? null, round: run.i, task: run.round, even: run.even ?? null, strings: run.strings.map((l) => l.map((s) => [...s])), pale: run.pale ? { c: run.pale.c, line: paleNow() } : null, ways: waysOf(run.round.parts, run.round.other ? run.shape : null), pieces: run.pieces.map((p) => p.area), cut: run.cut ?? null, count: run.now?.() ?? 0, need: run.need ?? 0, goal: table.step()?.spots?.().at(-1)?.id ?? null, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
+    state: () => (run ? { lies: lies(), part: table.step()?.key ?? null, round: run.i, task: run.round, even: run.even ?? null, strings: run.strings.map((l) => l.map((s) => [...s])), pale: run.pale ? { c: run.pale.c, line: run.pale.line } : null, ways: waysOf(run.round.parts, run.round.other ? run.shape : null), pieces: run.pieces.map((p) => p.area), cut: run.cut ?? null, count: run.now?.() ?? 0, need: run.need ?? 0, goal: table.step()?.spots?.().at(-1)?.id ?? null, helped: Boolean(table.step()?.helped), sits: table.sits(), chosen: table.chosen() } : null),
   };
 }

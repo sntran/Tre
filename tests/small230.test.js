@@ -83,6 +83,12 @@ test('three lines in the other language in one visit bring one question for the 
   assert.deepEqual([ask.line(), ask.line(), ask.line()], [false, false, false], 'one time for the whole game');
   const off = createLangAsk(() => ({ settings: { langSwitch: false }, flags: {} }));
   assert.ok(![1, 2, 3, 4].some(() => off.line()), 'the parent turned the choice off');
+  // At a mat, with bà in the evening, and in a ceremony the question waits for a calm moment (#236).
+  let calm = false;
+  const late = createLangAsk(() => ({ settings: {}, flags: {} }), () => calm);
+  assert.ok(![1, 2, 3, 4, 5].some(() => late.line()));
+  calm = true;
+  assert.equal(late.line(), true);
 });
 
 test('Nghé hops with the child on her back: the picture goes up more than half a block, and down again', async () => {

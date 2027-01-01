@@ -60,6 +60,7 @@ export const TEACH = Object.freeze({
   things: [['leaves', 'tet:la-pile:6', -2.6, 6.8], ['frame', 'tet:khung:4:0', 2.6, 6.4]],
 });
 export const COME = 2.6; // seconds of the way of one more guest to the mat
+export const LATE = Object.freeze([20, 5]); // hours: so late the guests of the free play go home (#236)
 export const DAWN_END = 12; // before this hour of the clock a part is in a morning
 export const LAMPS = Object.freeze([[-8.4, 8.6], [8.4, 8.6]]);
 // The lamps of the village on the nights of Tết: cells of the frame of the village, by the houses.
@@ -72,7 +73,7 @@ export const LINES = Object.freeze({
   // What a gift is, at a touch.
   thing: Object.fromEntries(MORNING.map((g) => [g.id, `tet.gift.${g.id.replace('npc:', '')}`])),
   who: 'tet.last.ask', help: 'tet.last.help', tetLong: 'tet.day.long',
-  free: 'tet.day.free', play: 'tet.day.play',
+  free: 'tet.day.free', late: 'tet.day.late', play: 'tet.day.play',
   // The end of a story in the yard (#235).
   teach: 'tet.story.teach', learn: 'tet.story.learn', both: 'tet.story.both', again: 'tet.story.again', eat: 'tet.story.eat', year: 'tet.story.year', day: 'tet.story.day',
   parents: 'tet.last.parents', // bà, while the card for the parents shows

@@ -199,6 +199,34 @@ test('everybody eats: the child tastes the first cake, and after a fair cut each
   }
 });
 
+test('night comes in the free play: bà calls one time, the guests walk home, and the child can stay (#236)', async () => {
+  const g = await visit({ part: 3 });
+  g.play(() => g.box?.textKey === END);
+  g.s.command({ type: 'choose', n: 0 });
+  g.run(6);
+  const guests = g.st().guests.filter((id) => !['npc:grandma', NGHE].includes(id));
+  const seen = () => guests.filter((id) => g.ent(id)?.position && !g.ent(id).hidden && Math.hypot(g.ent(id).position.x - g.ent('hero').position.x, g.ent(id).position.z - g.ent('hero').position.z) < 24);
+  assert.equal(seen().length, guests.length, 'all the guests play by day');
+  assert.equal(g.said(LINES.late), 0);
+  g.s.state.clock.minutes = Math.floor(g.s.state.clock.minutes / 1440) * 1440 + 20 * 60 + 5;
+  g.run(3);
+  assert.equal(g.said(LINES.late), 1);
+  const at = guests.map((id) => ({ ...g.ent(id)?.position }));
+  g.run(0.3);
+  const steps = guests.map((id, i) => (g.ent(id) ? Math.hypot(g.ent(id).position.x - at[i].x, g.ent(id).position.z - at[i].z) : 0));
+  assert.ok(steps.filter((d) => d > 0.2 && d < 4).length >= 3, `one sees them walk: ${steps}`);
+  g.run(8);
+  assert.deepEqual(seen(), [], 'the guests are at home');
+  assert.ok(g.ent('npc:grandma') && g.st().free, 'bà and the child are there, and the yard is open');
+  g.run(30);
+  assert.equal(g.said(LINES.late), 1, 'one time');
+  const from = { ...g.ent('hero').position };
+  g.s.command({ type: 'move', dx: 1, dz: 0 });
+  g.run(1.5);
+  g.s.command({ type: 'move', dx: 0, dz: 0 });
+  assert.ok(Math.hypot(g.ent('hero').position.x - from.x, g.ent('hero').position.z - from.z) > 1, 'the child still walks');
+});
+
 test('free play: the guests stay, no work starts by itself, the child can walk and ride, the two children hop, and bà has three choices', async () => {
   const g = await visit({ part: 3 });
   g.play(() => g.box?.textKey === END);
@@ -209,9 +237,11 @@ test('free play: the guests stay, no work starts by itself, the child can walk a
   assert.ok(g.s.matView()?.length, 'the view stays on the yard with all the guests');
   const kids = ['npc:loco-child', 'npc:loco-child-2'].map((id) => whoOf(g, id));
   const hops = Object.fromEntries(kids.map((id) => [id, 0]));
+  const place = Object.fromEntries(kids.map((id) => [id, { ...g.ent(id).position }]));
   const was = {};
-  g.each = () => { for (const id of kids) { const p = g.ent(id).position; if (was[id] && Math.hypot(p.x - was[id].x, p.z - was[id].z) > 0.1) hops[id] += 1; was[id] = { x: p.x, z: p.z }; } };
-  g.run(20);
+  // Each child hops at the place beside the mat (#235: the squares on the mat were only a picture), and waves.
+  g.each = () => { for (const id of kids) { const { cheer, position: p } = g.ent(id); if (cheer && cheer !== was[id] && cheer.hops > 1 && cheer.wave) hops[id] += 1; was[id] = cheer; assert.ok(Math.hypot(p.x - place[id].x, p.z - place[id].z) < 0.2, `${id} stays`); } };
+  g.run(30);
   g.each = null;
   for (const id of kids) assert.ok(hops[id] > 5, `${id} plays`);
   for (const w of ['goi-banh', 'noi-banh', 'cat-banh']) assert.equal(g.s.workState(w), null, w);

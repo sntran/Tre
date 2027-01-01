@@ -143,12 +143,12 @@ export function otherOnce(ctx, el, key, params, voice, fit = null) {
   el.lang = otherLang();
   fit?.(); // the two lines do not have the same length
   ctx.log?.('lang', { what: 'line', to: otherLang() });
-  const ask = Boolean(ctx.langAsk?.line());
   let spoken = false;
   let shown = false;
   const back = () => {
     if (!spoken || !shown) return;
     delete el.dataset.other;
+    const ask = Boolean(ctx.langAsk?.line());
     if (ask) ctx.askLanguage();
     // The line is not on the screen any more: its voice does not come back over the next line (#203).
     if (!el.isConnected) return;

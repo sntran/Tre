@@ -15,6 +15,7 @@ import { STEP } from '../src/core/story.js';
 import { fadeFor } from '../src/world/fade.js';
 import { dogFine } from '../src/world/fine.js';
 import { storyOn } from '../src/stories/index.js';
+import { village, childAfter, playTo } from './lang-child.js';
 import { inSafe, figureBox, viewSize } from '../src/world/view.js';
 
 const dict = { vi: load('i18n/vi.json'), en: load('i18n/en.json') };
@@ -242,4 +243,39 @@ test('the healer: first the count, then the next step, and not in the middle of 
   g.run(3);
   const count = g.events.filter((e) => /^healer\.count\.kind/.test(e.textKey ?? '')).at(-1);
   assert.ok(told() && told().tick > count.tick, 'the count comes first');
+});
+
+test('no question of the language at a mat, in an evening with bà, or in a ceremony', () => {
+  const g = village({ n: 1 });
+  assert.equal(g.s.calmAsk(), true, 'a morning in the village');
+  g.s.state.clock.minutes = 3 * 1440 + 19 * 60;
+  const [h, ba] = ['hero', 'npc:grandma'].map((id) => getEntity(g.s.state, id).position);
+  Object.assign(h, { x: ba.x + 4, z: ba.z + 4 });
+  g.run(0.1);
+  assert.equal(g.s.calmAsk(), false, 'the evening with bà');
+  const m = childAfter('dream');
+  m.meet('npc:lang-lieu', () => m.s.workSits());
+  assert.equal(m.s.calmAsk(), false, 'at a mat');
+});
+
+test('on the way with the pole, each press of the big button is one call of the two, in step, and the walk goes on', () => {
+  const g = childAfter('monkeys');
+  playTo(g, 'carry');
+  const hero = () => getEntity(g.s.state, 'hero');
+  g.meet('npc:hung-king', () => getEntity(g.s.state, 'lang:walker') && g.said('lang.carry.0'), { sec: 60 });
+  g.run(3.2);
+  // The button calls while the finger sends the child up the hill.
+  const go = () => { if (!hero().route) { g.meet('npc:hung-king', () => hero().route, { sec: 10 }); g.run(0.3); } };
+  go();
+  const calls = () => g.said('lang.carry.call');
+  const p = { ...hero().position };
+  assert.ok(hero().route, 'the two walk');
+  assert.equal(g.s.action()?.act, 'call');
+  for (let i = 1; i <= 3; i++) { go(); g.s.command({ type: 'hands' }); g.run(2.5); assert.equal(calls(), i, `press ${i}`); }
+  assert.ok(Math.hypot(hero().position.x - p.x, hero().position.z - p.z) > 10, 'the walk went on');
+  // Presses as fast as a finger can are no storm of calls, and the arrival needs none of them.
+  for (let i = 0; i < 12; i++) { g.s.command({ type: 'hands' }); g.run(0.1); }
+  g.run(8);
+  assert.ok(calls() > 3 && calls() <= 12, `${calls()} calls`);
+  g.meet('npc:hung-king', () => g.done('hill'), { sec: 120 });
 });

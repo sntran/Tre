@@ -1,5 +1,6 @@
 // The way up the hill (#225): the child has one end of the pole, and Lang Liêu has the other one. He walks behind the
-// child, where the child went, and the basket with the cakes hangs between the two. No DOM.
+// child, where the child went, and the basket with the cakes hangs between the two. A press of the big button is one
+// "Dô ta!" of the two, in step with the walk, and nothing depends on it (#236). No DOM.
 import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
 import { COURT, LIEU } from './host.js';
 
@@ -9,6 +10,10 @@ const LONG = 7; // half blocks between the two
 const STEP = 0.8; // half blocks between two points of the trail
 const SHOULDER = 2.9; // half blocks over the ground
 const THERE = 13; // half blocks from the mat in the yard of the king
+const CALL = 'lang.carry.call';
+const PACE = 2.6; // half blocks of two steps: the call comes with a foot on the ground
+const CALLS = 3; // so many calls wait for their step, and not more
+const QUIET = 2.4; // seconds of a line of Lang Liêu with no call over it
 const LINES = Object.freeze([[0.05, 'lang.carry.0'], [0.32, 'lang.carry.1'], [0.56, 'lang.carry.king'], [0.82, 'lang.carry.2']]);
 
 // The point that is so far back on the trail (points from the oldest to the newest), and the way that it looks.
@@ -28,6 +33,9 @@ export function createCarry(ctx, there) {
   let trail = [];
   let told = 0;
   let from = 0;
+  let calls = 0; // presses that wait for the next step
+  let paces = 0; // half blocks since the last step
+  let quiet = 0;
   const on = () => ctx.flag('lang.carry') && !ctx.flag('lang.hill') && ctx.map()?.id === ctx.data.world.regionOf(COURT.frame);
   const goal = () => { const p = ctx.at(COURT.frame, ...COURT.at); return { x: p.x * 2, z: p.y * 2 }; };
   const away = (p) => { const g = goal(); return Math.hypot(p.x - g.x, p.z - g.z); };
@@ -43,6 +51,25 @@ export function createCarry(ctx, there) {
     // He takes the pole where he stands, and he does not jump to another place.
     const [p, h] = [house()?.position, ctx.hero()?.position];
     trail = p && h ? [{ x: p.x, z: p.z }, { x: h.x, z: h.z }] : [];
+  }
+  // The call of the two, over the pole. Both make a small hop with it.
+  function call() {
+    calls -= 1;
+    ctx.callout(POLE, CALL);
+    ctx.emit({ type: 'sound', sound: 'tap' });
+    for (const id of ['hero', WALKER]) { const e = getEntity(ctx.world(), id); if (e) e.cheer = { t: 0, hops: 1, wave: false, hop: 0.15 }; }
+  }
+  function callOn(dt, went) {
+    quiet = Math.max(0, quiet - dt);
+    paces += went;
+    const foot = paces >= PACE || went < 0.01;
+    if (paces >= PACE) paces = 0;
+    if (calls && foot && !quiet && !ctx.voice()) call();
+  }
+  function act(add) {
+    const h = ctx.hero()?.position;
+    if (!on() || !h || !getEntity(ctx.world(), POLE)) return;
+    add({ act: 'call', icon: 'talk', target: POLE, at: { ...h }, rank: 9, run: () => { calls = Math.min(CALLS, calls + 1); } }, 1);
   }
   function tick(dt) {
     if (!on()) { if (trail.length) clear(); return; }
@@ -66,11 +93,12 @@ export function createCarry(ctx, there) {
     Object.assign(pole.position, { x: (h.x + p.x) / 2, z: (h.z + p.z) / 2, y: Math.max(ground({ x: (h.x + p.x) / 2, z: (h.z + p.z) / 2 }) + 2.2, (h.y + w.position.y) / 2 + SHOULDER), facing: Math.atan2(h.x - p.x, h.z - p.z) + Math.PI / 2 });
     from ||= away(h);
     const k = 1 - away(h) / from;
+    callOn(dt, moved);
     const line = LINES[told];
-    if (line && k >= line[0]) { told += 1; ctx.callout(WALKER, line[1]); if (told === LINES.length) ctx.emit({ type: 'sound', sound: 'drum' }); }
+    if (line && k >= line[0]) { told += 1; quiet = QUIET; ctx.callout(WALKER, line[1]); if (told === LINES.length) ctx.emit({ type: 'sound', sound: 'drum' }); }
     if (away(h) > THERE) return;
     clear();
     there();
   }
-  return { start, tick, on };
+  return { start, tick, on, act };
 }

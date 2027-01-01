@@ -16,8 +16,9 @@ export { daysOpen };
 // of the skill of a job (0 to 1), or null with no evidence: the job that the child knows least comes
 // first, and the seed chooses between equal ones. due(id): the child knew the skill of the job, and the time to do it
 // again has come (#226): such a job comes before the others. off: the jobs that cannot come today. The goal bar names the
-// first open job in the evening: when the child did not do it, it is the first job of the next morning too (#235).
-export function planDay(defs, { seed, day, grade, calling, days = null, p = () => null, due = () => false, off = [] }) {
+// first open job in the evening: when the child did not do it, it is the first job of the next morning too (#235). back: the child comes back
+// after some days, and no promise waits: the works that are due are first.
+export function planDay(defs, { seed, day, grade, calling, days = null, p = () => null, due = () => false, off = [], back = false }) {
   const n = (days?.n ?? 0) + 1;
   const rng = createRng(hashSeed(`${seed}:daywork:${n}`));
   const last = days?.last ?? {};
@@ -30,7 +31,7 @@ export function planDay(defs, { seed, day, grade, calling, days = null, p = () =
     const list = rng.shuffle(rested.length ? rested : all).map((id) => ({ id, due: Number(Boolean(due(id))), p: p(id) ?? 0.5 }));
     return list.sort((a, b) => b.due - a.due || a.p - b.p)[0].id;
   };
-  const promised = openJobs(days)[0];
+  const promised = back ? null : openJobs(days)[0];
   if (defs.jobs[promised]?.where === 'village' && !off.includes(promised)) jobs.push(promised);
   // The chosen helper: each second day (#213: a girl of grade 1 saw the smith two days one after the other).
   if (!jobs.length) jobs.push(defs.jobs[calling] && !before.includes(calling) ? calling : pick('village'));
@@ -39,9 +40,9 @@ export function planDay(defs, { seed, day, grade, calling, days = null, p = () =
   return { day, n, jobs, done: [], last: { ...last, ...Object.fromEntries(jobs.map((id) => [id, n])) }, count: { ...days?.count }, gifts: { ...days?.gifts } };
 }
 
-// A child who comes back after a week or more hears where the story was (#226). last, now: milliseconds.
-export const AWAY_DAYS = 7;
-export const longAway = (last, now) => Number.isFinite(last) && now - last >= AWAY_DAYS * 24 * 60 * 60 * 1000;
+// A child who comes back after three days or more hears where the story was (#226, #236). last, now: milliseconds.
+export const AWAY_DAYS = 3;
+export const longAway = (last, now, days = AWAY_DAYS) => Number.isFinite(last) && now - last >= days * 24 * 60 * 60 * 1000;
 
 export const openJobs = (days) => (days?.jobs ?? []).filter((id) => !days.done.includes(id));
 

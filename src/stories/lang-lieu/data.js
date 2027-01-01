@@ -5,6 +5,7 @@ import { PLANT, BED } from './seed.js';
 
 export const LAND = 'van-lang'; // the region of the story (data/world/regions.json)
 export const WAIT_DAYS = 3; // the drum comes in the morning of this plan of the days (src/core/daywork.js)
+export const GONE_DAYS = 2; // real days: for a child who comes back after so many, it comes at once (#236)
 
 const line = (speaker, textKey, more = {}) => ({ speaker, textKey, ...more });
 const talk = (id, ...lines) => ({ id, mark: 'legend', start: 'n1', nodes: Object.fromEntries(lines.map((l, i) => [`n${i + 1}`, { ...l, ...(i + 1 < lines.length && !l.choices ? { next: `n${i + 2}` } : {}) }])) });

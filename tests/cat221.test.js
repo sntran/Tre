@@ -7,7 +7,7 @@ import { runHeadless } from './story-run.js';
 import { STEP, REAL_ASK } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { createRng } from '../src/core/rng.js';
-import { WHOLE, SIDE, HALVES, CORNERS, THIRDS, EIGHTHS, pegsOf, cuts, piecesOf, areaOf, shapeOf, shareOut, blockOf, roundsOf, waysOf, linesAt, lyingAt, pullLine, pointOf } from '../src/works/cat-banh/rules.js';
+import { WHOLE, SIDE, HALVES, CORNERS, THIRDS, EIGHTHS, pegsOf, cuts, piecesOf, areaOf, shapeOf, shareOut, blockOf, roundsOf, waysOf, pullLine, pointOf, touchAt } from '../src/works/cat-banh/rules.js';
 import { LINES, SEATS, MANY, EIGHT, ONE, THREE } from '../src/works/cat-banh/data.js';
 import { pieceOf, pegAt, bowlKey, stringOf, onMat, onCake, BOARD, TOP } from '../src/works/cat-banh/view.js';
 import { flat, LOW } from '../src/works/table.js';
@@ -165,23 +165,29 @@ test('a string that is not in the middle: everybody sees it, nobody says "wrong"
   g.until(() => g.said(LINES.good) === 2);
 });
 
-test('the strings that a finger can mean: straight across through the nearest notch, and at the middle also from corner to corner', () => {
-  assert.deepEqual(linesAt([0, -10], 6)[0], [12, 60], 'from the back to the front');
-  assert.deepEqual(linesAt([10, 0], 6)[0], [36, 84], 'from side to side');
-  assert.deepEqual(linesAt([6.8, -11], 6)[0], [18, 54], 'the notch beside the middle');
-  assert.deepEqual(linesAt([0, 0], 6), [[12, 60], [36, 84], [0, 48], [24, 72]]);
-  assert.deepEqual(linesAt([-11, -11], 6)[0], [0, 48], 'the notch of a corner');
-  assert.deepEqual(linesAt([11, -11.5], 6)[0], [24, 72]);
-  assert.deepEqual(linesAt([0.5, 1], 6, [], [0, 48])[0], [24, 72], 'after one slanted string the other one is next');
-  // No straight touch gives a slanted string away from the corners and the middle, and each string is a cut.
+test('what a finger on the cake means: at a side the string straight over, at a corner the string to the corner across, and in the middle nothing (#236)', () => {
+  assert.deepEqual(touchAt([0, -10], 6), { line: [12, 60] }, 'from the back to the front');
+  assert.deepEqual(touchAt([10, 0], 6), { line: [36, 84] }, 'from side to side');
+  assert.deepEqual(touchAt([6.8, -11], 6), { line: [18, 54] }, 'the notch beside the middle');
+  assert.deepEqual(touchAt([-11, -11], 6), { line: [0, 48] }, 'the corner at the back and the corner in front');
+  assert.deepEqual(touchAt([11, -11.5], 6), { line: [24, 72] });
+  for (const q of [[0, 0], [3, 2], [-4.5, 4.5]]) assert.equal(touchAt(q, 6), null, 'the middle');
+  // The same touch means the same string each time, whatever lies there. A slanted string comes only at a corner, and it
+  // starts there.
+  const slanted = ([a, b]) => { const [p, q] = [pointOf(a), pointOf(b)]; return Math.abs(p[0] - q[0]) > 0.1 && Math.abs(p[1] - q[1]) > 0.1; };
   for (const step of [4, 6]) for (let x = -12; x <= 12; x += 1.5) for (let z = -12; z <= 12; z += 1.5) {
-    const list = linesAt([x, z], step);
-    assert.ok(list.every(([a, b]) => cuts(a, b) && pegsOf(step).includes(a) && pegsOf(step).includes(b)), `${x} ${z}`);
-    const slanted = ([a, b]) => { const [p, q] = [pointOf(a), pointOf(b)]; return Math.abs(p[0] - q[0]) > 0.1 && Math.abs(p[1] - q[1]) > 0.1; };
-    if (slanted(list[0])) assert.ok(Math.abs(x) > 8 && Math.abs(z) > 8, `${x} ${z}`);
+    const does = touchAt([x, z], step);
+    if (!does) { assert.ok(Math.abs(x) < 6 && Math.abs(z) < 6, `${x} ${z}`); continue; }
+    const [a, b] = does.line;
+    assert.ok(cuts(a, b) && pegsOf(step).includes(a) && pegsOf(step).includes(b), `${x} ${z}`);
+    assert.equal(slanted(does.line), Math.abs(x) > 8 && Math.abs(z) > 8, `${x} ${z}`);
+    const near = Math.min(...[a, b].map((p) => Math.hypot(pointOf(p)[0] - x, pointOf(p)[1] - z)));
+    assert.ok(near < 12 - 5 + step / 2, `${x} ${z}: the string starts under the finger`);
+    // The same touch again takes this string up, and another string that crosses it changes nothing.
+    assert.deepEqual(touchAt([x, z], step, [does.line]), { up: 0 });
   }
-  assert.equal(lyingAt([6, 5], 6, [[12, 60], [18, 54]]), 1);
-  assert.equal(lyingAt([3, 5], 6, [[12, 60], [18, 54]]), -1);
+  assert.deepEqual(touchAt([6, 11], 6, [[12, 60], [18, 54]]), { up: 1 }, 'the end of a string');
+  assert.deepEqual(touchAt([10, 1], 6, [[12, 60]]), { line: [36, 84] });
   // A pull goes on to the edges, and a hand that shakes a little pulls a straight string.
   assert.deepEqual(pullLine([1, -9], [-0.8, 7], 6), [12, 60]);
   assert.deepEqual(pullLine([-10, -10], [9, 10], 6), [0, 48]);
@@ -189,24 +195,25 @@ test('the strings that a finger can mean: straight across through the nearest no
   assert.deepEqual(pullLine([0, 12], [0, -11], 6, 66), [66, 12], 'the other end stays');
 });
 
-test('the button lays the pale string, exactly there; a touch turns it, and a touch on a string takes it up (#227)', async () => {
+test('a touch lays one string and it never turns; a touch on its end takes it up; in the middle the cake only hops (#236)', async () => {
   const g = await open(1);
   assert.equal(g.st().pale, null);
-  // With no pale string and no string on the cake, the button lays nothing.
+  // With no string on the cake, the button lays nothing.
   g.press();
   assert.deepEqual([g.st().part, g.st().strings, g.said(LINES.touch)], ['strings', [[]], 1]);
-  const seen = [];
-  for (let i = 0; i < 4; i++) { g.finger([0, 0]); seen.push(g.st().pale.line); }
-  assert.deepEqual(seen, [[12, 60], [36, 84], [0, 48], [24, 72]], 'along, across, and from corner to corner');
-  assert.deepEqual(g.st().strings, [[]]);
-  assert.ok(getEntity(g.s.state, 'cat-banh:pale'));
+  const lies = () => g.s.state.entities.filter((e) => /^cat-banh:s\d/.test(e.id)).length;
   g.finger([6, -10]);
-  assert.deepEqual(g.st().pale.line, [18, 54]);
-  g.press();
-  assert.deepEqual([g.st().strings, g.st().pale], [[[[18, 54]]], null]);
-  assert.ok(!getEntity(g.s.state, 'cat-banh:pale'));
-  g.finger([6, 4]);
-  assert.deepEqual([g.st().strings, g.st().pale], [[[]], null], 'the touch takes it up');
+  assert.deepEqual([g.st().strings, lies()], [[[[18, 54]]], 1], 'one touch, one string, and it lies there in the picture');
+  g.finger([6, -10]);
+  assert.deepEqual([g.st().strings, lies()], [[[]], 0], 'the touch on its end takes it up');
+  g.finger([-11, -11]);
+  assert.deepEqual(g.st().strings, [[[0, 48]]], 'from corner to corner');
+  g.finger([11, 11]);
+  assert.deepEqual(g.st().strings, [[]], 'also at its other end');
+  const before = g.heard.length;
+  g.finger([1, 1]);
+  assert.deepEqual([g.st().strings, g.st().pale], [[[]], null], 'the middle');
+  assert.deepEqual(g.heard.slice(before).filter((e) => e.type === 'open'), [], 'nobody speaks');
   // A pull lays a string at once, and a pull from its end moves this end.
   g.pullOver(6, 66);
   assert.deepEqual(g.st().strings, [[[6, 66]]]);
@@ -224,17 +231,15 @@ test('the button lays the pale string, exactly there; a touch turns it, and a to
   g.s.workPull('cake0', null);
   g.run(0.1);
   assert.ok(!getEntity(g.s.state, 'cat-banh:loose'));
-  // A pale string waits: the button lays it, and only then it cuts.
+  // The next string lies there at the touch, and the button cuts.
   g.finger([10, 0]);
-  g.press();
   assert.deepEqual([g.st().part, g.st().strings], ['strings', [[[12, 60], [36, 84]]]]);
   g.press();
   assert.equal(g.st().part, 'wait');
 });
 
-// For three people the right strings are not among the strings of the middle, and each touch set the clock of the help
-// back: the string turned without an end (#226).
-test('a finger that touches only the middle of the cake: after two turns of the string the help comes, and the same finger ends the cut', async () => {
+// A touch in the middle means no string, and each touch set the clock of the help back (#226).
+test('a finger that touches only the middle of the cake: after three touches, two in K, the help comes, and the same finger ends the cut', async () => {
   for (const grade of [0, 1, 2, 3, 4]) {
     const g = await open(grade);
     let n = 0;
@@ -251,16 +256,13 @@ test('a finger that touches only the middle of the cake: after two turns of the 
 test('three cakes: the child does one, bà does the other two in the same way, and a touch makes one of them another way (#227)', async () => {
   const g = await open(5);
   g.finger([0, -9], 1);
-  g.press();
   assert.deepEqual(g.st().strings, [[], [[12, 60]], []]);
   g.run(2);
   assert.deepEqual(g.st().strings, [[[12, 60]], [[12, 60]], [[12, 60]]]);
   g.finger([9, 0], 2);
-  g.press();
   g.run(2);
   assert.deepEqual(g.st().strings, [[[12, 60]], [[12, 60]], [[12, 60], [36, 84]]], 'the cake of this touch goes its own way');
   g.finger([9, 0], 1);
-  g.press();
   g.run(2);
   assert.deepEqual(g.st().strings[0], [[12, 60], [36, 84]], 'bà goes on with the last one');
   g.press();
