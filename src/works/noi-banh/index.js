@@ -273,11 +273,15 @@ export function createNoi(ctx) {
   }
   const askParams = (round) => (round.way ? { n: hours(round.need[0] - Math.floor(run.pos)) } : round.ask.params ?? {});
   const clearMarks = () => { dropAll('mark'); marks = new Set(); };
+  // She says which notch a wrong mark was, counted from the flame (#237: "Em đánh dấu ở nấc bốn."), so that the child can
+  // count again.
+  const sayMark = (n) => say(LINES.marked, { n: { key: `num.${n}` } });
   function runOne(round, k) {
     const part = table.step();
     const fit = fitOf(round, k, run.pos);
     if (!marks.has(k)) drawMark(k, true);
     marks.add(k);
+    if (!run.cards && fit !== 'good' && fit !== 'past') sayMark(k - Math.floor(run.pos));
     if (fit === 'past') {
       say(LINES.past);
       later(0.8, () => clearMarks());
@@ -338,6 +342,7 @@ export function createNoi(ctx) {
     const part = table.step();
     const set = new Set(marks);
     const right = round.need.every((k) => set.has(k)) && set.size === round.need.length;
+    const from = Math.floor(run.pos);
     table.skill(round.skill, right, round.level);
     goTo(round.n, {
       at(n) {
@@ -358,8 +363,9 @@ export function createNoi(ctx) {
         }
         if (set.has(n)) {
           run.flow.to = n;
-          say(LINES.early.water);
-          return 1.2;
+          sayMark(n - from);
+          later(1.6, () => say(LINES.early.water));
+          return 2.8;
         }
         return 0;
       },

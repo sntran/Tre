@@ -341,6 +341,8 @@ const THINGS = {
     const parts = [];
     for (const [i, u] of [x(0) - 0.4, x(N) + 0.4].entries()) parts.push(box(`leg${i}`, u - 0.14, u + 0.14, 0, y + 0.45, -0.2, 0.2, 'wood'));
     if (b > 0) parts.push(box('burnt', x(0), x(b), y - 0.1, y + 0.08, -0.12, 0.12, 'ink'));
+    // The notches that burned stay there, pale and small, so that a child can count from the start of the night (#237).
+    for (let k = 0; k <= N && k <= b; k++) parts.push(box(`old${k}`, x(k) - 0.06, x(k) + 0.06, y - 0.3, y + 0.28, -0.22, 0.22, 'ash'));
     if (b < N) parts.push(box('pole', x(b), x(N), y - 0.28, y + 0.28, -0.3, 0.3, 'paperDeep'));
     for (let k = Math.floor(b) + (b % 1 ? 1 : 0); k <= N; k++) if (k > b) parts.push(box(`k${k}`, x(k) - 0.07, x(k) + 0.07, y - 0.4, y + 0.4, -0.38, 0.38, 'wood'));
     if (b < N) parts.push(box('coal', x(b) - 0.05, x(b) + 0.14, y - 0.3, y + 0.3, -0.32, 0.32, 'vermilion'), box('flame', x(b) - 0.32, x(b) + 0.32, y + 0.2, y + 1.15, -0.32, 0.32, 'vermilion'), box('core', x(b) - 0.18, x(b) + 0.18, y + 0.25, y + 1.6, -0.18, 0.18, 'yellow'));

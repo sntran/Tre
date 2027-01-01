@@ -19,6 +19,30 @@ const FADE_MS = 450;
 const HOLD_MS = 500; // the last view, with the seal, before the fade
 const EASE = 2.5; // the shown progress comes to the real progress at this rate (each second)
 
+// A screen that is there already (the map with the boat, src/ui/voyage.js) is the loading screen of the land that comes:
+// the same { report, finish, … }, and no second picture. text: the element of its line.
+export function loadingHeld(layer, text) {
+  const progress = createLoadProgress({ now: () => performance.now() });
+  progress.shown();
+  const slow = setInterval(() => { if (progress.slow) { text.textContent = t('loading.slow'); clearInterval(slow); } }, 1000);
+  return {
+    painted: Promise.resolve(),
+    report: (step, part = 0) => progress.report(step, part),
+    setProfile() {},
+    get progress() { return progress.progress; },
+    get step() { return progress.step; },
+    get finished() { return progress.finished; },
+    times: () => progress.times(),
+    finish() {
+      if (progress.finished) return;
+      progress.finish();
+      clearInterval(slow);
+      layer.classList.add('out');
+      setTimeout(() => layer.remove(), FADE_MS);
+    },
+  };
+}
+
 // Show the loading screen at once, over the scenes. opts: profile (or null until it loads),
 // practice (the activity of a practice link), map and at (the arrival of a travel), from (the
 // region of the start of a travel). Returns { report(step, part), finish(), setProfile(p), progress }.

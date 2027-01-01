@@ -1207,13 +1207,6 @@
     "spot": {
       "kind": "spot"
     },
-    "post-peg": {
-      "kind": "post-peg"
-    },
-    "post-peg-on": {
-      "kind": "post-peg",
-      "on": true
-    },
     "post-line": {
       "kind": "post-line"
     },

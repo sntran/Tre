@@ -8,6 +8,7 @@ import { createProjection } from '../world/geo.js';
 import { boxOf } from '../core/loading.js';
 import { createVoyage, pointOn } from '../core/voyage.js';
 import { voiceOf } from '../core/voices.js';
+import { loadingHeld } from './loading.js';
 import { drawBase, svgEl as el, SVG_NS } from './worldmap.js';
 import { portraitImage, portraitCanvas, heroLookOf, speakerLookOf } from './portraits.js';
 import { speak, speaking, stop } from './speak.js';
@@ -135,8 +136,14 @@ registerModal('voyage', (ctx, { way } = {}) => new Promise((resolve) => {
     if (s.done) {
       alive = false;
       stop();
-      layer.classList.add('out');
-      setTimeout(() => { layer.remove(); resolve(); }, 300);
+      // The map with the boat is the loading screen of the other land (#237: the child stood beside the king again for some
+      // seconds, and then a second map came with no voice). The boat lies at the landing until the land is drawn.
+      go.remove();
+      face.replaceChildren();
+      text.textContent = t('loading.going', { place: names[1].g.querySelector('text').textContent });
+      (ctx.ui.parentElement ?? document.body).append(layer);
+      ctx.loading = loadingHeld(layer, text);
+      resolve();
       return;
     }
     requestAnimationFrame(tick);

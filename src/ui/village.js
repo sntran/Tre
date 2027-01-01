@@ -15,7 +15,7 @@ import { levelOf } from '../core/growth.js';
 import { MINI, VILLAGE, toMini, miniKind, onMini, villageMapItems } from '../world/minimap.js';
 import { C } from '../render/palette.js';
 import { STEP } from '../core/world/step.js';
-import { nearGround } from '../core/soundplaces.js';
+import { nearGround, underVoice } from '../core/soundplaces.js';
 import { gustsAt, windyOn, dayIndex, mealAt, isTet, rareOn, starOn, puddlesAt } from '../core/world/ambient.js';
 import { rainOf } from '../core/world/systems/sky.js';
 import { framePoints } from '../core/world/raids.js';
@@ -726,7 +726,7 @@ export async function mountVillage(ctx, params = {}) {
         const at = figures.placeOf('hero');
         if (at) heroInSight(at, `npc:${ev.speaker}`);
       }
-      box ??= createDialogueBox(ctx, { next: () => send({ type: 'next' }), choose: (n) => send({ type: 'choose', n }), voice: talkVoice });
+      box ??= createDialogueBox(ctx, { next: () => send({ type: 'next' }), choose: (n) => { endTalk(); send({ type: 'choose', n }); }, voice: talkVoice });
       box.show(ev);
       boxLine = ev;
       return;
@@ -2087,7 +2087,7 @@ export async function mountVillage(ctx, params = {}) {
         return;
       case 'halt': dropInput(); return;
       case 'hud': updateHud(); return;
-      case 'sound': ctx.bus.emit('sound', ev.sound); return;
+      case 'sound': ctx.bus.emit('sound', underVoice(ev.sound, speaking() || Boolean(spoken))); return;
       case 'tapfx': showTap(ev.x, ev.y, ev.h); return;
       case 'nope':
         // A press that cannot do its act now: a short sound and a small shake say "not now", never

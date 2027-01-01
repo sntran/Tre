@@ -11,7 +11,7 @@ import { conditionState } from '../core/game.js';
 import { createRng } from '../core/rng.js';
 import { portraitImage, heroLookOf } from './portraits.js';
 import { C } from '../render/palette.js';
-import { planTravel, applyTravel } from '../world/travel.js';
+import { planTravel, travelOn } from '../world/travel.js';
 import { timeOfDay } from '../core/world/clock.js';
 import { createProjection, regionAreas, placeSeals, goalWay, goalMark, heightBand, mapNames } from '../world/geo.js';
 import { goalOfNow } from '../core/daywork.js';
@@ -428,9 +428,8 @@ registerModal('worldmap', async (ctx, cmd = {}) => {
 
   if (!plan) return;
   // The travel: the road events, one after the other, then the arrival.
-  for (const e of plan.events) await say(ctx, e.textKey);
-  applyTravel(profile, plan);
-  await ctx.save('travel');
-  await say(ctx, 'world.arrive', { hours: plan.hours });
-  await ctx.go('village', { map: plan.entry.map, at: { x: plan.entry.x, y: plan.entry.y }, arrive: true, from: here });
+  await travelOn(profile, plan, {
+    save: () => ctx.save('travel'), say: (key, params) => say(ctx, key, params),
+    go: (to) => ctx.go('village', { map: to.map, at: { x: to.x, y: to.y }, arrive: true, from: here }),
+  });
 });

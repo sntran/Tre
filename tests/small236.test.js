@@ -125,8 +125,8 @@ test('the slingshot says each number one time, and nothing at the longest pull',
   assert.equal(new Set(said.map(([k]) => k)).size, said.length, `each number one time: ${said.map(([k]) => k)}`);
 });
 
-test('the three monkeys come to three posts; from grade 2 a post stands for two presses, from grade 3 for five, with a peg for each press', async () => {
-  const { createRaid, stepRaid, raidLevel, shoot, pressStep, along } = await import('../src/core/world/raids.js');
+test('the three monkeys come to three posts; from grade 2 a post stands for two, from grade 3 for five, and one press is one post (#237)', async () => {
+  const { createRaid, stepRaid, raidLevel, shoot, along, POST_STEP } = await import('../src/core/world/raids.js');
   for (const [grade, per] of [[0, 1], [1, 1], [2, 2], [3, 5], [5, 5]]) {
     for (let seed = 1; seed <= 12; seed++) {
       const raid = createRaid(data.raids, 'monkeys', raidLevel(data.raids, grade), null, [], { stop: 6, every: true, aimHold: true, seed });
@@ -138,11 +138,12 @@ test('the three monkeys come to three posts; from grade 2 a post stands for two 
         const e = raid.enemies.find((x) => x.state === 'walk' && x.on === x.goal && x.goal > 0 && !at.some((y) => y.id === x.id));
         if (!e) continue;
         at.push({ id: e.id, post: e.goal });
-        const presses = e.goal / pressStep(raid);
+        // The answer to question 234: fifteen presses are too many. Never more than four now, at each grade.
+        const presses = e.goal / POST_STEP;
         assert.equal(presses, Math.round(presses));
-        assert.ok(presses <= 15 && Math.abs(along(raid, e) - presses * pressStep(raid)) < 0.1);
+        assert.ok(presses <= 4 && Math.abs(along(raid, e) - presses * POST_STEP) < 0.1);
         raid.reload = 0;
-        shoot(raid, presses * pressStep(raid), pressStep(raid));
+        shoot(raid, presses * POST_STEP, POST_STEP);
       }
       assert.equal(at.length, 3, `three monkeys at grade ${grade}, seed ${seed}`);
       assert.equal(new Set(at.map((x) => x.post)).size, 3, `three posts: ${at.map((x) => x.post)}`);

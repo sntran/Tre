@@ -39,7 +39,7 @@ import { findPath, pathNextTo, createPlaneTileMap, footprint } from './tilemap.j
 import { check } from './conditions.js';
 import { createTriggers } from './triggers.js';
 import { doneSteps, restOf } from './quests.js';
-import { goalOfNow, planDay, doneJob, openJobs, daysOpen, mealOf, longAway } from './daywork.js';
+import { goalOfNow, planDay, doneJob, openJobs, daysOpen, mealOf, longAway, PROMISE_DAYS } from './daywork.js';
 import { isDue } from './review.js';
 import { storyStars } from './stars.js';
 import { timeOfDay, DAY_MINUTES } from './world/clock.js';
@@ -94,7 +94,7 @@ import { plotsOf } from './world/systems/plant.js';
 import { jumpLength, planJump } from './world/jump.js';
 import { MOVE, inputToward } from './world/move.js';
 import { blow, whipScene, bambooScene, farewellScene, forgeScene, dinnerScene, titleScene, titlePlaces, SCENE_IDS, SKIP_AFTER } from './legend.js';
-import { createRaid, raidLevel, raidTools, toolLine, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn, pressStep } from './world/raids.js';
+import { createRaid, raidLevel, raidTools, toolLine, along, AT_POST, KEEP_SIDE, offRoad, raidTally, raidClear, postAt, postOf, anchorAll, freeAnchors, startReturn, POST_STEP } from './world/raids.js';
 import { setupRaid, roadPoint } from './world/systems/raid.js';
 import { lossLevel } from './profile.js';
 import { loadWorld, saveWorld, heroPlace, setHeroPlace } from './world/save.js';
@@ -1618,7 +1618,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return j.kind === 'puzzle' && profile.puzzles?.[id]?.solved === today();
   };
   function startDay({ first = false, back = false } = {}) {
-    profile.days = planDay(dayDefs, { seed: state.seed, day: today(), grade: profile.grade, calling: profile.calling, days: profile.days ?? null, p: dayMastery, due: dayDue, off: Object.keys(dayDefs.jobs).filter(dayGone), back });
+    profile.days = planDay(dayDefs, { seed: state.seed, day: today(), grade: profile.grade, calling: profile.calling, days: profile.days ?? null, p: dayMastery, due: dayDue, off: Object.keys(dayDefs.jobs).filter(dayGone), back, late: longAway(lastPlay, now(), PROMISE_DAYS) });
     dayThings();
     placeEvents();
     emit({ type: 'hud' });
@@ -5410,7 +5410,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The post of the enemy at the count, never the post where he went after it (#194).
     const his = ev.post ?? postOf(raid, front);
     const short = ev.count < (ev.unit > 1 && his ? his : along(raid, front));
-    teach.singles = short && ev.count <= pressStep(raid) ? teach.singles + 1 : 0;
+    teach.singles = short && ev.count <= POST_STEP ? teach.singles + 1 : 0;
     if (teach.sling && !teach.shown && !teach.demo && teach.singles >= 2 && near) {
       // Never in the middle of a count of the child (#166: four presses of a girl of grade 4 went
       // into the example of the fisher): the example waits until the child stops pressing.
@@ -5421,12 +5421,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A count of presses says the count and the post where the stone fell, and that post glows
     // (#166: "Hòn đá rơi trước lính rồi." did not say what to do next; feedback helps when it says
     // where to go next, Hattie and Timperley 2007). A drag that is not at a post: the side only.
-    // Where a post stands for more presses, the count goes with the steps of the road (#236).
-    const n = ev.unit > 1 || raid.per > 1 ? Math.round(ev.count / pressStep(raid)) : 0;
-    const steps = raid.per > 1 && n > 0;
+    // Where a post stands for more, the count is the number of the post (#237: one press is one post).
+    const n = ev.unit > 1 ? Math.round(ev.count / POST_STEP) : 0;
     const fell = n > 0 ? raid.posts.findIndex((q) => Math.abs(q.d - ev.count) <= AT_POST) + 1 : 0;
     const side = short ? 'raid.miss.short' : 'raid.miss.long';
-    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: steps || (fell === n && n > 0) ? `${side}.at` : side, params: { ...raidWords(), n: { key: `num.${n}` }, m: { key: `num.${(raid.posts.findIndex((q) => q.d === his) + 1) * raid.per}` } } });
+    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: fell === n && n > 0 ? `${side}.at` : side, params: { ...raidWords(), n: { key: `num.${n * raid.per}` }, m: { key: `num.${(raid.posts.findIndex((q) => q.d === his) + 1) * raid.per}` } } });
     if (fell > 0) emit({ type: 'glowSeq', ids: [`post:${fell}`] });
     raidMisses += 1;
     if (raidMisses < 2 || !near) return;
@@ -5445,7 +5444,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // time (seconds in the raid), help (the tick when Nghé and the child drive the enemy away) }.
   let raidTeach = { sling: false, singles: 0, demo: null, shown: false, misses: 0, time: 0, help: null };
   const DEMO_PRESS = 0.6; // seconds between two presses of the elder
-  const DEMO_FAST = 0.45; // the same, where a post stands for more presses
   const DEMO_LOOK = 1.2; // seconds of "Xem ông này." before the elder looks for an enemy at a post
   const RAID_HELP_MISSES = 4;
   const RAID_HELP_TIME = 180; // seconds in the raid
@@ -5515,21 +5513,21 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       emit({ type: 'open', screen: 'callout', id: d.coach, textKey: 'raid.demo.at', params: { ...raidWords(), post: { key: `num.${d.k * raid.per}` } } });
       return;
     }
-    const pace = raid.per > 1 ? DEMO_FAST : DEMO_PRESS;
-    const all = d.k * raid.per;
+    const pace = DEMO_PRESS;
+    const all = d.k;
     const due = Math.min(all, Math.floor((d.t - 1.2) / pace) + 1);
     while (d.posts < due) {
       d.posts += 1;
-      emit({ type: 'open', screen: 'callout', id: d.coach, textKey: `num.${d.posts}`, params: {} });
+      emit({ type: 'open', screen: 'callout', id: d.coach, textKey: `num.${d.posts * raid.per}`, params: {} });
       emit({ type: 'pulse', id: 'ring:pull' });
-      const at = d.posts % raid.per ? `peg:${d.posts}` : `post:${d.posts / raid.per}`;
+      const at = `post:${d.posts}`;
       emit({ type: 'pulse', id: at });
       emit({ type: 'glowSeq', ids: [at] });
     }
     const fire = 1.2 + (all - 1) * pace + 1;
     if (!d.fired && d.t >= fire) {
       d.fired = true;
-      order({ act: 'shoot', count: d.k * POST_STEP, unit: pressStep(raid), demo: true });
+      order({ act: 'shoot', count: d.k * POST_STEP, unit: POST_STEP, demo: true });
     }
     if (d.t >= fire + 2.5) {
       emit({ type: 'open', screen: 'callout', id: d.coach, textKey: addressed(d.coach, 'mentor.first.you'), params: {} });
@@ -6153,7 +6151,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Up to grade 1, a raid of the traps has the slingshot only after the first trap is down (#157).
     if (r.slingAfter && !r.usedTools?.includes(r.slingAfter)) return null;
     return { act: 'sling', icon: 'sling', target: 'hero', run: () => {
-      const most = Math.floor(r.sling.max / pressStep(r));
+      const most = Math.floor(r.sling.max / POST_STEP);
       if (!slingPull && r.aimHold && (state.tick - firedTick) * STEP < STILL_COUNTS) slowCount = true;
       // At the longest pull the next press adds nothing, and the wait goes on (#9: with a press each
       // second the stone never flew).
@@ -6161,12 +6159,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       slingPull = { posts: Math.min(most, (slingPull?.posts ?? 0) + 1), t: full ? slingPull.t : 0 };
       // Each press says its count (#166): the last word is the number of the post. A press that adds nothing says
       // nothing (#236: "sáu" came two times).
-      if (!full) emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${slingPull.posts}`, params: {}, hand: true });
+      if (!full) emit({ type: 'open', screen: 'callout', id: 'hero', textKey: `num.${slingPull.posts * r.per}`, params: {}, hand: true });
       // The ring and the post of the pull pulse at each press (#93).
       later.push(() => {
         emit({ type: 'pulse', id: 'ring:pull' });
-        const n = slingPull?.posts ?? 1;
-        emit({ type: 'pulse', id: n % r.per ? `peg:${n}` : `post:${n / r.per}` });
+        emit({ type: 'pulse', id: `post:${slingPull?.posts ?? 1}` });
       });
     } };
   }
@@ -6214,13 +6211,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const count = pullCount();
     slingPull = null;
     firedTick = state.tick;
-    if (count >= 1) shootFromWall(count, pressStep(raidEnt()?.raid));
+    if (count >= 1) shootFromWall(count, POST_STEP);
   }
   // One step of the pull of the button: the stone flies FIRE_WAIT seconds after the last press.
   function stepSling() {
     const r = raidEnt()?.raid;
     // The posts up to the pull light up, and a ring lies on the road at the count.
-    if (r) r.pull = raidTeach.demo ? raidTeach.demo.posts * pressStep(r) : slingPull ? pullCount() : dragPull;
+    if (r) r.pull = raidTeach.demo ? raidTeach.demo.posts * POST_STEP : slingPull ? pullCount() : dragPull;
     if (r) aimAt(r);
     if (!slingPull || screen || busy) return;
     slingPull.t += STEP;
@@ -6326,7 +6323,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // first post is from the wall.
   let slingPull = null;
   let dragPull = 0; // half blocks: the pull of a drag on the hero now
-  const POST_STEP = 5;
   // Two counting paces (COUNT_PACE in src/core/mentoring.js): a child who says each number aloud
   // while pressing is slower than the mentors (#67). For grades K to 2 the wait is longer (#93): a
   // child of six who says "một, hai, ba" aloud and presses at each word can take more than 1.8
@@ -6349,7 +6345,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function pullCount() {
     const r = raidEnt()?.raid;
     if (!slingPull || !r) return 0;
-    return Math.min(r.sling.max, slingPull.posts * pressStep(r));
+    return Math.min(r.sling.max, slingPull.posts * POST_STEP);
   }
 
   // Walks -------------------------------------------------------------------------

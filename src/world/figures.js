@@ -1603,8 +1603,6 @@ export function raidThing(look) {
       for (let i = 0; i < n; i++) parts.push(P(`band${i}`, [0.7, 0.35, 0.7], 'vermilion', [0, 3.9 - i * 0.6, 0]));
       return still(parts, 4.8);
     }
-    // One press between two posts that stand for more (#236): a low peg.
-    case 'post-peg': return still([P('foot', [0.55, 0.12, 0.55], 'wood', [0, 0.06, 0]), P('pole', [0.35, 0.8, 0.35], look.on ? 'diep' : 'wood', [0, 0.4, 0]), P('cap', [0.5, look.on ? 0.35 : 0.2, 0.5], look.on ? 'yellow' : 'ink', [0, 0.9, 0])], 1);
     // The count of the pull on the road: a ring (#55). It is not the arc. It is wide and bright,
     // with ink, so that a ring at the second or third post shows in the frame of a raid on a phone
     // (#93: a child did not see the ring move between the posts).

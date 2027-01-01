@@ -76,6 +76,16 @@ export function planTravel(world, from, to, state, rng, events, cfg = TRAVEL) {
   return { ok: true, to, hours, events: picked, entry: world.entryOf(to), legs: world.travelWay?.(from, to)?.legs ?? [] };
 }
 
+// The whole travel, in its order. The save knows the new place before the first road event (#237: a way is one step for the
+// save), so a child who closes the game on the road wakes up there. save(), say(key, params), go(entry): promises.
+export async function travelOn(profile, plan, { save, say, go }) {
+  applyTravel(profile, plan);
+  await save();
+  for (const e of plan.events) await say(e.textKey);
+  await say('world.arrive', { hours: plan.hours });
+  await go(plan.entry);
+}
+
 // Apply a planned travel to the profile: the clock, the items of the events, and the new place.
 export function applyTravel(profile, plan) {
   addHours(profile.world.clock, plan.hours);

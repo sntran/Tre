@@ -7,7 +7,7 @@ export const HILL_LIEU = 'npc:lang-lieu-hill';
 export const KING = 'npc:hung-king';
 export const COURT = Object.freeze({ frame: 'nghia-linh', at: [30, 34] }); // the mat in the yard of the king
 // The lines of the works that bà says with "bà" and "cháu", and a line of his own for each of them (i18n/).
-const OWN = new Set(['goi.start', 'goi.order.help', 'goi.wait', 'goi.crooked', 'goi.leans', 'goi.next', 'goi.square.miss', 'goi.parts.ask.0', 'goi.parts.ask.1', 'goi.rows.ask', 'goi.square.how', 'goi.parts.how', 'goi.rows.how', 'goi.cover.how', 'goi.blocks.how',
+const OWN = new Set(['goi.start', 'noi.marked', 'goi.order.help', 'goi.wait', 'goi.crooked', 'goi.leans', 'goi.next', 'goi.square.miss', 'goi.parts.ask.0', 'goi.parts.ask.1', 'goi.rows.ask', 'goi.square.how', 'goi.parts.how', 'goi.rows.how', 'goi.cover.how', 'goi.blocks.how',
   'noi.start', 'noi.fire', 'noi.ask.evening', 'noi.ask.night', 'noi.ask.morning', 'noi.ask.water', 'noi.ask.done', 'noi.ask.each', 'noi.ask.hour', 'noi.ask.ten', 'noi.ask.half', 'noi.good.all', 'noi.early.water', 'noi.late.water', 'noi.late.done', 'noi.past', 'noi.help.card', 'noi.how.card',
   'noi.small.owl', 'noi.small.mother.s1', 'noi.small.mother.s2', 'noi.small.mother.s3', 'noi.small.nghe', 'noi.sleep', 'noi.sleeps', 'noi.open', 'noi.taste',
   'cat.open', 'cat.ask.2', 'cat.ask.guests', 'cat.ask.4', 'cat.ask.other', 'cat.ask.eight', 'cat.ask.38', 'cat.help.give', 'cat.help.lay', 'cat.touch', 'cat.follow', 'cat.same', 'cat.over', 'cat.part'].map((k) => `tet.${k}`));

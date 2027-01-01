@@ -10,6 +10,9 @@ import { goalOfNow } from '../src/core/daywork.js';
 import { conditionState } from '../src/core/game.js';
 import { getEntity } from '../src/core/world/state.js';
 import { LANDING } from '../src/stories/lang-lieu/data.js';
+import { planTravel, travelOn } from '../src/world/travel.js';
+import { createRng } from '../src/core/rng.js';
+import { load } from './helpers.js';
 import { village, flagsTo } from './lang-child.js';
 
 const WAYS = [
@@ -68,3 +71,27 @@ test('a save that was closed in the boat home before this repair: the boat goes 
   g.run(4, () => g.box);
   assert.equal(g.box?.textKey, 'dlg.lang.back.n1', 'bà is at the landing');
 });
+
+// The ways of the first story: the country map takes the child to another region, with things that happen on the road.
+for (const [from, to, at, last] of [['giong', 'van-lang', ['phu-dong', 11.5, 28], 'house'], ['van-lang', 'giong', ['du-lau', 27, 45], 'house']]) {
+  test(`the country map, ${from} to ${to}: a game that is closed on the road opens at the new place, with a goal and a star`, async () => {
+    const g = village({ n: 4, clock: 4 * 1440 + 480, flags: flagsTo(last), at });
+    assert.equal(g.s.state.map, from);
+    const plan = planTravel(g.data.world, from, to, conditionState(g.profile), createRng(3), load('data/world/road-events.json').events);
+    assert.ok(plan.ok, plan.reason);
+    const saves = [];
+    const keep = () => { g.s.syncSave(); saves.push(serialize(g.profile, 0)); };
+    await travelOn(g.profile, plan, { save: async () => keep(), say: async () => keep(), go: async () => keep() });
+    assert.ok(saves.length >= 3);
+    for (const text of saves) {
+      const { s, profile } = reopen(text, g.data);
+      const p = getEntity(s.state, 'hero').position;
+      assert.equal(s.state.map, to);
+      assert.ok(Math.hypot(p.x / 2 - plan.entry.x, p.z / 2 - plan.entry.y) < 3, `${p.x / 2}, ${p.z / 2} for ${plan.entry.x}, ${plan.entry.y}`);
+      for (let i = 0; i < 400 && (i < 60 || s.screen); i++) { if (s.screen && i % 20 === 19) s.command({ type: 'next' }); s.step(); s.events(); }
+      assert.ok(goalOfNow(g.data, conditionState(profile)), 'a goal');
+      const stars = storyStars({ data: g.data, profile, state: s.state, session: s, mapData: s.map, groundY: () => 0, top: (id) => (getEntity(s.state, id) ? 3 : null) });
+      assert.ok(stars.some((m) => m.main || m.big), `a star: ${JSON.stringify(stars)}`);
+    }
+  });
+}

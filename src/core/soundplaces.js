@@ -2,6 +2,10 @@
 // Audio (src/sound/places.js plays them). Units: half blocks.
 import { loudness } from './hearing.js';
 
+// A drum that the child beats while somebody speaks is softer, and the words win (#237).
+const BEATS = new Set(['bronze']);
+export const underVoice = (sound, speaking) => (speaking && BEATS.has(sound) ? { name: sound, volume: 0.25 } : sound);
+
 // How far each sound goes: full up to near, nothing from far on.
 export const REACH = Object.freeze({
   river: { near: 6, far: 36 }, frogs: { near: 6, far: 40 }, bamboo: { near: 5, far: 30 },
