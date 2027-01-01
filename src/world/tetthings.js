@@ -246,8 +246,8 @@ const THINGS = {
   // Rice that ran out, and one handful of rice, beans, or meat.
   'gao-do': () => still([[-0.9, -0.3, 0.6], [0, 0, 0.9], [0.8, 0.35, 0.55], [0.35, -0.6, 0.35], [-0.5, 0.6, 0.4], [1.3, -0.2, 0.25]].map(([x, z, s], i) => box(`g${i}`, x - s / 2, x + s / 2, 0, 0.1 + s * 0.16, z - s / 2, z + s / 2, i % 2 ? 'paper' : 'diep')), 0.3),
   nam: (kind = 'rice') => still([box('a', -0.45, 0.45, 0, 0.4, -0.3, 0.3, RAW[kind] ?? 'diep'), box('b', -0.3, 0.3, 0, 0.45, -0.45, 0.45, RAW[kind] ?? 'diep')], 0.5),
-  // A wrapped cake, n units wide, with 0, 2, or 4 strings, neat (0) or crooked (1). A crooked cake leans to one side,
-  // and one string and one leaf are loose, so that a child sees it from far (#228).
+  // A wrapped cake, n units wide, with 0, 2, or 4 strings, neat (0) or crooked (1 to the right as the child sees it, -1 to
+  // the left, #232). A crooked cake leans, and one string and one leaf are loose, so that a child sees it from far (#228).
   goi: (n = 4, ties = 4, crook = 0) => {
     const w = (Number(n) * UNIT) / 2;
     const k = Number(crook) ? 1 : 0;
@@ -261,7 +261,10 @@ const THINGS = {
       if (Number(ties) >= 2) parts.push(k ? tie(`tx${i}`, [-w - 0.06, a - slip * 0.6], [w + 0.06, a + slip * 0.6]) : box(`tx${i}`, -w - 0.06, w + 0.06, -0.01, h + 0.07, a - 0.08, a + 0.08, 'yellowPale'));
       if (Number(ties) >= 4) parts.push(k ? tie(`tz${i}`, [a + slip * 0.5, -w - 0.06], [a - slip * 0.5, w + 0.06]) : box(`tz${i}`, a - 0.08, a + 0.08, -0.01, h + 0.08, -w - 0.06, w + 0.06, 'yellowPale'));
     }
-    return still(parts, h, { hold: 'front', ...(k ? { skew: LEAN } : {}) });
+    // A cake that leans to the left is the other one in a mirror.
+    const left = Number(crook) < 0;
+    const all = left ? parts.map((q) => ({ ...q, at: [q.at[2], q.at[1], q.at[0]], size: q.turn ? q.size : [q.size[2], q.size[1], q.size[0]], ...(q.turn ? { turn: Math.PI / 2 - q.turn } : {}) })) : parts;
+    return still(all, h, { hold: 'front', ...(k ? { skew: left ? [LEAN[1], LEAN[0]] : LEAN } : {}) });
   },
   'banh-tet': () => {
     const parts = [box('long', -2, 2, 0.12, 1.08, -0.6, 0.6, 'green'), box('longB', -2, 2, 0, 1.2, -0.42, 0.42, 'green'), box('ends', -2.12, 2.12, 0.25, 0.95, -0.4, 0.4, 'greenDeep')];

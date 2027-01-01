@@ -55,7 +55,12 @@ export const LIEU_THINGS = {
     return still(parts, 0.1);
   },
   // A sack of rice, open at the top. Each one has a string of its own color.
-  'bao-gao': (i = 0) => still([box('sack', -0.72, 0.72, 0, 1.25, -0.6, 0.6, BAG[Number(i) % 3]), box('belly', -0.84, 0.84, 0.12, 0.85, -0.72, 0.72, BAG[Number(i) % 3]), box('rim', -0.66, 0.66, 1.2, 1.45, -0.55, 0.55, BAG[Number(i) % 3]), box('rice', -0.5, 0.5, 1.42, 1.56, -0.4, 0.4, 'diep'), box('string', -0.76, 0.76, 1.02, 1.16, -0.64, 0.64, ['vermilion', 'indigo', 'yellow'][Number(i) % 3])], 1.6),
+  // size: 0 a small sack, 1, or 2 a large one. A large sack is not the better one (#232).
+  'bao-gao': (i = 0, size = 1) => {
+    const k = [0.78, 0.94, 1.08][Number(size)];
+    const parts = [box('sack', -0.72, 0.72, 0, 1.25, -0.6, 0.6, BAG[Number(i) % 3]), box('belly', -0.84, 0.84, 0.12, 0.85, -0.72, 0.72, BAG[Number(i) % 3]), box('rim', -0.66, 0.66, 1.2, 1.45, -0.55, 0.55, BAG[Number(i) % 3]), box('rice', -0.5, 0.5, 1.42, 1.56, -0.4, 0.4, 'diep'), box('string', -0.76, 0.76, 1.02, 1.16, -0.64, 0.64, ['vermilion', 'indigo', 'yellow'][Number(i) % 3])];
+    return still(parts.map((q) => ({ ...q, size: q.size.map((x) => x * k), at: q.at.map((x) => x * k) })), 1.6 * k);
+  },
   // What one grain of a row stands for: one grain, two short lines, and a small heap of so many grains.
   'hat-key': (n = 5) => {
     const k = Number(n);
