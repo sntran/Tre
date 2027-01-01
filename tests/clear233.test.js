@@ -113,7 +113,7 @@ test('Sóng swims around the boat of the story, and never through it', async () 
 
 test('a post beside the right place goes to the right place, and each other post stays where the child chose it', () => {
   // The space is 4, and the row is 16 long.
-  for (const [row, at, want] of [[[4], 7, 8], [[4], 9, 8], [[4], 8, 8], [[4], 11, 11], [[4, 8, 12], 15, 16], [[4, 10], 6, 7], [[4, 10], 8, 7]]) assert.equal(nearSlot([0, ...row], at, 4, 16), want, `row ${row}, post at ${at}`);
+  for (const [row, at, want] of [[[4], 7, 8], [[4], 9, 8], [[4], 8, 8], [[4], 11, 11], [[4, 8, 12], 15, 16], [[4, 10], 6, 7], [[4, 10], 8, 7], [[4], 3, 3], [[4], 1, 1]]) assert.equal(nearSlot([0, ...row], at, 4, 16), want, `row ${row}, post at ${at}`);
   // A child who only presses stands at the last post: the next point is still too near.
   for (const space of [3, 4]) assert.ok(tightSlot([0, space], nearSlot([0, space], space + 1, space, space * 4), space, space * 4), 'a press alone does not show the space');
 });

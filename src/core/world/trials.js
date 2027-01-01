@@ -187,11 +187,13 @@ export function allowedSlots(slots, length, space) {
 
 // The point where a stake goes that the child puts beside the right one (#233): one half block beside one space after
 // the stake before it, or beside the middle of a gap that one stake fills, the stake goes to that point. Each other
-// point stays as the child chose it, so presses alone do not show the space (#63).
+// point stays as the child chose it, so presses alone do not show the space (#63): a gap that is one space or less needs
+// no stake, and the help does nothing there.
 export function nearSlot(slots, slot, space, length) {
   const at = [0, ...slots];
   const lo = Math.max(...at.filter((x) => x < slot));
   const hi = Math.min(...at.filter((x) => x > slot));
+  if (hi - lo <= space) return slot;
   const right = hi < lo + 2 * space ? Math.round((lo + hi) / 2) : Math.min(lo + space, length);
   return Math.abs(slot - right) === 1 && !at.includes(right) && !tightSlot(slots, right, space, length) ? right : slot;
 }
