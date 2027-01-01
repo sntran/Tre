@@ -213,7 +213,8 @@ export function createOffer(ctx) {
     put('gift', tetKey('thoc-giong'), ...AT.host, { up: 1 });
     fly('gift', ...AT.gift, { t: 0.8, up: 0.1, arc: 1.8, then: () => hand('gift', 'gift', AT.gift, { id: 'hero', at: AT.child }, 'lang.choice.gift.ask', () => {
       table.sound('pickup');
-      fly('gift', ...AT.child, { t: 0.6, up: 1.4, arc: 1.4, then: () => table.drop('gift') });
+      // Before the knees of the child, and never before the face (#236).
+      fly('gift', AT.child[0] + 2.2, AT.child[1] + 1.6, { t: 0.6, up: 0.1, arc: 0.6 });
       cheer('hero', 2);
       say('lang.choice.end');
       after(3, () => { const { done } = run; ctx.keep(KEEP, { part: 0 }); end(); done?.(); });

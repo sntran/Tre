@@ -133,7 +133,8 @@ for (const [turn, grade] of [[0, 0], [1, 1], [2, 3], [3, 5]]) {
 
 test('the open cake alone fills 60 % of the short side of a phone and of a tablet', async () => {
   let n = 0;
-  await playHand('cat-banh', 1, { look: (s, e) => {
+  // One touch lays a string now (#236), so one play shows the open cake only for a short time: four plays.
+  for (const grade of [1, 3]) for (const way of ['press', 'pull']) await playHand('cat-banh', grade, { way, look: (s, e) => {
     const cake = getEntity(s.state, 'cat-banh:cake0');
     if (e || !cake || !s.matView()) return;
     n += 1;
