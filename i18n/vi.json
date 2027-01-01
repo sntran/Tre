@@ -2210,6 +2210,7 @@
   "healer.home.tiato": "Bó tía tô về luống tía tô.",
   "healer.home.rauma": "Bó rau má về luống rau má.",
   "healer.model.leaf": "Một gói là một thang.",
+  "healer.empty": "Giỏ chưa có bó {herb} nào cháu ạ.",
   "healer.need.doses": "Bà cần {k} thang.",
   "healer.dose.like": "Một thang như gói này.",
   "healer.rows": "Mỗi hàng có sáu chỗ.",

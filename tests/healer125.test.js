@@ -43,8 +43,9 @@ async function atHealer(grade = 4) {
 
 test('a talk that starts at the well walks to the beds first, and each thing that a line names is on the screen of a phone', async () => {
   let session = null;
-  // 11:40: the healer is at the well, away from her beds.
-  await runHeadless({ name: 'healer-125', profile: { name: 'Vy', grade: 4, lang: 'vi', seed: 7, flags: { 'intro.seen': true, 'prologue.started': true } }, clock: 700, at: ['phu-dong', 33, 44], steps: [{ wait: 30 }] }, { onSession: (x) => { session = x; } });
+  // 11:40: the healer is at the well, away from her beds. The child starts far from her: since #237 a person with a star
+  // waits for a child who is near, and does not go to the well.
+  await runHeadless({ name: 'healer-125', profile: { name: 'Vy', grade: 4, lang: 'vi', seed: 7, flags: { 'intro.seen': true, 'prologue.started': true } }, clock: 700, at: ['phu-dong', 11.5, 28], steps: [{ wait: 30 }] }, { onSession: (x) => { session = x; } });
   const h = tools(session);
   const healer = getEntity(session.state, 'npc:healer');
   const hero = getEntity(session.state, 'hero');

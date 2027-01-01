@@ -3114,7 +3114,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The lines of a talk that come during the work, each one at the moment when it helps (#216: five or six boxes
   // came before the first act, "So much talk"). during: [{ on, n, zone, grade, textKey, names }] in the talk. on:
-  // 'put' (the n-th thing on a zone), 'kind' (a second kind of leaf is in the basket, and the healer said its count),
+  // 'put' (the n-th thing on a zone), 'kind' (each kind of leaf is in the basket, and the healer said the count),
   // 'skill' (the n-th try), or 'hold' (the first thing in the hands).
   // grade: { min, max }.
   let laterLines = null;
@@ -3139,17 +3139,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
   }
-  // First the count, then the next step (#236: "Xong thì cháu chạm vào bà" came after two bunches of three). With a
-  // second kind in the basket the child is done with the first one, and the line does not say if its number is right.
+  // First the count, then the next step (#236: "Xong thì cháu chạm vào bà" came after two bunches of three). It
+  // comes when each kind has a bunch (#237: after two of three kinds the child gave the basket, and the leaves came out),
+  // and it does not say if a number is right.
   const KIND_WAIT = 2; // seconds after the count
-  const ONE_KIND = 5; // bunches of one kind: more than most baskets want, so the child needs the next step
+  const ONE_KIND = 5; // bunches of one kind and another part is empty: she says which one, and never "done"
   let kindAt = 0;
   function stepLater() {
     if (!laterLines?.left.length || screen || busy) return;
     if (holding()) laterLine('hold');
     if (kindAt && state.tick >= kindAt) {
       kindAt = 0;
-      laterLine('kind', { zone: 'basket' });
+      const empty = emptyPart();
+      if (empty) sayEmpty(empty);
+      else laterLine('kind', { zone: 'basket' });
     }
   }
   // The scene of a talk (scene: { up, beside }, #113: "Gióng talks!! … But Gióng is not here with
@@ -7335,7 +7338,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (what === 'put') {
       const n = basketCount(kind.slice(5));
       emit({ type: 'open', screen: 'callout', id: healer.id, textKey: oneKey('healer.count.kind', n), params: { n: { key: `num.${Math.min(150, n)}` }, herb: { key: `herb.name.${kind.slice(5)}` } } });
-      if ((basketKinds() === 2 || n >= ONE_KIND) && laterLines?.left.some((x) => x.on === 'kind')) kindAt ||= state.tick + Math.round(KIND_WAIT / STEP);
+      if ((!emptyPart() || n === ONE_KIND) && laterLines?.left.some((x) => x.on === 'kind')) kindAt ||= state.tick + Math.round(KIND_WAIT / STEP);
       // After three counts in a row, she also says the whole basket when it holds more than one kind
       // (#9: now each press puts a bunch, and the child hears only counts; the whole basket is what the
       // child compares with the recipe).
@@ -7354,6 +7357,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The bunches of a kind in the basket of the healer now.
   const basketCount = (k) => (zoneOf('basket')?.zone.items ?? []).filter((id) => getEntity(state, id)?.item.kind === `herb-${k}`).length;
   const basketKinds = () => (zoneOf('basket')?.zone.kinds ?? []).filter((k) => basketCount(k) > 0).length;
+  // The first kind with no bunch in the basket, or null.
+  const emptyPart = () => (zoneOf('basket')?.zone.kinds ?? []).find((k) => basketCount(k) === 0) ?? null;
+  function sayEmpty(k) {
+    const healer = getEntity(state, 'npc:healer');
+    if (!healer || healer.hidden) return;
+    emit({ type: 'open', screen: 'callout', id: healer.id, textKey: 'healer.empty', params: { herb: { key: `herb.name.${k}` } } });
+    const sign = getEntity(state, `sign:healer:basket-${k}`);
+    if (sign) healer.gesture = { act: 'point', x: sign.position.x, z: sign.position.z, t: 2.4 };
+    setCue([sign?.id, `sign:healer:bed-${k}`].filter((id) => id && getEntity(state, id)));
+  }
   // A tap on the basket says the count of each kind (#160). inIt: only the kinds that are in the basket.
   function basketSay(inIt = false) {
     const z = zoneOf('basket')?.zone;

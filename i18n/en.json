@@ -2210,6 +2210,7 @@
   "healer.home.tiato": "The perilla goes back to its bed.",
   "healer.home.rauma": "The pennywort goes back to its bed.",
   "healer.model.leaf": "One packet is one dose.",
+  "healer.empty": "There is no {herb} in the basket yet.",
   "healer.need.doses": "I need {k} doses.",
   "healer.dose.like": "One dose is like this packet.",
   "healer.rows": "Each row has six places.",

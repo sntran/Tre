@@ -1813,6 +1813,20 @@ function act(world, e, want, env) {
     const need = basket.zone.need ?? task.each;
     const want = (k) => (typeof need === 'number' ? need : need[k]);
     const result = basketResult(counts, basket.zone.kinds, need);
+    // A part of the basket is empty: the child is not done yet, and this is no count (#237: the bunches came out after two
+    // of three kinds, "NOOO my leaves are out of the basket!"). Each bunch stays in, and she points at the empty part.
+    const empty = basket.zone.kinds.find((k) => want(k) > 0 && !counts[k]);
+    if (empty) {
+      tz.zone.fails += 1;
+      const sign = getEntity(world, `sign:healer:basket-${empty}`);
+      const p = sign?.position ?? basket.position;
+      if (healer) {
+        healer.gesture = { act: 'point', x: p.x, z: p.z, t: 3 };
+        say(world, 'call', healer.id, { key: 'healer.empty', params: { herb: { key: `herb.name.${empty}` } } });
+      }
+      world.events.push({ type: 'glowThings', ids: [sign?.id, `sign:healer:bed-${empty}`, `zone:bed-${empty}`].filter((id) => id && getEntity(world, id)) });
+      return;
+    }
     commit(world, tz, task, { solved: result.solved, parts: basket.zone.kinds.map((k) => counts[k] ?? 0), target: basket.zone.kinds.reduce((a, k) => a + want(k), 0) });
     if (result.solved) {
       for (const id of basket.zone.items) removeEntity(world, id);

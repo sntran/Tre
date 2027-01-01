@@ -142,7 +142,8 @@ test('a press next to her while she lays out the doses never puts them back befo
 test('at 390 × 844, while a line names a packet, the view of the work shows a pack of the model at least 60 points wide (#189: no close view)', async () => {
   const h = await atHealer(4);
   // A wave: the help of the level names the packet ("Một thang như gói này.").
-  for (const k of ['ngai', 'tiato']) h.put(k);
+  // One bunch of each kind: since #237 a basket with an empty part is no try, and she names the kind that is missing.
+  for (const k of ['ngai', 'tiato', 'rauma']) h.put(k);
   h.session.command({ type: 'tap', target: { person: 'npc:healer' } });
   h.run(4);
   h.press(20);

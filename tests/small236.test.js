@@ -244,6 +244,10 @@ test('the healer: first the count, then the next step, and not in the middle of 
   bunch('ngai');
   bunch('tiato');
   g.run(3);
+  // Since #237 also not after the second kind of three: a child gave the basket, and one part was empty.
+  assert.ok(!told(), 'no next step while one kind is missing');
+  bunch('rauma');
+  g.run(3);
   const count = g.events.filter((e) => /^healer\.count\.kind/.test(e.textKey ?? '')).at(-1);
   assert.ok(told() && told().tick > count.tick, 'the count comes first');
 });

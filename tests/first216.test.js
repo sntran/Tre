@@ -99,9 +99,12 @@ for (const kind of ['smith', 'healer', 'woodcutter', 'fisher']) {
 }
 
 test('the other lines come during the work, one time each, at the moment when they help', async () => {
-  // The healer: how to give the basket, when leaves lie in it.
-  const healer = (await helper('healer', 0)).lines.filter((l) => l.key === 'dlg.healer.trial.n5');
-  assert.deepEqual(healer, [{ key: 'dlg.healer.trial.n5', acted: true }]);
+  // The healer: how to give the basket, when each part of it has leaves (#237: it came after two of three kinds). Here the
+  // button alone takes only one kind: she says which part is empty, one time, and never "done". tests/small236.test.js has
+  // the basket with each kind.
+  const healer = (await helper('healer', 0)).lines;
+  assert.deepEqual(healer.filter((l) => l.key === 'healer.empty'), [{ key: 'healer.empty', acted: true }]);
+  assert.ok(!healer.some((l) => l.key === 'dlg.healer.trial.n5'), 'the basket is not done');
   // The fisher from grade 3: the trip of the boat, when a stake lies in it.
   const fisher = (await helper('fisher', 3)).lines.filter((l) => l.key.startsWith('dlg.fisher.trial.n5'));
   assert.deepEqual(fisher, [{ key: 'dlg.fisher.trial.n5.boat', acted: true }]);
