@@ -6742,7 +6742,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The second touch on a person beside the hero is the talk (#237: a child of K touched bà again and again beside a
     // pile of bricks; the button had the bricks, and nothing answered). The first one walks there and shows the button.
     // In the row of the helpers a touch is the question to that person already (callingSay).
-    if (tries === PERSON_FOLLOW && !done && !callingOpen() && chosen?.id === person.entity && !walking()) {
+    // While the person shows the work, the first touch asks already: the help comes right after the show (#64).
+    const shows = Boolean(getEntity(state, `script:${mentoring.taskOfPerson(person.entity)}`));
+    if (tries === PERSON_FOLLOW && !done && !callingOpen() && (chosen?.id === person.entity || shows) && !walking()) {
+      chosen = { id: person.entity, along: null };
       const q = personNow(person);
       const talk = Math.hypot(q.x - heroCell().x, q.y - heroCell().y) <= PERSON_NEAR && candidates().find((c) => c.act === 'talk' && c.target === person.entity);
       if (talk) return talk.run();
@@ -8119,9 +8122,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // While the task of the person is open, a talk is a call for help: it needs a tap on the
       // person. A press with no tap does the work (#54).
       else if (task && !tapped) continue;
-      // While the person shows the work, a talk asks for nothing new, so the button offers none (#237: after two wrong cuts,
-      // each press during the show of the woodcutter asked for help).
-      else if (task && getEntity(state, `script:${task}`)) continue;
       // Next to bà lang while her trial is open, the button gives the basket, never the talk (#144:
       // a press of the talk put back the doses that she laid out); the wave is the help. Only a tap of
       // the child on her with an empty basket, while she lays out nothing, still asks her.
@@ -8681,6 +8681,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   let wayTalk = null; // the person of the way with whom the child talks from the back of Nghé
   const getOff = () => worldCommand(state, { type: 'ride', id: 'hero' });
   function action() {
+    // While the person shows the work, one talk asks for help, and the next ones ask for nothing new (#237: after two wrong
+    // cuts, each press during the show of the woodcutter asked for help). Then the button waits, and never offers another
+    // thing than the circle marks. The help comes after the show.
+    const shows = chosen && getEntity(state, chosen.id)?.person && mentoring.taskOfPerson(chosen.id);
+    if (shows && (chosen.guide || mentoring.asked(shows)) && getEntity(state, `script:${shows}`)) return null;
     const h = hero();
     if (screen || busy || h.fall || growing || legend) return null;
     if (raidOn()) return raidAction();
@@ -8773,10 +8778,6 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Only to the work of the task whose area the hero is in: never to another task, or back
     // across the village (#66: a press walked the child from the fisher to the bridge, and from the
     // smith back to the healer).
-    // The child chose the person, or the person is the next thing of the way, and the person still shows the work (#237): the
-    // button waits, and never offers another thing than the circle marks.
-    const shows = chosen && getEntity(state, chosen.id)?.person && mentoring.taskOfPerson(chosen.id);
-    if (shows && getEntity(state, `script:${shows}`)) return null;
     // The next thing of the way (stepGuide) is out of reach: the press walks to it.
     if (chosen?.guide && !getEntity(state, chosen.id)) chosen = null; // the thing is gone (a cut culm)
     if (chosen?.guide && !tappedNear) {
@@ -9094,7 +9095,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const key = workHere();
     if (!key || !mentoring.showing(key)) return false;
     const who = data.mentors?.mentors?.[key]?.person;
-    if (who && getEntity(state, who) && !getEntity(state, who).hidden) emit({ type: 'open', screen: 'callout', id: who, textKey: addressed(who, 'mentor.wait.show'), params: {} });
+    // A child who asked already during the show gets the help as the answer, and not this line before it.
+    if (who && getEntity(state, who) && !getEntity(state, who).hidden && !mentoring.asked(key)) emit({ type: 'open', screen: 'callout', id: who, textKey: addressed(who, 'mentor.wait.show'), params: {} });
     nope(id, 'show');
     return true;
   }
