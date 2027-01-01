@@ -138,9 +138,13 @@ test('the healer: after a wrong give, she counts each row before any other help'
   assert.ok(none.includes('healer.empty') && !none.some((l) => /^num\./.test(l)), `an herb that is not there: ${none.join(' ')}`);
   assert.equal(held(), had, 'the bunches stay');
   for (let k = 0; k < 2; k++) {
-    // Each herb is there, and the number of one is wrong: the count of the rows.
+    // Each herb is there, and a number is wrong: the count of the rows. In the second try the child takes the extra out,
+    // as she says, and the other herbs are still too few.
     if (!k) for (const bed of beds.filter((b) => b !== 'zone:bed-ngai')) pick(bed, 1);
-    else for (const bed of beds) pick(bed, bed === 'zone:bed-ngai' ? 3 : 1);
+    else {
+      for (let i = 0; i < 6 && session.action()?.act === 'take'; i++) press(session, 1);
+      assert.ok(held() < had, 'the extra goes back to its bed');
+    }
     run(session, 4); // "touch me when it is done" comes with the last herb, before the give
     tapAndPress(session, { person: 'npc:healer' });
     const lines = linesOf(session, 'npc:healer', 30);

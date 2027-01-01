@@ -10,6 +10,7 @@ import { inputToward } from '../move.js';
 export const ROUTE = Object.freeze({ reach: 0.6, stuck: 0.6, runAfter: 10, clear: 2.5, place: 0.5, placeFor: 1.5 }); // half blocks, seconds, points, half blocks, half blocks, seconds
 const SLIDE = 0.95; // half blocks: the margin of a box of a thing of a task for the walk around it (the walker's radius)
 const BODY = 0.85; // half blocks: a little less than the radius of the walker, who can touch a box
+const GRAZE = 0.1; // half blocks: a point beside the box, a little in its margin
 const TURN = 0.2; // seconds: a walker who stands still so long at a box looks for the open side
 
 export function route(world, dt) {
@@ -133,6 +134,10 @@ function slide(world, e, way, next) {
     const side = p.x <= x0 ? 'west' : p.x >= x1 ? 'east' : p.z <= z0 ? 'north' : 'south';
     const [at, to, c0, c1] = side === 'west' || side === 'east' ? [p.z, next.z, z0, z1] : [p.x, next.x, x0, x1];
     const go = (d) => (side === 'west' || side === 'east' ? { dx: 0, dz: d } : { dx: d, dz: 0 });
+    // The next point is at the same side, beside the box: along the side to it, and not to a corner (#237: the hero went
+    // to and fro at the corner of a bed of herbs, the walk to the healer stopped there, and the press was lost).
+    const same = { west: next.x <= x0 + GRAZE, east: next.x >= x1 - GRAZE, north: next.z <= z0 + GRAZE, south: next.z >= z1 - GRAZE }[side];
+    if (same && to > c0 && to < c1 && !r.turn) return go(Math.sign(to - at) || 1);
     const corner = Math.abs(to - c0) + Math.abs(at - c0) < Math.abs(to - c1) + Math.abs(at - c1) ? c0 - 0.3 : c1 + 0.3;
     const near = Math.sign(corner - at) || 1;
     if (r.still > TURN && !r.turn) r.turn = { id: s.id, side, d: closed(s, go(near).dx, go(near).dz) ? -near : near };
