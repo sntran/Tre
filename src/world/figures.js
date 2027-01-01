@@ -724,6 +724,7 @@ export function thingLook(key) {
   if (m) return { kind: 'seedlings', n: Number(m[1]), stage: m[2] };
   m = /^(bundle|bunch)-(\d+)$/.exec(k);
   if (m) return { kind: `seed-${m[1]}`, n: Number(m[2]) };
+  if (k === 'fish-sign') return { kind: 'fish', sign: true };
   if (k === 'plot-stake') return { kind: 'plot-stake' };
   // The hole of a cart with a pit for each stone (#191), and a ditch with its water at a level of 0
   // to 4.
@@ -1759,7 +1760,11 @@ export function figureOf(look, detail = 'fine') {
   }
   if (look.kind === 'serpent') return serpent(look);
   if (look.kind === 'chicken') return fine ? chickenFine(look) : chicken(look);
-  if (look.kind === 'fish') return fine ? fishFine() : fish();
+  if (look.kind === 'fish') {
+    const f = fine ? fishFine() : fish();
+    // The fish of a sign is large and red, so that a child sees it on a phone (#233).
+    return look.sign ? { ...f, scale: f.scale * 2, parts: f.parts.map((q) => (/^ash/.test(q.color) ? { ...q, color: 'vermilion' } : q)) } : f;
+  }
   if (look.kind === 'buffalo') return fine ? buffaloFine() : buffalo();
   if (look.kind === 'dog') return fine ? dogFine() : dog();
   if (look.kind === 'pot') return pot(Boolean(look.broken));

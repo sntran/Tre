@@ -2458,7 +2458,7 @@ function tickGap(world, tz, dt) {
   const k = (g.swim % GAP_SWIM) / GAP_SWIM;
   const position = { x: g.mid.x, y: frame.position.y, z: g.mid.z - 2 + 6 * k, facing: 0 };
   if (fish) fish.position = position;
-  else addEntity(world, { id: 'fish:gap', keep: false, position, look: 'fish' });
+  else addEntity(world, { id: 'fish:gap', keep: false, position, look: 'fish-sign' });
 }
 
 // The row that the fisher praises has equal gaps (#233): he moves its stakes a little, in view.

@@ -7895,7 +7895,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The person of a riddle that is told: the riddle again only after a tap on the person (#182:
       // the presses at the landing said the riddle again and again).
       else if (q.kind === 'puzzle' && puzzles.here() && !tapped) continue;
-      else if (tapped || q.kind !== 'npc' || dayTalk(q.ref) || !heard.has(pickTalk(data.npcs.npcs[q.ref] ?? {}, profile))) add({ ...base, act: 'talk', icon: 'talk', rank: goalPeople.has(q.ref) && !begun ? -1 : 3, run: () => interact({ kind: q.kind, id: q.ref }, q) }, REACH + 3);
+      // A person of a story that waits asks again: a child who said "later" finds the way back with the button (#233).
+      else if (tapped || q.kind !== 'npc' || dayTalk(q.ref) || (goalNow?.quest.beside && goalPeople.has(q.ref)) || !heard.has(pickTalk(data.npcs.npcs[q.ref] ?? {}, profile))) add({ ...base, act: 'talk', icon: 'talk', rank: goalPeople.has(q.ref) && !begun ? -1 : 3, run: () => interact({ kind: q.kind, id: q.ref }, q) }, REACH + 3);
     }
     if (!held) {
       // The fast hands (#206): after the child did one group right, one press does the next whole group (a

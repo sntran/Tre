@@ -55,7 +55,7 @@ const FEAST_AT = Object.freeze({ 'lang-lieu-hill': [4.4, 1.6], ...FEAST_PLACES }
 // Where they stand: cells of the frame of a place.
 export const PLACES = Object.freeze([
   // The boat to the land of the story has a landing of its own (#233): it stood in the fence of the fisherman before.
-  { map: 'phu-dong', id: 'lang-lieu-boat', x: 70.4, y: 64.4 }, { map: 'phu-dong', id: 'boatman', x: 73.4, y: 65.2 },
+  { map: 'phu-dong', id: 'lang-lieu-boat', x: 70.6, y: 65 }, { map: 'phu-dong', id: 'boatman', x: 75.6, y: 64.8 },
   { map: 'du-lau', id: 'lang-lieu', x: 14.5, y: 23.5 }, { map: 'du-lau', id: 'boatman-lieu', x: 37.4, y: 44.6 },
   { map: 'nghia-linh', id: 'king-guard', x: 24.5, y: 37 },
   ...Object.entries(FEAST_AT).map(([id, at]) => ({ map: 'nghia-linh', id, ...yardAt(...at), face: Math.PI / 4 })),
@@ -68,7 +68,7 @@ const FLOAT = 1.2; // half blocks over the bed of the river, as each ferry
 export const PADDY = Object.freeze({ x: 13, y: 41.3 }); // in the paddy of bà, beside the dike
 export const THINGS = Object.freeze([
   { map: 'phu-dong', id: 'lang:boat', look: 'ferry', x: 74, y: 67.4, facing: Math.PI / 2, up: FLOAT, when: { flags: ['lang.guest'] } },
-  { map: 'phu-dong', id: 'lang:bench', look: 'bamboo-bench', x: 76.4, y: 64, facing: 0, when: { flags: ['lang.guest'] } },
+  { map: 'phu-dong', id: 'lang:bench', look: 'bamboo-bench', x: 73.4, y: 63.8, facing: 0, when: { flags: ['lang.guest'] } },
   { map: 'du-lau', id: 'lang:boat', look: 'ferry', x: 28.6, y: 47.4, facing: Math.PI / 2, up: FLOAT },
   ...[[-4.2, 1], [4, 0], [7.8, 2]].map(([u, dish], i) => ({ map: 'nghia-linh', id: `lang:dish${i}`, look: `tet:tiec:${dish}`, ...yardAt(u, -11), facing: Math.PI / 4, when: FEAST })),
   ...[-7.4, 7.4].map((u, i) => ({ map: 'nghia-linh', id: `lang:flag${i}`, look: 'tet:co-hoi', ...yardAt(u, -19.5), facing: Math.PI / 4, when: FEAST })),
@@ -149,4 +149,4 @@ export const WAY = Object.freeze({
   tet: { from: 'du-lau', to: 'phu-dong', leaves: true, events: [{ at: 0.3, key: 'lang.way.back', who: 'boatman' }] },
 });
 // Where the child gets off the boat: { map, x, y } (cells of the frame): some steps from the boatman, who covered the child.
-export const LANDING = Object.freeze({ there: ['du-lau', 34, 43], home: ['phu-dong', 70.6, 64] });
+export const LANDING = Object.freeze({ there: ['du-lau', 34, 43], home: ['phu-dong', 73, 65] });
