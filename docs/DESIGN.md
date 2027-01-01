@@ -79,6 +79,16 @@ Tre is one living isometric world. The child walks, builds, and defends in the s
 
 **What a person says is in the picture.** When a person says "this one" or "here", the red circle is there. When a person says that there is a gap, that a cake leans, or that everybody is here, the child can see it. A child who looks and does not see it learns that the voice is not to be trusted (#227, #228). And what the child got stays in view as long as the moment lasts: guests, gifts, and a small duck (#229).
 
+**What the game counts, the picture shows.** A thing lies where the child let it go, and a count is the count of the things that one can see. A child of five pulled grains of rice into a row. The game counted three, and one lay there. He said: "He said BA! But I see ONE." The machine was right about its own numbers, and the child was right about the world. Only the second one counts (#231). The same holds for "equal": when pieces of other shapes have the same size, the game puts them together and shows it.
+
+**Nothing chooses for the child.** Before a choice no ring, no light, and no button points at one thing. A press with no choice asks the question again and does nothing else. When there is only one thing to do, the first touch does it. A big button that always knows the next step makes each work into one button: "I just press press press." And no rule of thumb may win: among the wrong things, one is too small and one is too large (#232).
+
+**A result belongs to the act just before it.** When a cake leans after a pull, it leans because of this pull, and a pull to the other side makes it straight. A result that comes from a mistake some minutes before looks like bad luck, and a child then blames the hand that did it well (#232).
+
+**A new story leaves the old places alone.** A boat, a guest, or a bench of a new story never stands where a child works in an older one, and the story that waits is the first one that bà names in the morning (#233).
+
+**A story keeps its promise.** What the people say again and again must come: a story that says "home for Tết" ends on the morning of Tết, and a page of its own says that it is over (#235).
+
 **The voxel print style** (the rules that make blocks look like a woodblock print, not like Minecraft):
 
 - **Blocks where the child counts, curves where the world flows.** Four tiers. Full blocks: the ground, dikes, walls, planks, stakes, anything placed or counted; the grid is the math. Half blocks: houses, fences, furniture, the things of the village. Quarter blocks: the figures and the small props the child handles. Smooth meshes in the flat tones with ink at the silhouette, as the roofs are: everything living and round (tree crowns, bamboo, banana leaves, haystacks, lotus, smoke, clouds, water). Rocks stay blocky. People are about as tall as the posts under a house.
@@ -695,7 +705,7 @@ The first public release is not one story. It is one time: the sixth Hùng King 
 | Story | The child helps | The math | State |
 | --- | --- | --- | --- |
 | Thánh Gióng | a village before a war | counting, groups, the four operations, first fractions | built |
-| Lang Liêu and the bánh chưng ([plan](BANHCHUNG.md)) | a prince whom nobody helps | shapes, measures, time, data, fractions | next; the Tết part is live on 30 January 2027 |
+| Lang Liêu and the bánh chưng ([plan](BANHCHUNG.md)) | a prince whom nobody helps | shapes, measures, time, data, fractions | built; its end on the morning of Tết comes next (#235); the Tết part is live on 30 January 2027 |
 | Mai An Tiêm and the watermelon | a family alone on an island | rows and columns, length and area, plants and what they need, graphs of a season | after that |
 
 **What makes it whole, besides the stories**

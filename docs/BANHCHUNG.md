@@ -69,7 +69,7 @@ Part 1 opens for each child who has done the five helpers, not only at the end o
 5. **The wrap, the pot, the round cake.** The works of part 1, but now nobody knows how it goes. The first frame does not hold, and Lang Liêu and the child find out why. *Gói bánh, nồi bánh,* the pounding.
 6. **The offering.** Many wonderful dishes stand before the king. The king asks the small one with the green leaves: what is this? Lang Liêu tells it, and the king turns to the child. This is the test of the chapter: he asks how it was made (the child shows it, with the things of the four works). Then the king cuts the cake for everybody. *Cắt bánh.*
 7. **The king chooses.** Lang Liêu follows him. The brothers are no losers: each one goes to a far place and builds villages, as the old text says.
-8. **Home for Tết.** The child brings leaves and rice home, and the bamboo on the title screen grows one section.
+8. **Home for Tết.** The child brings the seed rice home and sows it, and it grows with the days. In the evening the child shows bà how the cake is wrapped. In the night the pot is on the fire. In the morning it is mùng Một Tết, on each day of the year: the cakes on the pole, the people with their gifts, the cut for all, and Lang Liêu as a guest with a crown. Then a page says that the story is over, with the cake of this child in the middle, and the bamboo on the title screen grows one section (#235). In the days of the real Tết, this is the evening and the morning of part 1, and not a second Tết.
 
 ### What is legend, what is ours, and what is true
 

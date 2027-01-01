@@ -79,6 +79,16 @@ Tre là một thế giới isometric sống động duy nhất. Trẻ đi lại,
 
 **Lời nói phải có trong hình.** Khi nhân vật nói "cái này" hay "chỗ này", vòng tròn đỏ nằm đúng chỗ ấy. Khi nhân vật bảo còn hở, bảo bánh hơi lệch, hay bảo mọi người đã đông đủ, trẻ phải nhìn thấy đúng như vậy. Trẻ nhìn mà không thấy thì sẽ học rằng giọng nói ấy không đáng tin (#227, #228). Và những gì trẻ được tặng thì ở lại trong hình cho đến hết khoảnh khắc ấy: khách, quà, và một con vịt nhỏ (#229).
 
+**Trò chơi đếm gì thì trong hình phải có nấy.** Trẻ buông món đồ ở đâu, nó nằm đúng ở đó, và số đếm là số những thứ trẻ nhìn thấy. Có bạn năm tuổi kéo mấy hạt gạo vào hàng. Trò chơi đếm được ba, mà trên hàng chỉ có một hạt. Bạn ấy bảo: "Nói BA mà con thấy có MỘT!" Máy đúng với con số của máy, còn bạn nhỏ đúng với những gì trước mắt. Chỉ cái đúng thứ hai mới đáng kể (#231). Với chữ "bằng nhau" cũng vậy: khi các miếng khác hình mà bằng nhau, trò chơi xếp chúng lại cho trẻ thấy.
+
+**Không thứ gì chọn thay cho trẻ.** Khi trẻ chưa chọn, không vòng tròn nào, không ánh sáng nào, không nút nào chỉ sẵn vào một món. Bấm nút mà chưa chọn thì chỉ nghe lại câu hỏi, không có gì xảy ra. Khi chỉ còn một việc để làm, chạm một cái là xong. Một cái nút lớn lúc nào cũng biết bước tiếp theo sẽ biến mọi việc thành một việc duy nhất: "Con cứ bấm, bấm, bấm." Cũng không mẹo nào được thắng mãi: trong những món sai, phải có món quá nhỏ và món quá lớn (#232).
+
+**Kết quả phải đến từ việc vừa làm.** Kéo lạt xong mà bánh nghiêng, thì bánh nghiêng vì chính cái kéo ấy, và kéo lại bên kia thì bánh thẳng. Kết quả đến từ một lỗi mấy phút trước trông như xui xẻo, và trẻ sẽ trách nhầm bàn tay đã làm đúng (#232).
+
+**Truyện mới không đứng vào chỗ của truyện cũ.** Con thuyền, người khách hay cái ghế của truyện mới không bao giờ nằm ngay chỗ trẻ đang làm việc của truyện trước. Và truyện nào đang chờ trẻ thì sáng ra bà nhắc truyện ấy trước tiên (#233).
+
+**Truyện phải giữ lời.** Điều mọi người nhắc đi nhắc lại thì phải đến: truyện đã nói "về nhà ăn Tết" thì kết thúc vào sáng mùng Một, và có một trang riêng báo rằng truyện đã hết (#235).
+
 **Phong cách tranh in voxel** (các quy tắc làm cho khối trông như tranh khắc gỗ, không giống Minecraft):
 
 - **Khối ở nơi trẻ đếm, đường cong ở nơi thế giới chảy.** Bốn tầng. Khối đủ cỡ: mặt đất, bờ đê, tường, tấm ván, cọc, mọi thứ được đặt hay được đếm; lưới chính là toán. Nửa khối: nhà cửa, hàng rào, đồ đạc, đồ vật của làng. Một phần tư khối: nhân vật và đồ nhỏ trẻ cầm trong tay. Mặt cong mượt với các tông màu phẳng và nét mực ở đường bao, như mái nhà hiện nay: mọi thứ sống và tròn (tán cây, tre, lá chuối, đống rơm, sen, khói, mây, mặt nước). Đá vẫn vuông. Người cao xấp xỉ cột nhà sàn.
@@ -693,7 +703,7 @@ Bản phát hành đầu tiên không phải là một câu chuyện. Đó là m
 | Truyện | Trẻ giúp ai | Phần toán | Tình trạng |
 | --- | --- | --- | --- |
 | Thánh Gióng | một ngôi làng trước giặc giã | đếm, nhóm, bốn phép tính, phân số đầu tiên | đã xong |
-| Lang Liêu và bánh chưng ([kế hoạch](BANHCHUNG.md)) | một hoàng tử không có ai giúp | hình khối, đo lường, thời gian, dữ liệu, phân số | tiếp theo; phần Tết ra mắt ngày 30 tháng 1 năm 2027 |
+| Lang Liêu và bánh chưng ([kế hoạch](BANHCHUNG.md)) | một hoàng tử không có ai giúp | hình khối, đo lường, thời gian, dữ liệu, phân số | đã làm xong; đoạn kết vào sáng mùng Một Tết là bước tiếp theo (#235); phần Tết ra mắt ngày 30 tháng 1 năm 2027 |
 | Mai An Tiêm và quả dưa hấu | một gia đình đơn độc trên đảo | hàng và cột, độ dài và diện tích, cây cần gì để sống, biểu đồ của một mùa | sau đó |
 
 **Ngoài các câu chuyện, những gì làm nên một trò chơi trọn vẹn**
