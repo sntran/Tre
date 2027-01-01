@@ -6611,7 +6611,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function meetPerson(person, tries = PERSON_FOLLOW, star = false, done = null) {
     // The second touch on a person beside the hero is the talk (#237: a child of K touched bà again and again beside a
     // pile of bricks; the button had the bricks, and nothing answered). The first one walks there and shows the button.
-    if (tries === PERSON_FOLLOW && !done && chosen?.id === person.entity && !walking()) {
+    // In the row of the helpers a touch is the question to that person already (callingSay).
+    if (tries === PERSON_FOLLOW && !done && !callingOpen() && chosen?.id === person.entity && !walking()) {
       const q = personNow(person);
       const talk = Math.hypot(q.x - heroCell().x, q.y - heroCell().y) <= PERSON_NEAR && candidates().find((c) => c.act === 'talk' && c.target === person.entity);
       if (talk) return talk.run();

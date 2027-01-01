@@ -278,6 +278,13 @@ test('the next morning the five helpers stand in a row by the teacher: a tap say
     run(6);
     assert.equal(session.action()?.act, 'calling', c.id);
     assert.equal(session.action().target, `npc:${c.person}`);
+    // A second touch on the same person says the line one time, and the button stays (#237).
+    const said = () => events.filter((x) => x.type === 'open' && x.textKey === `calling.${c.id}.say`).length;
+    const before = said();
+    session.command({ type: 'tap', target: { person: `npc:${c.person}` } });
+    run(2);
+    assert.equal(said(), before + 1, `${c.id}: one line for one touch`);
+    assert.equal(session.action()?.act, 'calling', c.id);
   }
   session.command({ type: 'tap', target: { person: 'npc:healer' } });
   run(6);
