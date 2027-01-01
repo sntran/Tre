@@ -81,7 +81,8 @@ test('a count whose ring is on a soldier throws the stone, also when he stands a
 
 test('no line of the rules comes during a count', () => {
   const src = readFileSync(new URL('../src/core/session.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(slingPull \|\| trapPull \|\| r\.stones\.some\(\(st\) => !st\.done\)\) return;/);
+  // The wait for the next line starts again after the throw (#236).
+  assert.match(src, /if \(slingPull \|\| trapPull \|\| r\.stones\.some\(\(st\) => !st\.done\)\) \{\s+toolLines\.idle = 0;\s+return;\s+\}/);
 });
 
 test('a soldier waits at a post at most 4 s, also after a loss; up to grade 2 a count waits 3.5 s after the last press', () => {
