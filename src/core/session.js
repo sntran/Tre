@@ -1074,10 +1074,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A free spot: open ground, no point in the body of the figure, and for an animal of the land not on the
     // road of a raid.
     const raid = e.steer && !e.follow ? raidEnt()?.raid : null;
-    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && !(raid && !raid.result && offRoad(raid.keep, q).d < KEEP_SIDE) && points.every((p) => distHb(p, q) > size.r * 2 + 0.5) && open(q);
+    // Two people at one place push each other without end, and one of them comes back before the work (#236).
+    const bodies = e.person ? query(state, 'person', 'position').filter((o) => o !== e && !o.hidden && o.solid).map((o) => o.schedule?.aside ?? o.position) : [];
+    const free = (q) => tileMap.walkable(Math.floor(q.x / 2), Math.floor(q.z / 2)) && bodies.every((p) => distHb(p, q) >= PERSON_BODY) && !(raid && !raid.result && offRoad(raid.keep, q).d < KEEP_SIDE) && points.every((p) => distHb(p, q) > size.r * 2 + 0.5) && open(q);
     const spot = clearSpot(onGround(ringSpots(e.position, radii)), size, points, viewAz, VIEW.elevation, free, e.position);
     if (!spot) return;
-    if (e.schedule) e.schedule.aside = { x: spot.x, z: spot.z };
+    if (e.schedule) {
+      e.schedule.aside = { x: spot.x, z: spot.z };
+      // The place of the talk, which a person keeps for a while, is this one now (#236: the mother of Gióng went back to
+      // it and stepped aside again, for eight seconds).
+      if (e.schedule.scene) Object.assign(e.schedule.scene, { x: spot.x, z: spot.z });
+    }
     Object.assign(e.position, { x: spot.x, z: spot.z });
     return true;
   }
@@ -2824,6 +2831,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const LYING = 1.9; // half blocks: half the length of a person who lies
   // The middle of the body: of a person who lies, the middle of the mat.
   const bodyAt = (e) => (e.lie && getEntity(state, `mat:lie:${e.person?.ref}`)?.position) || e.position;
+  // The places of the open works, and the place of the pot of rice, which comes only after the talk (#236: the child stood
+  // in the pot).
+  function matsHere() {
+    const pot = env.places[trialDef('rice')?.places?.pot];
+    return [...workRects(state), ...(pot ? [{ x0: pot.x - 2, x1: pot.x + 2, z0: pot.z - 2, z1: pot.z + 2 }] : [])];
+  }
   function twoFaces(name, named = []) {
     const h = hero();
     if (!h || raidOn() || legend || growing || h.jump || h.fall || h.sits) return;
@@ -2835,7 +2848,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     let to = null;
     const others = named.map((id) => getEntity(state, id)).filter((e) => e?.person && e.position && !e.hidden && e !== q && sizeOf(e)).map((e) => ({ ...e.position, size: sizeOf(e) }));
     if (hidden(a, b, viewAz) > FACES.most || hidesOne(a, others, viewAz)) {
-      const rects = workRects(state);
+      const rects = matsHere();
       const free = (p) => tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && !inStairs(p) && !rects.some((r) => p.x > r.x0 - 1 && p.x < r.x1 + 1 && p.z > r.z0 - 1 && p.z < r.z1 + 1)
         && query(state, 'person', 'position').every((e) => e === q || e.hidden || distHb(e.position, p) >= PERSON_BODY) && !solidAt(p);
       const ground = (p) => env.groundY(p.x / 2, p.z / 2);
@@ -10103,7 +10116,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const cy = Math.floor(p.y);
     const person = { x: p.x * 2, z: p.y * 2 };
     const others = query(state, 'solid', 'position').filter((e) => e.id !== 'hero' && e.id !== p.entity && !e.hidden && !e.solid.rect && distHb(e.position, person) < ROUND).map((e) => e.position);
-    const cost = (x, y, steps) => costOf({ x: (x + 0.5) * 2, z: (y + 0.5) * 2 }, { person, others, steps, az: viewAz });
+    const mats = matsHere();
+    const cost = (x, y, steps) => costOf({ x: (x + 0.5) * 2, z: (y + 0.5) * 2 }, { person, others, mats, drop: Math.abs(env.groundY(x + 0.5, y + 0.5) - env.groundY(p.x, p.y)), steps, az: viewAz });
     let best = null;
     let least = Infinity;
     for (let y = cy - BESIDE; y <= cy + BESIDE; y++) {

@@ -16,9 +16,14 @@ export function covered(a, b, az) {
 }
 
 // How good a place is for the hero (less is better): the steps to it, and the bodies that cover each other there.
-// person: the one whom the hero meets; others: the other bodies near it; steps: map cells.
+// person: the one whom the hero meets; others: the other bodies near it; mats: the
+// places of the works ({ x0, x1, z0, z1 }: a pot, a mat), where nobody stands; steps: map cells;
+// drop: half blocks up or down to the ground of the person (#236: the child spoke to the elder from under his porch).
 const PERSON = 9; // so many steps more are better than a place in the person
 const OTHER = 5;
-export function costOf(at, { person, others = [], steps, az }) {
-  return steps + PERSON * covered(at, person, az) + OTHER * Math.min(1.5, others.reduce((a, o) => a + covered(at, o, az), 0));
+const MAT = 9;
+const DROP = 4;
+export function costOf(at, { person, others = [], mats = [], drop = 0, steps, az }) {
+  const on = mats.some((r) => at.x > r.x0 - 0.5 && at.x < r.x1 + 0.5 && at.z > r.z0 - 0.5 && at.z < r.z1 + 0.5);
+  return steps + (on ? MAT : 0) + DROP * drop + PERSON * covered(at, person, az) + OTHER * Math.min(1.5, others.reduce((a, o) => a + covered(at, o, az), 0));
 }

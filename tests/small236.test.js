@@ -279,3 +279,24 @@ test('on the way with the pole, each press of the big button is one call of the 
   assert.ok(calls() > 3 && calls() <= 12, `${calls()} calls`);
   g.meet('npc:hung-king', () => g.done('hill'), { sec: 120 });
 });
+
+test('at the rice of Gióng the child stands beside the pot, and the mother steps aside one time and stays', async () => {
+  const story = load('tests/stories/rice-giong.json');
+  let s = null;
+  await runHeadless({ ...story, steps: story.steps.slice(0, 4) }, { onSession: (x) => { s = x; } });
+  const at = (id) => getEntity(s.state, id).position;
+  const { rect } = getEntity(s.state, 'zone:pot').zone;
+  const h = at('hero');
+  assert.ok(h.x < rect.x0 || h.x > rect.x1 || h.z < rect.z0 || h.z > rect.z1, `${JSON.stringify(h)} is in the pot`);
+  let way = 0;
+  let was = { ...at('npc:mother') };
+  for (let i = 0; i < 10 / STEP; i++) {
+    if (s.screen) s.command({ type: 'next' });
+    s.step();
+    s.events();
+    const p = at('npc:mother');
+    way += Math.hypot(p.x - was.x, p.z - was.z);
+    was = { ...p };
+  }
+  assert.ok(way < 6, `${way} half blocks in ten seconds`);
+});
