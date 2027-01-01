@@ -2,7 +2,7 @@
 // creation to the title "Người tài" and the way home, with fingers on the screen only. The child is
 // the child of tests/era-child.js; the hands are tools/era/hands.js. It takes one to three hours in a
 // browser with no graphics card.
-//   node tools/era/play.mjs [--grade 1] [--size 390x844] [--out folder] [--base URL] [--three file]
+//   node tools/era/play.mjs [--grade 1] [--size 390x844] [--out folder] [--base URL]
 //     [--turns 400] [--wrong 0] [--mistakes] [--from save.json | --story name] [--every 1]
 // --wrong: so many wrong answers at the first last test (#198). --mistakes: the mistakes of
 // tests/era-slips.js at each work too (#203). --from: a save of an earlier play (out/saves), to look at one part again.
@@ -17,6 +17,8 @@
 // card of a new print.
 // --sound: the log of the sounds goes to out/sound.json, with a voice that takes its time for each line (a browser in a
 // test has no voice); tools/sound-log.mjs --check makes the recording and checks it (#222).
+// --offline: one visit, and then no network at all: the tool serves the files itself and stops its server before the first touch (#240).
+// A request to another site is a problem, with and without this option.
 // --story: a start of tests/stories, for one task. --every: a frame each so
 // many turns. The tool writes the frames, the saves, and play.json, and it fails when the title does
 // not come, when the game has an error, or when the diary shows a child who finds no way.
@@ -25,14 +27,16 @@ import { createRequire } from 'node:module';
 import { readDiary } from '../../src/core/playdiary.js';
 import { lawsOf } from '../robot/diary.mjs';
 import { LAWS } from '../robot/robot.mjs';
+import { openSite, waitForCopy } from '../site.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const grade = Number(opt('--grade', 1));
 const [width, height] = opt('--size', '390x844').split('x').map(Number);
 const out = opt('--out', 'era-play');
-const base = opt('--base', 'http://127.0.0.1:8123/');
-const three = opt('--three', null);
+const offline = args.includes('--offline');
+const site = offline ? await openSite() : null;
+const base = site?.base ?? opt('--base', 'http://127.0.0.1:8123/');
 const from = opt('--from', null);
 const story = opt('--story', null);
 const seed = Number(opt('--seed', 0));
@@ -56,7 +60,10 @@ const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--u
 const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, locale: 'vi-VN' });
 const page = await ctx.newPage();
 const problems = [];
-if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
+ctx.on('request', (r) => {
+  const u = new URL(r.url());
+  if (u.protocol.startsWith('http') && u.origin !== new URL(base).origin) problems.push(`a request to another site: ${u.href}`);
+});
 page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 page.on('console', (m) => {
   if (!['error', 'warning'].includes(m.type()) || /GL Driver Message|extension not supported/.test(m.text())) return;
@@ -79,7 +86,7 @@ if (sound) await page.addInitScript(() => {
     u.onstart?.({});
     timer = setTimeout(() => { line.shift(); u.onend?.({}); u.dispatchEvent?.(new Event('end')); next(); }, 200 + u.text.trim().length * 85);
   };
-  const voice = { speak: (u) => { window.__spoken.push(u.text); line.push(u); if (line.length === 1) next(); }, cancel: () => { clearTimeout(timer); line.length = 0; }, getVoices: () => [], pause() {}, resume() {}, addEventListener() {}, get speaking() { return line.length > 0; }, get pending() { return line.length > 1; } };
+  const voice = { speak: (u) => { window.__spoken.push(u.text); line.push(u); if (line.length === 1) next(); }, cancel: () => { clearTimeout(timer); line.length = 0; }, getVoices: () => [{ lang: 'vi-VN', name: 'vi', localService: true }, { lang: 'en-US', name: 'en', localService: true }], pause() {}, resume() {}, addEventListener() {}, get speaking() { return line.length > 0; }, get pending() { return line.length > 1; } };
   Object.defineProperty(window, 'speechSynthesis', { value: voice, configurable: true });
 });
 // The days that went by since the start of the play: the clock of the browser is so many days later.
@@ -128,6 +135,14 @@ await page.exposeFunction('__part', (goal, text) => writeFileSync(`${out}/saves/
 await page.goto(`${base}index.html?${[story ? `story=${story}` : null, diary ? 'diary' : null].filter(Boolean).join('&')}`);
 await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
 await page.waitForTimeout(3000);
+if (site) {
+  await waitForCopy(page);
+  await site.close();
+  log(`no network from here: ${site.seen.length} requests and ${(site.seen.reduce((n, x) => n + x.bytes, 0) / 1e6).toFixed(2)} MB in the visit`);
+  await page.reload();
+  await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
+  await page.waitForTimeout(3000);
+}
 const inWorld = () => page.evaluate(() => Boolean(window.tre.activeVillage));
 const tap = async (loc) => {
   const b = await loc.boundingBox().catch(() => null);

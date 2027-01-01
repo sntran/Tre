@@ -12,7 +12,7 @@
   figure layer (src/render/figure3d.js), data/figures.json, and the pieces (src/world/pieces.js).
   The address keeps the piece and the switches: figures.html?look=grandma&mood=happy&pose=walk.
   Open it from the root of the repository with a local server (for example python3 -m http.server),
-  at /docs/reference/figures.html. It loads three.js from a CDN.
+  at /docs/reference/figures.html. It loads three.js from vendor/three/.
   -->
   <style>
     :root { --paper: #efe3c8; --paper-deep: #e4d3ae; --ink: #1f1b17; --ash: #6f685d; --vermilion: #c2412d; }
@@ -42,7 +42,7 @@
     @media (max-width: 600px) { body > .switches { position: static; } }
     #close .switches { position: absolute; top: auto; bottom: 44px; left: 0; right: 0; border: 0; background: transparent; justify-content: center; }
   </style>
-  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" } }</script>
+  <script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js" } }</script>
 </head>
 <body>
   <header>

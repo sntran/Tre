@@ -2,14 +2,10 @@
 // the walk and the full wind. Each page must set data-ready and have no error in the console.
 // Run it from the root of the repository with a local server on port 8123
 // (python3 -m http.server 8123), and Playwright (npm install playwright, or a global one):
-//   node tools/figures-check.mjs [base URL] [--three <a local copy of three.module.min.js>]
-// --three serves three.js from a file, for a machine with no network to the CDN.
-import { readFileSync } from 'node:fs';
+//   node tools/figures-check.mjs [base URL]
 import { createRequire } from 'node:module';
 
 const args = process.argv.slice(2);
-const at = args.indexOf('--three');
-const three = at >= 0 ? args.splice(at, 2)[1] : null;
 const base = args[0] ?? 'http://localhost:8123/';
 const require = createRequire(import.meta.url);
 let playwright;
@@ -27,7 +23,6 @@ for (const path of pages) {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));
-  if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
   await page.goto(base + path);
   const ready = await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 60000 }).then(() => true, () => false);
   const ok = ready && !errors.length;

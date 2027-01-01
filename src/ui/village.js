@@ -39,6 +39,7 @@ import { h, img, button, putText, shownText } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
+import { askToStay } from './keep.js';
 import { speak, speakText, speaking, reading, stop as stopVoice } from './speak.js';
 import { bubbleLine, createVoiceQueue, ofCard, yieldsToTalk, placeLine, doneBy, wayLine } from '../core/bubblevoice.js';
 import { cardStep, cardSpot } from '../core/printcard.js';
@@ -2150,6 +2151,7 @@ export async function mountVillage(ctx, params = {}) {
         return;
       // Experience (#8): the shoot of the bamboo grows; at a new level a new section grows and shines.
       case 'growth':
+        askToStay(); // a work is finished: the save is worth a place that stays (#240)
         drawBamboo(ev.up, true);
         if (ev.up) ctx.bus.emit('sound', 'win');
         return;

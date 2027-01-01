@@ -2,15 +2,16 @@
 // files of src/ui/first.js; what needs the whole game waits in ctx.
 import { h, button } from './dom.js';
 import { t, lang } from './i18n.js';
-import { listProfiles } from './storage.js';
+import { listProfiles, hadNames, forgetHad, getMeta } from './storage.js';
 import { onVoice, speak, voiceAnswer, voiceHears } from './speak.js';
 import { LIST_WAIT } from '../core/mouth.js';
-import { newAdventure } from '../core/restore.js';
+import { gameDay, newAdventure } from '../core/restore.js';
 import { dateOf, seasonOf } from '../core/tet.js';
 import { activityOf } from '../core/practice.js';
 import { eraOf } from '../core/eras.js';
 import { titlePicture } from './titlepic.js';
-import { openAbout } from './about.js';
+import { atHome } from './install.js';
+import { goneNames } from '../core/keep.js';
 import { bambooSections } from '../core/bamboo.js';
 
 const LONG_PRESS = 600; // milliseconds: a long press on a profile card opens its sheet
@@ -110,6 +111,15 @@ export async function mountTitle(ctx) {
     if (!ctx.practiceLink) ctx.practiceNote = null;
   }
   const tet = Boolean(seasonOf(ctx.data.tet, dateOf(Date.now())));
+  // The saves are gone, and this device knows that there was one (#240): a kind word, and the file.
+  const gone = goneNames(hadNames(), profiles);
+  // The home screen of an iPad starts with an empty storage: the file of the play in Safari goes in here (src/ui/homecard.js).
+  if (gone.length || (atHome() && !profiles.length)) {
+    text.append(h('div', { class: 'title-gone', role: 'status' }, [
+      h('p', { text: gone.length ? t('title.gone', { name: gone.join(', ') }) : t('title.home') }),
+      (await import('./keep.js')).openFile(ctx, (p) => ctx.playProfile(p.id), { cls: 'btn small' }),
+    ]));
+  }
   if (good.length) {
     const list = h('div', { class: 'profiles' });
     good.forEach((p, i) => list.append(profileCard(ctx, p, i === 0)));
@@ -122,6 +132,7 @@ export async function mountTitle(ctx) {
   const line = h('p', { class: 'title-full', hidden: true, text: t('title.full', { max: ctx.data.game.maxProfiles }) });
   text.append(button(t('title.new'), () => {
     if (!fresh.full) {
+      forgetHad(); // the parents saw the word about the lost save
       ctx.go('create');
       return;
     }
@@ -149,10 +160,16 @@ export async function mountTitle(ctx) {
   // waits in that part (#229).
   const waits = (list) => list.some((p) => !p.damaged && p.profile.tet?.tet?.card === 'new');
   const lock = button(null, async () => {
-    await openAbout(ctx, { card: waits(good) });
+    await (await import('./about.js')).openAbout(ctx, { card: waits(good) });
     lock.classList.toggle('has-card', waits(await listProfiles()));
   }, { cls: waits(good) ? 'icon-btn has-card' : 'icon-btn', icon: 'ui/lock', aria: t('ui.parents') });
   screen.append(h('div', { class: 'corner' }, [lock]));
   ctx.ui.append(screen);
-  return { unmount() { alive = false; offVoice(); clearTimeout(listTime); picture.stop(); screen.remove(); } };
+  // One card for the parents after the first day of play (#240), when the child comes back to this page.
+  const cardTime = setTimeout(async () => {
+    if (!latest || gameDay(latest) < 1 || atHome() || await getMeta('home-card').catch(() => true)) return;
+    const { openHomeCard } = await import('./homecard.js');
+    if (alive && !ctx.ui.querySelector('.modal-layer')) openHomeCard(ctx, latest);
+  }, 800);
+  return { unmount() { alive = false; offVoice(); clearTimeout(listTime); clearTimeout(cardTime); picture.stop(); screen.remove(); } };
 }

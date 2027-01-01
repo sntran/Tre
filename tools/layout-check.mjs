@@ -3,13 +3,10 @@
 // or another button, and every button is fully on the screen.
 // Run it from the root of the repository with a local server on port 8123
 // (python3 -m http.server 8123), and Playwright (npm install playwright, or a global one):
-//   node tools/layout-check.mjs [base URL] [--three <a local copy of three.module.min.js>]
-import { readFileSync } from 'node:fs';
+//   node tools/layout-check.mjs [base URL]
 import { createRequire } from 'node:module';
 
 const args = process.argv.slice(2);
-const at = args.indexOf('--three');
-const three = at >= 0 ? args.splice(at, 2)[1] : null;
 const base = args[0] ?? 'http://127.0.0.1:8123/';
 const require = createRequire(import.meta.url);
 let playwright;
@@ -25,7 +22,6 @@ let failed = 0;
 for (const [width, height] of SIZES) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: width < 1000 });
   const page = await ctx.newPage();
-  if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
   // A story start in the village, at a task with a person (the wave button shows there).
   await page.goto(`${base}index.html?story=practice-bo-que`);
   await page.waitForFunction(() => window.tre?.activeVillage, null, { timeout: 120000 });

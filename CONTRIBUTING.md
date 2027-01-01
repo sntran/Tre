@@ -32,7 +32,7 @@ Write all text in ASD-STE100 Simplified Technical English. This rule applies to 
 ## Code rules
 
 - Use plain JavaScript with native ES modules. Do not add a framework, a bundler, a game engine, or a build step.
-- Do not add dependencies. The `package.json` file has only the module type and the test script. The one exception is three.js, loaded at a fixed version from a CDN through the import map in `index.html`.
+- Do not add dependencies. The `package.json` file has only the module type and the test script. The one exception is three.js, at a fixed version in `vendor/` ([vendor/README.md](vendor/README.md)), loaded through the import map in `index.html`. No request goes to another site.
 - Keep all game logic in `src/core/`. Code in `src/core/` must not use the DOM, Canvas, `window`, or `fetch`.
 - Put DOM code in `src/ui/` and drawing code in `src/render/`.
 - Put all values of the learning model in `data/config/learning.json`.

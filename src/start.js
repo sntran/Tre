@@ -12,5 +12,8 @@ export const start = (root, first) => startApp(root, first);
 
 // Offline play: register the service worker (only on http and https).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker', e));
+  navigator.serviceWorker.register('sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then((r) => r.active?.postMessage('keep-rest'))
+    .catch((e) => console.warn('Service worker', e));
 }

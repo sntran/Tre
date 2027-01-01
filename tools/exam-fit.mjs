@@ -5,14 +5,11 @@
 // question, with a picture or with none, and with a short or a long prompt (#143).
 // Run it from the root of the repository with a local server (python3 -m http.server 8123), and
 // Playwright (npm install playwright, or a global one):
-//   node tools/exam-fit.mjs [base URL] [--three <a local copy of three.module.min.js>]
+//   node tools/exam-fit.mjs [base URL]
 // With SHOTS=<a folder>, it keeps a screenshot of each picture.
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const args = process.argv.slice(2);
-const at = args.indexOf('--three');
-const three = at >= 0 ? args.splice(at, 2)[1] : null;
 const base = args[0] ?? 'http://127.0.0.1:8123/';
 const require = createRequire(import.meta.url);
 let playwright;
@@ -42,7 +39,6 @@ const keys = []; // the screen place of the first key of the keypad, for each qu
 for (const [width, height] of SIZES) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
-  if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
   await page.goto(`${base}index.html?story=placement-messenger`);
   await page.waitForFunction(() => window.tre?.activeVillage, null, { timeout: 180000 });
   for (const visual of VISUALS) {

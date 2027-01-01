@@ -1,7 +1,7 @@
 // The law of the button (#208): each thing on a screen that looks like a button does something when a child
 // presses it, or it is not on the screen. The robot opens each screen of the game on a phone in the browser
 // and presses each visible button of it one time.
-//   node tools/robot/buttons.mjs [--grade 0] [--base URL] [--three file] [--from save.json] [--out folder]
+//   node tools/robot/buttons.mjs [--grade 0] [--base URL] [--from save.json] [--out folder]
 //     [--only screen,screen]
 // A press does something when the screen changes, a sound or a voice comes, or the world tells an event.
 // The tool prints each press that does nothing, and then it fails.
@@ -12,7 +12,6 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const grade = Number(opt('--grade', 0));
 const base = opt('--base', 'http://127.0.0.1:8123/');
-const three = opt('--three', null);
 const from = opt('--from', null);
 const out = opt('--out', null);
 const only = opt('--only', null)?.split(',') ?? null;
@@ -53,7 +52,6 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ha
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
-if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
 await page.addInitScript(() => {
   window.__did = 0;
   const say = window.speechSynthesis?.speak?.bind(window.speechSynthesis);

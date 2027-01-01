@@ -6,7 +6,7 @@ import { notebookGrid } from './notebook.js';
 import { drawPlayDiary } from './playdiary.js';
 import { makeGateQuestion, checkGateAnswer, holdProgress } from '../core/parentgate.js';
 import { drawLearning } from './research.js';
-import { exportCode, importCode, SaveError } from '../core/save.js';
+import { exportCode } from '../core/save.js';
 import { gradeIds, gradeName } from '../core/grades.js';
 import { placedGrade } from '../core/exam.js';
 import { extendTime, remainingMs } from '../core/timelimit.js';
@@ -29,6 +29,7 @@ import { STORIES } from '../stories/index.js';
 import { C } from '../render/palette.js';
 import { setVoiceEnabled, speak } from './speak.js';
 import { openVoiceCheck } from './voicecheck.js';
+import { keepButton, openFile, takeIn } from './keep.js';
 
 // The gate. Return true when the parent passes it.
 function gate(ctx) {
@@ -260,15 +261,6 @@ async function parentArea(ctx, opts = {}) {
             area.select();
           }
         }, { cls: 'btn small' }),
-        button(t('parent.code.file'), () => {
-          const blob = new Blob([code], { type: 'text/plain' });
-          const url = URL.createObjectURL(blob);
-          const a = h('a', { href: url, download: `tre-${profile.hero.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.txt` });
-          document.body.append(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }, { cls: 'btn small paper' }),
       ])]);
     }
 
@@ -324,7 +316,7 @@ async function parentArea(ctx, opts = {}) {
         };
         const exportIt = async () => {
           const p = ctx.profile?.id === item.id ? ctx.profile : await loadProfile(item.id);
-          extra.replaceChildren(h('p', { text: t('parent.code.export.note') }), codeBox(p));
+          extra.replaceChildren(keepButton(ctx, () => p), h('p', { text: t('parent.code.export.note') }), codeBox(p));
         };
         let armed = false;
         const del = button(t('parent.discard', { name: current.hero.name }), async () => {
@@ -630,52 +622,17 @@ async function parentArea(ctx, opts = {}) {
 
     function drawCode() {
       const p = ctx.profile;
+      // The file first (#240): one touch out, one touch in. The code is for a device with no place for files.
+      body.append(h('h3', { text: t('keep.title') }), h('p', { text: t('keep.note') }), h('div', { class: 'row', style: { justifyContent: 'flex-start' } }, [p ? keepButton(ctx, () => p) : null]), openFile(ctx, leave));
       if (p) body.append(h('h3', { text: t('parent.code.export') }), h('p', { text: t('parent.code.export.note') }), codeBox(p));
       const input = h('textarea', { 'aria-label': t('parent.code.import') });
-      const file = h('input', { type: 'file', accept: '.txt,text/plain', 'aria-label': t('parent.code.file.pick') });
-      file.addEventListener('change', async () => {
-        const f = file.files?.[0];
-        if (f) input.value = (await f.text()).trim();
-      });
-      const msg = h('p');
-      const choices = h('div', { class: 'menu-list' });
+      const box = h('div');
       body.append(
         h('h3', { text: t('parent.code.import') }),
         h('p', { text: t('parent.code.import.note') }),
-        h('div', { class: 'field' }, [input, file]),
-        msg,
-        button(t('parent.code.load'), async () => {
-          choices.replaceChildren();
-          let profile;
-          try {
-            profile = importCode(input.value, { grades: data.game.grades });
-          } catch (e) {
-            msg.textContent = t(e instanceof SaveError ? `parent.code.error.${e.reason}` : 'parent.code.error.data');
-            return;
-          }
-          // The code goes in as a new adventure, or in the place of one on this device.
-          const list = (await listProfiles()).filter((x) => !x.damaged);
-          msg.textContent = t('parent.code.choose', { name: profile.hero.name });
-          const full = list.length >= data.game.maxProfiles;
-          const asNew = button(t('parent.code.as.new'), async () => {
-            if (list.some((x) => x.id === profile.id)) profile.id = `p${Date.now().toString(36)}`;
-            await saveProfile(profile);
-            await leave(profile);
-          }, { cls: 'btn red' });
-          asNew.disabled = full;
-          choices.append(asNew);
-          if (full) choices.append(h('p', { class: 'muted', text: t('title.full', { max: data.game.maxProfiles }) }));
-          for (const old of list) {
-            choices.append(button(t('parent.code.as.replace', { name: old.name }), async () => {
-              if (!window.confirm(t('parent.code.replace.confirm', { old: old.name, name: profile.hero.name }))) return;
-              await deleteProfile(old.id);
-              profile.id = old.id;
-              await saveProfile(profile);
-              await leave(profile);
-            }, { cls: 'btn paper' }));
-          }
-        }, { cls: 'btn red' }),
-        choices,
+        h('div', { class: 'field' }, [input]),
+        button(t('parent.code.load'), () => takeIn(ctx, input.value, box, leave), { cls: 'btn paper' }),
+        box,
       );
     }
 

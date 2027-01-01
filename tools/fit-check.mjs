@@ -5,13 +5,10 @@
 // a calling, and a message) is fully on the screen, with no scroll (#51).
 // Run it from the root of the repository with a local server on port 8123
 // (python3 -m http.server 8123), and Playwright (npm install playwright, or a global one):
-//   node tools/fit-check.mjs [base URL] [--three <a local copy of three.module.min.js>]
-import { readFileSync } from 'node:fs';
+//   node tools/fit-check.mjs [base URL]
 import { createRequire } from 'node:module';
 
 const args = process.argv.slice(2);
-const at = args.indexOf('--three');
-const three = at >= 0 ? args.splice(at, 2)[1] : null;
 const base = args[0] ?? 'http://localhost:8123/';
 const require = createRequire(import.meta.url);
 let playwright;
@@ -67,7 +64,6 @@ for (const lang of ['vi', 'en']) {
   for (const [start, size] of [['', [360, 740]], ['?practice=xom-ruong', [360, 740]], ['', [390, 844]]]) {
     const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, locale: lang === 'vi' ? 'vi-VN' : 'en-US' });
     const page = await ctx.newPage();
-    if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
     await page.goto(`${base}index.html${start}`);
     await page.waitForSelector('.btn.big.red');
     // The language of the screens.

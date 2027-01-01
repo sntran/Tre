@@ -58,6 +58,7 @@ npm test
 | `data/config/learning.json` | All values of the learning model. |
 | `i18n/` | All text by key, in Vietnamese (`vi.json`) and English (`en.json`). |
 | `art/` | Original SVG art in the style of Đông Hồ woodblock prints. All art is a placeholder. |
+| `vendor/` | three.js, in our own files, with its license. |
 | `fonts/` | The two fonts (Alegreya and Be Vietnam Pro), under the SIL Open Font License. |
 | `audio/` | Recorded voice files by language (optional). |
 | `tests/` | Unit tests. |
@@ -77,6 +78,7 @@ npm test
 
 - Code: [AGPL-3.0](LICENSE).
 - Stories, art, music, and text: [CC BY-NC-SA 4.0](content/README.md).
+- three.js: MIT. Refer to [vendor/README.md](vendor/README.md).
 - Fonts: SIL Open Font License 1.1. Refer to [fonts/README.md](fonts/README.md).
 - Map data: Natural Earth and NASA SRTM (public domain), and our own traced rivers and places. Refer to [data/geo/README.md](data/geo/README.md).
 - The name "Tre" and its logo: reserved. Refer to [TRADEMARK.md](TRADEMARK.md).

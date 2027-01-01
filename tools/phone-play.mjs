@@ -8,7 +8,7 @@
 // nothing on a picture with an act (#68).
 // Run it from the root of the repository with a local server on port 8123
 // (python3 -m http.server 8123), and Playwright (npm install playwright, or a global one):
-//   node tools/phone-play.mjs <plan.json> [--out <folder>] [--base <URL>] [--three <three.module.min.js>]
+//   node tools/phone-play.mjs <plan.json> [--out <folder>] [--base <URL>]
 // A plan is JSON: { "start": "?practice=bo-que", "lang": "vi", "size": [390, 844], "dsf": 1, "steps": [...],
 // "allow": [...] }. allow: parts of the text of known problems that do not fail the play (for a
 // problem that a later issue fixes).
@@ -71,7 +71,6 @@ const opt = (name, fallback) => {
 };
 const out = opt('--out', 'phone-play');
 const base = opt('--base', 'http://127.0.0.1:8123/');
-const three = opt('--three', null);
 const plan = JSON.parse(readFileSync(args[0], 'utf8'));
 const require = createRequire(import.meta.url);
 let playwright;
@@ -86,7 +85,6 @@ const [width, height] = plan.size ?? [390, 844];
 const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: plan.dsf ?? 1, hasTouch: true, isMobile: true, locale: plan.lang === 'en' ? 'en-US' : 'vi-VN' });
 const page = await ctx.newPage();
-if (three) await page.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ body: readFileSync(three), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
 const problems = [];
 const log = [];
 page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));

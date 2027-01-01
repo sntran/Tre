@@ -1,12 +1,12 @@
 // The service worker: the game works offline after the first visit.
 // It keeps a copy of all game files. When the network works, it gets the newest file
 // first (so that updates arrive at once); without a network, it uses the copy.
-// The install keeps only the height tiles of the start of the era (startTiles in the lands); the
-// others go into the copy when the land asks for them.
+// The install keeps the height tiles of the start of the era (startTiles in the lands). When the game is open, the page asks for the
+// others (src/start.js), and they come one after the other: then both stories play to the end with no network (#240).
 
-const CACHE = 'tre-v10';
-// three.js, the one file from another site, at a fixed version (see the import map in index.html).
-const THREE = 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
+const CACHE = 'tre-v11';
+// The code of others (vendor/README.md) never changes at a fixed version: the copy comes first.
+const VENDOR = '/vendor/';
 
 // All game files but the height tiles that the game loads later. A test checks the list.
 const FILES = [
@@ -52,6 +52,9 @@ const FILES = [
   'art/ui/help-mouth.svg',
   'art/ui/help-person.svg',
   'art/ui/hint.svg',
+  'art/ui/home-add.svg',
+  'art/ui/home-dots.svg',
+  'art/ui/home-share.svg',
   'art/ui/look.svg',
   'art/ui/mat.svg',
   'art/ui/jar.svg',
@@ -158,6 +161,7 @@ const FILES = [
   'src/core/bubblevoice.js',
   'src/core/eras.js',
   'src/core/faces.js',
+  'src/core/keep.js',
   'src/core/mouth.js',
   'src/core/presses.js',
   'src/core/printcard.js',
@@ -306,7 +310,10 @@ const FILES = [
   'src/ui/dom.js',
   'src/ui/first.js',
   'src/ui/gen-worker.js',
+  'src/ui/homecard.js',
   'src/ui/i18n.js',
+  'src/ui/install.js',
+  'src/ui/keep.js',
   'src/ui/landstore.js',
   'src/ui/loading.js',
   'src/ui/modals.js',
@@ -425,12 +432,22 @@ const FILES = [
   'art/story/giong.jpg',
   'art/story/tet.jpg',
   'art/story/village.jpg',
+  'vendor/three/LICENSE',
+  'vendor/three/three.module.min.js',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll([...FILES.map((f) => new Request(f, { cache: 'reload' })), new Request(THREE, { mode: 'cors' })]))
+      .then(async (cache) => {
+        // no-cache: a file that the page loaded a moment ago comes back as "not changed", not a second time.
+        await cache.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })));
+        // The recorded lines too (#239). A sound that is missing does not stop the copy of the game.
+        for (const code of ['vi', 'en']) {
+          const { files = {} } = await (await cache.match(`audio/${code}/index.json`)).json();
+          await Promise.all(Object.values(files).map((f) => cache.add(`audio/${code}/${f}`).catch(() => {})));
+        }
+      })
       .then(() => self.skipWaiting()),
   );
 });
@@ -443,19 +460,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// The height tiles of later, one after the other, so that the play does not wait for them.
+async function keepRest() {
+  const cache = await caches.open(CACHE);
+  for (const file of FILES.filter((f) => f.startsWith('data/world/land-'))) {
+    const { tiles = [] } = await (await cache.match(file)).json();
+    for (const t of tiles) {
+      const path = `data/geo/heights/${t}.bin`;
+      if (!(await cache.match(path))) await cache.add(path);
+    }
+  }
+}
+self.addEventListener('message', (event) => {
+  if (event.data === 'keep-rest') event.waitUntil(keepRest().catch(() => {})); // no network now: the next visit goes on
+});
+
 // The time to wait for the network before the copy is used (when there is a copy).
 const WAIT = 4000;
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  // three.js never changes at a fixed version: use the copy first.
-  if (request.method === 'GET' && request.url === THREE) {
+  if (request.method === 'GET' && new URL(request.url).pathname.includes(VENDOR)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const copy = await cache.match(THREE);
+      const copy = await cache.match(request);
       if (copy) return copy;
       const response = await fetch(request);
-      if (response.ok) cache.put(THREE, response.clone());
+      if (response.ok) cache.put(request, response.clone());
       return response;
     })());
     return;

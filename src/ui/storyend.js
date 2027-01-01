@@ -5,6 +5,7 @@ import { registerModal } from './registry.js';
 import { h, img, button } from './dom.js';
 import { t } from './i18n.js';
 import { speak, stop, whenQuiet } from './speak.js';
+import { keepButton } from './keep.js';
 import { sceneImage, heroLookOf } from './portraits.js';
 import { retryDraw } from './retry.js';
 import { C } from '../render/palette.js';
@@ -137,7 +138,9 @@ export function openEnd(ctx, id, { bamboo = false } = {}) {
       ...(bamboo ? [h('p', { class: 'end-bamboo' }, [img('title/bamboo-section', '', ''), h('span', { text: t('story.end.bamboo') })])] : [])];
     const ok = button(t('ui.ok'), close, { cls: 'btn big red end-ok' });
     const sheet = h('div', { class: 'panel end-page', role: 'dialog', 'aria-label': t(page.title) }, [rows[0], endCanvas(ctx, id), ...rows.slice(1)]);
-    const ready = () => { if (!ok.parentNode) sheet.append(ok); };
+    // The first time that a story ends, a parent can keep the whole adventure as a file (#240).
+    const keep = bamboo ? h('div', { class: 'end-keep' }, [h('small', { text: t('ui.parents') }), keepButton(ctx, () => ctx.profile, { cls: 'btn small paper', key: 'keep.end' })]) : null;
+    const ready = () => { if (!ok.parentNode) sheet.append(ok, ...(keep ? [keep] : [])); };
     layer.addEventListener('pointerdown', ready);
     layer.append(sheet);
     ctx.ui.append(layer);

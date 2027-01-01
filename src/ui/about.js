@@ -2,6 +2,9 @@
 // is true. Its last button opens the locked part (src/ui/parent.js).
 import { h, button } from './dom.js';
 import { t } from './i18n.js';
+import { homeSteps } from './homecard.js';
+import { atHome } from './install.js';
+import { openFile } from './keep.js';
 
 export const WRITE_TO = 'https://github.com/sntran/Tre/issues';
 // One line for each story that a player can open now.
@@ -25,7 +28,8 @@ export function openAbout(ctx, { card = false } = {}) {
       h('section', { class: 'about-part' }, [h('h3', { text: t('about.learn.title') }), h('ul', {}, ABOUT_STORIES.map((id) => h('li', {}, [h('strong', { text: `${t(`about.story.${id}`)}: ` }), t(`about.learn.${id}`)])))]),
       h('section', { class: 'about-part' }, [h('h3', { text: t('about.true.title') }), seal('legend'), seal('history')]),
       part('free'),
-      part('home', h('ul', {}, ['apple', 'android', 'computer'].map((k) => h('li', { text: t(`about.home.${k}`) })))),
+      part('home', ...(atHome() ? [] : homeSteps())),
+      part('keep', openFile(ctx, async (p) => { layer.remove(); resolve(); await ctx.playProfile(p.id); }, { cls: 'btn small' })),
       part('made', h('p', {}, [h('a', { href: WRITE_TO, target: '_blank', rel: 'noopener noreferrer', text: t('about.write') })])),
       button(t('about.open'), async () => { await ctx.openParent(); close(); }, { cls: card ? 'btn red has-card' : 'btn red', icon: 'ui/lock' }),
     ]));

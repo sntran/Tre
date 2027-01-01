@@ -24,6 +24,8 @@ const { openEnd } = await import('../src/ui/storyend.js');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const ctx = () => ({ ui: page, profile: { hero: { name: 'Na', look: {} }, flags: {} }, data: { figures: load('data/figures.json') } });
 const buttons = () => page.querySelectorAll('button');
+// The button of the child first, and then, one time for each story, the file to keep for the parents (#240).
+const isEnd = (list) => { assert.equal(list.length, 2); assert.ok(list[0].classList.contains('end-ok')); assert.ok(!list[1].classList.contains('end-ok')); assert.ok(list[1].closest('.end-keep')); };
 
 for (const id of Object.keys(END_PAGES)) {
   test(`the page of the end of ${id}: the voice says each line to its end, and then the button comes`, async () => {
@@ -34,7 +36,7 @@ for (const id of Object.keys(END_PAGES)) {
     for (let i = 0; i < 60 && !buttons().length; i++) await wait(100);
     assert.equal(said.length, 4);
     assert.ok(said.every((l) => !l.cut), 'no line was cut');
-    assert.equal(buttons().length, 1);
+    isEnd(buttons());
     page.replaceChildren();
   });
 }
@@ -42,6 +44,12 @@ test('a touch on the page brings the button at once', async () => {
   openEnd(ctx(), 'lang-lieu', { bamboo: true });
   await wait(50);
   assert.equal(buttons().length, 0);
+  down(page.querySelector('.end-page'));
+  isEnd(buttons());
+  page.replaceChildren();
+  // Again from the notebook: no word for the parents.
+  openEnd(ctx(), 'lang-lieu');
+  await wait(50);
   down(page.querySelector('.end-page'));
   assert.equal(buttons().length, 1);
   page.replaceChildren();

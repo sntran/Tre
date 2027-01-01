@@ -16,7 +16,7 @@ function shipped() {
       else if (!name.endsWith('.md')) out.push(rel);
     }
   };
-  for (const dir of ['src', 'data', 'i18n', 'art', 'audio', 'styles', 'fonts']) walk(dir);
+  for (const dir of ['src', 'data', 'i18n', 'art', 'audio', 'styles', 'fonts', 'vendor']) walk(dir);
   return out.sort();
 }
 
@@ -105,18 +105,26 @@ test('the code sends no requests to other sites', () => {
   }
 });
 
-test('three.js is the one file from another site, at a fixed version, and the service worker keeps a copy', () => {
+test('three.js is in our own files at a fixed version with its license, and the page loads nothing from another site (#240)', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  const url = 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
+  const url = './vendor/three/three.module.min.js';
   const map = html.match(/<script type="importmap">([^<]*)<\/script>/);
   assert.ok(map, 'the page has an import map');
   assert.deepEqual(JSON.parse(map[1]), { imports: { three: url } });
   assert.ok(html.indexOf('type="importmap"') < html.indexOf('type="module"'), 'the import map comes before the first module');
+  // The file is the one of the package three@0.169.0 on npm, with no change.
+  const sum = createHash('sha256').update(readFileSync(join(root, url))).digest('hex');
+  assert.equal(sum, 'f7cee3c7533449a1505cc12cb5128b89e3d4fd3d7ea62b05f9f5464a217472ee');
+  assert.match(readFileSync(join(root, 'vendor/README.md'), 'utf8'), /0\.169\.0.*\[MIT\]\(three\/LICENSE\)/);
+  assert.match(readFileSync(join(root, 'vendor/three/LICENSE'), 'utf8'), /The MIT License[\s\S]*three\.js authors/);
   // The address of the game itself is only in the tags for the card of a link (#238): a browser loads nothing from them.
   const loads = html.replace(/<meta (?:property="og:(?:url|image)") content="https:\/\/sntran\.github\.io\/Tre\/(?:art\/card\.jpg)?">/g, '');
-  assert.deepEqual([...new Set(loads.match(/https:\/\/[^\s"';]+/g))].sort(), ['https://cdn.jsdelivr.net', url].sort());
-  assert.ok(sw.includes(`const THREE = '${url}';`));
+  assert.equal(loads.match(/https?:/), null);
+  for (const f of ['index.html', 'diary.html']) {
+    const policy = readFileSync(join(root, f), 'utf8').match(/Content-Security-Policy" content="([^"]*)"/)?.[1];
+    assert.ok(policy?.startsWith("default-src 'self'"), `${f} has a policy`);
+    for (const word of policy.replace(/[;]/g, ' ').split(/\s+/)) assert.match(word, /^('self'|'unsafe-inline'|'none'|'sha256-[^']+'|data:|blob:|[a-z]+-[a-z]+(-[a-z]+)?|)$/, `${f}: ${word}`);
+  }
   // The policy of the page permits the import map by its hash only.
   const hash = createHash('sha256').update(map[1]).digest('base64');
   assert.ok(html.includes(`'sha256-${hash}'`), 'the policy has the hash of the import map');
@@ -125,4 +133,47 @@ test('three.js is the one file from another site, at a fixed version, and the se
     const text = readFileSync(join(root, f), 'utf8');
     if (/from 'three'/.test(text)) assert.ok(f.startsWith('src/render/'), `${f} imports three.js`);
   }
+});
+
+test('after the first visit the worker keeps each height tile of each land, one after the other, and a part that came stays (#240)', async () => {
+  const handlers = {};
+  const store = new Map();
+  const asked = [];
+  let network = true;
+  for (const f of ['land-giong', 'land-van-lang']) store.set(`data/world/${f}.json`, readFileSync(join(root, `data/world/${f}.json`), 'utf8'));
+  const first = 'data/geo/heights/N20E105.bin';
+  store.set(first, 'kept');
+  const cache = {
+    match: async (k) => (store.has(k) ? { json: async () => JSON.parse(store.get(k)) } : undefined),
+    add: async (k) => { asked.push(k); if (!network) throw new Error('offline'); store.set(k, 'kept'); },
+  };
+  const scope = { location: { origin: 'https://tre.test' }, addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } };
+  new Function('self', 'caches', 'fetch', 'Response', readFileSync(join(root, 'sw.js'), 'utf8'))(scope, { open: async () => cache, keys: async () => [] }, null, Response);
+  const tell = async (data) => { let work = null; handlers.message({ data, waitUntil: (p) => { work = p; } }); await work; return work; };
+  assert.equal(await tell('something else'), null);
+  network = false;
+  await tell('keep-rest'); // it fails quietly, and the next visit goes on
+  assert.equal(asked.length, 1);
+  network = true;
+  await tell('keep-rest');
+  const all = readdirSync(join(root, 'data/geo/heights')).filter((f) => f.endsWith('.bin')).map((f) => `data/geo/heights/${f}`);
+  assert.deepEqual(all.filter((f) => !store.has(f)), [], 'each height tile is in the copy');
+  assert.ok(!asked.includes(first), 'a tile of the copy is not loaded again');
+  assert.match(readFileSync(join(root, 'src/start.js'), 'utf8'), /serviceWorker\.ready\)\s*\.then\(\(r\) => r\.active\?\.postMessage\('keep-rest'\)\)/);
+});
+
+// No request goes to another site (#240): the policy of the page stops one, and no code of the game has an address to ask. The names of
+// pages that a person can touch (a link) and the names of the formats (w3.org) are not requests. tools/era/play.mjs looks at each
+// request of a whole play in a real browser.
+test('no code of the game asks another site for anything', () => {
+  const LINKS = ['https://github.com/sntran/Tre/issues', 'https://github.com/sntran/Tre/blob/main/', 'http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml'];
+  const wrong = [];
+  // index.html has its own test above.
+  for (const f of shipped().filter((x) => /\.(js|css|svg|html)$/.test(x) && !x.startsWith('vendor/') && x !== 'index.html')) {
+    const text = readFileSync(join(root, f), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+    for (const [, url] of text.matchAll(/((?:https?:)?\/\/(?:[a-z0-9-]+\.)+[a-z]{2,}[^\s'"`)>]*)/gi)) {
+      if (!LINKS.some((l) => url.toLowerCase().startsWith(l.toLowerCase()))) wrong.push(`${f}: ${url}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
 });

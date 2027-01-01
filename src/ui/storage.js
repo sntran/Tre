@@ -53,6 +53,16 @@ export function isMemoryOnly() {
   return usingMemory;
 }
 
+// The names of the children on this device, outside the store of the saves (#240): when the saves are gone, the first page can say so. Only
+// on this device. (Safari deletes this note together with the saves: docs/SAVES.md.)
+const HAD = 'tre-had';
+const had = () => { try { return JSON.parse(localStorage.getItem(HAD)) ?? {}; } catch { return {}; } };
+const keepHad = (o) => { try { localStorage.setItem(HAD, JSON.stringify(o)); } catch { /* no place for the note */ } };
+export const hadNames = had;
+// A save from before this note is on the list too.
+const noteAll = (list) => { const o = had(); const more = list.filter((p) => !p.damaged && o[p.id] !== p.name); if (more.length) keepHad({ ...o, ...Object.fromEntries(more.map((p) => [p.id, p.name])) }); };
+export const forgetHad = () => { try { localStorage.removeItem(HAD); } catch { /* nothing to forget */ } };
+
 const getRecord = (id) => run('profiles', 'readonly', (s) => (s ? s.get(id) : memory.profiles.get(id)));
 const putRecord = (record) => run('profiles', 'readwrite', (s) => (s ? s.put(record) : memory.profiles.set(record.id, record)));
 
@@ -62,6 +72,7 @@ export async function saveProfile(profile, { dawn = false } = {}) {
   profile.updatedAt = Date.now();
   const old = await getRecord(profile.id);
   let record = { id: profile.id, name: profile.hero.name, text: serialize(profile, profile.updatedAt), updatedAt: profile.updatedAt, points: old?.points ?? [] };
+  if (had()[profile.id] !== profile.hero.name) keepHad({ ...had(), [profile.id]: profile.hero.name });
   if (dawn) record = addPoint(record, { text: record.text, ...whereOf(profile), at: profile.updatedAt });
   await putRecord(record);
 }
@@ -99,11 +110,14 @@ export async function listProfiles() {
       out.push({ id: r.id, name: r.name, damaged: true });
     }
   }
+  noteAll(out);
   return out.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
 }
 
 // Delete a profile and its restore points (they are in its record).
 export async function deleteProfile(id) {
+  const { [id]: gone, ...rest } = had();
+  if (gone) keepHad(rest);
   await run('profiles', 'readwrite', (s) => (s ? s.delete(id) : memory.profiles.delete(id)));
 }
 
