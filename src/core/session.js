@@ -4753,7 +4753,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     if (a.textKey) {
-      say(textOfAction(a), {}, null, 'narrator', getEntity(state, shown202.oreId(zone.id)) ? [shown202.oreId(zone.id)] : []);
+      // A rock that the line names: the hero steps out of the view of it first, as at a find (#237).
+      const rock = getEntity(state, shown202.oreId(zone.id));
+      if (rock) found = { key: textOfAction(a), t: FIND_WAIT, names: [rock.id] };
+      else say(textOfAction(a), {}, null, 'narrator', []);
       looked.set(textOfAction(a), today());
     }
     if (a.open) queue(() => openCommand({ open: a.open }));
