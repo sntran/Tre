@@ -1699,5 +1699,6 @@ A touch on a face in a talk says who it is. Each person has a name or a work, an
 | `tet.cat.touch` | Cháu chạm vào mép bánh, chỗ muốn đặt lạt nhé. | Touch the edge of the cake where you want the string, dear. |
 | `tet.day.late` | Khuya rồi, đi ngủ thôi cháu. | It is late. Time for bed, my dear. |
 | `note.today` | Tranh mới hôm nay | New pictures today |
+| `event.cart.start` (the end) | … Cháu mang đá chèn vào hố, đủ đá là bác đẩy xe ngay. | … Bring stones to the hole. With enough stones I push at once. |
 
 For a check of history: "Dô ta!" is the call of people who pull or carry together. I use it for two people with one pole. "Hoàng tử miền đông" stands for the brothers of the lowland; the old book names no lands of the brothers.

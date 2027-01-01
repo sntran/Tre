@@ -1862,7 +1862,9 @@ export async function mountVillage(ctx, params = {}) {
   }
   // The card is never over the hero, over a person who speaks or the line, or
   // over the small map (#216). It moves only when its place is not free.
-  const CARD_LOW = 0.62; // of the height of the screen: under it are the stick and the big button
+  // Of the height of the screen: under it are the stick and the big button. A tall screen has more room (#236: the card with
+  // four pictures lay over the child).
+  const cardLow = (root) => (root.height > root.width ? 0.76 : 0.62);
   let cardAt = null; // { x, y, top }
   function placeCard() {
     if (!printCard) return;
@@ -1877,7 +1879,7 @@ export async function mountVillage(ctx, params = {}) {
       const r = el?.getBoundingClientRect();
       if (r?.width) bodies.push({ x0: r.x - root.x, y0: r.y - root.y, x1: r.right - root.x, y1: r.bottom - root.y });
     }
-    const frame = { x0: 12, y0: cardAt.top, x1: root.width - 12, y1: root.height * CARD_LOW };
+    const frame = { x0: 12, y0: cardAt.top, x1: root.width - 12, y1: root.height * cardLow(root) };
     const at = cardSpot({ w: printCard.offsetWidth, h: printCard.offsetHeight }, frame, bodies, cardAt.x === undefined ? null : cardAt);
     if (at.x === cardAt.x && at.y === cardAt.y) return;
     Object.assign(cardAt, { x: at.x, y: at.y });

@@ -357,3 +357,8 @@ test('the bowl of the person who asks for a portion stands before the cake, and 
   assert.ok(seen.bowl > 8, JSON.stringify(seen));
   assert.ok(seen.hidden <= seen.bowl / 4, `only while it comes: ${JSON.stringify(seen)}`);
 });
+
+test('the line of the evening card goes under its pictures when there is no room beside them', () => {
+  const css = readFileSync('styles/main.css', 'utf8');
+  assert.match(css, /\.print-card \{ flex-wrap: wrap; \}/);
+});

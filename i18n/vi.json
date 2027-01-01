@@ -1900,7 +1900,7 @@
   "num.28": "hai mươi tám",
   "num.29": "hai mươi chín",
   "num.30": "ba mươi",
-  "event.cart.start": "Bánh xe bò của bác lún xuống bùn rồi. Phải chèn {need} hòn đá vào hố mới được. Cháu mang đá chèn vào hố, rồi gọi bác đẩy xe nhé.",
+  "event.cart.start": "Bánh xe bò của bác lún xuống bùn rồi. Phải chèn {need} hòn đá vào hố mới được. Cháu mang đá chèn vào hố, đủ đá là bác đẩy xe ngay.",
   "event.cart.short": "Xe vẫn còn lún. Hố cần thêm đá.",
   "event.cart.over": "Nhiều quá, mấy hòn đá lăn ra rồi.",
   "event.cart.done": "Xe lên rồi! Cảm ơn cháu.",

@@ -1900,7 +1900,7 @@
   "num.28": "twenty-eight",
   "num.29": "twenty-nine",
   "num.30": "thirty",
-  "event.cart.start": "The wheel of my cart is stuck in the mud. The hole takes {need} stones. Bring stones to the hole, then call me to push.",
+  "event.cart.start": "The wheel of my cart is stuck in the mud. The hole takes {need} stones. Bring stones to the hole. With enough stones I push at once.",
   "event.cart.short": "The cart still sinks. The hole needs more stones.",
   "event.cart.over": "Too many: some stones roll out.",
   "event.cart.done": "The cart is out! Thank you.",

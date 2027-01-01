@@ -1379,6 +1379,8 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .print-card { left: 12px; right: 12px; width: fit-content; max-width: 320px; margin-inline: auto; transform: none; }
 /* The line of the card wraps in the card, and is never cut at the edge of the screen (#77). */
 .print-card > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+/* With three or four pictures, the line goes under them (issue 236: it stood beside them, two letters wide). */
+.print-card { flex-wrap: wrap; }
 
 /* The minimap (#8): a round print of the near places under the map button. */
 .minimap { position: absolute; right: 8px; top: calc(var(--safe-top) + 128px); width: 76px; height: 76px; padding: 0; border: none; border-radius: 50%; background: transparent; box-shadow: var(--frame); cursor: pointer; z-index: 5; }
