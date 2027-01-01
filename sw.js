@@ -4,7 +4,7 @@
 // The install keeps only the height tiles of the start of the era (startTiles in the lands); the
 // others go into the copy when the land asks for them.
 
-const CACHE = 'tre-v9';
+const CACHE = 'tre-v10';
 // three.js, the one file from another site, at a fixed version (see the import map in index.html).
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
 
@@ -152,6 +152,7 @@ const FILES = [
   'manifest.webmanifest',
   'src/core/bubblevoice.js',
   'src/core/faces.js',
+  'src/core/presses.js',
   'src/core/printcard.js',
   'src/core/growth.js',
   'src/core/guide.js',
@@ -401,6 +402,7 @@ const FILES = [
   'src/stories/lang-lieu/offer.js',
   'src/stories/lang-lieu/pound.js',
   'src/stories/lang-lieu/seed.js',
+  'src/stories/lang-lieu/sleep.js',
   'src/stories/lang-lieu/tet.js',
   'styles/diary.css',
   'styles/main.css',
