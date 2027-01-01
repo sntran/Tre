@@ -2463,6 +2463,9 @@ export async function mountVillage(ctx, params = {}) {
   }
   const STAR_PULSE = 1.6;
   const MAIN_STAR = 1.3; // the scale of the star of the next step of the story (#62)
+  const WAIT_STAR = 1.7; // at the edge: the face of the story that waits (#233), and the faces beside it
+  const SMALL_STAR = 0.7;
+  const starSize = (m, edge = false) => (m.small ? SMALL_STAR : edge && m.big ? WAIT_STAR : m.main ? MAIN_STAR : 1);
   let starPulse = null;
   const namePulse = (m) => {
     const i = facePulse ? facePulse.list.indexOf(m.who) : -1;
@@ -2674,7 +2677,7 @@ export async function mountVillage(ctx, params = {}) {
       setFace(el, m.who ?? m.face ?? null, m.thing, m.side ? SIGN : 20);
       // The star of the next step of the story is bigger than the others (#62).
       el.classList.toggle('main', Boolean(m.main));
-      el.style.transform = `translate(${at.x - STAR / 2}px, ${at.y - STAR + bob}px) scale(${pulseOf(m) * (m.main ? MAIN_STAR : 1)})`;
+      el.style.transform = `translate(${at.x - STAR / 2}px, ${at.y - STAR + bob}px) scale(${pulseOf(m) * starSize(m)})`;
     }
     // At most three markers on the edge, the step of the story first (#139).
     for (const { m, edge } of edgeFew(onEdge, heroCell())) {
@@ -2688,7 +2691,7 @@ export async function mountVillage(ctx, params = {}) {
       marks.push(arrowBox(spot));
       setFace(el, m.who, m.thing);
       el.classList.toggle('main', Boolean(m.main));
-      el.style.transform = `translate(${spot.x}px, ${spot.y}px) rotate(${edge.angle}rad) translate(${-22 + pulse}px, 0) scale(${pulseOf(m) * (m.main ? MAIN_STAR : 1)})`;
+      el.style.transform = `translate(${spot.x}px, ${spot.y}px) rotate(${edge.angle}rad) translate(${-22 + pulse}px, 0) scale(${pulseOf(m) * starSize(m, true)})`;
       el.firstChild.style.transform = `rotate(${-edge.angle}rad)`;
     }
     for (let i = stars; i < starPool.length; i++) starPool[i].hidden = true;

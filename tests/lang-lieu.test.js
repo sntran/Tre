@@ -48,7 +48,7 @@ test('one play of grade 2 from the drum to the chosen sack, and home with the bo
   g.work('chon-gao', () => g.profile.flags['lang.rice']);
   // He asks the child to stay for the night (#225), and the way home is open too.
   assert.ok(g.said('dlg.lang.night.n1'), 'he asks the child to stay');
-  g.meet('npc:boatman-lieu', () => g.lands === 2, { sec: 200, choose: { 'dlg.lang.night.n1': 1 } });
+  g.meet('npc:boatman-lieu', () => g.lands === 2, { sec: 200, choose: { 'dlg.lang.night.n1': 1, 'dlg.lang.boatman.home': 1 } });
   assert.ok(!g.profile.away && !g.profile.flags['lang.back'], 'the story waits for the child');
 });
 
@@ -67,7 +67,17 @@ test('the boat takes the child home at any time, and the days of the village go 
   // No job of the day, no drum, and no supper of bà in the other land.
   g.run(5);
   assert.ok(!g.s.state.entities.some((e) => /^(gift|home):/.test(e.id)));
-  g.meet('npc:boatman-lieu', () => g.lands === 2);
+  // The first button of the boatman keeps the child in the story (#233: a boy pressed it and lost the story).
+  g.meet('npc:boatman-lieu', () => g.box?.textKey === 'dlg.lang.boatman.home');
+  assert.equal(g.box.choices[0].textKey ?? g.box.choices[0], 'dlg.lang.boatman.home.stay');
+  g.read();
+  assert.equal(g.lands, 1, 'the child stays');
+  g.meet('npc:boatman-lieu', () => g.lands === 2, { choose: { 'dlg.lang.boatman.home': 1 } });
+  // Bà meets the child at the landing, and she says who waits.
+  g.run(20, () => g.said('dlg.lang.visit') > 0);
+  assert.ok(g.said('dlg.lang.visit'), 'bà says that Lang Liêu waits');
+  const [ba, me] = ['npc:grandma', 'hero'].map((id) => getEntity(g.s.state, id).position);
+  assert.ok(Math.hypot(ba.x - me.x, ba.z - me.z) < 6, 'she stands beside the child');
   assert.ok(!g.profile.away && !g.profile.flags['lang.rice'], 'the story waits for the rice');
   assert.deepEqual(g.profile.days.jobs, jobs);
   // The boat is there again, and his house waits.

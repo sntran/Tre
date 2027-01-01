@@ -28,6 +28,11 @@ export function sideSigns({ data, profile, state, session }) {
   return sideMarks(state.entities).filter((m) => Math.hypot(m.x - h.x / 2, m.y - h.z / 2) < SIGN_FAR);
 }
 
+// While a story waits for the child beside the jobs of the day (#233: "There are three faces. Who first?"), its face is
+// large, and each other one is small until the child is near.
+const SMALL_FAR = 14; // map cells
+const calls = (goal, i, m, h) => (!goal.quest.beside ? {} : i === 0 ? { big: true } : Math.hypot(m.x - h.x / 2, m.y - h.z / 2) > SMALL_FAR ? { small: true } : {});
+
 const LEAD_FAR = 90; // half blocks: from the woodcutter to the clump, and a little more
 
 export function storyStars({ data, profile, state, session, mapData, groundY, top, objectTop = () => null }) {
@@ -147,7 +152,7 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
       const o = mapData.layers.objects.find((x) => x.id === tg.object);
       if (o) out.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, h: (objectTop(tg.object, o) ?? groundY(o.x, o.y) + 2) + 0.8 });
     }
-    for (let k = from; k < out.length; k++) Object.assign(out[k], face);
+    for (let k = from; k < out.length; k++) Object.assign(out[k], face, calls(goal, i, out[k], hero().position));
   }
   if (!gift && stepGoal.place && (stepGoal.place.map ?? mapData.id) === mapData.id) out.push({ ...placeMark(stepGoal.place), h: groundY(stepGoal.place.x, stepGoal.place.y) + 3 });
   // A place that the hero did not find yet (Trâu Sơn, #27): the mark shows only the way.

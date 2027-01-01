@@ -5,6 +5,7 @@
 // takes the child home at each time.
 import { isPresent } from '../../core/game.js';
 import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
+import { STEP } from '../../core/world/step.js';
 import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS, PADDY } from './data.js';
 import { createGuest, GUEST } from './guest.js';
 import { createChonGao } from './chon-gao/index.js';
@@ -25,6 +26,9 @@ const DUSK = 17.6; // the hour when the monkeys come
 const DAWN = 30.3; // the morning after them
 const DARK = 21; // the sky at the middle of the short night
 const NOTES = Object.freeze({ 'lang.dream': 'lang:dream', 'lang.choice': 'lang:offer' }); // the prints of the notebook
+const MEETS = [-2.4, 1.2]; // half blocks from the child at the landing: bà stands there
+const MEET_TIME = 30; // seconds: then she walks home
+const UP = [5, 20]; // the hours when she is not in bed
 const SOW_NEAR = 12; // half blocks: from each side of the field (a child who came from the boat stood on the path beside it)
 const SOW_RANK = -28; // the field around the place is never the act of the button before the seed
 
@@ -74,6 +78,22 @@ export const langLieu = Object.freeze({
       ctx.clock(null);
       then?.();
     }
+    // Bà meets the child who comes home with the boat (#233: a child who went home in the middle heard of Lang Liêu no
+    // more). In the night she sleeps, and the boatman says it.
+    function welcome() {
+      if (!is('lang.comes') || ctx.map()?.id !== ctx.data.world.regionOf('phu-dong')) return;
+      delete ctx.profile.flags['lang.comes'];
+      const h = ctx.hero();
+      const hour = (ctx.world().clock.minutes % 1440) / 60;
+      const e = hour >= UP[0] && hour < UP[1] ? ctx.come('grandma', MEET_TIME * 4) : null;
+      if (e?.position && !e.hidden) {
+        const at = { x: h.position.x + MEETS[0], z: h.position.z + MEETS[1] };
+        Object.assign(e.position, at, { y: ctx.env().groundY(at.x / 2, at.z / 2), facing: Math.atan2(-MEETS[0], -MEETS[1]) });
+        delete e.route;
+        if (e.schedule) e.schedule.scene = { ...at, until: (ctx.world().tick ?? 0) + Math.round(MEET_TIME / STEP) };
+        ctx.talk(is('lang.back') ? 'grandma.lang.back' : 'grandma.lang.visit');
+      } else if (!is('lang.back')) ctx.sayAs('boatman', 'dlg.lang.boatman.there');
+    }
     const carry = createCarry(ctx, () => set('lang.hill'));
     // A work of the story, and its flag at the end.
     const play = (id, flag, o = {}) => ctx.queue(() => ctx.works.open(id, { grade: grade(), ...o, done: () => { set(flag); if (NOTES[flag]) ctx.note(NOTES[flag]); } }));
@@ -96,7 +116,7 @@ export const langLieu = Object.freeze({
     return {
       tick(dt) {
         shown -= dt;
-        if (shown <= 0 && !ctx.practice()) { shown = 1; things(); }
+        if (shown <= 0 && !ctx.practice()) { shown = 1; things(); welcome(); }
         moveSun(dt);
         if (!ctx.practice()) carry.tick(dt);
       },
@@ -116,6 +136,7 @@ export const langLieu = Object.freeze({
         if (cmd.open !== 'story') return false;
         if (cmd.act === 'boat') {
           const way = cmd.to === 'tet' ? 'tet' : cmd.to === 'home' ? 'home' : is('lang.way') ? 'again' : 'first';
+          if (cmd.to === 'tet' || cmd.to === 'home') set('lang.comes');
           if (cmd.to === 'tet') set('lang.back');
           else if (cmd.to !== 'home') set('lang.way');
           // The view shows the boat on the country map, and then the child gets off.
