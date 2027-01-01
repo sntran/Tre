@@ -159,8 +159,15 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
     const nghe = getEntity(s.state, 'friend:nghe');
     const back = { ...h.position };
     const hour = s.state.clock.minutes;
-    // A box with a line of a person: the child reads on.
-    const talkOff = () => { for (let i = 0; i < 12 && ['say', 'dialogue'].includes(s.screen); i++) { s.command({ type: 'next' }); run(0.5); } };
+    // A box with a line of a person: the child reads on. A box with two answers (the evening at Lang Liêu, #237): the last
+    // one, "later", because the law goes on with the next place.
+    const talkOff = () => {
+      for (let i = 0; i < 12 && ['say', 'dialogue'].includes(s.screen); i++) {
+        const n = heard.findLast((e) => e.type === 'open')?.choices?.length ?? 0;
+        s.command(n ? { type: 'choose', n: n - 1 } : { type: 'next' });
+        run(0.5);
+      }
+    };
     for (const [name, at] of strangePlaces(s)) {
       if (only && !only.includes(name)) continue;
       for (const ride of nghe && !nghe.hidden && !h.hands?.holds && !h.riding ? [false, true] : [false]) {
@@ -189,7 +196,7 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
         // The end of the walk: the hero stands still for a moment (he goes around a table in two ways), and then the
         // button has three seconds, because a person can end a move there.
         let still = 0;
-        run(WALK_MOST, () => { still = !h.route && !s.busy && !h.jump && (h.motion?.speed ?? 0) < 0.2 ? still + STEP : 0; return still > 0.8; });
+        run(WALK_MOST, () => { still = !h.route && !s.busy && !h.jump && (h.motion?.speed ?? 0) < 0.2 ? still + STEP : 0; return still > 0.8 || s.screen === 'dialogue'; });
         run(3, () => s.action());
         run(0.2);
         talkOff();
