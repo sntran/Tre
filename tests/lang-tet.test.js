@@ -42,11 +42,17 @@ test('the dream: the world is a print on paper, and it is the world again in the
 });
 
 test('the riddle of the dream: a press with no look never finds the rice', () => {
-  for (let seed = 1; seed < 40; seed++) {
-    const list = foodsOf(createRng(seed));
-    assert.equal(list.length, 4);
-    assert.notEqual(list[0], 'rice');
-  }
+  for (let seed = 1; seed < 40; seed++) assert.deepEqual([...foodsOf(createRng(seed))].sort(), ['fish', 'gold', 'meat', 'rice']);
+  // The order is free, for a press with no choice asks the question again (#232), also when the rice is the first one.
+  const g = childAfter('rice');
+  g.meet('npc:lang-lieu', () => g.s.workState('giac-mo'));
+  g.work('giac-mo', () => g.s.workState('giac-mo')?.key === 'riddle');
+  const before = g.said('lang.dream.riddle.ask');
+  for (let i = 0; i < 2; i++) { g.s.command({ type: 'hands' }); g.run(1); }
+  assert.equal(g.s.workState('giac-mo').key, 'riddle');
+  assert.equal(g.s.workState('giac-mo').chosen, null);
+  assert.ok(g.said('lang.dream.riddle.ask') > before, 'the one of the dream asks again');
+  assert.equal(g.said('lang.dream.rice'), 0);
 });
 
 test('the monkeys: their own words, no lost raid, and a potato for the way home', () => {
