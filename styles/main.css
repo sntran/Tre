@@ -103,7 +103,7 @@ button { font-family: var(--body); color: var(--ink); }
 #ui { position: absolute; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 /* These layers cover the canvas, but taps between their parts must reach the canvas. */
-#ui > .hud, #ui > .map-fade, #ui > .map-name, #ui > .world-paper, #ui > .world-dusk, #ui > .world-dusk-tint, #ui > .world-glow, #ui > .world-print, #ui > .world-raid, #ui > .world-marks, #ui > .turns { pointer-events: none; }
+#ui > .hud, #ui > .map-fade, #ui > .map-name, #ui > .world-paper, #ui > .world-dusk, #ui > .world-dusk-tint, #ui > .world-glow, #ui > .world-veil, #ui > .world-raid, #ui > .world-marks, #ui > .turns { pointer-events: none; }
 
 img { -webkit-user-drag: none; }
 
@@ -1029,6 +1029,7 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
   mix-blend-mode: multiply;
   opacity: 0.55;
 }
+.world-paper.light { background: var(--paper-texture); background-size: 256px; opacity: 0.25; }
 .world-marks { position: absolute; inset: 0; overflow: hidden; }
 .world-marks > * { position: absolute; left: 0; top: 0; will-change: transform; }
 .world-star { width: 34px; height: 34px; filter: drop-shadow(0 1px 0 var(--ink)); pointer-events: auto; cursor: pointer; z-index: 1; transform-origin: 50% 100%; }
@@ -1236,9 +1237,8 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
 .count.tick { animation: count-tick 0.3s ease; }
 @keyframes count-tick { 50% { transform: scale(1.18); } }
 .world-dusk-tint { position: absolute; inset: 0; background: hsl(215, 55%, 45%); mix-blend-mode: color; opacity: 0; }
-/* The dream: all colors become the gold of an old print, with the grain of the paper. */
-.world-print { position: absolute; inset: 0; background: var(--yellow); mix-blend-mode: color; }
-.world-print::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(92deg, var(--yellow-pale) 0 2px, var(--diep) 2px 5px); mix-blend-mode: multiply; opacity: 0.55; }
+/* The dream: light paper comes over the world (src/world/dreamsky.js). */
+.world-veil { position: absolute; inset: 0; background: #f3e6c6; }
 .world-glow { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; }
 /* The marks of a raid (src/ui/raid.js): the arc of the slingshot, the flow of an element, the dots. */
 .world-raid { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -22,6 +22,10 @@ export const C = Object.freeze({
   skin3: '#b98859',
   skin4: '#8a5f3d',
   riceGreen: '#cfdca6', // the rice of a cooked bánh chưng: the leaf made it green (#228)
+  straw: '#f7e6ba', // the mat of the dream (#234)
+  pork: '#fbeadb', // the fat of a piece of meat (#234)
+  sea: '#2456a8', // the blue of a peacock (#234)
+  gold: '#e3b822', // a bar of gold (#234)
   bronze: '#6e6138', // the big pot of Tết: dark bronze (#228)
 });
 

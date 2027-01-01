@@ -12,7 +12,9 @@ import { chunkMesh, chunkCost, waterRuns, foamEdges, CHUNK, chunkKey } from '../
 import { toneRgb, colorIndex } from '../world/voxel.js';
 import { pickGround } from '../world/terrain.js';
 import { C } from './palette.js';
-import { night } from './figure3d.js';
+import { night, STAGE } from './figure3d.js';
+import { createDreamSky } from './dreamsky3d.js';
+import { COLORS as DREAM } from '../world/dreamsky.js';
 import { rendererFor } from './gl.js';
 import { inFront, hidesHero, beforeMat, stepFade, stippleOf, fadeFor, toCamera, BUILDINGS, FADE_HOLES, FADE_OUTLINE, SIGHT_R, SIGHT_MAX } from '../world/fade.js';
 import { VIEW, viewSize, followFocus } from '../world/view.js';
@@ -552,6 +554,7 @@ function waveTexture() {
 // The rings of chunks around the hero: NEAR chunks on each side with the full level, DRAW with the
 // coarse level after them (9 x 9 in all). Each frame builds chunks for at most BUILD_MS.
 export const RINGS = Object.freeze({ near: 2, draw: 4, buildMs: 6 });
+const DREAM_PAPER = new THREE.Color(DREAM.paper);
 const FADE_SIZE = 256; // the fade texture: 256 x 256 owners
 
 // Build the scene of a map. terrain: from src/world/terrain.js. opts: { mistAt(x, z) (how deep a cell
@@ -987,6 +990,8 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
   }
 
   // The camera: orthographic, turns in steps of 90°, two zoom levels, a soft follow.
+  let dream = null; // the sky of the dream, from the first dream on
+  let staged = null;
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -500, 500);
   const focus = new THREE.Vector3(0, 3, 0);
   const state = { az: Math.PI / 4, azTarget: Math.PI / 4, level: 0, scale: 1, scaleTarget: 1, width: 1, height: 1 };
@@ -1145,6 +1150,17 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       }
       return out;
     },
+    // The dream (#234): the world goes away, and only the figures (their layer is STAGE too) and the sky of the dream are in
+    // the picture. o: { sun, feet } (points of the world), or null for the world again.
+    stage(o) {
+      if (o && !dream) {
+        dream = createDreamSky(STAGE);
+        scene.add(dream.group);
+      }
+      staged = o;
+      cam.layers.set(o ? STAGE : 0);
+      scene.background = o ? DREAM_PAPER : null;
+    },
     // One frame: turn, follow, build the chunks of the ring, fade, and draw.
     // sky: { night, flood } from the world state. ambient: { gusts: { paddy, hedge, tree }, wind
     // ({ x, z }), windy } for the sway (src/core/world/ambient.js). hero: the point that the view
@@ -1200,6 +1216,7 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
         }
         fireflies.instanceMatrix.needsUpdate = true;
       }
+      if (staged) dream.place(staged, cam, t);
       renderer.render(scene, cam);
       drew = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     },
@@ -1270,6 +1287,7 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       buildBlocks();
       terrain.hold?.('view', []);
       for (const d of disposables) d.dispose?.();
+      dream?.dispose();
       scene.clear();
     },
   };

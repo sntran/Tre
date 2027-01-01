@@ -140,22 +140,23 @@ export function createTable(ctx, o) {
 
   // ---------------------------------------------------------------- The persons
   const face = (p, to) => Math.atan2(to.x - p.x, to.z - p.z);
-  // A person at a place of the mat. sit: the person sits; to: the place where the person looks.
-  function seat(id, u, v, { sit = true, to = [0, 0], pose = null, lie = false, asleep = false, act = null } = {}) {
+  // A person at a place of the mat. sit: the person sits; to: the place where the person looks; up: so high over the mat.
+  function seat(id, u, v, { sit = true, to = [0, 0], pose = null, lie = false, asleep = false, act = null, up = 0 } = {}) {
     const e = ent(id);
     if (!e?.position) return;
     homes ??= new Map();
     if (!homes.has(id)) homes.set(id, { position: { ...e.position }, look: e.look });
-    seated.set(id, { u, v, sit, to, pose, lie, asleep, act });
+    seated.set(id, { u, v, up, sit, to, pose, lie, asleep, act });
     HOLDS.set(e, o.id);
     delete e.route;
     seatNow(id);
   }
-  // A person walks from one place of the mat to another in t seconds, and then sits there (o as for seat).
+  // A person walks from one place of the mat to another in t seconds, and then sits there (o as for seat; rise: [from, to],
+  // the person comes through the air, and the legs do not walk).
   function walk(id, from, to, t, opts = {}, then = null) {
     if (!ent(id)?.position) return false;
     seat(id, ...from, opts);
-    seated.get(id).go = { from, to, t, age: 0, speed: Math.hypot(to[0] - from[0], to[1] - from[1]) / t, then };
+    seated.get(id).go = { from, to, t, age: 0, rise: opts.rise ?? null, speed: opts.rise ? 0 : Math.hypot(to[0] - from[0], to[1] - from[1]) / t, then };
     return true;
   }
   function walkOn(dt) {
@@ -165,6 +166,7 @@ export function createTable(ctx, o) {
       g.age = Math.min(g.t, g.age + dt);
       s.u = mix(g.from[0], g.to[0], g.age / g.t);
       s.v = mix(g.from[1], g.to[1], g.age / g.t);
+      if (g.rise) s.up = mix(...g.rise, 1 - (1 - g.age / g.t) ** 2);
       if (g.age < g.t) continue;
       delete s.go;
       g.then?.();
@@ -175,9 +177,9 @@ export function createTable(ctx, o) {
     const e = ent(id);
     if (!s || !e?.position || (HOLDS.get(e) ?? o.id) !== o.id) return;
     HOLDS.set(e, o.id);
-    const p = at(s.u, s.v);
+    const p = at(s.u, s.v, s.up);
     const go = s.go;
-    Object.assign(e.position, p, { facing: face(p, at(...(go ? go.to : s.to))) });
+    Object.assign(e.position, p, { facing: face(p, at(...(go && !go.rise ? go.to : s.to))) });
     if (e.motion) Object.assign(e.motion, { speed: go ? go.speed : 0, vx: 0, vz: 0 });
     delete e.route;
     delete e.hidden;

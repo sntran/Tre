@@ -1,5 +1,5 @@
-// The dream (#225): the child sleeps at the house of Lang Liêu, and the world becomes a gold print on paper that moves
-// slowly. A person of light speaks: first a riddle, and the child gives the person the thing that feeds everybody; then
+// The dream (#225, #234): the child sleeps at the house of Lang Liêu, and the world goes away. On light paper the sun of
+// the bronze drum turns, and the clouds drift (src/world/dreamsky.js). A person of light speaks: first a riddle, and the child gives the person the thing that feeds everybody; then
 // the round cake goes to the sky and the square one to the earth. In the morning Lang Liêu has had the same dream.
 // The hand of the child decides, as at each mat (src/works/table.js). No DOM.
 import { getEntity } from '../../core/world/state.js';
@@ -12,15 +12,22 @@ import { LIEU } from './host.js';
 export const DREAM = 'giac-mo';
 export const NIGHT = 19.6; // the hour when the two go to sleep
 export const MORNING = 30.2; // the first light of the next day
-const AT = Object.freeze({ child: [-3.6, 2.6], host: [4.8, 2.6], light: [0, -4.6], gate: [0, -13], look: [0, 10] });
+const AT = Object.freeze({ child: [-3.6, 2.6], host: [4.8, 2.6], look: [0, 10] }); // in the evening and in the morning
 const VIEW = Object.freeze([[-8.2, 0], [8.2, 0], [0, -4.6, 6.6], [0, 10.6]]);
-const PLATES = Object.freeze([[-5.7, 7.6], [-1.9, 7.6], [1.9, 7.6], [5.7, 7.6]]);
+// The dream: its mat, the two who look up, and the one who speaks, on a cloud before the sun. up: half blocks.
+const BED = Object.freeze({ at: [0, 3], size: [16.4, 16] });
+const FAIR = Object.freeze({ at: [0, 4.8], size: [16.4, 12.4] });
+const SKY = Object.freeze({ at: [0, -1.4], feet: 3.8, sun: 7.3, high: 16, top: 14.9 });
+const PAIR = Object.freeze({ hero: [[-5.7, 3.1], [1, 7]], [LIEU]: [[5.6, 3.1], [-1, 7]] });
+const DREAM_VIEW = Object.freeze([[-8.5, 0], [8.5, 0], [...SKY.at, SKY.top], [0, 12]]);
+const PLATES = Object.freeze([[-4.95, 7.3], [-1.65, 7.3], [1.65, 7.3], [4.95, 7.3]]);
 const SIDES = Object.freeze([[-4, 6.8], [4, 6.8]]); // the picture of the sky and the picture of the earth
 const CAKE = Object.freeze([0, 8.8]);
-const CLOUDS = Object.freeze([[-8, -6.4], [5, -7.4], [-1.6, -9], [9, -2.6], [-10, -1.2]]);
-const DRIFT = 0.35; // half blocks a second
-const RISE = 3; // seconds: the world becomes a print
-const FOODS = Object.freeze({ fish: tetKey('mon', 0), meat: tetKey('mon', 1), gold: tetKey('mon', 2), rice: 'tet:tet-bowl:rice' });
+const HANDS = Object.freeze([0, 0.2]); // before the one who speaks
+const RISE = 3; // seconds: the world goes away
+const SHINE = 0.5; // seconds: the gold shines, and the steam of the rice goes up
+const FOODS = Object.freeze({ fish: 0, meat: 1, gold: 2, rice: 3 });
+const dish = (k, beat = 0) => tetKey('mon', FOODS[k], beat);
 const RIGHT = 'rice';
 const ROUND = tetKey('banh-day');
 const SQUARE = tetKey('goi', 4, 4, 0);
@@ -41,7 +48,7 @@ export function foodsOf(rng) {
 
 export function createDream(ctx) {
   let run = null;
-  const table = createTable(ctx, { id: DREAM, person: LIEU, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: VIEW, lamps: [[7.6, 9]], mat: { at: [0, 3], size: [16.4, 16] },
+  const table = createTable(ctx, { id: DREAM, person: LIEU, child: AT.child, host: AT.host, look: AT.look, centre: CENTRE, view: () => (run?.asleep ? DREAM_VIEW : VIEW), lamps: [[7.6, 9]], mat: BED,
     light: [[0, 2, 12, 0.95, 0.6]] });
   const { put, fly, say, begin, wait, later, after } = table;
   const ent = (id) => getEntity(ctx.world(), id);
@@ -63,40 +70,41 @@ export function createDream(ctx) {
         for (const [id, p] of [['hero', [AT.child[0] + 2.2, AT.child[1]]], [LIEU, AT.host]]) table.seat(id, ...p, { sit: false, lie: true, asleep: true, to: AT.look });
         table.drop('lamp0');
         later(1.2, () => { run.to = 1; });
-        later(1.2 + RISE, dream);
+        later(1.2 + RISE / 2, dream); // the paper covers the world now
       },
     }));
   }
 
   // ---------------------------------------------------------------- The dream
   function dream() {
-    ctx.clock(MORNING * 60); // the gold light of the print, and the morning after it
-    for (const [id, p] of [['hero', AT.child], [LIEU, AT.host]]) table.seat(id, ...p, { to: AT.light });
-    CLOUDS.forEach(([u, v], i) => put(`cloud${i}`, tetKey('may', i), u, v, { up: 0.1 + (i % 2) * 0.4 }));
+    ctx.clock(MORNING * 60); // the light of the day, and the morning after it
+    run.asleep = true;
+    put('mat', tetKey('chieu-mo', ...FAIR.size), ...FAIR.at, { turn: Math.PI / 4 });
+    for (const [id, [p, to]] of Object.entries(PAIR)) table.seat(id, ...p, { sit: false, pose: 'up', to });
     run.light = table.guest('person-of-light', 'person-of-light');
-    table.walk(run.light, AT.gate, AT.light, 3, { sit: false, to: AT.look }, () => {
+    table.walk(run.light, SKY.at, SKY.at, 3, { sit: false, rise: [SKY.high, SKY.feet], up: SKY.high, to: AT.look }, () => {
       say(LINES.come, {}, run.light);
       after(3, riddle);
     });
   }
   // What feeds everybody, and nobody gets tired of it? The child gives the thing to the person of light.
   function riddle() {
-    run.foods.forEach((k, i) => put(k, FOODS[k], ...PLATES[i]));
+    run.foods.forEach((k, i) => put(k, dish(k), ...PLATES[i], { turn: Math.PI / 4 }));
     const spots = () => run.foods.filter((k) => table.has(k)).map((k) => ({ id: k, u: PLATES[run.foods.indexOf(k)][0], v: PLATES[run.foods.indexOf(k)][1], r: 1.7, name: [`${L}.name.${k}`, {}, run.light] }));
     begin({
       key: 'riddle', act: 'give', icon: 'hand-give', ask: [LINES.riddle.ask, {}, run.light], told: [LINES.riddle.help, {}, run.light], show: () => RIGHT, spots,
-      goal: () => ({ id: 'light', who: run.light, u: AT.light[0], v: AT.light[1], up: 2, r: 3.4 }),
+      goal: () => ({ id: 'light', who: run.light, u: SKY.at[0], v: SKY.at[1], up: SKY.feet + 2, r: 3.4 }),
       press(id) {
         const at = PLATES[run.foods.indexOf(id)];
         if (id !== RIGHT) {
-          fly(id, AT.light[0], AT.light[1] + 2.2, { t: 0.7, up: 0.1, arc: 1.4, then: () => later(1.1, () => fly(id, ...at, { t: 0.6, arc: 1.2 })) });
+          fly(id, ...HANDS, { t: 0.7, up: SKY.feet, arc: 1.4, then: () => later(1.1, () => fly(id, ...at, { t: 0.6, up: 0, arc: 1.2 })) });
           table.reply();
           say(`${L}.tired.${id}`, {}, run.light);
           table.miss(2.4);
           return;
         }
         wait();
-        fly(id, AT.light[0], AT.light[1] + 2.2, { t: 0.7, up: 0.1, arc: 1.6, then: () => { table.sound('win'); cheer(run.light); } });
+        fly(id, ...HANDS, { t: 0.7, up: SKY.feet, arc: 1.6, then: () => { table.sound('win'); cheer(run.light); } });
         for (const k of run.foods) if (k !== RIGHT) table.drop(k);
         lines([LINES.riddle.good, LINES.riddle.why], run.light, shapes);
       },
@@ -162,15 +170,18 @@ export function createDream(ctx) {
     table.sound('win');
     lines(LINES.inside, run.light, () => {
       cheer(run.light);
-      table.walk(run.light, AT.light, AT.gate, 3, { sit: false, to: AT.gate });
+      table.walk(run.light, SKY.at, SKY.at, RISE / 2, { sit: false, rise: [SKY.feet, SKY.high], up: SKY.feet, to: AT.look });
       run.to = 0;
-      later(RISE, morning);
+      later(RISE / 2, morning); // the paper covers the dream now
     });
   }
 
   // ---------------------------------------------------------------- The morning
   function morning() {
-    for (const k of ['troi', 'dat', 'laid0', 'laid1', ...CLOUDS.map((_, i) => `cloud${i}`)]) table.drop(k);
+    run.asleep = false;
+    for (const k of ['troi', 'dat', 'laid0', 'laid1']) table.drop(k);
+    put('mat', tetKey('chieu-lon', ...BED.size), ...BED.at, { turn: Math.PI / 4 });
+    for (const [id, p] of [['hero', AT.child], [LIEU, AT.host]]) table.seat(id, ...p, { to: AT.look });
     const e = ent(run.light);
     if (e) e.hidden = true;
     table.rise(run.light);
@@ -199,7 +210,7 @@ export function createDream(ctx) {
       if (table.on()) return table.again();
       const rng = ctx.rng(`${DREAM}:${ctx.day()}`);
       const flip = rng.int(0, 1);
-      run = { done, laid: [], light: null, print: 0, to: 0, foods: foodsOf(rng), sides: flip ? ['troi', 'dat'] : ['dat', 'troi'], cakes: rng.int(0, 1) ? ['round', 'square'] : ['square', 'round'] };
+      run = { done, laid: [], light: null, print: 0, to: 0, t: 0, beat: 0, asleep: false, foods: foodsOf(rng), sides: flip ? ['troi', 'dat'] : ['dat', 'troi'], cakes: rng.int(0, 1) ? ['round', 'square'] : ['square', 'round'] };
       evening();
       return true;
     },
@@ -207,10 +218,12 @@ export function createDream(ctx) {
       table.tick(dt);
       if (!run) return;
       run.print += Math.max(-dt / RISE, Math.min(dt / RISE, run.to - run.print));
-      for (let i = 0; i < CLOUDS.length; i++) { const c = table.thing(`cloud${i}`); if (c) c.u = c.u > 12 ? -12 : c.u + dt * DRIFT; }
+      run.t += dt;
+      const beat = Math.floor(run.t / SHINE) % 2;
+      if (beat !== run.beat) { run.beat = beat; for (const k of ['gold', 'rice']) if (table.has(k)) table.change(k, dish(k, beat)); }
     },
-    // How much the world is a print on paper now, from 0 to 1 (src/ui/village.js).
-    print: () => run?.print ?? 0,
+    // The dream is the picture now (src/ui/village.js): how far, who is in it, and where the sun and the cloud are.
+    dream: () => (run?.print ? { k: run.print, cast: (id) => id in PAIR || String(id).startsWith(`${DREAM}:`), sun: table.at(...SKY.at, SKY.sun), feet: ent(run.light)?.hidden ? null : ent(run.light)?.position ?? null } : null),
     sounds: () => (run?.to || run?.print ? { tune: 'pot' } : null),
     end(why) { if (why === 'away') table.stand(); else if (run) end(); },
     state: () => (run ? { lies: lies(), key: table.step()?.key ?? null, sits: table.sits(), chosen: table.chosen(), helped: Boolean(table.step()?.helped), print: run.print } : null),

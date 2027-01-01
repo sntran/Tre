@@ -27,16 +27,16 @@ test('one play of grade 2 from the rice to the evening of Tết, with each great
   assert.deepEqual(wrong, []);
 });
 
-test('the dream: the world is a print on paper, and it is the world again in the morning', () => {
+test('the dream: the world goes away, and it is the world again in the morning', () => {
   const g = childAfter('rice');
-  assert.equal(g.s.workPrint(), 0);
+  assert.equal(g.s.workDream(), null);
   g.meet('npc:lang-lieu', () => g.s.workState('giac-mo'));
-  g.work('giac-mo', () => g.s.workPrint() === 1);
+  g.work('giac-mo', () => g.s.workDream()?.k === 1);
   assert.equal(g.s.workSounds().tune, 'pot');
   assert.ok(getEntity(g.s.state, 'giac-mo:person-of-light'));
   g.work('giac-mo', () => g.done('dream'));
   g.run(0.5);
-  assert.equal(g.s.workPrint(), 0);
+  assert.equal(g.s.workDream(), null);
   assert.ok(!getEntity(g.s.state, 'giac-mo:person-of-light'));
   assert.equal(Math.floor(g.s.state.clock.minutes / 1440), 5, 'the next morning');
 });

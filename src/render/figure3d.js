@@ -20,6 +20,7 @@ import { edgeOf } from '../world/light.js';
 // One unit of a fine figure is a quarter block; the coarse figures and the things keep a grid of
 // half blocks (the field `grid` of a figure, in blocks).
 export const FIGURE_UNIT = 0.25;
+export const STAGE = 1; // the layer of the camera for the dream (src/render/voxel.js)
 const HULL = 0.046; // the ink outline around each part, in blocks (the same for both levels)
 const MAX_PARTS = 4096;
 const MAX_SLICES = 1024;
@@ -269,7 +270,7 @@ function createSlices(max) {
 // The pose that the act of an entity asks for (a raid: an enemy on a trap sits, a stunned general
 // kneels, the general lifts his staff; Nghé lowers her horns in a charge; the fisher holds up a
 // fish).
-const WANTS = { point: 'point', catch: 'lift', sit: 'rest', eat: 'eat', sleep: 'rest', rest: 'rest', stunned: 'rest', happy: 'happy', shake: 'shake', stretch: 'stretch', sword: 'lift', horns: 'horns', charge: 'horns', pole: 'pole', laugh: 'happy', wave: 'wave' };
+const WANTS = { up: 'up', point: 'point', catch: 'lift', sit: 'rest', eat: 'eat', sleep: 'rest', rest: 'rest', stunned: 'rest', happy: 'happy', shake: 'shake', stretch: 'stretch', sword: 'lift', horns: 'horns', charge: 'horns', pole: 'pole', laugh: 'happy', wave: 'wave' };
 const PULSE = 0.4; // seconds: a figure pulses once when the action button acts on it
 const LIE_UP = 0.35; // blocks: a person who lies on the side is this high over the ground
 const GLOW_BEAT = 1.4; // seconds: one slow breath of the glow of the thing to touch next
@@ -389,6 +390,9 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
   scene.add(spray);
   const drops = [];
 
+  // The dream has the figures, and not the world (#234).
+  for (const m of [parts, slices.mesh, hulls, glows]) m.layers.enable(STAGE);
+
   const figures = new Map(); // entity id -> figure
   const m4 = new THREE.Matrix4();
   const local = new THREE.Matrix4();
@@ -446,19 +450,19 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
     // The look of a figure changed under the same key (the band of the hero, #198): build it again.
     forget(id) { figures.delete(id); },
     // After each step of the world: note the new place of each entity, and add or remove figures.
-    // lamp: a scene in the light of a lamp goes on (#213).
-    sync(world, { lamp: inLight = false } = {}) {
+    // lamp: a scene in the light of a lamp goes on (#213). cast(id): is this figure in the picture (the dream, #234)?
+    sync(world, { lamp: inLight = false, cast = null } = {}) {
       lamp = inLight;
       const seen = new Set();
       wind = world.wind ?? null;
-      night = world.sky?.night ?? 0;
+      night = cast ? 0 : world.sky?.night ?? 0;
       const tick = world.tick ?? 0;
       flights = [...flights.filter((fl) => tick < fl.start + fl.steps), ...trackCarries(holding, world.entities, tick, synced, undefined, places)];
       synced = true;
       const flying = flights.map((fl) => ({ id: `flight:${fl.start}:${fl.by}:${fl.hide ?? ''}`, look: fl.look, position: flightAt(fl, tick) })).filter((x) => x.position);
       const ghostEnt = ghost ? { id: 'ghost', ghost: true, bright: Boolean(ghost.bright), see: Boolean(ghost.see), look: ghost.look, position: { x: ghost.x, y: ghost.y, z: ghost.z, facing: ghost.facing ?? 0 } } : null;
       for (const e of [...world.entities, ...flying, ...(ghostEnt ? [ghostEnt] : [])]) {
-        if (!drawable(e)) continue;
+        if (!drawable(e) || (cast && !cast(e.id))) continue;
         if (until(flights, 'hide', e.id) > tick) continue;
         seen.add(e.id);
         const p = e.position;

@@ -19,7 +19,8 @@
 //                   star that falls, 0 to 1, or null) }, or null
 //   sounds()        what sounds at the work (#222): { pot, fire (points, half blocks), tet (the music of Tết), tune (the
 //                   name of a tune, src/core/music.js), hush (no music now, #225) }, or null
-//   print()         how much the world is a flat gold print on paper now, 0 to 1 (the dream, #225)
+//   dream()         the world goes away, and the picture is a dream (#234): { k (how far, 0 to 1), cast(id) (is this figure in
+//                   it?), sun, feet (half blocks: the middle of the sun, and the feet of the one who speaks, or null) }
 //   marks()         the entities in the red circle of the help
 //   glows()         the entities that glow with no circle: the only thing that there is to do now (#232)
 //   takers(id)      what can take the thing that a finger pulls: [{ id, at, r, body (an entity, or null), high }]
@@ -84,7 +85,7 @@ export function createWorks(ctx, folders = FOLDERS) {
     sky: () => list.find((w) => w.active?.() && w.sky)?.sky() ?? null,
     festive: () => list.some((w) => w.festive?.()),
     sounds: () => list.find((w) => w.active?.() && w.sounds)?.sounds() ?? null,
-    print: () => Math.max(0, ...list.map((w) => w.print?.() ?? 0)),
+    dream: () => list.map((w) => w.dream?.()).find(Boolean) ?? null,
     lights: () => list.flatMap((w) => (w.active?.() ? w.lights?.() ?? [] : [])),
     marks: () => list.flatMap((w) => (w.sits?.() ? w.marks?.() ?? [] : [])),
     glows: () => list.flatMap((w) => (w.sits?.() ? w.glows?.() ?? [] : [])),

@@ -31,6 +31,7 @@ import { taskPools } from '../world/light.js';
 import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, matFrame, leadHolds, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
 import { extentOf, heightOf } from '../world/tetthings.js';
+import { veil } from '../world/dreamsky.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
 import { tapTarget, matFinger, matPoint, dropOver, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button, putText, shownText } from './dom.js';
@@ -504,8 +505,10 @@ export async function mountVillage(ctx, params = {}) {
   // The hue of the dusk: a layer in the indigo of the palette with the blend mode "color", so that
   // the yellow paper turns blue as the light goes (a multiply alone makes it gray on the way).
   const duskTint = h('div', { class: 'world-dusk-tint' });
-  // The dream of a story (#225): the world is a flat gold print, in a frame of paper.
-  const printLayer = h('div', { class: 'world-print', hidden: true });
+  // The dream of a story (#225, #234): light paper comes over the world, and the dream comes out of it.
+  const veilLayer = h('div', { class: 'world-veil', hidden: true });
+  const dreamNow = () => { const d = session.workDream(); return d && veil(d.k).dream ? d : null; };
+  const blocks = (p) => p && { x: p.x / 2, y: p.y / 2, z: p.z / 2 };
   // The warm light of the lanterns on top (blend mode "screen": it adds light to the indigo).
   const glowLayer = h('canvas', { class: 'world-glow' });
   const glow = glowLayer.getContext('2d');
@@ -532,7 +535,7 @@ export async function mountVillage(ctx, params = {}) {
     ctx.log('action', { kind: 'villagemap' });
     if (!busy) openVillageMap();
   });
-  ctx.ui.append(duskTint, duskLayer, glowLayer, printLayer, paper, raidLayer, marks, hud, miniBtn, turns, fade, ...(banner ? [banner] : []));
+  ctx.ui.append(duskTint, duskLayer, glowLayer, veilLayer, paper, raidLayer, marks, hud, miniBtn, turns, fade, ...(banner ? [banner] : []));
   if (params.arrive) {
     requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('on')));
     setTimeout(() => banner?.remove(), 2600);
@@ -1228,7 +1231,7 @@ export async function mountVillage(ctx, params = {}) {
     while (acc >= STEP && alive) {
       acc -= STEP;
       session.step();
-      figures.sync(state, { lamp: Boolean(session.legend()?.light) });
+      figures.sync(state, { lamp: Boolean(session.legend()?.light), cast: dreamNow()?.cast ?? null });
       figures.see(session.seeThrough?.() ?? [], session.showThrough?.() ?? []);
       flush();
     }
@@ -3002,9 +3005,11 @@ export async function mountVillage(ctx, params = {}) {
     const rain = state.sky?.rain ?? 0;
     const w = size.width;
     const hh = size.height;
-    const print = session.workPrint();
-    printLayer.hidden = print <= 0;
-    if (print > 0) printLayer.style.opacity = String(Math.round(print * 20) / 20);
+    const cover = veil(session.workDream()?.k ?? 0).paper;
+    veilLayer.hidden = cover <= 0;
+    if (cover > 0) veilLayer.style.opacity = String(Math.round(cover * 50) / 50);
+    // The dream has its own light: no dusk, and no lamp.
+    const dream = Boolean(dreamNow());
     for (const c of [duskLayer, glowLayer]) {
       if (c.width !== w || c.height !== hh) {
         c.width = w;
@@ -3013,9 +3018,10 @@ export async function mountVillage(ctx, params = {}) {
     }
     dusk.clearRect(0, 0, w, hh);
     glow.clearRect(0, 0, w, hh);
-    duskLayer.hidden = night < 0.01 && rain < 0.01;
-    glowLayer.hidden = night < 0.05;
-    duskTint.style.opacity = String(Math.min(0.5, Math.sqrt(night) * 0.5 + rain * 0.15));
+    duskLayer.hidden = dream || (night < 0.01 && rain < 0.01);
+    glowLayer.hidden = dream || night < 0.05;
+    paper.classList.toggle('light', dream); // the dream has light paper to its edges
+    duskTint.style.opacity = dream ? '0' : String(Math.min(0.5, Math.sqrt(night) * 0.5 + rain * 0.15));
     if (duskLayer.hidden) return;
     // The multiply layer in the indigo of the palette makes the frame darker as the light goes.
     const k = Math.min(1, night * 0.9 + rain * 0.25);
@@ -3044,8 +3050,9 @@ export async function mountVillage(ctx, params = {}) {
       duskTint.style.webkitMaskComposite = pools.length > 1 ? 'source-in' : '';
     }
     if (night > 0.05) {
-      // Each lit lantern: a hole in the wash (lighter), and a warm pool on the glow layer.
-      dusk.globalCompositeOperation = 'lighter';
+      // Each lit lantern: a light place in the wash, and a warm pool on the glow layer. Only where the wash is: in the clear
+      // pool of a work, a lamp was a dark disk (#234).
+      dusk.globalCompositeOperation = 'source-atop';
       // The lit posts and the ring of the pull of the slingshot are lights too (#55).
       // The lamp of the basket of the healer too (#64: a child finds the basket also at night).
       const lights = state.entities.filter((e) => e.look === 'lantern-lit' || e.carry === 'lantern' || e.look === 'pull-ring' || /^post-\d-on$/.test(e.look ?? '') || e.id === 'basket:healer' || e.look === 'song' || WORK_LAMPS.has(e.look) || (e.lamp && !e.hidden));
@@ -3067,8 +3074,8 @@ export async function mountVillage(ctx, params = {}) {
         const size = e.lamp ? e.lamp.size ?? 1 : e.look === 'lantern-lit' || e.carry === 'lantern' || e.id === 'basket:healer' ? 1 : e.look === 'song' ? 0.9 : e.cheer ? 0.8 * (1 - (nowMs - e.cheer.t) / (CHEER_LIGHT * 1000)) : 0.45;
         const r = (view.state.level ? 70 : 100) * size * (0.95 + Math.sin(time * 6 + q.x) * 0.05) * flicker;
         const hole = dusk.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
-        hole.addColorStop(0, `rgba(160, 140, 110, ${0.8 * night})`);
-        hole.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        hole.addColorStop(0, `rgba(222, 228, 240, ${0.85 * night})`);
+        hole.addColorStop(1, 'rgba(222, 228, 240, 0)');
         dusk.fillStyle = hole;
         dusk.fillRect(q.x - r, q.y - r, r * 2, r * 2);
         const warm = glow.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 0.8);
@@ -3178,6 +3185,8 @@ export async function mountVillage(ctx, params = {}) {
     stepHeroWindow(heroAt, dt);
     const seen = [seenPoints(heroAt)].flat();
     seen.mat = matSeen();
+    const dream = dreamNow();
+    view.stage(dream ? { sun: blocks(dream.sun), feet: blocks(dream.feet) } : null);
     view.render(dt, lead ?? raidView.focus(heroAt), time, { ...state.sky, puddles }, ambient, seen, !lead);
     drawSky();
     raidView.draw(dt, w, hh);
@@ -3315,7 +3324,7 @@ export async function mountVillage(ctx, params = {}) {
       logTaps();
       figures.dispose();
       motes.dispose();
-      for (const el of [duskTint, duskLayer, glowLayer, printLayer, paper, raidLayer, marks, hud, turns, fade, banner, meter, debugPanel, bookScreen]) el?.remove();
+      for (const el of [duskTint, duskLayer, glowLayer, veilLayer, paper, raidLayer, marks, hud, turns, fade, banner, meter, debugPanel, bookScreen]) el?.remove();
     },
     api,
   };

@@ -8,16 +8,23 @@ const plate = (color = 'wood') => [box('plate', -1.15, 1.15, 0, 0.16, -0.9, 0.9,
 
 export const KING_THINGS = {
   // ---------------------------------------------------------------- The dream
-  // A cloud of a print: curls of paper, flat on the ground of the dream.
-  may: (i = 0) => {
-    const c = Number(i) % 2 ? 'yellowPale' : 'paper';
-    return still([box('a', -2, 2, 0, 0.5, -0.5, 0.5, c), box('b', -1.1, 1.3, 0.1, 1, -0.7, 0.4, c), box('c', -0.4, 0.8, 0.3, 1.45, -0.6, 0.2, 'diep'), box('curl', 1.4, 2.5, 0, 0.3, 0, 0.5, c), box('curlB', -2.6, -1.6, 0, 0.35, -0.2, 0.4, c)], 1.5);
+  // The mat of the dream: light straw with a wide red edge, and no lines.
+  'chieu-mo': (w = 16, d = 12) => {
+    const [W, D] = [Number(w) / 2, Number(d) / 2];
+    return still([box('edge', -W, W, -0.3, -0.02, -D, D, 'vermilion'), box('mat', -W + 0.45, W - 0.45, -0.3, 0, -D + 0.9, D - 0.9, 'straw')], 0.1);
   },
-  // The dishes of the riddle: 0 a fish, 1 a piece of meat, 2 gold.
-  mon: (i = 0) => {
-    if (Number(i) === 0) return still([...plate(), box('fish', -0.8, 0.5, 0.16, 0.6, -0.3, 0.3, 'indigoPale'), box('tail', 0.5, 0.95, 0.16, 0.55, -0.42, 0.42, 'indigo'), box('eye', -0.68, -0.54, 0.6, 0.66, -0.07, 0.07, 'ink', { mark: true })], 0.8);
-    if (Number(i) === 1) return still([...plate(), box('meat', -0.6, 0.5, 0.16, 0.75, -0.45, 0.45, 'vermilionPale'), box('fat', -0.62, 0.52, 0.55, 0.8, -0.47, 0.47, 'vermilion'), box('bone', 0.5, 1, 0.35, 0.55, -0.12, 0.12, 'diep')], 0.9);
-    return still([...plate('vermilion'), ...[[-0.45, 0.1, 0], [0.35, 0.2, 0], [0, -0.4, 0], [-0.05, 0.02, 0.3]].map(([x, z, y], k) => box(`g${k}`, x - 0.36, x + 0.36, 0.16 + y, 0.46 + y, z - 0.24, z + 0.24, k % 2 ? 'yellow' : 'yellowPale'))], 0.9);
+  // The dishes of the riddle, each in its own color, so that a child of five names it (#234): 0 a red fish, 1 a piece of
+  // meat with its bone, 2 gold, 3 a white bowl of rice. beat: the gold shines, and the steam goes up.
+  mon: (i = 0, beat = 0) => {
+    const [n, b] = [Number(i), Number(beat)];
+    const leaf = (color) => box('plate', -1.17, 1.17, 0, 0.16, -1.17, 1.17, color, { turn: Math.PI / 4 });
+    if (n === 0) return still([leaf('greenDeep'), box('fish', -0.75, 0.85, 0.3, 1.1, -0.34, 0.34, 'vermilion'), box('head', 0.85, 1.2, 0.36, 0.95, -0.3, 0.3, 'vermilionPale'), box('belly', -0.7, 0.85, 0.2, 0.42, -0.3, 0.36, 'vermilionPale'), box('root', -1.05, -0.75, 0.5, 0.85, -0.16, 0.16, 'vermilion'),
+      box('tail', -1.4, -1.05, 0.12, 1.3, -0.2, 0.2, 'vermilion'), box('fin', -0.25, 0.4, 1.1, 1.38, -0.12, 0.12, 'yellow'), box('side', -0.15, 0.25, 0.5, 0.72, 0.34, 0.4, 'yellow'), box('eye', 0.92, 1.08, 0.66, 0.84, 0.3, 0.34, 'ink', { mark: true })], 1.4);
+    if (n === 1) return still([leaf('green'), box('meat', -0.85, 0.55, 0.16, 0.85, -0.5, 0.5, 'vermilionPale'), box('fat', -0.9, 0.6, 0.85, 1.4, -0.55, 0.55, 'pork'), box('line', -0.91, 0.61, 1.02, 1.12, -0.56, 0.56, 'vermilionPale'), box('bone', 0.6, 1.25, 0.5, 0.75, -0.13, 0.13, 'diep'), box('end', 1.2, 1.42, 0.4, 0.85, -0.24, 0.24, 'diep')], 1.4);
+    if (n === 2) return still([leaf('vermilion'), ...[[-0.52, 0.16, 0.2], [0.52, 0.16, 0.1], [0, 0.62, 0]].map(([x, y, z], k) => box(`g${k}`, x - 0.48, x + 0.48, y, y + 0.46, z - 0.32, z + 0.32, k === 2 ? 'yellow' : 'gold')), ...[[-0.52, 0.62, 0.2], [0.52, 0.62, 0.1], [0, 1.08, 0]].map(([x, y, z], k) => box(`t${k}`, x - 0.3, x + 0.3, y, y + 0.05, z - 0.18, z + 0.18, 'yellowPale', { mark: true })),
+      ...(b ? [[-0.95, 1.05], [0.3, 1.75]] : [[0.95, 1], [-0.35, 1.7]]).flatMap(([x, y], k) => [box(`s${k}`, x - 0.06, x + 0.06, y - 0.26, y + 0.26, 0.3, 0.34, 'diep', { mark: true }), box(`r${k}`, x - 0.26, x + 0.26, y - 0.06, y + 0.06, 0.3, 0.34, 'diep', { mark: true })])], 1.9);
+    return still([leaf('wood'), ...slab('foot', round(0.5), 0.16, 0.3, 'indigo'), ...slab('bowl', round(0.82), 0.3, 0.62, 'indigoPale'), ...slab('rim', round(1.02), 0.62, 0.95, 'indigoPale'), ...slab('rice', round(0.92), 0.95, 1.18, 'diep'), ...slab('heap', round(0.64), 1.18, 1.45, 'diep'), ...slab('tip', round(0.34), 1.45, 1.65, 'diep'),
+      ...[[-0.4, 1.9], [0.05, 2.15], [0.45, 1.85]].map(([x, y], k) => box(`w${k}`, x - 0.1 + (b ? 0.08 : -0.08), x + 0.1 + (b ? 0.08 : -0.08), y + b * 0.18, y + 0.6 + b * 0.18, -0.05, 0.05, 'ashLight', { mark: true }))], 2.5);
   },
   // The two pictures of the old days: the round sky with its stars, and the square earth with its fields.
   troi: () => still([...slab('rim', round(2.1, 16), 0, 0.06, 'indigo'), ...slab('sky', round(1.85, 16), 0.06, 0.09, 'indigoPale'), ...slab('sun', round(0.55), 0.09, 0.13, 'yellow'), ...[[-1.1, -0.6], [1.1, 0.5], [0.3, 1.2], [-0.4, -1.3], [-1.2, 0.7]].map(([x, z], i) => box(`s${i}`, x - 0.1, x + 0.1, 0.09, 0.14, z - 0.1, z + 0.1, 'diep'))], 0.15),
@@ -64,11 +71,21 @@ export const KING_THINGS = {
   // The dishes of the brothers: 0 a peacock of rice cake, 1 a very big fish with shells, 2 a roast boar with fruit.
   tiec: (i = 0) => {
     const k = Number(i);
-    const table = [box('table', -1.7, 1.7, 0.75, 0.95, -1.3, 1.3, 'vermilion'), box('edge', -1.75, 1.75, 0.6, 0.78, -1.35, 1.35, 'yellow'), ...[[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]].map(([x, z], j) => box(`leg${j}`, x - 0.14, x + 0.14, 0, 0.7, z - 0.14, z + 0.14, 'wood'))];
-    if (k === 0) return still([...table, box('body', -0.5, 0.5, 0.95, 1.7, -0.35, 0.7, 'indigo'), box('neck', -0.18, 0.18, 1.6, 2.5, 0.35, 0.7, 'indigo'), box('head', -0.25, 0.25, 2.4, 2.85, 0.3, 0.85, 'indigoPale'), box('crest', -0.08, 0.08, 2.85, 3.15, 0.4, 0.6, 'yellow'),
-      ...[-1.2, -0.6, 0, 0.6, 1.2].flatMap((x, j) => [box(`tail${j}`, x - 0.27, x + 0.27, 0.95, 2.9 - Math.abs(x) * 0.6, -0.7, -0.5, j % 2 ? 'green' : 'greenPale'), box(`spot${j}`, x - 0.16, x + 0.16, 2.3 - Math.abs(x) * 0.6, 2.62 - Math.abs(x) * 0.6, -0.5, -0.44, 'yellow')])], 3);
-    if (k === 1) return still([...table, box('fish', -1.3, 0.9, 0.95, 1.7, -0.45, 0.45, 'vermilionPale'), box('back', -1, 0.6, 1.7, 1.9, -0.25, 0.25, 'vermilion'), box('tail', 0.9, 1.6, 0.95, 1.95, -0.6, 0.6, 'vermilion'), box('eye', -1.12, -0.92, 1.4, 1.56, 0.45, 0.5, 'ink', { mark: true }), ...[[-1.2, 0.95], [-0.5, 1.05], [0.3, 1], [1, 0.95]].map(([x, z], j) => box(`shell${j}`, x - 0.24, x + 0.24, 0.95, 1.22, z - 0.2, z + 0.2, j % 2 ? 'diep' : 'yellowPale'))], 2);
-    return still([...table, box('boar', -1.1, 0.8, 1, 1.9, -0.5, 0.5, 'wood'), box('headB', 0.8, 1.45, 1.05, 1.75, -0.4, 0.4, 'ochre'), box('tusk', 1.35, 1.6, 1.1, 1.3, -0.45, 0.45, 'diep'), ...[[-1.3, 0.9, 'vermilion'], [-0.7, 1, 'yellow'], [-0.1, 0.95, 'vermilion'], [0.5, 1, 'yellow']].map(([x, z, c], j) => box(`fruit${j}`, x - 0.24, x + 0.24, 0.95, 1.4, z - 0.24, z + 0.24, c))], 2);
+    const table = [box('table', -1.7, 1.7, 0.75, 0.95, -1.3, 1.3, 'diep'), box('edge', -1.75, 1.75, 0.5, 0.78, -1.35, 1.35, 'vermilion'), ...[[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]].map(([x, z], j) => box(`leg${j}`, x - 0.14, x + 0.14, 0, 0.7, z - 0.14, z + 0.14, 'wood'))];
+    // A peacock with its tail open as a fan, with two rows of eyes (#234: it looked like a green jacket).
+    if (k === 0) {
+      const FAN = 1.9;
+      const rows = Array.from({ length: 7 }, (_, j) => { const y = j * 0.27; const x = Math.sqrt(FAN ** 2 - (y + 0.1) ** 2); return box(`fan${j}`, -x, x, 1.05 + y, 1.05 + y + 0.27, -0.75, -0.55, j % 2 ? 'green' : 'greenDeep'); });
+      const eyes = [[1.52, 7, 0.22], [0.95, 5, 0.16]].flatMap(([r, n, s], row) => Array.from({ length: n }, (_, j) => {
+        const a = Math.PI * (0.08 + (0.84 * j) / (n - 1));
+        const [x, y] = [Math.cos(a) * r, 1.05 + Math.sin(a) * r];
+        return [box(`ring${row}${j}`, x - s, x + s, y - s, y + s, -0.55, -0.49, 'yellow', { mark: true }), box(`eye${row}${j}`, x - s * 0.55, x + s * 0.55, y - s * 0.55, y + s * 0.55, -0.49, -0.45, 'sea', { mark: true })];
+      }).flat());
+      return still([...table, ...rows, ...eyes, box('plate', -1.3, 1.3, 0.95, 1.02, -0.9, 1, 'greenPale'), box('body', -0.36, 0.36, 1.02, 1.6, -0.4, 0.5, 'sea'), box('chest', -0.27, 0.27, 1.55, 1.85, -0.2, 0.55, 'sea'), box('neck', -0.17, 0.17, 1.8, 2.3, 0.2, 0.6, 'sea'), box('head', -0.24, 0.24, 2.2, 2.6, 0.24, 0.74, 'sea'), box('beak', -0.08, 0.08, 2.28, 2.4, 0.74, 1.02, 'yellow'),
+        ...[-0.16, 0, 0.16].map((x, j) => box(`crest${j}`, x - 0.035, x + 0.035, 2.6, 2.95, 0.42, 0.5, 'yellow')), box('eyeL', -0.17, -0.07, 2.4, 2.5, 0.74, 0.77, 'diep', { mark: true }), box('eyeR', 0.07, 0.17, 2.4, 2.5, 0.74, 0.77, 'diep', { mark: true })], 3.1);
+    }
+    if (k === 1) return still([...table, box('plate', -1.5, 1.5, 0.95, 1, -0.7, 0.75, 'greenDeep'), box('fish', -1.3, 0.9, 0.95, 1.7, -0.45, 0.45, 'vermilionPale'), box('back', -1, 0.6, 1.7, 1.9, -0.25, 0.25, 'vermilion'), box('tail', 0.9, 1.6, 0.95, 1.95, -0.6, 0.6, 'vermilion'), box('eye', -1.12, -0.92, 1.4, 1.56, 0.45, 0.5, 'ink', { mark: true }), ...[[-1.2, 0.95], [-0.5, 1.05], [0.3, 1], [1, 0.95]].map(([x, z], j) => box(`shell${j}`, x - 0.24, x + 0.24, 0.95, 1.22, z - 0.2, z + 0.2, j % 2 ? 'diep' : 'yellowPale'))], 2);
+    return still([...table, box('plate', -1.3, 1.1, 0.95, 1, -0.75, 0.7, 'greenDeep'), box('boar', -1.1, 0.8, 1, 1.9, -0.5, 0.5, 'wood'), box('headB', 0.8, 1.45, 1.05, 1.75, -0.4, 0.4, 'ochre'), box('snout', 1.45, 1.66, 1.15, 1.5, -0.24, 0.24, 'vermilionPale'), box('ear', 0.86, 1.06, 1.75, 2.05, -0.34, 0.34, 'wood'), box('eye', 1.16, 1.3, 1.46, 1.6, 0.4, 0.44, 'ink', { mark: true }), box('tusk', 1.38, 1.5, 1.1, 1.36, 0.4, 0.5, 'diep'), ...[[-1.3, 0.9, 'vermilion'], [-0.7, 1, 'yellow'], [-0.1, 0.95, 'vermilion'], [0.5, 1, 'yellow']].map(([x, z, c], j) => box(`fruit${j}`, x - 0.24, x + 0.24, 0.95, 1.4, z - 0.24, z + 0.24, c))], 2);
   },
   // The small tray of Lang Liêu: the square cake (open: with its leaves open) and the round one.
   mam: (open = 0) => still([box('tray', -2.3, 2.3, 0, 0.2, -1.4, 1.4, 'ochre'), box('rim', -2.4, 2.4, 0.1, 0.3, -1.5, -1.36, 'wood'), box('rimB', -2.4, 2.4, 0.1, 0.3, 1.36, 1.5, 'wood'),
@@ -77,6 +94,15 @@ export const KING_THINGS = {
     ...slab('leaf', round(1.05), 0.2, 0.26, 'green').map((p) => ({ ...p, at: [p.at[0] + 1.2, p.at[1], p.at[2]] })), ...slab('day', round(0.82), 0.26, 0.85, 'diep').map((p) => ({ ...p, at: [p.at[0] + 1.2, p.at[1], p.at[2]] }))], 1.3),
   // The hat of feathers of the kings, as the people on the old bronze drums wear it.
   'mu-long': () => still([box('ring', -0.9, 0.9, 0, 0.4, -0.9, 0.9, 'yellow'), ...[-0.7, -0.35, 0, 0.35, 0.7].map((x, i) => box(`f${i}`, x - 0.14, x + 0.14, 0.3, 1.8 - Math.abs(x) * 0.6, -0.7, -0.5, i % 2 ? 'vermilion' : 'diep'))], 1.9),
+  // The bronze drum that the child beats in the yard of the king (#234): its skin is up, with the sun in the middle. And
+  // its stick.
+  trong: () => {
+    const sun = (r, n) => Array.from({ length: n * 2 }, (_, i) => { const a = (Math.PI * i) / n; const q = i % 2 ? r * 0.5 : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
+    const rays = sun(0.72, 7);
+    return still([...slab('foot', round(1.25), 0, 0.9, 'bronze'), ...slab('waist', round(1.02), 0.9, 1.35, 'bronze'), ...slab('chest', round(1.5), 1.35, 2.05, 'bronze'), ...slab('top', round(1.42), 2.05, 2.2, 'gold'), ...slab('ring', round(1.1), 2.2, 2.24, 'ochre'), ...slab('in', round(0.98), 2.24, 2.27, 'gold'),
+      ...Array.from({ length: 7 }, (_, i) => slab(`ray${i}`, [[0, 0], rays[(i * 2 + 13) % 14], rays[i * 2], rays[i * 2 + 1]], 2.27, 2.3, 'diep')).flat()], 2.3);
+  },
+  dui: () => still([box('stick', -0.11, 0.11, 0, 2.4, -0.11, 0.11, 'wood'), box('head', -0.26, 0.26, -0.3, 0.25, -0.26, 0.26, 'vermilion'), box('tie', -0.28, 0.28, 0.2, 0.32, -0.28, 0.28, 'yellow')], 2.4),
   // The small bag with the seed rice.
   'thoc-giong': () => still([box('bag', -0.6, 0.6, 0, 1, -0.5, 0.5, 'vermilion'), box('tie', -0.4, 0.4, 1, 1.18, -0.35, 0.35, 'yellow'), box('top', -0.55, 0.55, 1.15, 1.45, -0.42, 0.42, 'vermilion'), ...[[-0.25, 0], [0.05, 0.1], [0.3, -0.05]].map(([x, z], i) => bar(`ear${i}`, [x, z], [x + 0.14, z + 0.05], 1.35, 2.1, 0.09, 'yellow'))], 2.1),
 

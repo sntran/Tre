@@ -1698,12 +1698,6 @@ function withFeathers(f, color, fine) {
   const under = f.grid === 0.25 ? ['hairline', 'skullTop'] : []; // nobody can see these parts under the ring
   return { ...f, parts: [...f.parts.filter((p) => !under.includes(p.name)), P('featherRing', [9.2 * k, 1.2 * k, 9.2 * k], color, [0, 2.9 * k, 0], at), ...list], height: f.height + 4 * k };
 }
-// The light around the head of the person of the dream (#225): two flat squares behind the hair.
-function withHalo(f, color, fine) {
-  const k = fine ? 1 : 0.31;
-  const ring = (id, a, b, z) => P(id, [a * k, b * k, 0.8 * k], color, [0, 1.6 * k, z * k], { parent: 'head' });
-  return { ...f, parts: [...f.parts, ring('haloA', 15, 10, -5.6), ring('haloB', 10, 15, -5.8)] };
-}
 // A monkey (#225) is a small person in brown fur, with round ears and a long tail.
 const FUR = { skin: 'yellowPale', top: 'ochre', bottom: 'ochre', topKind: 'robe', bottomKind: 'trousers', hair: 'short', hairColor: 'ochre', face: 2, child: true, scale: 0.5 };
 function monkey(look, detail) {
@@ -1729,7 +1723,6 @@ function withRibbon(f, kind, fine) {
 export function figureOf(look, detail = 'fine') {
   const fine = detail !== 'coarse';
   if (look.feathers) return withFeathers(figureOf({ ...look, feathers: null }, detail), look.feathers, fine);
-  if (look.halo) return withHalo(figureOf({ ...look, halo: null }, detail), look.halo, fine);
   if (look.kind === 'monkey') return monkey(look, detail);
   if (look.ribbon) return withRibbon(figureOf({ ...look, ribbon: false }, detail), look.kind, fine);
   // A thing in the hands of a person: the figure of the thing itself (src/world/carry.js).

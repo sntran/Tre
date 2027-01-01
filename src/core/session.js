@@ -11201,8 +11201,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // What sounds at the open work (#222), and is this a great moment with no music: a scene of the legend, the growth
     // of Gióng, and his first words.
     workSounds: () => works.sounds(),
-    // How much the world is a print on paper now, from 0 to 1 (the dream, #225).
-    workPrint: () => works.print(),
+    // The dream that is the picture now (#225, #234), or null.
+    workDream: () => works.dream(),
     festive: () => works.festive(),
     hush: () => Boolean(legend || growing || (screen?.screen === 'dialogue' && NO_MUSIC.has(screen.id))),
     raiding: () => raidOn(),

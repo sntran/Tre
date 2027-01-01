@@ -102,6 +102,8 @@ export function animate(a, input) {
     const look = moving ? 0 : (input.lookAt ?? Math.sin(a.idle * 0.8) * 0.35 * Math.min(1, a.idle / 2));
     // The head bobs a little with each step.
     rot.head = [Math.sin(a.phase * 2) * 0.05 * s, look, 0];
+    // Up: the head looks up, to the one who speaks in the dream (#234).
+    if (input.want === 'up') rot.head = [-0.32, 0, 0];
     // Crouch: the knees bend and the arms swing back, before a jump.
     if (input.want === 'crouch') {
       rot.legL = [-0.6, 0, 0];
