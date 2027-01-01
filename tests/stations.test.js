@@ -68,13 +68,20 @@ test('the healer: after a wrong give, an empty row has a word', async () => {
   }
   send(session, { type: 'tap', target: { person: 'npc:healer' } });
   send(session, { type: 'hands' });
+  run(session, 12, () => lines.some((l) => l.key === 'healer.empty'));
+  // Since #237 a basket with an empty part is no try: she names the first empty part, and each bunch stays in.
+  const empty = lines.filter((l) => l.key === 'healer.empty');
+  assert.ok(empty.length && empty.every((l) => l.params.herb.key === 'herb.name.tiato'), lines.map((l) => l.key).join(' '));
+  assert.equal(getEntity(session.state, 'zone:basket').zone.items.length, 2);
+  // And when she counts the rows, each empty row has its word, as before.
+  send(session, { type: 'mentor', key: 'trial-healer', move: 'count' });
   run(session, 30);
   const keys = lines.map((l) => l.key);
   assert.ok(keys.includes('mentor.healer.none.tiato') && keys.includes('mentor.healer.none.rauma'), keys.join(' '));
 });
 
 test('the healer: in a shared task she puts her bunches one at a time, counts them, and says how many of each kind she put (#74)', async () => {
-  const session = await afterTalk('trial-healer');
+  const session = await afterTalk('trial-healer', 2);
   // A wrong give first (two bunches of one kind), so that the healer knows the target.
   send(session, { type: 'tap', target: { thing: bedThing(session, 'ngai') } });
   run(session, 8, () => !getEntity(session.state, 'hero').route);
@@ -84,12 +91,24 @@ test('the healer: in a shared task she puts her bunches one at a time, counts th
     send(session, { type: 'hands' });
     run(session, 1.5);
   }
+  // One bunch of each other kind, which is too few: since #237 a basket with an empty part is no try. At grade 2 she
+  // wants enough of a kind for a part that she can put.
+  for (const kind of ['tiato', 'rauma']) {
+    const n = basket();
+    send(session, { type: 'tap', target: { thing: bedThing(session, kind) } });
+    run(session, 8, () => !getEntity(session.state, 'hero').route);
+    for (let k = 0; k < 4 && basket() === n; k++) {
+      send(session, { type: 'hands' });
+      run(session, 1.5);
+    }
+  }
   const skills = [];
   session.listen((ev) => { if (ev.type === 'skill') skills.push(ev); });
   send(session, { type: 'tap', target: { person: 'npc:healer' } });
   send(session, { type: 'hands' });
   run(session, 30, () => skills.length > 0);
   assert.equal(skills.length, 1, 'a wrong give');
+  run(session, 2); // her count of the three rows starts
   run(session, 30, () => !getEntity(session.state, 'script:trial-healer') && !getEntity(session.state, 'zone:trial-healer').zone.lay);
   run(session, 30, () => !getEntity(session.state, 'script:trial-healer'));
   const lines = linesOf(session, 'npc:healer');

@@ -89,8 +89,9 @@ test('the healer: the button puts a bunch into the basket, takes one back after 
     { wait: 3 },
     { expect: [{ action: { act: 'give', icon: 'basket' } }] },
     { press: true },
-    { until: { event: 'nope', timeout: 15 } },
-    { expect: [{ event: 'pulse', with: { id: 'npc:healer' } }, { flag: 'trial.healer.done', is: false }] },
+    // Two parts of the basket are empty (#237): she takes nothing, says which part is empty, and the bunches stay in.
+    { until: { event: 'call', with: { key: 'healer.empty' }, timeout: 15 } },
+    { expect: [{ zone: 'basket', planks: 2 }, { hero: { holding: false } }, { flag: 'trial.healer.done', is: false }] },
   ]);
 });
 

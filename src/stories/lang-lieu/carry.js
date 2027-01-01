@@ -158,7 +158,7 @@ export function createCarry(ctx, there) {
     const [w, pole] = [WALKER, POLE].map((id) => getEntity(ctx.world(), id));
     const done = [go(w, down.at, ground(down.at)), go(pole, down.pole, ground(down.pole) + BESIDE.up)];
     if (!done.every(Boolean)) return;
-    ctx.emit({ type: 'sound', sound: 'put' });
+    ctx.emit({ type: 'sound', sound: 'plank-down' });
     clear();
     there();
   }
