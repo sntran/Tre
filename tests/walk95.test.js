@@ -21,6 +21,15 @@ function run(session, seconds, until = () => false) {
     session.events();
   }
 }
+// The sticks of the large mat (#241) are in reach of the hero who stands beside it: the touch may leave him there, and then
+// the next press lays the touched stick on the mat.
+function laysIt(session, rod) {
+  const act = session.action();
+  if (act?.act !== 'put' || !act.keys.includes(rod)) return false;
+  send(session, { type: 'hands', id: act.id });
+  run(session, 2);
+  return getEntity(session.state, rod).item.zone === 'mat';
+}
 const send = (session, cmd) => {
   session.command(cmd);
   session.events();
@@ -39,7 +48,7 @@ test('from the cell next to the teacher with no way out for a plan, a tap on the
   send(session, { type: 'tap', target: { thing: rod } });
   run(session, 4);
   const moved = Math.hypot(hero.position.x - from.x, hero.position.z - from.z);
-  assert.ok(moved > 1, `the hero walked: ${moved.toFixed(2)} half blocks`);
+  assert.ok(moved > 1 || laysIt(session, rod), `the hero walked: ${moved.toFixed(2)} half blocks`);
 });
 
 // For each task, with the camera at each of its four angles: the walk to the star of the person,
@@ -87,7 +96,7 @@ for (const c of cases) {
       run(s, 12, () => !hero.route && near(hero.position, t.at) < before - 1);
       run(s, 8, () => !hero.route);
       const after = near(hero.position, t.at);
-      assert.ok(after <= Math.max(6, before - 1), `${c.task} at ${az.toFixed(2)}: the hero walks to the heap (${before.toFixed(1)} → ${after.toFixed(1)} half blocks)`);
+      assert.ok(after <= Math.max(6, before - 1) || (c.task === 'scholar' && laysIt(s, t.thing)), `${c.task} at ${az.toFixed(2)}: the hero walks to the heap (${before.toFixed(1)} → ${after.toFixed(1)} half blocks)`);
     }
   });
 }
@@ -110,6 +119,7 @@ test('a tap on a rod at the end of the talk walks the hero to it: the first step
   // At the heap, and that rod is in reach: the big button moves a rod of this heap, and the tapped rod is one of them
   // (the hero stands beside the teacher during the talk (#213), so the walk ends at another side of the heap).
   const act = s.action();
-  assert.ok(rod.item.zone === 'rods' && near(hero.position, rod.position) < REACH, `the hero is at the rod of the tap: ${near(hero.position, rod.position)}`);
+  assert.ok(rod.item.zone === 'rods' && near(hero.position, rod.position) < REACH + heap.zone.over, `the hero is at the rod of the tap: ${near(hero.position, rod.position)}`);
   assert.ok(act?.act === 'put' && act.keys.includes(tapped), `the button takes it: ${act?.act} ${act?.target}`);
+  assert.ok(laysIt(s, tapped), 'and the press lays this stick on the mat');
 });

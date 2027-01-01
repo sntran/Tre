@@ -8296,6 +8296,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         const size = (e.item.size ?? 0) / 2;
         // The sticks of the large mat of K and grade 1 (#241): the arm is longer there (zone.over).
         const arm = REACH + (zone?.zone.over ?? 0);
+        // The stick that the child touched goes first, and not the nearest one like it.
+        if (zone?.zone.over && chosen && chosen.id !== e.id && zone.zone.items.includes(chosen.id) && !getEntity(state, chosen.id)?.item.held && distHb(hp, middleOf(getEntity(state, chosen.id))) - size <= arm) continue;
         const into = openTask(e.item.task) && distHb(hp, middleOf(e)) - size <= arm ? oneMovePlace(e) : null;
         if (into) {
           const ghost = { look: e.look, x: into.position.x, y: into.position.y, z: into.position.z, facing: 0 };
