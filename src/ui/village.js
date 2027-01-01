@@ -2055,7 +2055,11 @@ export async function mountVillage(ctx, params = {}) {
     if (ev.type === 'press') ctx.diary?.answer(ev);
     if (ev.type === 'petted' || ev.type === 'answer') ctx.diary?.did('pet'); // an animal answers a tap
     switch (ev.type) {
-      case 'open': openScreen(ev); return;
+      case 'open':
+        // "Sáng rồi!" comes with the light, and not in the dark of the sleep (#236).
+        if (ev.textKey === 'rest.morning') setTimeout(() => openScreen(ev), SLEEP_DARK + 300);
+        else openScreen(ev);
+        return;
       case 'close':
         if (ev.screen === 'dialogue' || ev.screen === 'say') {
           marksLine = false;

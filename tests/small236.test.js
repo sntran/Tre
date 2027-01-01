@@ -300,3 +300,9 @@ test('at the rice of Gióng the child stands beside the pot, and the mother step
   }
   assert.ok(way < 6, `${way} half blocks in ten seconds`);
 });
+
+test('"Sáng rồi!" comes with the light, after the dark screen of the sleep', () => {
+  const view = readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8');
+  assert.match(view, /if \(ev\.textKey === 'rest\.morning'\) setTimeout\(\(\) => openScreen\(ev\), SLEEP_DARK \+ \d+\);/);
+  assert.match(view, /setTimeout\(\(\) => veil\.classList\.add\('gone'\), SLEEP_DARK\)/);
+});
