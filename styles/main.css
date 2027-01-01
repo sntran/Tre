@@ -854,6 +854,7 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
   z-index: 40;
 }
 .map-fade.on { opacity: 1; }
+.map-fade.now { transition: none; }
 .map-name {
   position: absolute;
   left: 50%;

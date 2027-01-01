@@ -1,8 +1,4 @@
-import { getEntity } from '../src/core/world/state.js';
-import { village, flagsTo } from './lang-child.js';
-for (const [hour, last] of [[16.9,'back'],[16.5,'seed'],[17.5,'seed'],[10,'seed']]) {
-const g = village({ grade: 0, n: 4, clock: 4 * 1440 + hour * 60, flags: { ...flagsTo(last) }, at: ['phu-dong', 12, 29] });
-const e = getEntity(g.s.state, 'npc:grandma');
-console.log(hour, last, JSON.stringify(e.schedule.plan));
-for (let i=0;i<8;i++){ if (g.box) g.read(); g.run(6); console.log((g.s.state.clock.minutes%1440/60).toFixed(2), e.position.x.toFixed(1), e.position.z.toFixed(1), e.schedule.waits, g.s.state.tick, e.schedule.hold, JSON.stringify(e.steer.goal), g.s.restNow()?.raid ?? g.s.restNow(), JSON.stringify(e.schedule.scene), e.hidden, g.box?.textKey, JSON.stringify(getEntity(g.s.state,'hero').position)); }
-}
+import { childAfter } from './lang-child.js';
+const g = childAfter('slept', {grade:0});
+const [x0,y0]=g.data.world.at('nghia-linh',0,0); const T=g.s.tileMap;
+for (let y=33;y<72;y++){ const xs=[]; for(let x=0;x<56;x++){ const t=T.type(x0+x,y0+y); const tid=typeof t==='string'?t:(t?.id??t?.key??'?'); if(/road|path|dirt|stair|step/.test(tid)) xs.push(x);} console.log(y, xs[0], xs.at(-1), xs.length, g.s.env.groundY(x0+30,y0+y)); }

@@ -525,6 +525,7 @@ export async function mountVillage(ctx, params = {}) {
   const stickEl = h('div', { class: 'stick', hidden: true }, [h('div', { class: 'stick-knob' })]);
   marks.append(ring, stickEl);
   // A dark layer for the change of map, and the name of the new map.
+  const DARK_MS = 500;
   const fade = h('div', { class: params.arrive ? 'map-fade on' : 'map-fade' });
   const banner = params.arrive && params.name !== false ? h('div', { class: 'map-name', text: t(mapData.nameKey) }) : null;
   // The minimap in the corner (#8): the near places, the hero, and the stars. A tap opens the map
@@ -2235,6 +2236,12 @@ export async function mountVillage(ctx, params = {}) {
   }
   // What the world did in a step: sounds, hearts, splashes, and dust.
   function worldEvent(ev) {
+    // The child stands at another place now: the picture comes out of the dark (#237).
+    if (ev.type === 'dark') {
+      fade.classList.add('now', 'on');
+      setTimeout(() => fade.classList.remove('now', 'on'), DARK_MS);
+      return;
+    }
     if (ev.type === 'deed') { voiceQueue.deed(ev.n); return; }
     // A hint goes when the child does what it says (#77): its bubble, and its line if it still waits.
     if (ev.id === 'hero' && ev.type === 'put') {

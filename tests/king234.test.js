@@ -219,7 +219,7 @@ test('the drum of the long talk: each press is a beat, all answer one time to ea
 });
 
 test('there is one Lang Liêu, he says whose son he is, and with the pole nobody rides', () => {
-  const g = childAfter('monkeys');
+  const g = childAfter('slept'); // the second night has its own bed since #237
   const nghe = () => getEntity(g.s.state, 'friend:nghe');
   const run = g.run;
   g.run = (sec, until) => run(sec, () => {

@@ -213,7 +213,8 @@ test('the notebook promises a riddle only on the evenings when bà has one, and 
   assert.equal(storyOn({ 'lang.drum': true, 'lang.end': true }), false);
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
   assert.match(read('src/ui/notebook.js'), /storyOn\(profile\.flags\) \? null/);
-  assert.match(read('src/ui/village.js'), /!session\.screen && ctx\.ui\.querySelector\('\.modal-layer'\)\) acc = 0/);
+  assert.match(read('src/ui/village.js'), /const paged = \(\) => Boolean\(ctx\.ui\.querySelector\('\.modal-layer'\)\)/);
+  assert.match(read('src/ui/village.js'), /!session\.screen && paged\(\)\) acc = 0/);
   // The title of the page of the parents is its first thing.
   const page = read('src/ui/modals.js').split("registerModal('tetNote'")[1];
   assert.ok(page.indexOf('panel-head') < page.indexOf('tet-note-line'));
@@ -261,25 +262,25 @@ test('no question of the language at a mat, in an evening with bà, or in a cere
 });
 
 test('on the way with the pole, each press of the big button is one call of the two, in step, and the walk goes on', () => {
-  const g = childAfter('monkeys');
+  // The way is 15 seconds since #237, and one touch on the king, on the star, or on the path ahead goes along it.
+  const g = childAfter('slept');
   playTo(g, 'carry');
   const hero = () => getEntity(g.s.state, 'hero');
-  g.meet('npc:hung-king', () => getEntity(g.s.state, 'lang:walker') && g.said('lang.carry.0'), { sec: 60 });
+  for (let i = 0; i < 20 && g.box; i++) g.read();
+  const turn = g.s.ahead();
+  g.s.command({ type: 'tap', target: { ground: { x: turn.x, y: turn.y, h: 0, thing: false, object: null, goal: true } } });
   g.run(3.2);
-  // The button calls while the finger sends the child up the hill.
-  const go = () => { if (!hero().route) { g.meet('npc:hung-king', () => hero().route, { sec: 10 }); g.run(0.3); } };
-  go();
   const calls = () => g.said('lang.carry.call');
   const p = { ...hero().position };
   assert.ok(hero().route, 'the two walk');
   assert.equal(g.s.action()?.act, 'call');
-  for (let i = 1; i <= 3; i++) { go(); g.s.command({ type: 'hands' }); g.run(2.5); assert.equal(calls(), i, `press ${i}`); }
+  for (let i = 1; i <= 3; i++) { g.s.command({ type: 'hands' }); g.run(3, () => calls() === i); assert.equal(calls(), i, `press ${i}`); g.run(0.3); assert.equal(calls(), i, 'one press is one call'); assert.ok(hero().route, 'the walk goes on'); }
   assert.ok(Math.hypot(hero().position.x - p.x, hero().position.z - p.z) > 10, 'the walk went on');
   // Presses as fast as a finger can are no storm of calls, and the arrival needs none of them.
   for (let i = 0; i < 12; i++) { g.s.command({ type: 'hands' }); g.run(0.1); }
-  g.run(8);
+  g.run(12, () => g.done('hill'));
   assert.ok(calls() > 3 && calls() <= 12, `${calls()} calls`);
-  g.meet('npc:hung-king', () => g.done('hill'), { sec: 120 });
+  assert.ok(g.done('hill'));
 });
 
 test('at the rice of Gióng the child stands beside the pot, and the mother steps aside one time and stays', async () => {
@@ -309,23 +310,24 @@ test('"Sáng rồi!" comes with the light, after the dark screen of the sleep', 
   assert.match(view, /setTimeout\(\(\) => veil\.classList\.add\('gone'\), SLEEP_DARK\)/);
 });
 
-test('in the short night of the story after the monkeys nobody sleeps a second time, also with many presses', () => {
+test('in the night of the story after the monkeys nobody sleeps a second time, also with many presses', () => {
   const h = childAfter('round', { grade: 0 });
   const heard = [];
   h.s.listen((e) => heard.push(e));
   h.meet('npc:lang-lieu', () => h.s.raiding(), { sec: 120 });
   let dark = 0;
-  for (let i = 0; i < 3000 && !(h.done('monkeys') && dark > 10 && h.s.state.sky.night < 0.3); i++) {
+  // Since #237 the night has its bed: the presses of the child are the press for the bed too, and no other sleep starts.
+  for (let i = 0; i < 3000 && !(h.done('slept') && h.s.state.sky.night < 0.3); i++) {
     if (h.box) { h.read(); continue; }
     if (!h.done('monkeys') || i % 3 === 0) h.s.command({ type: 'hands' });
     h.run(h.done('monkeys') ? 0.1 : 4);
     if (h.done('monkeys') && h.s.state.sky.night > 0.9) {
       dark += 1;
       assert.notEqual(h.s.action()?.act, 'sleep');
-      assert.equal(h.s.restNow(), null, 'no star of rest');
+      if (h.s.workState('ngu-lai')?.sits === false || !h.s.workState('ngu-lai')) assert.equal(h.s.restNow(), null, 'no star of rest');
     }
   }
-  assert.ok(dark > 10, `the night came: ${dark}`);
+  assert.ok(h.done('slept') && dark > 10, `the night came: ${dark}`);
   assert.ok(!heard.some((e) => e.type === 'sleep'), 'one night');
 });
 

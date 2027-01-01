@@ -65,6 +65,9 @@ export function storyStars({ data, profile, state, session, mapData, groundY, to
   if (session.practice) return [];
   const goal = goalOfNow(data, conditionState(profile));
   if (!goal) return [];
+  // A path of a story: the star stands at its next turn, so that the arrow goes along the path (#237).
+  const turn = session.ahead?.();
+  if (turn) return [{ x: turn.x, y: turn.y, h: groundY(turn.x, turn.y) + 3, who: goal.step.target ?? null, thing: null, key: 'star.go.person', main: true, target: 'path' }];
   const stepGoal = goal.step;
   const out = [];
   const flags = profile.flags;

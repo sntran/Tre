@@ -6,14 +6,14 @@
 import { isPresent } from '../../core/game.js';
 import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
 import { STEP } from '../../core/world/step.js';
-import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS, GONE_DAYS } from './data.js';
+import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, TRAY, WAIT_DAYS, GONE_DAYS } from './data.js';
 import { createGuest, GUEST } from './guest.js';
 import { createChonGao } from './chon-gao/index.js';
 import { createDream, DREAM } from './dream.js';
 import { createSleep, SLEEP } from './sleep.js';
 import { createFirst, FIRST } from './first.js';
 import { createPound, POUND } from './pound.js';
-import { createOffer, OFFER } from './offer.js';
+import { createOffer, OFFER, KEEP } from './offer.js';
 import { createSeed, growPlant, tallOf, SEED, PLANT, BED, GOLD } from './seed.js';
 import { THIRD } from './tet.js';
 import { dateOf, seasonOf } from '../../core/tet.js';
@@ -58,7 +58,9 @@ export const langLieu = Object.freeze({
       for (const t of THINGS) {
         if (ctx.data.world.regionOf(t.map) !== here) continue;
         const old = getEntity(ctx.world(), t.id);
-        if (!isPresent(t, ctx.profile)) { if (old) removeEntity(ctx.world(), t.id); continue; }
+        // The king has the tray since he asked for it.
+        const gone = t.id === TRAY && (ctx.works.state(OFFER) || ctx.kept(KEEP)?.part);
+        if (gone || !isPresent(t, ctx.profile)) { if (old) removeEntity(ctx.world(), t.id); continue; }
         if (old) continue;
         const p = ctx.at(t.map, t.x, t.y);
         addEntity(ctx.world(), { id: t.id, keep: false, look: t.look, ...(t.solid ? { solid: { r: t.solid } } : {}), position: { x: p.x * 2, y: ctx.env().groundY(p.x, p.y) + (t.up ?? 0), z: p.y * 2, facing: t.facing } });
@@ -96,7 +98,7 @@ export const langLieu = Object.freeze({
         ctx.talk(is('lang.back') ? 'grandma.lang.back' : 'grandma.lang.visit');
       } else if (!is('lang.back')) ctx.sayAs('boatman', 'dlg.lang.boatman.there');
     }
-    const carry = createCarry(ctx, () => set('lang.hill'));
+    const carry = createCarry(ctx, () => { set('lang.hill'); things(); });
     // A work of the story, and its flag at the end.
     const play = (id, flag, o = {}) => ctx.queue(() => ctx.works.open(id, { grade: grade(), ...o, done: () => { set(flag); if (NOTES[flag]) ctx.note(NOTES[flag]); } }));
     const withLieu = () => ({ ...harder(grade()), host: HOUSE });
@@ -110,7 +112,7 @@ export const langLieu = Object.freeze({
       monkeys: () => ctx.queue(() => sun(DUSK, 1.5, () => { if (!is('lang.monkeys')) ctx.raid(RAID); })),
       sleep: () => play(SLEEP, 'lang.slept', { sun }),
       carry: () => { set('lang.carry'); carry.start(); },
-      offer: () => play(OFFER, 'lang.choice'),
+      offer: () => { play(OFFER, 'lang.choice'); things(); },
       tet: () => ctx.queue(() => tetOpen()),
     };
     // The evening, the night, and the morning of Tết at home (#235): the work of Tết in the yard, with Lang Liêu as one
@@ -149,6 +151,7 @@ export const langLieu = Object.freeze({
       waits: () => Boolean(sweep),
       // With the pole on the shoulder nobody rides (#234): Nghé walks beside the two.
       afoot: () => carry.on(),
+      ahead: () => carry.ahead(),
       skyGoes: () => Boolean(sweep),
       // In the middle of the story she does not speak of cakes at home (#235), but in the days of the real Tết she does.
       tet: (why = 'season') => !is('lang.end') && (is('lang.back') || (why !== 'season' && is('lang.drum'))),

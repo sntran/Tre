@@ -7,10 +7,10 @@ import { getEntity } from '../../core/world/state.js';
 import { createTable } from '../../works/table.js';
 import { matWork } from '../../works/mat.js';
 import { tetKey } from '../../world/tetthings.js';
-import { YARD, COURT, HILL_LIEU, KING, FEAST_PLACES, DISHES, harder } from './host.js';
+import { YARD, COURT, BESIDE, HILL_LIEU, KING, FEAST_PLACES, DISHES, harder } from './host.js';
 
 export const OFFER = 'dang-banh';
-const KEEP = 'lang.offer';
+export const KEEP = 'lang.offer';
 // The two sit a little turned, so that one sees their faces (#234). drum: the bronze drum of the child; up: over its skin.
 const AT = Object.freeze({ child: [-4.4, 1.6], host: [4.4, 1.6], look: [0, 8], front: [0, 9], tray: [0, 5.6], king: [0, -9.2], hat: [0, -11.4], gift: [0, 6], drum: [-1.2, 4.6], stick: [-2.1, 4], up: 2.3 });
 // The king is always whole in the picture, from his feathers to his feet (TALL: half blocks), with the one he speaks to.
@@ -115,8 +115,9 @@ export function createOffer(ctx) {
     wait();
     stand();
     run.view = TALK;
-    put('tray', tetKey('mam', 0), ...AT.tray);
-    lines([[`${L}.all`, KING], [`${L}.what`, KING]], () => { run.view = null; hand('give', 'tray', AT.tray, { id: KING, at: AT.king }, `${L}.give`, () => {
+    // The tray stands beside Lang Liêu until the king asks for it (#237).
+    put('tray', tetKey('mam', 0), ...BESIDE.tray, { turn: Math.PI / 4 });
+    lines([[`${L}.all`, KING], [`${L}.what`, KING]], () => { run.view = null; fly('tray', ...AT.tray, { t: 0.6, up: 0, arc: 1 }); hand('give', 'tray', AT.tray, { id: KING, at: AT.king }, `${L}.give`, () => {
       table.sound('pickup');
       fly('tray', ...AT.king, { t: 1, up: 0.6, arc: 2, then: taste });
     }); });

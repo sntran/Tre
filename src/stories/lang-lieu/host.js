@@ -39,3 +39,7 @@ export const FEAST_PLACES = Object.freeze({
 // The dishes of the brothers stand in a row of their own before them, so that nobody stands in a dish (#234): the place on
 // the mat plane, and the dish (kingthings.js, tiec).
 export const DISHES = Object.freeze([[-7.6, -7.4, 1], [-3.7, -7.4, 0], [7.6, -7.4, 2]]);
+// A place of the yard of the king: u to the right and v down the picture, in half blocks from the middle of the mat.
+export const yardAt = (u, v) => ({ x: COURT.at[0] + (v + u) * 0.354, y: COURT.at[1] + (v - u) * 0.354 });
+// Where Lang Liêu stands there, and what lies beside him from the way up the hill (#237). up: the pole lies on its basket.
+export const BESIDE = Object.freeze({ host: [4.4, 1.6], tray: [8.2, 2.6], pole: [9.4, 6.6], up: 2 });

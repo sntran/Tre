@@ -25,6 +25,8 @@
 //     waits()       does the story show something for a moment? Then no talk and no act of the button starts
 //     skyGoes()     does the story take the sun through an evening or a night now? Then nobody sleeps
 //     afoot()       does the child go on foot now? Then nobody gets on Nghé
+//     ahead()       the next turn of a path of the story: { x, y (cells), rest (the points to its end) }: the star stands
+//                   there, and a touch on it goes to the end of the path
 //     tet(why)      does the story come to its own evening of Tết at bà? Then she asks for no other one. why: what her
 //                   invitation is for (src/core/tet.js)
 //     supper(done)  the story has the evening of this day at the mat of bà: true when it takes it. done(): the night
@@ -78,6 +80,7 @@ export function createStories(ctx, stories = STORIES) {
     waits: () => Boolean(first('waits')),
     afoot: () => Boolean(first('afoot')),
     skyGoes: () => Boolean(first('skyGoes')),
+    ahead: () => first('ahead'),
     tet: (why) => Boolean(first('tet', why)),
     supper: (done) => Boolean(first('supper', done)),
     talk: (id) => first('talk', id),

@@ -1,6 +1,6 @@
 // The story of Lang Liêu (#224, #225; docs/BANHCHUNG.md, "Part 2"): the people, where they stand, the steps, and the
 // talks. The texts are in i18n/. No DOM.
-import { COURT, FEAST_PLACES, DISHES } from './host.js';
+import { FEAST_PLACES, DISHES, BESIDE, yardAt } from './host.js';
 import { PLANT, BED } from './seed.js';
 
 export const LAND = 'van-lang'; // the region of the story (data/world/regions.json)
@@ -54,9 +54,7 @@ export const PEOPLE = Object.freeze({
   // The guard at the gate of the king.
   'king-guard': { greet: 'none', voice: 'man', nameKey: 'npc.king-guard.name', talk: [{ when: { flags: ['lang.carry'], notFlags: ['lang.choice'] }, dialogue: 'guard.go' }, { dialogue: 'guard.wait' }] },
 });
-// A place of the yard of the king: u to the right and v down the picture, in half blocks from the middle of the mat.
-export const yardAt = (u, v) => ({ x: COURT.at[0] + (v + u) * 0.354, y: COURT.at[1] + (v - u) * 0.354 });
-const FEAST_AT = Object.freeze({ 'lang-lieu-hill': [4.4, 1.6], ...FEAST_PLACES });
+const FEAST_AT = Object.freeze({ 'lang-lieu-hill': BESIDE.host, ...FEAST_PLACES });
 // Where they stand: cells of the frame of a place.
 export const PLACES = Object.freeze([
   // The boat to the land of the story has a landing of its own (#233): it stood in the fence of the fisherman before.
@@ -69,6 +67,7 @@ export const PLACES = Object.freeze([
 // The things of the story on the land: { map, id, look, x, y, up (half blocks over the ground), facing, when }. The boat lies
 // on the water where the people of the boat stand, and the dishes of the brothers stand before them.
 const FLOAT = 1.2; // half blocks over the bed of the river, as each ferry
+export const TRAY = 'lang:tray';
 export const THINGS = Object.freeze([
   { map: 'phu-dong', id: 'lang:boat', look: 'ferry', x: 74, y: 67.4, facing: Math.PI / 2, up: FLOAT, when: { flags: ['lang.guest'] } },
   { map: 'phu-dong', id: 'lang:bench', look: 'bamboo-bench', x: 73.4, y: 63.8, facing: 0, when: { flags: ['lang.guest'] } },
@@ -76,6 +75,9 @@ export const THINGS = Object.freeze([
   ...DISHES.map(([u, v, dish], i) => ({ map: 'nghia-linh', id: `lang:dish${i}`, look: `tet:tiec:${dish}`, ...yardAt(u, v), facing: Math.PI / 4, solid: 2.2, when: FEAST })),
   ...[-7.4, 7.4].map((u, i) => ({ map: 'nghia-linh', id: `lang:flag${i}`, look: 'tet:co-hoi', ...yardAt(u, -19.5), facing: Math.PI / 4, when: FEAST })),
   { map: 'nghia-linh', id: 'lang:drum', look: 'tet:trong-dong', ...yardAt(0, -20), facing: Math.PI / 4, when: FEAST },
+  // What the two carried up the hill (#237: "Where are OUR cakes?"): the pole with its basket, and the small tray for the king.
+  { map: 'nghia-linh', id: 'lang:load', look: 'tet:don', ...yardAt(...BESIDE.pole), facing: Math.PI / 4, up: BESIDE.up, when: { flags: ['lang.hill'], notFlags: ['lang.choice'] } },
+  { map: 'nghia-linh', id: TRAY, look: 'tet:mam:0', ...yardAt(...BESIDE.tray), facing: Math.PI / 4, when: { flags: ['lang.hill'], notFlags: ['lang.choice'] } },
   // The bed of the seed rice, until the child cuts it (src/stories/lang-lieu/seed.js).
   { map: BED.frame, id: PLANT, look: 'tet:luong', x: BED.at[0], y: BED.at[1], facing: 0, up: 0.02, when: { flags: ['lang.back'], notFlags: ['lang.cut'] } },
 ]);

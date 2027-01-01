@@ -373,7 +373,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     ...forWorks, works,
     // What a story can use more than a work: the map, the way to another land, a scene, and the farewell of the first story.
     map: () => map, farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
-    raid: (id) => startStoryRaid(id), sail, days: () => profile.days ?? null, gone: (days) => longAway(lastPlay, now(), days), practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
+    raid: (id) => startStoryRaid(id), sail, stand, days: () => profile.days ?? null, gone: (days) => longAway(lastPlay, now(), days), practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
   });
   let voiceNow = false;
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
@@ -2784,6 +2784,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (p) Object.assign(p, { x: x * 2, z: y * 2, y: env.groundY(x, y) });
     heroTile = { x: Math.floor(x), y: Math.floor(y) };
     arrivals.clear();
+  }
+
+  // The child stands at another place of this land, and the picture comes out of the dark there (#237). facing: radians.
+  function stand(x, y, facing = 0) {
+    placeHero(x, y);
+    hero().position.facing = facing;
+    emit({ type: 'dark' });
   }
 
   // Screens --------------------------------------------------------------------
@@ -6392,6 +6399,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     walkTick = state.tick;
     worldCommand(state, { type: 'walk', id: 'hero', points, token, near: near ? { x: near.x * 2, z: near.y * 2, d: near.d * 2 } : null, left });
   }
+  // Walk along a path of points (cells): straight from turn to turn, for the ground between them is free.
+  function walkAlong(points) {
+    const from = heroCell();
+    const cells = [];
+    points.reduce((a, b) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+      for (let i = 1; i <= n; i++) cells.push({ x: a.x + ((b.x - a.x) * i) / n - 0.5, y: a.y + ((b.y - a.y) * i) / n - 0.5 });
+      return b;
+    }, from);
+    walkPath(cells, null, null);
+  }
   const heroFrom = () => {
     const c = heroCell();
     return { x: Math.floor(c.x), y: Math.floor(c.y) };
@@ -9580,6 +9598,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // In a raid a star does not lead away from the wall (#86).
       if (raidOn()) return;
       starWalkAt = state.tick;
+      // The star at the next turn of a path of a story: one touch goes along the whole path (#237).
+      const turn = stories.ahead();
+      if (turn && Math.hypot(turn.x - hit.x, turn.y - hit.y) < STAR_PERSON) return walkAlong(turn.rest);
       starWork = { x: hit.x, y: hit.y };
       if (beginStarWork()) return;
       // A tap on a face during a folk game ends the game, and the hero walks to that person (#81:
@@ -11513,6 +11534,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     restNow: () => restNow(),
     restSpot: () => restSpot(),
     restLine: () => restLine(restNow()),
+    ahead: () => stories.ahead(),
     // The pull of the slingshot with the big button now (steps), or 0 (#50).
     raidPull: () => pullCount(),
     // The mentor of a task (for the tests and the debug panel).
