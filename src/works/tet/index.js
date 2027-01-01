@@ -11,7 +11,7 @@ import { PERSON, NGHE, CENTRE, LAST, CHILD, HOST, LOOK, VIEW, MAT, EVENING, MORN
 import { MAT as NIGHT_MAT, VIEW as NIGHT_VIEW } from '../noi-banh/data.js';
 import { MAT as WIDE } from '../cat-banh/view.js';
 import { gradeOf } from '../noi-banh/rules.js';
-import { tetKey, pieceKey } from '../../world/tetthings.js';
+import { tetKey } from '../../world/tetthings.js';
 import { potKey, cakeKey, rackKey, ribbon, LONG, BROOM } from './view.js';
 import { partOf, nextOf, workOf, TAKERS, adviceOf } from './rules.js';
 
@@ -206,8 +206,7 @@ export function createTet(ctx) {
   }
   // After the cut a second cake is open already, and it goes around: each person has a piece in the hands, and all eat (#237:
   // "They brought presents and no cake, poor people.").
-  const BIT = 0.42; // half of the side of a piece
-  const square = (k) => pieceKey([[-k, -k], [k, -k], [k, k], [-k, k]]);
+  const IN_HANDS = { far: 1.3, up: 1.05 }; // before the chest of a person who sits
   const PASS = 0.18; // seconds between two pieces
   function everybody(then) {
     if (table.rests()) table.sit();
@@ -215,16 +214,17 @@ export function createTet(ctx) {
     table.seat(PERSON, ...HOST, { to: LOOK });
     wait();
     const all = [...run.guests.map((g) => [g.who, g.at]), [PERSON, HOST], ['hero', CHILD]];
+    const near = (at) => { const [u, v] = [LOOK[0] - at[0], LOOK[1] - at[1]]; const d = Math.hypot(u, v) || 1; return [at[0] + (u / d) * IN_HANDS.far, at[1] + (v / d) * IN_HANDS.far]; };
     const row = Math.ceil(Math.sqrt(all.length));
     for (const k of all.keys()) {
-      const [x, z] = [(k % row) - (row - 1) / 2, Math.floor(k / row) - (row - 1) / 2].map((n) => n * 0.9);
-      put(`bit${k}`, square(BIT), CAKE[0] + (x - z) * Math.SQRT1_2, CAKE[1] + (x + z) * Math.SQRT1_2, { up: 0.1 });
+      const [x, z] = [(k % row) - (row - 1) / 2, Math.floor(k / row) - (row - 1) / 2].map((n) => n * 1.5);
+      put(`bit${k}`, tetKey('mieng-tay'), CAKE[0] + (x - z) * Math.SQRT1_2, CAKE[1] + (x + z) * Math.SQRT1_2, { up: 0.1 });
     }
     run.fed = 0;
     say(LINES.more);
-    for (const [k, [who, at]] of all.entries()) later(0.9 + k * PASS, () => fly(`bit${k}`, at[0], at[1] + 1.3, { t: 0.5, up: 1.9, arc: 2.5, then: () => { table.hands(who); table.sound('plank-down'); run.fed += 1; } }));
+    for (const [k, [who, at]] of all.entries()) later(0.9 + k * PASS, () => fly(`bit${k}`, ...near(at), { t: 0.5, up: IN_HANDS.up, arc: 2.5, then: () => { table.hands(who); table.sound('plank-down'); run.fed += 1; } }));
     const there = 0.9 + all.length * PASS + 1.6;
-    later(there, () => { for (const [k, [who]] of all.entries()) { table.hands(who, false); table.eat(who, [{ id: `bit${k}`, bit: square(BIT * 0.6) }]); } });
+    later(there, () => { for (const [k, [who]] of all.entries()) { table.hands(who, false); table.eat(who, [{ id: `bit${k}`, bit: tetKey('mieng-tay', 1) }]); } });
     said(there + 2.8, then);
   }
   // The story is over: everybody is glad, the page of the end comes, and then the child plays in the yard.

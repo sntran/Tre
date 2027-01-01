@@ -1691,14 +1691,58 @@ A touch on a face in a talk says who it is. Each person has a name or a work, an
 | `raid.monkeys.rule.five` | Đếm cột từ chỗ em đứng: cột này là năm. | Count the posts from where you stand: this one is five. |
 | `raid.monkeys.posts.two` | Em đếm cột từ chỗ em đứng: hai, bốn, sáu, tám. | Count the posts from where you stand: two, four, six, eight. |
 | `raid.monkeys.posts.five` | Em đếm cột từ chỗ em đứng: năm, mười, mười lăm, hai mươi. | Count the posts from where you stand: five, ten, fifteen, twenty. |
-| `raid.monkeys.sling.steps` | Mỗi cái cọc nhỏ cũng là một. Em đếm tới chỗ khỉ rồi bấm nút lớn bấy nhiêu lần. | Each small peg is one too. Count up to the monkey, and press the big button as many times. |
-| `raid.monkeys.short.steps` | Em đếm tới {n}: {ball} rơi trước {who}. Con khỉ ở chỗ {m}. | You counted to {n}: {ball} fell before {who}. The monkey is at {m}. |
-| `raid.monkeys.long.steps` | Em đếm tới {n}: {ball} bay qua {who}. Con khỉ ở chỗ {m}. | You counted to {n}: {ball} flew past {who}. The monkey is at {m}. |
 | `raid.monkeys.at` | Con khỉ ở cột {post}. | The monkey stands at post {post}. |
-| `raid.monkeys.at.steps` | Con khỉ ở chỗ {post}. | The monkey is at {post}. |
 | `tet.cat.touch` | Cháu chạm vào mép bánh, chỗ muốn đặt lạt nhé. | Touch the edge of the cake where you want the string, dear. |
 | `tet.day.late` | Khuya rồi, đi ngủ thôi cháu. | It is late. Time for bed, my dear. |
 | `note.today` | Tranh mới hôm nay | New pictures today |
 | `event.cart.start` (the end) | … Cháu mang đá chèn vào hố, đủ đá là bác đẩy xe ngay. | … Bring stones to the hole. With enough stones I push at once. |
 
 For a check of history: "Dô ta!" is the call of people who pull or carry together. I use it for two people with one pole. "Hoàng tử miền đông" stands for the brothers of the lowland; the old book names no lands of the brothers.
+
+## The repairs after the second story (#237)
+
+The words of the hand that shows how (first press), the healer who points at the empty part, and the end of the morning of Tết. The red paper with a wish is a custom of a later time than the Hùng Kings; it is there as in the yard of bà (#223), because Lang Liêu comes as a guest to a Tết of our time.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `healer.empty` | Giỏ chưa có bó {herb} nào cháu ạ. | There is no {herb} in the basket yet. |
+| `lang.rice.sort.how` | Em nhìn từng hạt nhé. Hạt tròn thì đầy, hạt gãy thì cụt. | Look at each grain. A whole grain is full, a broken one is short. |
+| `lang.rice.lay.how` | Mỗi ô một hạt, em xếp từ bao sang, vừa xếp vừa đếm. | One grain for each square. Start at the sack, and count as you go. |
+| `lang.rice.lay.how.many` | Mỗi ô một hạt, mỗi hạt là {k}. Em vừa xếp vừa đếm nhé. | One grain for each square, and each grain is {k}. Count as you go. |
+| `lang.rice.more.how` | Em nhìn chỗ cuối hai hàng này. Hàng dài thò ra một khúc. | Look at the ends of these two rows. The long row goes farther. |
+| `lang.rice.choose.how` | Mỗi hàng là mười hạt lấy từ một bao. Hạt trắng là hạt lành. | Each row is ten grains from one sack. The white grains are the good ones. |
+| `lang.rice.choose.how.many` | Mỗi hàng là của một bao. Một hạt trắng ở đây là {n} hạt lành. | Each row is for one sack. One white grain here is {n} good grains. |
+| `lang.goi.square.how` | Em nhìn bốn cạnh nhé. Khung vuông có bốn cạnh dài bằng nhau. | Look at the four sides. A square has four sides of the same length. |
+| `lang.goi.parts.how` | Em nhìn chỗ còn trống trong khung. Lá nào che vừa chỗ ấy? | Look at the empty place in the frame. Which leaf covers it? |
+| `lang.goi.rows.how` | Khung có {n} hàng. Em đếm hàng ở từng khay xem. | The frame has {n} rows. Count the rows of each tray. |
+| `lang.goi.cover.how` | Khung có {n} hàng. Giờ em đếm một hàng có mấy ô nhé. | The frame has {n} rows. Now count the squares of one row. |
+| `lang.goi.blocks.how` | Một lớp có {n} hàng. Em nhìn vạch xem khung cao mấy lớp. | One layer has {n} rows. Look at the marks: how many layers high is the frame? |
+| `lang.noi.how.card` | Em nhìn bầu trời trong từng tranh nhé. | Look at the sky in each picture. |
+| `lang.noi.marked` | Em đánh dấu ở nấc {n}. | You marked notch {n}. |
+| `lang.sleep.morning` | Sáng rồi, em ơi! Trời đẹp quá! | Good morning! What a fine day! |
+| `dlg.lang.hill.later` | Em chơi thêm ạ | I play a little more |
+| `raid.monkeys.sling.by` | Mỗi cột bấm nút lớn một lần. Em đếm theo ta nhé. | Press the big button one time for each post. Count with me. |
+| `lang.guest.open` | Em mở ra xem đi! | Open it and look! |
+| `story.red.top` | Năm mới may mắn! | Good luck in the new year! |
+| `story.red` | Bao lì xì của Lang Liêu | The red paper of Lang Liêu |
+| `story.red.line` | Chúc em khỏe mạnh, vui cả năm. Nhớ ghé nhà ta chơi nhé! | I wish you good health and a happy year. Come and see me again! |
+| `tet.goi.square.how` | Cháu nhìn bốn cạnh nhé. Khung vuông có bốn cạnh dài bằng nhau. | Look at the four sides. A square has four sides of the same length. |
+| `tet.goi.parts.how` | Cháu nhìn chỗ còn trống trong khung. Lá nào che vừa chỗ ấy? | Look at the empty place in the frame. Which leaf covers it? |
+| `tet.goi.rows.how` | Khung có {n} hàng. Cháu đếm hàng ở từng khay xem. | The frame has {n} rows. Count the rows of each tray. |
+| `tet.goi.cover.how` | Khung có {n} hàng. Giờ cháu đếm một hàng có mấy ô nhé. | The frame has {n} rows. Now count the squares of one row. |
+| `tet.goi.blocks.how` | Một lớp có {n} hàng. Cháu nhìn vạch xem khung cao mấy lớp. | One layer has {n} rows. Look at the marks: how many layers high is the frame? |
+| `tet.goi.string.how` | Bánh có bốn cạnh, cạnh nào cũng dài {n} gang. Nhớ thêm cái nút nhé. | The cake has four sides, and each side is {n} spans long. Remember the knot. |
+| `tet.noi.marked` | Cháu đánh dấu ở nấc {n}. | You marked notch {n}. |
+| `tet.noi.how.card` | Cháu nhìn bầu trời trong từng tranh nhé. | Look at the sky in each picture. |
+| `tet.noi.how.notch` | Cứ thế mà đếm, mỗi nấc cháy hết một giờ. | Go on like this. Each notch burns for one hour. |
+| `tet.cat.ask.24` | Hai cái bánh, bốn người ăn. Cắt thế nào cho ai cũng bằng nhau? | Two cakes and four people. How do we cut them, so that all get the same? |
+| `tet.cat.ask.26` | Hai cái bánh, sáu người ăn. Cắt thế nào cho ai cũng bằng nhau? | Two cakes and six people. How do we cut them, so that all get the same? |
+| `tet.cat.ask.28` | Hai cái bánh, tám người ăn. Cắt thế nào cho ai cũng bằng nhau? | Two cakes and eight people. How do we cut them, so that all get the same? |
+| `tet.cat.ask.23` | Hai cái bánh, ba người ăn. Cắt thế nào cho ai cũng bằng nhau? | Two cakes and three people. How do we cut them, so that all get the same? |
+| `tet.cat.how.eat` | Có {n} cái bát. Bát nào cũng phải được bằng nhau. | There are {n} bowls. Each bowl must get the same. |
+| `tet.cat.how.eight` | Lạt đi từ mép này sang mép kia, qua chính giữa bánh. | A string goes from one side to the other, over the middle of the cake. |
+| `tet.cat.follow.two` | Cháu làm một cái, bà làm theo cháu cái kia. | You cut one, and I cut the other one like yours. |
+| `tet.day.more` | Còn cái nữa đây, cho mọi người! | Here is one more cake, for everybody! |
+| `tet.frac.1.2` | nửa | one half |
+| `tet.frac.1.3` | một phần ba | one third |
+| `tet.frac.2.3` | hai phần ba | two thirds |

@@ -138,10 +138,10 @@ test('the three monkeys come to three posts; from grade 2 a post stands for two,
         const e = raid.enemies.find((x) => x.state === 'walk' && x.on === x.goal && x.goal > 0 && !at.some((y) => y.id === x.id));
         if (!e) continue;
         at.push({ id: e.id, post: e.goal });
-        // The answer to question 234: fifteen presses are too many. Never more than four now, at each grade.
+        // The answer to question 234: fifteen presses are too many. Three at most, where a post stands for two or five.
         const presses = e.goal / POST_STEP;
         assert.equal(presses, Math.round(presses));
-        assert.ok(presses <= 4 && Math.abs(along(raid, e) - presses * POST_STEP) < 0.1);
+        assert.ok(presses <= (per > 1 ? 3 : 4) && Math.abs(along(raid, e) - presses * POST_STEP) < 0.1);
         raid.reload = 0;
         shoot(raid, presses * POST_STEP, POST_STEP);
       }

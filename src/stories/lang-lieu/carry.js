@@ -137,8 +137,10 @@ export function createCarry(ctx, there) {
     Object.assign(pole.position, { x: (h.x + p.x) / 2, z: (h.z + p.z) / 2, y: Math.max(ground({ x: (h.x + p.x) / 2, z: (h.z + p.z) / 2 }) + 2.2, (h.y + w.position.y) / 2 + SHOULDER), facing: Math.atan2(h.x - p.x, h.z - p.z) + Math.PI / 2 });
     const k = along(way(), cell()).s / lengthOf(way());
     callOn(dt, moved);
+    // A child who cuts the last turn hears the last words in the yard.
+    if (away(h) <= THERE && told < LINES.length) told = LINES.length - 1;
     const line = LINES[told];
-    if (line && k >= line[0]) { told += 1; quiet = QUIET; ctx.callout(WALKER, line[1]); if (told === LINES.length) ctx.emit({ type: 'sound', sound: 'drum' }); }
+    if (line && (k >= line[0] || away(h) <= THERE)) { told += 1; quiet = QUIET; ctx.callout(WALKER, line[1]); if (told === LINES.length) ctx.emit({ type: 'sound', sound: 'drum' }); }
     if (away(h) > THERE) return;
     const yard = (u, v) => { const q = ctx.at(COURT.frame, yardAt(u, v).x, yardAt(u, v).y); return { x: q.x * 2, z: q.y * 2 }; };
     down = { at: yard(...BESIDE.host), pole: yard(...BESIDE.pole) };

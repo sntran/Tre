@@ -413,6 +413,11 @@ const THINGS = {
     return still([box('la', -s - 0.7, s + 0.7, 0, 0.1, -s - 0.7, s + 0.7, 'greenDeep'), box('laB', -s - 1.2, s + 1.2, 0, 0.08, -s * 0.7, s * 0.7, 'green'), box('laC', -s * 0.7, s * 0.7, 0, 0.08, -s - 1.2, s + 1.2, 'green')], 0.12);
   },
   bowl: () => still([box('foot', -0.45, 0.45, 0, 0.2, -0.45, 0.45, 'indigoPale'), box('bowl', -0.8, 0.8, 0.15, 0.6, -0.8, 0.8, 'indigoPale'), box('in', -0.62, 0.62, 0.55, 0.64, -0.62, 0.62, 'diep')], 0.7, { hold: 'front' }),
+  // A small piece on a leaf, in two hands (#237): the cake that goes around. eaten: after the first bite.
+  'mieng-tay': (eaten = 0) => {
+    const k = Number(eaten) ? 0.3 : 0.48;
+    return still([box('leaf', -0.72, 0.72, 0, 0.08, -0.6, 0.6, 'greenDeep'), box('low', -k, k, 0.08, 0.3, -0.42, 0.42, 'riceGreen'), box('bean', -k, k, 0.3, 0.4, -0.42, 0.42, 'yellow'), box('meat', -k, k, 0.4, 0.5, -0.42, 0.42, 'vermilionPale'), box('top', -k, k, 0.5, 0.72, -0.42, 0.42, 'riceGreen')], 0.75);
+  },
   mieng: (...q) => still(pieceParts(cornersOf(q)), CUT_HIGH),
   // The leaf of a portion (#231): it has the form of the portion, and a dashed line goes around it. Each open place shows
   // its dark green.

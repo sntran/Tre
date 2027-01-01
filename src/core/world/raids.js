@@ -694,7 +694,9 @@ export const POST_STEP = 5;
 const ROAM = { speed: 5, stay: 12 }; // half blocks a second, and seconds at a post
 function nextPost(raid) {
   const free = (d) => !raid.enemies.some((o) => o.goal === d && alive(o));
-  const order = raid.posts.map((q) => q.d).sort((a, b) => hashSeed(`${raid.seed}:${raid.id}:roam:${a}`) - hashSeed(`${raid.seed}:${raid.id}:roam:${b}`));
+  // Where a post stands for more, nobody comes to the last one: three presses at most, and a stone that flies too far has a
+  // place to fall (questions 234 and 235).
+  const order = raid.posts.slice(0, raid.per > 1 ? -1 : undefined).map((q) => q.d).sort((a, b) => hashSeed(`${raid.seed}:${raid.id}:roam:${a}`) - hashSeed(`${raid.seed}:${raid.id}:roam:${b}`));
   const open = order.filter((d) => !raid.fed.includes(d));
   return open.find(free) ?? order.find((d) => free(d) && d !== raid.fed.at(-1)) ?? order[0];
 }
