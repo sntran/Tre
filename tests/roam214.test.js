@@ -26,6 +26,7 @@ function feed(level, seed, easy) {
     const now = stepRaid(raid, STEP, {});
     for (const ev of now) if (ev.type === 'land') {
       if (ev.hit) good.push(ev.count / 5);
+      still = 0; // the child looks again where the creature goes
       raid.aim = null;
       freeAnchors(raid);
     }
@@ -39,7 +40,13 @@ test('each rice ball needs another post, and the four balls of the river need th
   for (let seed = 1; seed <= 12; seed++) for (const [level, easy] of [[0, { stop: 4, single: true, every: true }], [1, { stop: 4 }], [2, {}]]) {
     const { raid, good } = feed(level, seed, easy);
     assert.equal(raid.result, 'won', `seed ${seed}, level ${level}: ${good}`);
-    assert.deepEqual([...good].sort(), [1, 2, 3, 4], `seed ${seed}, level ${level}: ${good}`);
+    // From grade 3 on a post stands for five, and nobody comes to the last post (questions 234 and 235, #237): three presses
+    // at most, and a ball that flies too far has a place to fall. (A second creature that swims by stands at the last post
+    // while the child throws at the first one.) The next ball always needs another post.
+    const posts = raid.per > 1 ? [1, 2, 3] : [1, 2, 3, 4];
+    assert.deepEqual([...new Set(good)].filter((n) => posts.includes(n)).sort(), posts, `seed ${seed}, level ${level}: ${good}`);
+    assert.equal(good.length, 4, `seed ${seed}, level ${level}: ${good}`);
+    for (let i = 1; i < 4; i++) assert.notEqual(good[i], good[i - 1], `seed ${seed}, level ${level}: ${good}`);
     firsts.add(good[0]);
   }
   assert.ok(firsts.size >= 3, `the first post changes: ${[...firsts]}`);

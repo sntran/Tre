@@ -10304,6 +10304,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // another goal, ends it.
   let farPlan = null;
   let farGoal = null; // the goal of the last far walk
+  // The long walk comes near the person, and the walk to the person takes over. A press during the long walk that asks for this
+  // person waits on (#237: a press is never lost; the walk to the woodcutter ended with no word).
+  function meetFar(person) {
+    const press = pendingPress?.key === `talk|${person.entity}` ? pendingPress : null;
+    meetPerson(person, PERSON_FOLLOW, true);
+    if (press) pendingPress = press;
+  }
   function walkFar(goal, final = goal, waits = 0) {
     farGoal = { x: final.x, y: final.y };
     const from = heroFrom();
@@ -10327,7 +10334,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         final = moved;
       }
       if (p && Math.hypot(p.x - here.x, p.y - here.y) <= STAR_MEET) {
-        meetPerson(p, PERSON_FOLLOW, true);
+        meetFar(p);
         return true;
       }
     }
@@ -10376,7 +10383,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (final.person && farTo(final) < LAST_LEG && Math.hypot(final.x - end.x - 0.5, final.y - end.y - 0.5) < 1.5) {
       const p = persons().find((q) => q.entity === final.person.entity);
       if (p) {
-        meetPerson(p, PERSON_FOLLOW, true);
+        meetFar(p);
         return true;
       }
     }
