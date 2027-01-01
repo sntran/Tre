@@ -2,8 +2,9 @@
 // lie on a bank of mud, over the ground, and the grains fell 50 pixels beside the finger.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createTable } from '../src/works/table.js';
-import { matPoint, viewCamera } from '../src/world/hit.js';
+import { matPoint, viewCamera, fingerWay } from '../src/world/hit.js';
 import { SCREENS } from '../tools/robot/taps.mjs';
 import { createWorldState, getEntity, addEntity } from '../src/core/world/state.js';
 import { childAfter, alongFurrow } from './lang-child.js';
@@ -35,6 +36,20 @@ for (const cut of [false, true]) {
     }
   });
 }
+
+test('a quick finger with only two events of the screen still does the whole furrow, with its first place', () => {
+  const g = bed(false);
+  assert.deepEqual(fingerWay(null, { x: 1, y: 2 }), [{ x: 1, y: 2 }]);
+  const way = fingerWay({ x: 0, y: 0 }, { x: 30, y: 40 });
+  assert.deepEqual(way.at(-1), { x: 30, y: 40 });
+  for (const [i, q] of way.entries()) { const o = way[i - 1] ?? { x: 0, y: 0 }; assert.ok(Math.hypot(q.x - o.x, q.y - o.y) <= 8); }
+  const left = () => g.s.workState('gieo-thoc')?.left ?? [];
+  alongFurrow(g, 0, { quick: true });
+  assert.deepEqual(left().filter((id) => id[1] === '0'), []);
+  assert.equal(left().length, 6);
+  // The view uses this way, from the place where the finger went down.
+  assert.match(readFileSync(new URL('../src/ui/village.js', import.meta.url), 'utf8'), /function pullOn\(p\)[\s\S]{0,400}fingerWay\(workPull, p\)/);
+});
 
 // The law for each work of today and of later: whatever the height of a thing, the work gets the place of the thing that
 // the finger is on, in each direction of the view.

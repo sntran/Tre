@@ -408,6 +408,14 @@ export function matPoint(p, cam, floor = 0) {
   const [dx, dy] = [p.x - o.x, p.y - o.y];
   return { x: (2 * (dx * by - dy * bx)) / k, z: (2 * (ax * dy - ay * dx)) / k };
 }
+// The way of a finger between two events of the screen: points that are at most FINGER_STEP pixels apart, the last one is b (#237: a
+// quick finger came in large jumps, and the first grains of a furrow never fell). With no a, the way starts at b.
+const FINGER_STEP = 8;
+export function fingerWay(a, b) {
+  if (!a) return [b];
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / FINGER_STEP));
+  return Array.from({ length: n }, (_, i) => ({ x: a.x + ((b.x - a.x) * (i + 1)) / n, y: a.y + ((b.y - a.y) * (i + 1)) / n }));
+}
 // What a finger does that goes down while the child sits at a mat (#227: "A pull at the mat makes the child stand up"):
 // 'stick' on the drawn round stick, the only thing that makes the child stand up; { pull: id } on a thing of the mat;
 // 'still' on each other place: a pull there does nothing, and a tap there is a tap.

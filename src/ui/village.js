@@ -34,7 +34,7 @@ import { createTapCount } from '../core/taps.js';
 import { extentOf, heightOf } from '../world/tetthings.js';
 import { veil } from '../world/dreamsky.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
-import { tapTarget, matFinger, matPoint, dropOver, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
+import { tapTarget, matFinger, matPoint, fingerWay, dropOver, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button, putText, shownText } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
@@ -807,6 +807,13 @@ export async function mountVillage(ctx, params = {}) {
   const stickHome = () => ({ x: 24 + STICK_R, y: size.height - 24 - STICK_R });
   const PULL = 14; // pixels: a finger that goes so far pulls
   const onMat = (p) => matPoint(p, view, session.workTargets()[0]?.floor);
+  // The work gets each place of the way of the finger, from the place where it went down.
+  function pullOn(p) {
+    const floor = session.workTargets()[0]?.floor;
+    const way = workPull.last ? fingerWay(workPull.last, p) : [{ x: workPull.x, y: workPull.y }, ...fingerWay(workPull, p)];
+    workPull.last = p;
+    for (const q of way) session.workPull(workPull.from, matPoint(q, view, floor));
+  }
   const inStickZone = (p) => p.x < Math.min(280, size.width * 0.4) && p.y > size.height * 0.45;
 
   // A touch while a talk is open: only a still tap on a thing that the line names counts (namedTap).
@@ -864,7 +871,7 @@ export async function mountVillage(ctx, params = {}) {
     if (raidView.move(p, e.pointerId)) return;
     if (workPull?.id === e.pointerId) {
       workPull.far = Math.max(workPull.far, Math.hypot(p.x - workPull.x, p.y - workPull.y));
-      if (workPull.from && workPull.far >= PULL) session.workPull(workPull.from, onMat(p));
+      if (workPull.from && workPull.far >= PULL) pullOn(p);
       ctx.diary?.active();
       return;
     }
@@ -910,6 +917,7 @@ export async function mountVillage(ctx, params = {}) {
     }
     if (raidUp) return;
     if (workPull?.id === e.pointerId) {
+      if (workPull.from && workPull.far >= PULL && e.type === 'pointerup') pullOn(p);
       const { from, far, x, y } = workPull;
       workPull = null;
       if (far < PULL || !from || e.type !== 'pointerup' || busy) {

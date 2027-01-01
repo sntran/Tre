@@ -6,7 +6,7 @@ import { langLieu } from '../src/stories/lang-lieu/index.js';
 import { storyProfile, storyOnPlane, STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { fingerPull, SCREENS } from '../tools/robot/taps.mjs';
-import { matFinger, matPoint, sessionCamera } from '../src/world/hit.js';
+import { matFinger, matPoint, fingerWay, sessionCamera } from '../src/world/hit.js';
 import { storyFlags } from './days.js';
 import { load, loadGameData } from './helpers.js';
 
@@ -179,13 +179,15 @@ export function playTo(g, last) {
 }
 
 // A finger goes along furrow r of the seed bed, on the furrow that one sees in the picture. off: so many pixels beside it.
-export function alongFurrow(g, r, { size = SCREENS[0], off = [0, 0] } = {}) {
+export function alongFurrow(g, r, { size = SCREENS[0], off = [0, 0], quick = false } = {}) {
   const cam = sessionCamera(g.s, { az: g.s.viewAngle(), ...size });
   const spots = g.s.workTargets();
   const px = (id) => { const { at } = spots.find((t) => t.id === id); const p = cam.project(at.x / 2, at.y / 2, at.z / 2); return { x: p.x + off[0], y: p.y + off[1] }; };
   const [a, b] = [px(`p${r}0`), px(`p${r}2`)];
   const { pull } = matFinger(a, cam, spots, null);
   assert.ok(pull, 'the finger takes the furrow');
-  for (let k = 0; k <= 12; k++) { g.s.workPull(pull, matPoint({ x: a.x + ((b.x - a.x) * k) / 12, y: a.y + ((b.y - a.y) * k) / 12 }, cam, spots[0].floor)); g.run(0.05); }
+  // quick: the screen sends only the first and the last place.
+  const way = quick ? [a, ...fingerWay(a, b)] : Array.from({ length: 13 }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / 12, y: a.y + ((b.y - a.y) * k) / 12 }));
+  for (const q of way) { g.s.workPull(pull, matPoint(q, cam, spots[0].floor)); if (!quick) g.run(0.05); }
   g.s.workPull(pull, null);
 }
