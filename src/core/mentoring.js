@@ -2172,9 +2172,13 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
   // The place of the short stem of a demonstration (#118): toward the camera from the hero, lying
   // across the view (u: the way along the stem), on free ground; else the place of demoSpot,
   // along +z.
-  const STEM_OUT = 3; // half blocks from the hero toward the camera
+  // The example of the woodcutter lies beside the bamboo of the child, along it, and never on it or on its marks (#241: "All the
+  // bamboo is in one big mess! Which one is mine?"): toward the camera, where no body hides it.
+  const EXAMPLE_OUT = [4.5, 6, 7.5, 9]; // half blocks from the line of the bamboo
+  const EXAMPLE_ALONG = [0, 2, -2, 4, -4, 6, -6];
   function stemBeside(task, len) {
     const e = env();
+    const s = task.place?.zone.stem ?? getEntity(world(), 'zone:trial-woodcutter')?.zone.stem;
     const h = getEntity(world(), 'hero')?.position;
     const az = e?.view?.();
     const free = (x, z) => {
@@ -2182,15 +2186,22 @@ export function createMentoring({ data, profile, learner = () => null, log = () 
       const cz = Math.floor(z / 2);
       return e?.near && !e.near(cx, cz).isBlocked(cx, cz) && e.groundAt?.(x, z) !== 'water' && e.groundAt?.(x, z) !== 'shallow';
     };
-    if (h && Number.isFinite(az)) {
-      const c = { x: Math.sin(az), z: Math.cos(az) };
-      const u = { x: Math.cos(az), z: -Math.sin(az) };
-      for (const out of [STEM_OUT, STEM_OUT + 1.5, STEM_OUT + 3]) {
-        const mid = { x: h.x + c.x * out, z: h.z + c.z * out };
-        const spot = { x: mid.x - (u.x * len) / 2, z: mid.z - (u.z * len) / 2 };
-        let ok = true;
-        for (let k = 0; k <= len && ok; k += 1) ok = free(spot.x + u.x * k, spot.z + u.z * k);
-        if (ok) return { spot, u };
+    const u = { x: 1, z: 0 };
+    // The sample, the tool, and the piece of the last cut lie near the bamboo too.
+    const things = query(world(), 'position').filter((x) => /^(sample|tool|old):woodcutter:/.test(x.id)).map((x) => x.position);
+    if (s && h) {
+      const side = Number.isFinite(az) && Math.cos(az) < 0 ? -1 : 1;
+      // At the part of the bamboo where the child stands.
+      const from = Math.max(s.x, Math.min(s.x + s.length - len, h.x - len / 2));
+      for (const d of [side, -side]) {
+        for (const out of EXAMPLE_OUT) {
+          for (const along of EXAMPLE_ALONG) {
+            const spot = { x: from + along, z: s.z + d * out };
+            let ok = Math.abs(h.z - spot.z) > 1.5 || h.x < spot.x - 1 || h.x > spot.x + len + 1;
+            for (let k = 0; k <= len && ok; k += 1) ok = free(spot.x + k, spot.z) && things.every((p) => Math.hypot(p.x - spot.x - k, p.z - spot.z) >= 2);
+            if (ok) return { spot, u };
+          }
+        }
       }
     }
     return { spot: demoSpot(task, len), u: { x: 0, z: 1 } };

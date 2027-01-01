@@ -1922,6 +1922,9 @@ function act(world, e, want, env) {
       const parts = marksFor(tz, task) + 1;
       if (person && parts > 2) say(world, 'call', person.id, { key: 'woodcutter.needMarks', params: { m: { key: `num.${parts}` }, k: { key: `num.${parts - 1}` } } });
     }
+  } else if (want.act === 'restem') {
+    // After a wrong cut the child waits for no whole count (#241: twelve seconds with an empty button): the new stem comes.
+    if (canRestem(tz.zone)) tz.zone.cut = 1e-3;
   } else if (want.act === 'aim') {
     // While the button is down, the mark of the slash goes up the culm, one ring at a time.
     const culm = getEntity(world, `culm:staffs:${want.culm}`);
@@ -2046,6 +2049,9 @@ function act(world, e, want, env) {
   }
 }
 
+// A child can go on this long after a wrong cut (seconds).
+export const CUT_AGAIN = 3;
+export const canRestem = (zone) => Boolean(zone?.cut && !zone.cutSolved && zone.cutPieces && (zone.cutAt ?? 0) >= CUT_AGAIN);
 // The marks that a cut of the woodcutter needs: one less than the pieces of the level (#118).
 export function marksFor(tz, task) {
   const plan = tz.zone.plan?.form && tz.zone.plan.form !== 'equal' ? tz.zone.plan : null;

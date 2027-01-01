@@ -8181,6 +8181,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // of the tap); with a mark there, the mark comes away.
       const wood = open('woodcutter');
       const stem = getEntity(state, 'stem:woodcutter');
+      // Three seconds after a wrong cut the button is the chalk again (#241): a press ends the count, and the new stem comes.
+      if (wood && canRestem(wood.zone)) {
+        const s = wood.zone.stem;
+        add({ act: 'restem', icon: 'chalk', task: 'trial-woodcutter', target: wood.id, keys: [wood.id, 'stem:woodcutter', 'npc:woodcutter'], at: { x: s.x + s.length / 2, z: s.z }, size: s.length / 2, rank: 0, work: true, run: () => {
+          mentoring.hush('trial-woodcutter');
+          work('woodcutter', 'restem');
+        } }, FAR_WORK);
+      }
       if (wood && stem && !stem.hidden && !wood.zone.cut) {
         const s = wood.zone.stem;
         const tapped = chosen?.id === stem.id && chosen.along !== null ? chosen.along : null;
