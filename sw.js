@@ -163,6 +163,7 @@ const FILES = [
   'src/core/faces.js',
   'src/core/keep.js',
   'src/core/mouth.js',
+  'src/core/pace.js',
   'src/core/presses.js',
   'src/core/printcard.js',
   'src/core/growth.js',

@@ -40,6 +40,8 @@ import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { askToStay } from './keep.js';
+import { createPace, PICTURES } from '../core/pace.js';
+import { getMeta, setMeta } from './storage.js';
 import { speak, speakText, speaking, reading, stop as stopVoice } from './speak.js';
 import { bubbleLine, createVoiceQueue, ofCard, yieldsToTalk, placeLine, doneBy, wayLine } from '../core/bubblevoice.js';
 import { cardStep, cardSpot } from '../core/printcard.js';
@@ -1145,6 +1147,14 @@ export async function mountVillage(ctx, params = {}) {
 
   // The frame loop -------------------------------------------------------------
 
+  // A slow device gets a simpler picture by itself (src/core/pace.js, #240); the device keeps the level for the next visit.
+  const paint = (level) => { view.simple(PICTURES[level]); figures.simple(PICTURES[level]); };
+  if (!ctx.pace) {
+    ctx.pace = createPace();
+    getMeta('picture').then((level) => { if (level) { ctx.pace = createPace(level); if (alive) paint(ctx.pace.level); } }).catch(() => {});
+  }
+  paint(ctx.pace.level);
+
   let last = performance.now();
   let time = 0;
   let acc = 0;
@@ -1228,6 +1238,11 @@ export async function mountVillage(ctx, params = {}) {
     ctx.diary?.frame();
     ctx.diary?.walks(hero()?.route);
     const real = Math.max(0, (now - last) / 1000);
+    const simpler = ctx.pace.frame(now - last);
+    if (simpler !== null) {
+      paint(simpler);
+      setMeta('picture', simpler).catch(() => {});
+    }
     const dt = Math.min(0.05, real);
     stepSeq(real);
     last = now;
@@ -1274,7 +1289,7 @@ export async function mountVillage(ctx, params = {}) {
       const s = view.stats();
       // The time of the last portrait render (src/render/portrait.js), for the check on a phone.
       portraitStats(ctx).then((p) => { portraitMs = p?.renders ? p.lastMs : null; });
-      meter.textContent = `${Math.round((frames * 1000) / (now - since))} fps · ${s.calls} calls · ${Math.round(s.triangles / 1000)}k triangles${portraitMs === null ? '' : ` · portrait ${portraitMs.toFixed(1)} ms`}`;
+      meter.textContent = `${Math.round((frames * 1000) / (now - since))} fps · ${s.calls} calls · ${Math.round(s.triangles / 1000)}k triangles · picture ${ctx.pace.level}${portraitMs === null ? '' : ` · portrait ${portraitMs.toFixed(1)} ms`}`;
       // The times of the steps of the load (src/core/loading.js).
       if (ctx.loadTimes) meter.textContent += `\nload: ${formatTimes(ctx.loadTimes)}`;
       frames = 0;

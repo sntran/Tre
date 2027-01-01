@@ -351,6 +351,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
   glows.renderOrder = 10;
   scene.add(glows);
   let glowing = new Set();
+  let allShadows = true; // false: only the hero and the things to touch (src/core/pace.js)
   let ringed = new Set(); // the glowing things with a ring of their own (not the things of a heap)
   let glowSpots = [];
   let bobbing = new Set(); // the things that bob while a line of a talk names them (#62)
@@ -683,7 +684,7 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
             xn += 1;
           }
         }
-        if (L.figure.shadow && s < MAX_FIGURES && mist < 0.45) {
+        if (L.figure.shadow && s < MAX_FIGURES && mist < 0.45 && (allShadows || f.control || glow)) {
           const r = Math.max(0.8, L.figure.shadow * L.unit * 1.6);
           shadows.setMatrixAt(s++, tmp.makeScale(r, 1, r).setPosition(f.at.x, b.y / 2 + 0.04, f.at.z));
         }
@@ -794,6 +795,8 @@ export function createFigureLayer(scene, lookOf, { camera = null, detail = null,
       const f = figures.get(id);
       if (f) f.pulse = PULSE;
     },
+    // The simple picture of an old tablet (src/core/pace.js): only the hero and the things to touch have a shadow.
+    simple(o) { allShadows = o.shadows; },
     // The cue: these things glow (entity ids), and these places glow on the ground (spots in half
     // blocks: { x, y, z, r }). Empty lists stop the glow. bobs: the glowing things that bob up and
     // down (a float that a line names).

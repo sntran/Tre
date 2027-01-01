@@ -16,6 +16,7 @@ import { night, STAGE } from './figure3d.js';
 import { createDreamSky } from './dreamsky3d.js';
 import { COLORS as DREAM } from '../world/dreamsky.js';
 import { rendererFor } from './gl.js';
+import { PICTURES } from '../core/pace.js';
 import { inFront, hidesHero, beforeMat, stepFade, stippleOf, fadeFor, toCamera, BUILDINGS, FADE_HOLES, FADE_OUTLINE, SIGHT_R, SIGHT_MAX } from '../world/fade.js';
 import { VIEW, viewSize, followFocus } from '../world/view.js';
 
@@ -720,6 +721,9 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
   // one of its chunks comes, goes, or changes; the arrays of each chunk stay, so that this is a
   // copy. The water planes stay with each chunk (each has the mask of its cells).
   const BLOCK = 2;
+  let picture = PICTURES[0];
+  // The seedlings of a block that the picture shows: with fewer, they stay spread over the whole field (buildBlocks mixes them).
+  const plantsOf = (mesh) => Math.ceil(mesh.instanceMatrix.count * picture.plants);
   const blocks = new Map(); // `${level}:${block}` -> { group, meshes }
   const blockDirty = new Set();
   const blockOf = (cx, cz) => chunkKey(Math.floor(cx / BLOCK), Math.floor(cz / BLOCK));
@@ -774,11 +778,14 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
         const inst = new THREE.InstancedMesh(seedGeo, seedMat, seeds.length);
         inst.userData.shared = true;
         const m4 = new THREE.Matrix4();
-        seeds.forEach(([x, y, z, rot], k) => {
+        // Each fourth seedling first, then the others: a part of the list is still a whole field.
+        const mixed = [0, 2, 1, 3].flatMap((r) => seeds.filter((_, i) => i % 4 === r));
+        mixed.forEach(([x, y, z, rot], k) => {
           m4.makeRotationZ(rot);
           m4.setPosition(x, y, z);
           inst.setMatrixAt(k, m4);
         });
+        inst.count = plantsOf(inst);
         meshes.push(inst);
       }
       for (const mesh of meshes) group.add(mesh);
@@ -1102,6 +1109,13 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       state.level = Math.max(0, Math.min(VIEW.zooms.length - 1, level));
       resize(state.width, state.height);
     },
+    // A simpler picture for an old tablet (src/core/pace.js, PICTURES).
+    simple(o) {
+      picture = o;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, o.dots));
+      resize(state.width, state.height);
+      for (const b of blocks.values()) for (const m of b.meshes) if (m.material === seedMat) m.count = plantsOf(m);
+    },
     // A closer view for a small work (scale under 1: the mat of the teacher, #69); it comes in a
     // short time, not at once.
     setScale(scale) { state.scaleTarget = scale; },
@@ -1200,7 +1214,7 @@ export function createVoxelWorld(canvas, terrain, opts = {}) {
       uniforms.uPuddles.value = sky?.puddles ? 1 : 0;
       const night = sky?.night ?? 0;
       flyMat.opacity = night;
-      fireflies.visible = night > 0.05;
+      fireflies.visible = picture.flies && night > 0.05;
       if (fireflies.visible) {
         const at = chunkKey(Math.floor(hero.x / CHUNK), Math.floor(hero.z / CHUNK));
         if (at !== flyAt) {
