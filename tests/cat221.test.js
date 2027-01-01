@@ -253,7 +253,7 @@ test('a finger that touches only the middle of the cake: after three touches, tw
   }
 });
 
-test('three cakes: the child does one, bà does the other two in the same way, and a touch on any cake changes the cut of all (#227, #237)', async () => {
+test('three cakes: the child does one, bà does the other two in the same way, and a touch makes one of them another way (#227)', async () => {
   const g = await open(5);
   g.finger([0, -9], 1);
   assert.deepEqual(g.st().strings, [[], [[12, 60]], []]);
@@ -261,8 +261,11 @@ test('three cakes: the child does one, bà does the other two in the same way, a
   assert.deepEqual(g.st().strings, [[[12, 60]], [[12, 60]], [[12, 60]]]);
   g.finger([9, 0], 2);
   g.run(2);
-  // Until #237 the third cake went its own way, and two children did not see that the others were not the same.
-  assert.deepEqual(g.st().strings, Array(3).fill([[12, 60], [36, 84]]), 'bà follows the cake of this touch');
+  // Until #237 bà stayed with the cake of the first touch. Now she follows the cake of this touch.
+  assert.deepEqual(g.st().strings, [[[12, 60], [36, 84]], [[12, 60]], [[12, 60], [36, 84]]], 'the cake of this touch goes its own way, and bà goes on with it');
+  g.finger([9, 0], 1);
+  g.run(2);
+  assert.deepEqual(g.st().strings, Array(3).fill([[12, 60], [36, 84]]), 'the one of the child is the same now');
   g.press();
   g.until(() => g.said(LINES.each) === 1);
   assert.ok(g.said(LINES.follow[3]) <= 1);

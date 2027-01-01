@@ -5,7 +5,7 @@
 import { createTable } from '../table.js';
 import { pieceKey } from '../../world/tetthings.js';
 import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, TWO, THREE, HIGH, LAY, LEFT, NGHE_AT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
-import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, tetRounds, blockOf, hullOf, SIDE, sameLine, touchAt, pullLine, pulledOff, farFrom } from './rules.js';
+import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, tetRounds, blockOf, hullOf, HALVES, CORNERS, SIDE, sameLine, touchAt, pullLine, pulledOff, farFrom } from './rules.js';
 import { TOP, LIE, MAT, BOARD, WRAPPED, pegAt, pieceOf, bowlKey, leafKey, barOf, stringOf, onMat, onCake } from './view.js';
 
 const ID = 'cat-banh';
@@ -49,6 +49,7 @@ export function createCat(ctx) {
     run.strings = Array.from({ length: round.cakes }, () => []);
     run.pale = null;
     run.lead = null;
+    run.own = new Set();
     run.pieces = [];
     run.dealt = null;
     run.even = null;
@@ -78,10 +79,13 @@ export function createCat(ctx) {
   // The pale string of the help: { c (its cake), line }.
   const cakesOf = () => run.strings.map((_, c) => c);
   // The cake where the child works now (#237: bà followed the first cake that the finger touched, the child repaired another
-  // one, and two cakes were cut "with the OLD bad string"). All cakes have the strings of this one: a touch on any of them
-  // changes the one cut of all.
-  const followers = () => (run.lead === null ? [] : cakesOf().filter((c) => c !== run.lead));
-  const allSame = () => { for (const c of followers()) run.strings[c] = run.strings[run.lead].map((s) => [...s]); };
+  // one, and two cakes were cut "with the OLD bad string"). The other cakes get the strings of this one. Only a cake
+  // that the child did with right strings stays as it is: halves beside fourths show that other pieces can be equal (#231). An
+  // old string beside the middle never stays.
+  const right = (s) => [...HALVES, ...CORNERS, ...waysOf(run.round.parts)].some((w) => sameLine(s, w));
+  const followers = () => (run.lead === null ? [] : cakesOf().filter((c) => c !== run.lead && !(run.own.has(c) && run.strings[c].length && run.strings[c].every(right))));
+  const asLead = (c) => { run.strings[c] = run.strings[run.lead].map((s) => [...s]); run.own.delete(c); }; // from now on it is a cake of bà
+  const allSame = () => followers().forEach(asLead);
   // The next string of the help: a cake that has another string gets a clean top first.
   function helpString() {
     const ways = waysOf(run.round.parts, run.round.other ? run.shape : null);
@@ -105,6 +109,7 @@ export function createCat(ctx) {
   }
   function changed(c) {
     run.lead = c;
+    run.own.add(c);
     drawStrings();
     follow();
   }
@@ -118,7 +123,7 @@ export function createCat(ctx) {
     for (const [k, c] of followers().entries()) later(wait * (k + 1), () => {
       if (!run || run.follow !== turn || table.step() !== step) return;
       if (run.strings[c].length === run.strings[as].length && run.strings[c].every((s, i) => sameLine(s, run.strings[as][i]))) return;
-      run.strings[c] = run.strings[as].map((s) => [...s]);
+      asLead(c);
       table.point(...run.set.at[c], table.person(), 0.8);
       table.sound('notch');
       drawStrings();
