@@ -73,6 +73,11 @@ export const SAID_AGAIN = 12;
 // A line that asks the child (a riddle, a question of a person): it never goes for a newer line.
 export const asks = (line) => Boolean(line.asks) || /^riddle\.ask\./.test(line.key ?? '');
 
+// The bubbles of the people go when a talk box opens, and so do their voices (#234: the box of the king opened without a
+// word, for its line waited behind the word of a bubble, and the child was ready first). What happened, a count, a goal,
+// a riddle, and a card keep their voice: the box waits for them, or they are short.
+export const yieldsToTalk = (l) => !l.talk && !ofCard(l) && !asks(l) && (l.kind === 'line' || l.kind === 'greet');
+
 // The queue of the lines of the bubbles. offer(line, speaking): speaking is true while the voice
 // says something (a line of the talk box or of a bubble). Returns:
 //   'now'  the line is the next to speak, at once;

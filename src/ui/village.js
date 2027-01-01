@@ -39,7 +39,7 @@ import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
 import { wayOf, hearTouch } from '../core/playdiary.js';
 import { speak, speakText, speaking, stop as stopVoice } from './speak.js';
-import { bubbleLine, createVoiceQueue, ofCard, placeLine, doneBy, wayLine } from '../core/bubblevoice.js';
+import { bubbleLine, createVoiceQueue, ofCard, yieldsToTalk, placeLine, doneBy, wayLine } from '../core/bubblevoice.js';
 import { cardStep, cardSpot } from '../core/printcard.js';
 import { voiceOf } from '../core/voices.js';
 import { namesOf } from '../core/naming.js';
@@ -1610,6 +1610,8 @@ export async function mountVillage(ctx, params = {}) {
   }
   function talkVoice(items, params) {
     endTalk();
+    voiceQueue.forget(yieldsToTalk);
+    if (spoken && yieldsToTalk(spoken.line)) endLine();
     for (const x of items) voiceQueue.offer({ id: 'talk', talk: true, key: x.key ?? null, text: x.text ?? null, params, voice: x.voice, kind: 'world', choice: x.choice ?? null }, speaking() || Boolean(spoken), performance.now() / 1000);
   }
   // A new screen (the quiz, a card, the map) empties the queue of the old one, and so does its end (#217: the lines
