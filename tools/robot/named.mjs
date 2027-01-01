@@ -100,6 +100,7 @@ export const NONE = {
   'dlg.teacher.practice.n1': '"Ở đây" is the place of the talk',
   'practice.do.math.time.hour': 'a line of the paper: "to read the hour"',
   'exam.do.math.time.hour': 'a line of the paper: "to read the hour"',
+  'story.end.bamboo': 'a line of the page of the end: the picture of the bamboo stands beside it',
   'tet.cat.even': 'what the child saw at the mat: the pieces lie in the picture (tests/true231.test.js)',
   'share.result': 'the result: the mats are empty again',
   'share.rest.hamlet': 'the sack is in the hands of the hero',

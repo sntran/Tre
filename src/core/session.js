@@ -2769,6 +2769,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
 
   function placeHero(x, y) {
     worldCommand(state, { type: 'place', id: 'hero', x: x * 2, z: y * 2 });
+    // At once, so that a walk of the same moment starts from here (#236: a child who touched the traps when the raid began ran
+    // out on the road and back).
+    const p = hero()?.position;
+    if (p) Object.assign(p, { x: x * 2, z: y * 2, y: env.groundY(x, y) });
     heroTile = { x: Math.floor(x), y: Math.floor(y) };
     arrivals.clear();
   }
@@ -9809,7 +9813,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A new tap on the same star goes on with the way (the person of the star walks a little).
     if (longWay && Math.hypot(longWay.goal.x - goal.x, longWay.goal.y - goal.y) < 20) return;
     longWay = null;
-    if (!nghe?.follow || holding() || raidOn() || practice || farTo(goal) < LONG_WAY) return;
+    if (!nghe?.follow || holding() || raidOn() || practice || stories.afoot() || farTo(goal) < LONG_WAY) return;
     longWay = { goal, t: 0, line: 0, near: false };
     if (h.riding) return;
     if (nghe.hidden || distHb(nghe.position, h.position) > RIDE_FROM) {

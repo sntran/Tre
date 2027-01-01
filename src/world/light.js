@@ -57,6 +57,8 @@ export function taskPools(entities, hero, pool = POOL) {
         pts.push(e.position);
         // A long thing (the stem of the woodcutter) lies along +x from its place.
         if (e.item.fixed && e.item.size) pts.push({ ...e.position, x: e.position.x + e.item.size });
+      } else if (e.person && e.schedule?.hold && e.position && !e.hidden && Math.hypot(e.position.x - tz.position.x, e.position.z - tz.position.z) < pool.max) {
+        pts.push(e.position); // the person of the task steps aside for the child, and stays in the light (#236)
       }
     }
     const p = poolOf(owner, pts, hero, pool);
