@@ -156,3 +156,21 @@ test('a second tap on a person beside the hero answers: the talk opens, or the b
   }
   assert.deepEqual(bad, []);
 });
+
+test('a touch on a thing that the child can reach already makes the big button glow with its act (#241)', async () => {
+  const h = await village('trial-scholar', []);
+  h.session.command({ type: 'tap', target: { person: 'npc:teacher' } });
+  for (let i = 0; i < 40 && h.session.action()?.act !== 'put'; i++) {
+    if (h.session.screen) h.session.command({ type: 'next' });
+    else if (h.session.action()?.act === 'talk') h.session.command({ type: 'hands' });
+    h.run(0.5);
+  }
+  assert.equal(h.session.action()?.act, 'put');
+  h.run(3);
+  const id = getEntity(h.session.state, 'zone:rods').zone.items[0];
+  h.events.length = 0;
+  h.session.command({ type: 'tap', target: { thing: id } });
+  h.run(0.2);
+  assert.ok(!getEntity(h.session.state, 'hero').route, 'the child stands there already');
+  assert.ok(h.events.some((e) => e.type === 'actGlow'));
+});

@@ -790,6 +790,20 @@ export function createPuzzles(deps) {
         }
       }
     },
+    // A finger pulls a thing of a puzzle (#241): the places where it can go now, [{ id, act, at }]. The act is the same as the act of
+    // the button at this place. A full pot goes to the jar, to the drain, and into the other pot; each pot goes to the well.
+    pullPlaces(id) {
+      const thing = ferry && !ferry.solved && !ferry.scene && !ferry.demo && boat()?.ferry.state === 'wait' ? F.things.find((t) => thingId(t) === id) : null;
+      if (thing) return ferry.where[thing] === boat().ferry.side ? [{ id, act: null, at: boat().position }] : [];
+      const i = pots && !pots.demo && pots.held === null ? [0, 1].find((k) => `pz:pot:${k}` === id) : undefined;
+      if (i === undefined) return [];
+      const other = 1 - i;
+      const to = [];
+      if (pots.levels[i] < pots.lv.sizes[i]) to.push(['pz:well', 'fill']);
+      if (pots.levels[i]) to.push(['pz:jar', 'give'], ['pz:drain', 'empty']);
+      if (pots.levels[i] && pots.levels[other] < pots.lv.sizes[other]) to.push([`pz:pot:${other}`, 'pour']);
+      return to.map(([q, act]) => ({ id: q, act, at: getEntity(w(), q)?.position })).filter((q) => q.at);
+    },
     // An event of the world: the end of a crossing of the boat of the ferry.
     worldEvent(ev) {
       if (ev.type === 'ferried') ferried(ev);

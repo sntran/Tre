@@ -143,3 +143,38 @@ test('a trap follows the finger from the heap to the road, and a trap beside the
   assert.ok(until(session, 15, () => road.items.includes(id)), 'the trap is on the road');
   assert.ok(Math.hypot(E(id).position.x - at.x, E(id).position.z - at.z) < 1.5, 'at the post of the finger');
 });
+
+// The puzzles of a day: a pulled thing goes in the boat, and a pulled pot goes to the well, to the other pot, and to the jar.
+const puzzle = async (story) => {
+  const s0 = load(`tests/stories/${story}.json`);
+  let session = null;
+  const events = [];
+  assert.deepEqual(await runHeadless({ ...s0, steps: s0.steps.slice(0, 1) }, { onSession: (x) => { session = x; x.listen((e) => events.push(e)); } }), []);
+  const E = (id) => getEntity(session.state, id);
+  const go = (id, to) => {
+    assert.ok(until(session, 40, () => session.canPull(id)), `${id} can be pulled`);
+    const from = { ...E(id).position };
+    const at = { x: E(to).position.x + 0.5, z: E(to).position.z + 0.5 };
+    session.pullTo(id, { ...at, y: from.y });
+    session.command({ type: 'pull', thing: id, at });
+  };
+  return { session, E, go, events };
+};
+
+test('at the ferry a thing follows the finger into the boat', async () => {
+  const { session, E, go } = await puzzle('ferry-k');
+  const id = 'pz:dog';
+  const was = { ...E(id).position };
+  go(id, 'ferry:pz');
+  const boat = E('ferry:pz').position;
+  assert.ok(until(session, 20, () => Math.hypot(E(id).position.x - boat.x, E(id).position.z - boat.z) < 3), `${id} is in the boat`);
+  assert.ok(Math.hypot(E(id).position.x - was.x, E(id).position.z - was.z) > 1);
+});
+
+test('at the well a pulled pot is filled, and the water of it goes into the other pot', async () => {
+  const { session, E, go, events } = await puzzle('puzzle-pots');
+  go('pz:pot:0', 'pz:well');
+  const filled = () => events.findLast((e) => e.type === 'press' && e.act === 'fill' && e.done);
+  assert.ok(until(session, 30, () => filled()), 'the pot is full');
+  assert.notEqual(E('pz:pot:0').look, E('pz:pot:1').look);
+});

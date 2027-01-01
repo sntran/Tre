@@ -3894,7 +3894,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (distHb(hero().position, stand) <= (exact ? 1 : THING_NEAR * 2)) {
       // Only when the act is of this thing: with a stake left over, a tap on the row of the fisher is not a walk to the pile.
       const act = action();
-      if (!act?.go || !(act.target === id || act.keys?.includes(id))) return face();
+      const mine = act && (act.target === id || act.keys?.includes(id));
+      if (!act?.go || !mine) {
+        // The child stands there already: the big button glows, so that the touch has an answer (#241: 16 of 91 touches had none).
+        if (mine) emit({ type: 'actGlow' });
+        return face();
+      }
       exact = true;
     }
     if (exact && walkTo([{ x: stand.x / 2, y: stand.z / 2 }], face)) return;
@@ -9216,6 +9221,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // and is the act at once (#68: after a pick at the end of a walk, the next press did nothing).
       lastChild = state.tick;
       actOfWait(a, p);
+      if (p.then && !pendingPress) queue(p.then);
       return;
     }
     // The act of the picture is not here (#184: seven presses during the walk to a bed of the
@@ -9237,6 +9243,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         if (p.n <= 0) pendingPress = null;
         lastChild = state.tick;
         actOfWait(next, p);
+        if (p.then && !pendingPress) queue(p.then);
         return;
       }
     }
@@ -9477,10 +9484,11 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const hotIron = (tz) => (tz?.zone.heat !== null && tz?.zone.heat !== undefined && !tz.zone.bent && !tz.zone.demo && !tz.zone.reheat ? getEntity(state, tz.zone.iron ?? 'iron:smith') : null);
   const testIron = (tz) => (tz?.zone.test && tz.zone.test.check == null ? ['iron:smith', 'iron:smith-b'].find((x) => !tz.zone.test.tries.some((q) => q.id === x)) ?? null : null);
   // A pull that is an act (#241) does what a touch on the thing and a press do: the child walks there, and the act comes.
-  function touchAndPress(target, key) {
+  // then: what comes after this act (a pot that the child takes goes to the well).
+  function touchAndPress(target, key, then = null) {
     tap(target);
     // only: no other act of this work comes in its place (a pull of the chalk never cuts).
-    pendingPress = { key, only: true, task: null, t: null, n: 1, id: btn?.id ?? null, from: { x: hero().position.x, z: hero().position.z } };
+    pendingPress = { key, only: true, then, task: null, t: null, n: 1, id: btn?.id ?? null, from: { x: hero().position.x, z: hero().position.z } };
   }
   const PULL_IS_TOUCH = new Set(['culm', 'bellows', 'stem']);
   const PULL_NEAR = 2.5; // half blocks: a finger lets go this near the place of an act
@@ -9506,6 +9514,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       const trough = who ? getEntity(state, 'trough:smith') ?? getEntity(state, 'trough:horse') : null;
       const r = trough?.solid?.rect;
       return r ? { near: (p) => nearRect(r, p), at: inMiddle(r), run: () => touchAndPress({ thing: id }, `quench|${id}`) } : null;
+    }
+    const places = String(id).startsWith('pz:') ? puzzles.pullPlaces(id) : [];
+    if (places.length) {
+      const near = (p) => places.map((q) => ({ q, d: distHb(q.at, p) })).filter((x) => x.d <= PULL_NEAR + 1).sort((a, b) => a.d - b.d)[0]?.q ?? null;
+      return { near: (p) => Boolean(near(p)), at: places[0].at, run(p) {
+        const q = near(p);
+        touchAndPress({ thing: id }, `take|${id}`, q.act ? () => touchAndPress({ thing: q.id }, `${q.act}|${q.id}`) : null);
+      } };
     }
     if (e.item?.kind === 'boat' && boatReady()) {
       const from = { ...e.position };
