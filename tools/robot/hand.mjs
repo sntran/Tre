@@ -22,7 +22,7 @@ export const WAYS = ['press', 'touch', 'place', 'pull'];
 // A line that points at a thing or a place: "chỗ này", "khay này".
 export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|chiếu|bát|cái nút|hạt|hàng|bao|bao gạo) này/i;
 
-export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null, az = null, look = null } = {}) {
+export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7, minutes = 15, log = null, az = null, look = null, eye = null } = {}) {
   let s = null;
   const heard = [];
   // A work of the second story starts from its scene (#225).
@@ -39,6 +39,7 @@ export async function playHand(work, grade, { way = 'press', wrong = 0, seed = 7
   function step() {
     s.step();
     if (s.state.tick % 20 === 0) look?.(s, null);
+    eye?.look(s);
     for (const e of s.events()) {
       heard.push(e);
       if (e.type === 'open') look?.(s, e);

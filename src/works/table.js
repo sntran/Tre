@@ -344,10 +344,12 @@ export function createTable(ctx, o) {
   const LIFT = 1; // how high it hangs (half blocks)
   // So many half blocks down the mat look like one half block up.
   const LOW = 1.7;
-  function letGo(fall = true) {
+  // The finger lets the thing go. A thing that the work sent to its place flies on (#231: each grain went back to the
+  // mat, and the work counted it in its row); a thing that nobody took goes back.
+  function letGo() {
     if (!held) return;
     const e = things.get(held.id);
-    if (e && e === held.e && fall) fly(held.id, held.u, held.v, { t: 0.25, up: held.up, arc: 0.4 });
+    if (e && e === held.e && !e.fly && e.u === held.at[0] && e.v === held.at[1]) fly(held.id, held.u, held.v, { t: 0.25, up: held.up, arc: 0.4 });
     held = null;
   }
   // The finger is at a point now ({ x, z }), or it is up (null).
@@ -364,7 +366,8 @@ export function createTable(ctx, o) {
       held = { id: e.id, e, u: e.u, v: e.v, up: e.up };
     }
     const [u, v] = place(p);
-    Object.assign(e, { u, v: v + LIFT * LOW, up: held.up + LIFT });
+    held.at = [u, v + LIFT * LOW];
+    Object.assign(e, { u: held.at[0], v: held.at[1], up: held.up + LIFT });
     return true;
   }
   // The finger let the thing go: at its place (or more than half of the way there) the act is done; else the thing goes
@@ -379,13 +382,9 @@ export function createTable(ctx, o) {
     const g = goalOf(id);
     const d = (a) => Math.hypot(a[0] - g.u, (a[1] - g.v) * 0.6);
     if (step.any || (g && g.id !== id && start && d(end) <= Math.max(g.r, d(start) * 0.5))) {
-      const was = held && { ...held, at: [held.e.u, held.e.v] };
-      letGo(false);
       chosen = id;
       press();
-      // A thing that the work leaves where the finger dropped it (a tray of rice) goes back to its place.
-      const left = was && things.get(was.id);
-      if (left && left === was.e && !left.fly && left.u === was.at[0] && left.v === was.at[1]) fly(was.id, was.u, was.v, { t: 0.3, up: was.up, arc: 0.6 });
+      letGo(); // a tray of rice goes back to its place
       return true;
     }
     letGo();
