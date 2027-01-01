@@ -7,7 +7,7 @@ export const WRITES = ['route', 'intent', 'events'];
 import { query } from '../state.js';
 import { inputToward } from '../move.js';
 
-export const ROUTE = Object.freeze({ reach: 0.6, stuck: 0.6, runAfter: 10, clear: 2.5, place: 0.5, placeFor: 1.5 }); // half blocks, seconds, points, half blocks, half blocks, seconds
+export const ROUTE = Object.freeze({ reach: 0.6, stuck: 0.6, runAfter: 10, clear: 2.5, place: 0.5, placeFor: 1.5, gain: 0.5, gainFor: 4 }); // half blocks, seconds, points, half blocks, half blocks, seconds, half blocks, seconds
 const SLIDE = 0.95; // half blocks: the margin of a box of a thing of a task for the walk around it (the walker's radius)
 const BODY = 0.85; // half blocks: a little less than the radius of the walker, who can touch a box
 const GRAZE = 0.1; // half blocks: a point beside the box, a little in its margin
@@ -33,7 +33,12 @@ export function route(world, dt) {
       if (r.place && Math.hypot(p.x - r.place.x, p.z - r.place.z) < ROUTE.place) r.place.t += dt;
       else r.place = { x: p.x, z: p.z, t: 0 };
     }
-    if (r.still > ROUTE.stuck || r.place?.t > ROUTE.placeFor) {
+    // It moves in a larger ring and comes no nearer (#241: the hero went to and fro between the mat and the heap of the rods
+    // without end, and each press waited for the end of this walk).
+    const left = r.points.length ? Math.hypot(r.points[0].x - p.x, r.points[0].z - p.z) : 0;
+    if (!r.gain || r.gain.n !== r.points.length || left < r.gain.d - ROUTE.gain) r.gain = { n: r.points.length, d: left, t: 0 };
+    else if (!world.paused) r.gain.t += dt;
+    if (r.still > ROUTE.stuck || r.place?.t > ROUTE.placeFor || r.gain.t > ROUTE.gainFor) {
       end('stuck');
       continue;
     }

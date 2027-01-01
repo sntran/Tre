@@ -477,7 +477,9 @@ function spawn(raid, out) {
     // Each enemy comes to another post (#241): it walks past the far posts with no stop, stands at its first post, and then at
     // each nearer one. Nobody comes to the first post at once: it is too near to the wall.
     if (raid.stop > 0 && raid.every && !kind.roam && raid.posts.length > 2) {
-      const firsts = raid.posts.slice(1).map((q) => q.d).filter((d) => d !== raid.lastFirst);
+      // The enemy that waits for a new tool of the child waits at the far post (HOLD_AT): its work is the tool, not the count.
+      const waits = raid.hold && HOLD_STAND.includes(raid.hold.tool) && raid.count <= 1;
+      const firsts = waits ? [raid.posts.at(-1).d] : raid.posts.slice(1).map((q) => q.d).filter((d) => d !== raid.lastFirst);
       e.first = firsts[hashSeed(`${raid.seed}:${raid.id}:first:${raid.count}`) % firsts.length];
       raid.lastFirst = e.first;
       e.stops = raid.posts.filter((q) => q.d <= e.first).map((q) => q.d);

@@ -3634,6 +3634,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     });
   }
   // fits: may the hero stand at this point? Else he goes to the other side, or he stays.
+  const STAND_OFF = 0.95; // half blocks: the body of the hero beside a solid thing
   function besideWork(stand, r, task = null, fits = () => true) {
     const cx = Math.sin(viewAz);
     const cz = Math.cos(viewAz);
@@ -3644,9 +3645,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (along <= 0 || Math.abs(sideOf(stand)) >= half) return stand;
     const h = hero()?.position;
     const k = Math.sign((h ? sideOf(h) : 0) || sideOf(stand)) || 1;
+    // Never in a solid thing of the work (#241: after a turn of the view this place was in the heap of the rods, the hero
+    // went to and fro before the heap without end, and no press came to the mat): then a little farther from the camera.
+    const solids = query(state, 'solid').map((q) => q.solid.rect).filter(Boolean);
+    const open = (p) => solids.every((b) => p.x < b.x0 - STAND_OFF || p.x > b.x1 + STAND_OFF || p.z < b.z0 - STAND_OFF || p.z > b.z1 + STAND_OFF);
     for (const s of [k, -k]) {
-      const p = { x: mid.x + s * cz * (half + SIDE_OUT), z: mid.z - s * cx * (half + SIDE_OUT) };
-      if (tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && (!task || wayBack(p, task)) && fits(p)) return p;
+      for (let back = 0; back <= half; back += 1) {
+        const p = { x: mid.x + s * cz * (half + SIDE_OUT) - back * cx, z: mid.z - s * cx * (half + SIDE_OUT) - back * cz };
+        if (open(p) && tileMap.walkable(Math.floor(p.x / 2), Math.floor(p.z / 2)) && (!task || wayBack(p, task)) && fits(p)) return p;
+      }
     }
     return stand;
   }

@@ -58,12 +58,16 @@ for (const grade of [1, 3]) {
     const told = lines.find((l) => l.key === 'raid.demo.at');
     assert.ok(told, lines.map((l) => l.key).join(', '));
     const k = Number(String(told.params.post.key).split('.').at(-1));
-    const nums = lines.filter((l) => /^num\.\d$/.test(l.key)).map((l) => Number(l.key.split('.')[1]));
-    assert.deepEqual(nums, Array.from({ length: k }, (_, i) => i + 1), `he counts to the post that he says (${k})`);
+    // From grade 3 on a post stands for five (#241): the elder counts five, ten, fifteen.
+    const { per } = raid;
+    const posts = k / per;
+    assert.equal(per, grade >= 3 ? 5 : 1);
+    const nums = lines.filter((l) => /^num\.\d+$/.test(l.key)).map((l) => Number(l.key.split('.')[1]));
+    assert.deepEqual(nums, Array.from({ length: posts }, (_, i) => (i + 1) * per), `he counts to the post that he says (${k})`);
     const glows = h.events.slice(evFrom).filter((e) => e.type === 'glowSeq').flatMap((e) => e.ids).filter((id) => /^post:/.test(id));
-    assert.deepEqual([...new Set(glows)].slice(0, k), Array.from({ length: k }, (_, i) => `post:${i + 1}`), 'the posts up to it glow');
+    assert.deepEqual([...new Set(glows)].slice(0, posts), Array.from({ length: posts }, (_, i) => `post:${i + 1}`), 'the posts up to it glow');
     const shot = h.events.slice(evFrom).find((e) => e.type === 'shoot' && e.demo);
-    assert.equal(shot?.count, k * 5);
+    assert.equal(shot?.count, posts * 5);
     assert.ok(h.events.slice(evFrom).some((e) => e.type === 'hit'), 'the stone hits the enemy');
     assert.ok([...acts].every((a) => a === 'sling' || a === 'none'), [...acts].join(', '));
     assert.ok(lines.some((l) => l.key.startsWith('mentor.first.you')), 'Giờ đến lượt cháu.');
