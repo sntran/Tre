@@ -2232,6 +2232,7 @@
   "mentor.nghe.putDone": "I put {n} there.",
   "mentor.fisher.tight": "Tap this stake, then press the big button to pull it up.",
   "fisher.full": "The row is long enough. Watch the water come up!",
+  "fisher.even": "I move the posts a little, so that the gaps are equal.",
   "fisher.held": "The row is full!",
   "fisher.more": "I brought more stakes.",
   "fisher.gaps": "{n} more gaps to go.",

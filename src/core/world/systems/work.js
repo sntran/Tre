@@ -25,7 +25,7 @@ export const WRITES = ['work', 'zone', 'item', 'position', 'hidden', 'look', 'ke
 
 import { query, getEntity, addEntity, removeEntity, takeWork } from '../state.js';
 import { REACH, nearestPoint, BASKET_FLOOR, ROLL_STEP, ROLL_TIME, LAY_STEP, springTime, layTime, cutCount, badPiece, layCount, SHORT_SHOW, CUT_STAY, CUT_STAY_RIGHT, DIFF_SHOW } from '../zones.js';
-import { taskOf, basketPlan, rodsPlan, rowPlan, rowAtFloat, boatResult, stemPlan, fracCut, colorAt, colorRight, fairResult, MODEL_DOSES, tieResult, tightSlot, allowedSlots, takeBackSlot, glowAt, quenchResult, stakeResult, basketResult, cutResult, staffResult, trialSkill, feedResult, tenResult, hearthResult, shareResult } from '../trials.js';
+import { taskOf, basketPlan, rodsPlan, rowPlan, rowAtFloat, boatResult, stemPlan, fracCut, colorAt, colorRight, fairResult, MODEL_DOSES, tieResult, tightSlot, allowedSlots, nearSlot, evenSlots, takeBackSlot, glowAt, quenchResult, stakeResult, basketResult, cutResult, staffResult, trialSkill, feedResult, tenResult, hearthResult, shareResult } from '../trials.js';
 import { exactResult } from '../days.js';
 import { GUIDE_FAILS } from '../../guide.js';
 import { createRng, hashSeed } from '../../rng.js';
@@ -1114,12 +1114,13 @@ export function putWork(world, e, zone, thing, at, env) {
     packShare(world, zone);
   } else if (zone.rule === 'line') {
     if (tz.zone.tide?.phase !== 'low') return false;
-    const slot = Math.max(1, Math.min(zone.length, Math.round((at?.x ?? zone.x) - zone.x)));
+    let slot = Math.max(1, Math.min(zone.length, Math.round((at?.x ?? zone.x) - zone.x)));
     const taken = query(world, 'item').some((s) => s.item.zone === 'line' && s.item.slot === slot && s.id !== thing.id);
     if (taken) return false;
     // No stake of the child into a space that is already too narrow (#109): the fisher points at
     // the last stake of the row and says to go on from it.
     const slots = query(world, 'item').filter((s) => s.item.zone === 'line' && s.item.slot != null && s.id !== thing.id).map((s) => s.item.slot);
+    if (e.id === 'hero') slot = nearSlot(slots, slot, zone.space, zone.length);
     if (e.id === 'hero' && tightSlot(slots, slot, zone.space, zone.length)) {
       tightHint(world, tz, zone);
       return false;
@@ -2416,6 +2417,73 @@ export function ironLook(value, glow) {
   return value >= glow.hot / 2 ? 'iron-warm' : 'iron-0';
 }
 
+// A gap that is still too wide (#233: "Chỗ này còn rộng": a boy looked everywhere for the place): the fisher walks to it
+// on the bank, and then he points and says his line. The frame of the gap blinks, and a small fish swims through it.
+const GAP_SPOT = 3; // half blocks from the row to the bank where he stands
+const GAP_WALK = 3.5; // seconds: the longest wait for him
+const GAP_SWIM = 2.4; // seconds of the fish from the trap to the river
+const GAP_SWIMS = 4; // times
+function showGap(world, tz, line, gap, id, key, who) {
+  const mid = { x: line.zone.x + gap.from + gap.size / 2, z: line.zone.z };
+  tz.zone.gapShow = { id, key, who: who.id, mid, look: `gap-frame-${Math.max(1, Math.round(gap.size))}`, t: 0, said: false };
+  addEntity(world, { id, keep: true, position: { x: line.zone.x + gap.from, y: line.zone.y + WATER_UP, z: line.zone.z, facing: Math.PI / 2 }, look: tz.zone.gapShow.look });
+  if (who.schedule) who.schedule.scene = { x: mid.x, z: mid.z - GAP_SPOT, until: (world.tick ?? 0) + Math.round(10 / STEP) };
+}
+function tickGap(world, tz, dt) {
+  const g = tz.zone.gapShow;
+  if (!g) return;
+  const frame = getEntity(world, g.id);
+  const fish = getEntity(world, 'fish:gap');
+  if (!frame) {
+    delete tz.zone.gapShow;
+    if (fish) removeEntity(world, 'fish:gap');
+    return;
+  }
+  g.t += dt;
+  frame.look = Math.floor(g.t * 2) % 2 ? `${g.look}-dim` : g.look;
+  const who = getEntity(world, g.who);
+  if (!g.said && (!who || g.t >= GAP_WALK || !who.schedule || (g.t > 0.4 && Math.hypot(who.position.x - g.mid.x, who.position.z - g.mid.z) < GAP_SPOT + 1.5))) {
+    g.said = true;
+    if (who) {
+      who.gesture = { act: 'point', x: g.mid.x, z: g.mid.z, t: 4 };
+      say(world, 'call', who.id, { key: g.key, params: {}, happened: true });
+    }
+  }
+  if (!g.said) return;
+  g.swim = (g.swim ?? 0) + dt;
+  if (g.swim > GAP_SWIM * GAP_SWIMS) {
+    if (fish) removeEntity(world, 'fish:gap');
+    return;
+  }
+  const k = (g.swim % GAP_SWIM) / GAP_SWIM;
+  const position = { x: g.mid.x, y: frame.position.y, z: g.mid.z - 2 + 6 * k, facing: 0 };
+  if (fish) fish.position = position;
+  else addEntity(world, { id: 'fish:gap', keep: false, position, look: 'fish' });
+}
+
+// The row that the fisher praises has equal gaps (#233): he moves its stakes a little, in view.
+const EVEN_TIME = 1; // seconds
+function startEven(world, tz, line, row, fisher) {
+  const to = evenSlots(row.map((s) => s.item.slot), line.zone.length);
+  if (row.every((s) => Math.abs(to.get(s.item.slot) - s.item.slot) < 0.05)) return false;
+  // What the child made is the try of the child.
+  tz.zone.rowMade = row.map((s) => s.item.slot);
+  tz.zone.even = { t: 0, from: Object.fromEntries(row.map((s) => [s.id, s.item.slot])) };
+  for (const s of row) s.item.slot = to.get(s.item.slot);
+  if (fisher) say(world, 'call', fisher.id, { key: 'fisher.even', params: {}, happened: true });
+  return true;
+}
+function tickEven(world, tz, line, dt) {
+  const even = tz.zone.even;
+  if (!even) return;
+  even.t = Math.min(EVEN_TIME, even.t + dt);
+  for (const [id, from] of Object.entries(even.from)) {
+    const s = getEntity(world, id);
+    if (s?.item.zone === 'line') s.position = { ...s.position, x: line.zone.x + from + (s.item.slot - from) * (even.t / EVEN_TIME) };
+  }
+  if (even.t >= EVEN_TIME) delete tz.zone.even;
+}
+
 // The tide: it comes in after some seconds; the row of stakes is the commit. Then it goes out and
 // shows the trap: the fish stay in, or they swim out through the widest space.
 function tickTide(world, tz, dt, env) {
@@ -2425,6 +2493,8 @@ function tickTide(world, tz, dt, env) {
   if (!tide || !line) return;
   const task = taskFor(env, tz.zone);
   const row = query(world, 'item').filter((s) => s.item.zone === 'line');
+  tickGap(world, tz, dt);
+  tickEven(world, tz, line, dt);
   // After the water, a row that lost its fish can change again: the press takes a stake (#200).
   if (tide.phase !== 'low') delete tz.zone.full;
   // From grade 3 the boat brings the stakes (#102): the tide comes when the row is at the float.
@@ -2464,7 +2534,10 @@ function tickTide(world, tz, dt, env) {
     const atFloat = rowAtFloat(row.map((s) => s.item.slot), line.zone.length);
     const now = [...row.map((s) => s.item.slot)].sort((a, b) => a - b).join(',');
     // The row that the fisher called full ("Đủ hàng rồi"): until it changes, a press takes no stake (#200).
-    if (tz.zone.full !== undefined && tz.zone.full !== now) delete tz.zone.full;
+    if (tz.zone.full !== undefined && tz.zone.full !== now) {
+      delete tz.zone.full;
+      delete tz.zone.rowMade;
+    }
     if (world.events.some((ev) => (ev.type === 'put' || ev.type === 'pick') && ev.id === 'hero')) tide.still = 0;
     else tide.still = (tide.still ?? 0) + dt;
     // A row at the float with a space wider than the space of the fisher: he points at the space,
@@ -2477,20 +2550,19 @@ function tickTide(world, tz, dt, env) {
       removeEntity(world, 'why:fisher:wide');
     }
     const slots = [...new Set([0, ...row.map((s) => s.item.slot)])].sort((a, b) => a - b);
+    // A last stake beside the float counts as the end of the row, as in the try of the row (stakeResult).
+    if (slots.at(-1) >= line.zone.length - 1) slots[slots.length - 1] = line.zone.length;
     let gap = null;
     for (let i = 1; i < slots.length; i++) if (slots[i] - slots[i - 1] > line.zone.space && (!gap || slots[i] - slots[i - 1] > gap.size)) gap = { from: slots[i - 1], size: slots[i] - slots[i - 1] };
     if (atFloat && gap && !held && !tz.zone.wide && !tz.zone.hole && tide.still >= FLOAT_WAIT && tide.t < tide.every - FLOAT_RISE) {
       tz.zone.wide = { row: now, ...gap };
-      addEntity(world, { id: 'why:fisher:wide', keep: true, position: { x: line.zone.x + gap.from, y: line.zone.y + WATER_UP, z: line.zone.z, facing: Math.PI / 2 }, look: `gap-frame-${Math.max(1, Math.round(gap.size))}` });
       const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
-      if (fisher) {
-        fisher.gesture = { act: 'point', x: line.zone.x + gap.from + gap.size / 2, z: line.zone.z, t: 3 };
-        say(world, 'call', fisher.id, { key: 'mentor.fisher.wide', params: {}, happened: true });
-      }
+      showGap(world, tz, line, gap, 'why:fisher:wide', 'mentor.fisher.wide', fisher ?? { id: null });
     } else if (atFloat && (!gap || tz.zone.hole) && !held && now !== tide.last && tide.still >= FLOAT_WAIT && tide.t < tide.every - FLOAT_RISE) {
       tide.t = tide.every - FLOAT_RISE;
       const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
-      tz.zone.full = now;
+      if (!gap) startEven(world, tz, line, row, fisher);
+      tz.zone.full = [...row.map((s) => s.item.slot)].sort((a, b) => a - b).join(',');
       if (fisher) say(world, 'call', fisher.id, { key: 'fisher.full', params: {}, happened: true });
     }
     // The water rises in the last part of the wait, so that the child sees it come.
@@ -2504,7 +2576,7 @@ function tickTide(world, tz, dt, env) {
     }
     if (water) water.look = `tide-${Math.min(2, Math.floor(k * 3))}`;
     if (tide.t < tide.every) return;
-    const offsets = row.map((s) => s.item.slot);
+    const offsets = tz.zone.rowMade ?? row.map((s) => s.item.slot);
     // A row that did not change since the last tide, or with no stake of the child, is no try
     // (#48): the water comes and goes, and the fisher says to put more stakes first.
     const key = [...offsets].sort((a, b) => a - b).join(',');
@@ -2530,6 +2602,7 @@ function tickTide(world, tz, dt, env) {
     tide.phase = 'in';
     tide.t = 0;
     tide.result = { solved: result.solved, widest: result.widest };
+    if (result.solved && !tz.zone.rowMade) startEven(world, tz, line, row, null);
     if (water) water.look = 'tide-3';
     say(world, 'tide', tz.id, { sound: 'splash' });
   } else if (tide.phase === 'in' && tide.t >= TIDE_IN) {
@@ -2552,13 +2625,10 @@ function tickTide(world, tz, dt, env) {
       // swim through it, and the fisher (or Nghé, while the fisher is away) says it.
       // On the surface of the water (#97: at the height of the bed, the river covered it), until a
       // stake stands in the hole.
-      addEntity(world, { id: 'why:fisher:space', keep: true, position: { x: line.zone.x + r.widest.from, y: line.zone.y + WATER_UP, z: line.zone.z, facing: Math.PI / 2 }, look: `gap-frame-${Math.max(1, Math.round(r.widest.size))}` });
       const fisher = query(world, 'person').find((p) => p.person.ref === 'fisher' && !p.hidden);
       const nghe = getEntity(world, 'friend:nghe');
-      const who = fisher ?? (nghe && !nghe.hidden ? nghe : null);
-      // The person points at the hole while he says "Chỗ này …".
-      if (who) who.gesture = { act: 'point', x: line.zone.x + at, z: line.zone.z, t: 3 };
-      if (who && (!env.here || env.here(tz.id.slice(5)))) say(world, 'call', who.id, { key: 'fisher.escape', params: {}, happened: true });
+      const who = !env.here || env.here(tz.id.slice(5)) ? fisher ?? (nghe && !nghe.hidden ? nghe : null) : null;
+      showGap(world, tz, line, r.widest, 'why:fisher:space', 'fisher.escape', who ?? { id: null });
     }
   } else if (tide.phase === 'out' && tide.t >= TIDE_OUT) {
     const r = tide.result;

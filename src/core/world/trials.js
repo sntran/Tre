@@ -185,6 +185,24 @@ export function allowedSlots(slots, length, space) {
   return out;
 }
 
+// The point where a stake goes that the child puts beside the right one (#233): one half block beside one space after
+// the stake before it, or beside the middle of a gap that one stake fills, the stake goes to that point. Each other
+// point stays as the child chose it, so presses alone do not show the space (#63).
+export function nearSlot(slots, slot, space, length) {
+  const at = [0, ...slots];
+  const lo = Math.max(...at.filter((x) => x < slot));
+  const hi = Math.min(...at.filter((x) => x > slot));
+  const right = hi < lo + 2 * space ? Math.round((lo + hi) / 2) : Math.min(lo + space, length);
+  return Math.abs(slot - right) === 1 && !at.includes(right) && !tightSlot(slots, right, space, length) ? right : slot;
+}
+
+// The points of a row that is done, with equal gaps (#233: the fisher praised a row that the eye saw as not equal).
+export function evenSlots(slots, length) {
+  const list = [...new Set([0, ...slots])].sort((a, b) => a - b);
+  const gap = length / (list.length - 1);
+  return new Map(list.map((k, i) => [k, i === list.length - 1 ? length : Math.round(i * gap * 100) / 100]));
+}
+
 // The stake to take back when the rule allows no free point of the row (#115): a stake of the child
 // (not one of fixed) whose take-back makes a free point allowed, the nearest to near (a point of
 // the row). Returns the point of that stake, or null.

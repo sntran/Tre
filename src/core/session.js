@@ -71,7 +71,7 @@ import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, gridOf, seeThrough, sizeOf } from './world/sight.js';
 import { workRects, bodyIn, placeKey } from './world/systems/follow.js';
 import { FACES, hidden, hidesOne, faceSpot, faceTo, spaceFor } from './faces.js';
-import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, stakeResult, MODEL_DOSES } from './world/trials.js';
+import { levelFor, taskOf, trialLevel, tightSlot, allowedSlots, nearSlot, stakeResult, MODEL_DOSES } from './world/trials.js';
 import { nextLevel } from './practice.js';
 import { createMentoring, decimalWords, tieRingAt } from './mentoring.js';
 import { playExample, stopExample } from './examples.js';
@@ -203,6 +203,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const points = used ? work.points : work.points.filter((p) => !onLeaf(p));
     const at = [...(near && far(near) <= BED_AT ? [near] : []), ...bed];
     return { ...work, points: at.length ? [...points, ...at.map(({ x, y, z }) => ({ x, y, z }))] : points };
+  }
+  const SIGN_NEAR = 30; // half blocks
+  function signsView(work) {
+    const h = work && /^trial-/.test(work.key) ? hero()?.position : null;
+    const signs = h ? signsOfWork(`why:${work.key.slice('trial-'.length)}:`).filter((p) => Math.hypot(p.x - h.x, p.z - h.z) <= SIGN_NEAR) : [];
+    return signs.length ? { ...work, points: [...work.points, ...signs.map(({ x, y, z }) => ({ x, y, z }))] } : work;
   }
   const arrivals = new Map(); // the token of a walk -> what to do at its end
   let nextToken = 1;
@@ -356,7 +362,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     ...forWorks, works,
     // What a story can use more than a work: the map, the way to another land, a scene, and the farewell of the first story.
     map: () => map, farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
-    raid: (id) => startStoryRaid(id), goLand: (to) => goLand(to), days: () => profile.days ?? null, practice: () => practice, refresh: () => refreshPeople(), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
+    raid: (id) => startStoryRaid(id), goLand: (to) => goLand(to), days: () => profile.days ?? null, practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
   });
   let voiceNow = false;
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
@@ -962,6 +968,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // the work in view, near the hero. Each few steps.
   let seeIds = new Set();
   let throughIds = new Set();
+  // The signs that a person of a work puts on the ground (the ring of the next post, the gap that is too wide): nobody
+  // stands in front of them, and the picture holds them (#233).
+  const signsOfWork = (of = 'why:') => query(state, 'position').filter((e) => String(e.id).startsWith(of) && !e.hidden).map((e) => e.position);
   function stepSeeThrough() {
     if (state.tick % 5 !== 0) return;
     const h = hero()?.position;
@@ -974,7 +983,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const key = work ? mentoring.activeKey() : null;
     const things = query(state, 'item', 'position').filter((e) => !e.item.held && ((key && (e.item.task === key || e.item.task === `trial-${key}`)) || (puzzles.here() && String(e.item.kind).startsWith('pz')))).map((e) => e.position);
     const lit = cue.map((id) => getEntity(state, id)?.position).filter(Boolean);
-    const pts = h ? [...(work?.points ?? []), ...(work?.sight ?? []), ...posts, ...things, ...lit].filter((p) => Math.hypot(p.x - h.x, p.z - h.z) <= SIGHT_NEAR) : [];
+    const pts = h ? [...(work?.points ?? []), ...(work?.sight ?? []), ...posts, ...things, ...lit, ...signsOfWork()].filter((p) => Math.hypot(p.x - h.x, p.z - h.z) <= SIGHT_NEAR) : [];
     // A rider in front of the hero who stands still (a talk with a person of the way, #150: Gióng on
     // his horse hid the hero and the person) also draws pale.
     const still = h && !hero().route;
@@ -1114,6 +1123,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const rects = query(state, 'zone').filter((e) => e.zone.task === key && e.zone.rect).map((e) => e.zone.rect);
     const points = [
       ...query(state, 'item', 'position').filter((e) => e.item.task === key && !e.item.held && !e.hidden).map((e) => e.position),
+      ...signsOfWork(),
       ...rects.flatMap((r) => gridOf(r).map((q) => ({ ...q, y: h.position.y }))),
     ].filter((p) => distHb(p, h.position) <= SIGHT_NEAR).map((p) => ({ x: p.x, z: p.z, y: p.y, heights: low }));
     if (!points.length) return;
@@ -1600,6 +1610,15 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const here = grandma && !grandma.hidden && distHb(grandma.position, hero().position) <= DAY_CALL;
     if (here) worldCommand(state, { type: 'face', id: 'hero', x: grandma.position.x, z: grandma.position.z });
     if (here) bandLine('grandma');
+    // A story that waits is first, and bà names only it (#233).
+    const goal = goalOfNow(data, cond());
+    if (goal?.step.wait) {
+      const who = goal.step.targets?.[0]?.npc ?? goal.step.target;
+      const there = who && getEntity(state, `npc:${who}`)?.position;
+      if (there && distHb(there, hero().position) <= DAY_CALL) return; // the child stands beside them
+      queue(() => openScreen({ screen: 'say' }, { speaker: here ? 'grandma' : 'narrator', textKey: goal.step.wait, params: {}, faces: who ? [who] : [] }));
+      return;
+    }
     queue(() => openScreen({ screen: 'say' }, { speaker: here ? 'grandma' : 'narrator', textKey: `day.${here ? 'morning' : 'today'}.${jobs.length}`, params: { a, b, ...(c ? { c } : {}) }, faces: jobs.map((j) => j.npc ?? j.who) }));
   }
   // The place of a person of a job whose land sleeps (map cells), for the star.
@@ -2715,6 +2734,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     refreshPeople();
   }
   const persons = () => query(state, 'person').map((e) => ({ ...e.person, x: e.position.x / 2, y: e.position.z / 2, entity: e.id }));
+  // A person who comes to the child from far away, for so many seconds (#233: bà at the landing). Return the person.
+  const comers = new Map();
+  function come(id, sec) {
+    comers.set(id, state.tick + Math.round(sec / STEP));
+    refreshPeople();
+    return getEntity(state, `npc:${id}`);
+  }
   function refreshPeople() {
     const npcs = data.npcs.npcs;
     // An enemy of a lost raid comes again at the next dawn (the flag raid.<id>.back holds the
@@ -2725,7 +2751,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // Gióng rides with the hero after "Có!" (#142: on the long road he was gone): he is there
     // wherever the hero is.
     // The helpers of the row by the teacher come from the whole village (#198).
-    const rides = (kind, item) => kind === 'npc' && ((item.id === 'giong-hero' && Boolean(profile.flags['giong.follow'])) || (callingOpen() && Boolean(callingOf(item.id))));
+    const rides = (kind, item) => kind === 'npc' && ((item.id === 'giong-hero' && Boolean(profile.flags['giong.follow'])) || (callingOpen() && Boolean(callingOf(item.id))) || (comers.get(item.id) ?? -1) > state.tick);
     // The next group of the enemy waits out of the view while a raid or its share goes on (#197: "a
     // soldier stays on the road" after the raid of the soldiers).
     const later = (kind, item) => kind === 'encounter' && calmRoad() && item.raid !== getEntity(state, 'raid')?.raid?.id;
@@ -7778,6 +7804,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const goalNow = goalOfNow(data, cond());
     const goalPeople = new Set((goalNow?.step.targets ?? (goalNow?.step.target ? [{ npc: goalNow.step.target }] : [])).map((tg) => tg.npc).filter(Boolean));
     const goalNear = persons().some((q) => q.kind === 'npc' && goalPeople.has(q.ref) && !getEntity(state, q.entity)?.hidden && distHb(hp, getEntity(state, q.entity).position) <= REACH + 3);
+    // The thing of a work that the child has begun comes before each person of something else (#233: at the pile of posts
+    // the button spoke with the boatman).
+    const begun = Boolean(mentoring.activeKey() || taskHere());
     // People: the finish of the task of the person, or a talk (during the task: a call for help).
     for (const q of persons()) {
       const e = getEntity(state, q.entity);
@@ -7866,7 +7895,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // The person of a riddle that is told: the riddle again only after a tap on the person (#182:
       // the presses at the landing said the riddle again and again).
       else if (q.kind === 'puzzle' && puzzles.here() && !tapped) continue;
-      else if (tapped || q.kind !== 'npc' || dayTalk(q.ref) || !heard.has(pickTalk(data.npcs.npcs[q.ref] ?? {}, profile))) add({ ...base, act: 'talk', icon: 'talk', rank: goalPeople.has(q.ref) ? -1 : 3, run: () => interact({ kind: q.kind, id: q.ref }, q) }, REACH + 3);
+      else if (tapped || q.kind !== 'npc' || dayTalk(q.ref) || !heard.has(pickTalk(data.npcs.npcs[q.ref] ?? {}, profile))) add({ ...base, act: 'talk', icon: 'talk', rank: goalPeople.has(q.ref) && !begun ? -1 : 3, run: () => interact({ kind: q.kind, id: q.ref }, q) }, REACH + 3);
     }
     if (!held) {
       // The fast hands (#206): after the child did one group right, one press does the next whole group (a
@@ -8310,6 +8339,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
           slot = pick((k) => !tightSlot(row, k, zone.space, zone.length)) ?? pick(() => true);
         }
         if (slot === null || slot > zone.length || row.includes(slot)) continue;
+        slot = nearSlot(row, slot, zone.space, zone.length);
         const at = { x: zone.x + slot, z: zone.z };
         add({ act: 'put', icon: 'hand-put', target: z.id, at, work, rank: 0, ghost: { look: held.look, x: at.x, y: zone.y, z: at.z, facing: 0 }, run: () => put(at) }, REACH + 2);
       } else if (zone.rule === 'spots') {
@@ -11272,7 +11302,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return true;
     },
     // The work in view now (the last event workView while its task goes on), or null.
-    work: () => healerView(workNow()) ?? callingView(),
+    work: () => signsView(healerView(workNow())) ?? callingView(),
     // The figures that draw pale and see-through: they stand in front of the work (#147).
     seeThrough: () => seeIds,
     // The figures that show through what covers them as an outline: a post behind a soldier (#186).
