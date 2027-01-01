@@ -168,7 +168,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A raid with its own coach has its own words for some lines (#225: Lang Liêu says "em").
     const fight = state && event.type === 'open' && event.textKey ? raidEnt()?.raid : null;
     const words = fight ? data.raids?.raids[fight.id]?.own : null;
-    const own = words?.[`${event.textKey}.${fight.per}`] ?? words?.[event.textKey] ?? null;
+    // A line for posts that stand for more: of this raid, or of every raid (#241).
+    const own = words?.[`${event.textKey}.${fight.per}`] ?? words?.[event.textKey] ?? (fight ? data.raids?.own?.[`${event.textKey}.${fight.per}`] : null) ?? null;
     const ev = own ? { ...event, textKey: own } : event;
     // A count of what the hand just put down goes with the thing (#236, src/core/bubblevoice.js).
     if (ev.screen === 'callout' && state?.tick === handTick && (/^num\./.test(ev.textKey ?? '') || /^num\./.test(ev.params?.n?.key ?? ''))) ev.hand = true;
@@ -5152,6 +5153,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       // grade 4 too, in the first raids of the slingshot. After them the enemies walk on.
       aimHold: Number(profile.grade ?? 1) <= AIM_HOLD_GRADE || Number(profile.flags['raid.used.sling'] ?? 0) < AIM_HOLD_RAIDS,
       seed: hashSeed(`${state.seed}:${id}:${profile.flags['raid.used.sling'] ?? 0}`),
+      lastPost: Number(profile.flags['raid.lastpost'] ?? 0),
     };
     const raid = createRaid(data.raids, id, raidLevel(data.raids, profile.grade), lossLevel(profile), teach, easy);
     // Up to grade 2 the soldiers wait for the trap at every raid with a trap ask, not only at the
@@ -5224,7 +5226,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A villager names the post for a trap (an ordinal word, no numeral), after the line of the traps.
     if (raid.trapPost !== null) {
       const n = raid.posts.findIndex((q) => q.d === raid.trapPost) + 1;
-      const ask = { textKey: 'raid.trap.ask', params: { post: { key: `num.${n}` } }, speaker: def.trapAsk ?? 'elder' };
+      const ask = { textKey: 'raid.trap.ask', params: { post: { key: `num.${n * raid.per}` } }, speaker: def.trapAsk ?? 'elder' };
       const k = lines.findLastIndex((l) => l.tool === 'traps' || l.part === 'traps');
       if (k >= 0) lines.splice(k + 1, 0, { ...ask, with: true });
       else lines.unshift(ask);
@@ -5652,6 +5654,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A raid won with help can come again from the elder; a raid won alone ends that.
     if (ev.helped) profile.flags[`raid.${r.raid.id}.again`] = true;
     else if (ev.won) delete profile.flags[`raid.${r.raid.id}.again`];
+    // The first enemy of the next raid comes to another post than the last one of this raid (#241).
+    if (r.raid.lastFirst) profile.flags['raid.lastpost'] = r.raid.lastFirst;
     const replay = Boolean(ev.won && [].concat(def.win?.set ?? []).length && [].concat(def.win.set).every((f) => profile.flags[f]));
     if (ev.won && replay) {
       // A raid played again from the elder: no second gift, note, or talk.
@@ -6069,7 +6073,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (!raid || raid.trapPost === null || raid.trapDone) return;
     const n = raid.posts.findIndex((q) => q.d === raid.trapPost) + 1;
     const who = raidSpeaker();
-    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: n === 1 ? 'raid.trap.where.one' : 'raid.trap.where', params: { post: { key: `num.${n}` } } });
+    if (who) emit({ type: 'open', screen: 'callout', id: who.id, textKey: n === 1 ? 'raid.trap.where.one' : 'raid.trap.where', params: { post: { key: `num.${n * raid.per}` } } });
     emit({ type: 'glowSeq', ids: raid.posts.slice(0, n).map((_, i) => `post:${i + 1}`) });
   }
   // A word after the gate (#151: "Did I do it right or wrong? Nobody told me."): the bar stopped a
@@ -6124,7 +6128,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (at && who && raid.trapPost !== null && !raid.trapDone) {
       const n = raid.posts.findIndex((q) => q.d === raid.trapPost) + 1;
       const k = raid.posts.indexOf(at) + 1;
-      emit({ type: 'open', screen: 'callout', id: who.id, textKey: 'raid.trap.wrong', params: { at: { key: `num.${k}` }, post: { key: `num.${n}` } } });
+      emit({ type: 'open', screen: 'callout', id: who.id, textKey: 'raid.trap.wrong', params: { at: { key: `num.${k * raid.per}` }, post: { key: `num.${n * raid.per}` } } });
       emit({ type: 'glowSeq', ids: raid.posts.slice(0, n).map((_, i) => `post:${i + 1}`) });
       return;
     }

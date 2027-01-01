@@ -269,6 +269,9 @@ export function createRaid(raids, id, level = 0, loss = null, teach = [], easy =
     aim: null,
     // The seed of the stops at the posts: each enemy stops at its own posts (#124).
     seed: easy.seed ?? 0,
+    // The post where the enemy before this one came to stand first (half blocks), also of the raid before (#241: "They all
+    // stand at 4, ha ha, easy"): the next one goes on to another post.
+    lastFirst: easy.lastPost ?? 0,
     help: Boolean(easy.help),
     helper: easy.help ? easy.helper ?? null : null,
     sling,
@@ -470,6 +473,14 @@ function spawn(raid, out) {
       if (skip === raid.lastSkip) skip = (skip + 1) % n;
       raid.lastSkip = skip;
       e.stops = raid.posts.filter((_, i) => i !== skip).map((q) => q.d);
+    }
+    // Each enemy comes to another post (#241): it walks past the far posts with no stop, stands at its first post, and then at
+    // each nearer one. Nobody comes to the first post at once: it is too near to the wall.
+    if (raid.stop > 0 && raid.every && !kind.roam && raid.posts.length > 2) {
+      const firsts = raid.posts.slice(1).map((q) => q.d).filter((d) => d !== raid.lastFirst);
+      e.first = firsts[hashSeed(`${raid.seed}:${raid.id}:first:${raid.count}`) % firsts.length];
+      raid.lastFirst = e.first;
+      e.stops = raid.posts.filter((q) => q.d <= e.first).map((q) => q.d);
     }
     // After two lost raids, a helper at the wall gives each enemy one hit (#55).
     if (raid.help && e.max > 1) {

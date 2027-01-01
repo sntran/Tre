@@ -8,7 +8,8 @@ import { playStory, STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
 import { along } from '../src/core/world/raids.js';
 
-test('up to grade 3 an enemy stops at each post, at least 2 s, also when each tool was used many times', async () => {
+// Since #241 each enemy has its own first post, and no two in a row the same: from there on it stops at each post.
+test('up to grade 3 an enemy stops at each post from its first one on, at least 2 s, also when each tool was used many times', async () => {
   const h = await raidAt('raid-soldiers', { grade: 3, seed: 4, later: true });
   await h.trap();
   const r = h.raid();
@@ -17,7 +18,9 @@ test('up to grade 3 an enemy stops at each post, at least 2 s, also when each to
     h.run(STEP);
     for (const e of r.enemies) if (e.state === 'wait') for (const q of r.posts) if (Math.abs(along(r, e) - q.d) < 0.3) stood[`${e.id}:${q.d}`] = (stood[`${e.id}:${q.d}`] ?? 0) + STEP;
   }
-  for (const d of [20, 15, 10]) assert.ok(stood[`raider:1:${d}`] >= 1.9 || r.traps.some((t) => t.sprung), JSON.stringify(stood));
+  const first = Math.max(...Object.keys(stood).filter((k) => k.startsWith('raider:1:')).map((k) => Number(k.split(':')[2])));
+  assert.ok(first >= 10, `the first post of the first soldier: ${first}`);
+  for (const d of [20, 15, 10].filter((x) => x <= first)) assert.ok(stood[`raider:1:${d}`] >= 1.9 || r.traps.some((t) => t.sprung), JSON.stringify(stood));
   assert.ok(Object.values(stood).filter((t) => t >= 1.9).length >= 3, JSON.stringify(stood));
 });
 
