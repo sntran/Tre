@@ -150,7 +150,11 @@ export async function eraChild({ io, data, events, said, onPart = null, log = ()
         await wait(4);
       }
     } else if (loose('table', 'rod') && zone('table').items.filter((i) => E(i)?.item.kind === 'rod').length > x % 10) await bring('table', 'rod', 'rods'); // a rod too many (a slip): it goes back
-    else if (left > 0) await bring('rods', left >= 100 ? 'bigbundle' : left >= 10 ? 'rodbundle' : 'rod', 'table');
+    else if (left > 0) {
+      const kind = left >= 100 ? 'bigbundle' : left >= 10 ? 'rodbundle' : 'rod';
+      // The last bundles can lie on the mat, when a press put the others on the table (the same as before, #206).
+      await bring(loose('rods', kind) ? 'rods' : 'mat', kind, 'table');
+    }
     else await check();
   };
   // The fast hands (#206): after one right group, the button does a whole group. The child presses it while a
