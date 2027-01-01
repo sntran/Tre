@@ -128,8 +128,16 @@ export const langLieu = Object.freeze({
     } });
     // The works of Tết at the house of Lang Liêu: what comes when one of them is done.
     const AFTER = { [WRAP]: ['lang.wrap', 'pot'], [POT]: ['lang.pot', 'pound'] };
+    // A save from before #237, closed in the boat home: the boat goes again.
+    let fresh = true;
+    const goesHome = () => {
+      if (!fresh || ctx.practice()) return;
+      fresh = false;
+      if (is('lang.back') && !is('lang.given') && ctx.map()?.id !== ctx.data.world.regionOf('phu-dong')) ctx.sail(WAY.tet, landing('home'), ['lang.comes']);
+    };
     return {
       tick(dt) {
+        goesHome();
         shown -= dt;
         if (shown <= 0 && !ctx.practice()) { shown = 1; things(); plant(); shorten(); welcome(); }
         moveSun(dt);
@@ -155,12 +163,9 @@ export const langLieu = Object.freeze({
         if (cmd.open !== 'story') return false;
         if (cmd.act === 'boat') {
           const way = cmd.to === 'tet' ? 'tet' : cmd.to === 'home' ? 'home' : is('lang.way') ? 'again' : 'first';
-          if (cmd.to === 'tet' || cmd.to === 'home') set('lang.comes');
-          if (cmd.to === 'tet') set('lang.back');
-          else if (cmd.to !== 'home') set('lang.way');
+          const home = way === 'tet' || way === 'home';
           // The view shows the boat on the country map, and then the child gets off.
-          ctx.show('voyage', { way: WAY[way] });
-          ctx.queue(() => ctx.goLand(landing(cmd.to === 'tet' ? 'home' : cmd.to)));
+          ctx.sail(WAY[way], landing(home ? 'home' : cmd.to), [...(home ? ['lang.comes'] : ['lang.way']), ...(way === 'tet' ? ['lang.back'] : [])]);
         } else if (ACTS[cmd.act]) ACTS[cmd.act]();
         else return false;
         return true;

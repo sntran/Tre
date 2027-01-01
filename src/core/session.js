@@ -373,7 +373,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     ...forWorks, works,
     // What a story can use more than a work: the map, the way to another land, a scene, and the farewell of the first story.
     map: () => map, farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
-    raid: (id) => startStoryRaid(id), goLand: (to) => goLand(to), days: () => profile.days ?? null, gone: (days) => longAway(lastPlay, now(), days), practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
+    raid: (id) => startStoryRaid(id), sail, days: () => profile.days ?? null, gone: (days) => longAway(lastPlay, now(), days), practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
   });
   let voiceNow = false;
   // The child is at the place of a folk game or of a work at a mat: the button and the finger belong to it.
@@ -1486,12 +1486,16 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     return { act: 'calling', icon: 'heart', target: e.id, run: () => chooseCalling(ref) };
   }
   // The way to another land (#224): the view makes it there. to: { map, x, y } (cells of the plane).
-  function goLand(to) {
+  // A way is one step for the save (#237: a child closed the game in the boat home, and it opened on the hill, where nothing
+  // was to do any more). The boat leaves, and the save is at the landing at once: a child who closes the game in the boat
+  // wakes up there. flags: what this way means for the story, in the same save.
+  function sail(way, to, flags = []) {
+    for (const f of flags) profile.flags[f] = true;
     syncSave();
-    // The save goes to the other land too, so that a child who closes the game there wakes up there.
     setHeroPlace(profile.world, to.map, to.x, to.y);
     save('land');
-    emit({ type: 'goLand', to });
+    queue(() => openScreen({ screen: 'voyage' }, { cmd: { open: 'voyage', way } }));
+    queue(() => emit({ type: 'goLand', to }));
   }
   // The view of the row: all five helpers and the hero, while the hero is near them.
   function callingView() {
