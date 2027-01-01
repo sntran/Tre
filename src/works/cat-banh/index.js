@@ -483,7 +483,7 @@ export function createCat(ctx) {
   }
   // One of the persons says thank you with a line of Tết, another one each time.
   function thank(id = null) {
-    const lines = run.host?.thanks ?? LINES.thanks;
+    const lines = run.host?.thanks ?? { ...LINES.thanks, ...run.company?.thanks };
     const can = run.names.filter((p) => lines[p] && !run.thanked.has(p));
     const who = id ?? can[can.length > 1 ? 1 : 0] ?? table.person();
     run.thanked.add(who);

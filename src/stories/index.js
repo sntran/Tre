@@ -13,7 +13,8 @@
 //   dialogues       the talks, as in data/dialogue/
 //   parent          { practice, quests }: the story as one line of the parent page (src/core/storylines.js): the ids of
 //                   its works in data/world/practice.json, and of its steps when they are in data/quests.json
-//   mats            [{ frame, at }]: the places of the mats, where no grass grows
+//   mats            [{ frame, at, bed }]: the places of the mats, where no grass grows; bed: no seedlings of a paddy grow
+//                   so far from it (cells); when: only then is the place there
 //   works           { <id>: create }: the works of the story, as in src/works/index.js
 //   create(ctx)     the story while the game goes on. ctx is what a work can use, and more (storyContext in
 //                   src/core/session.js). It gives an object with these methods; each one is optional:
@@ -22,7 +23,8 @@
 //     ending()      is this one of the great moments? Then the rest of the day waits for its end
 //     waits()       does the story show something for a moment? Then no talk and no act of the button starts
 //     afoot()       does the child go on foot now? Then nobody gets on Nghé
-//     tet()         does the story come to its own evening of Tết at bà? Then she asks for no other one
+//     tet(why)      does the story come to its own evening of Tết at bà? Then she asks for no other one. why: what her
+//                   invitation is for (src/core/tet.js)
 //     supper(done)  the story has the evening of this day at the mat of bà: true when it takes it. done(): the night
 //     talk(id)      a person of the map wants to talk: { dialogue }, or null
 //     open(cmd)     a choice of a talk ({ open: 'story', ... }); true when the story took it
@@ -70,7 +72,7 @@ export function createStories(ctx, stories = STORIES) {
     ending: () => Boolean(first('ending')),
     waits: () => Boolean(first('waits')),
     afoot: () => Boolean(first('afoot')),
-    tet: () => Boolean(first('tet')),
+    tet: (why) => Boolean(first('tet', why)),
     supper: (done) => Boolean(first('supper', done)),
     talk: (id) => first('talk', id),
     open: (cmd) => Boolean(first('open', cmd)),

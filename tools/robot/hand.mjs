@@ -20,7 +20,7 @@ import { onMat, TOP } from '../../src/works/cat-banh/view.js';
 import { ONE, THREE } from '../../src/works/cat-banh/data.js';
 
 const vi = JSON.parse(readFileSync(new URL('../../i18n/vi.json', import.meta.url), 'utf8'));
-export const CAKES = ['goi-banh', 'noi-banh', 'cat-banh', 'tet', 'chon-gao', 'lang-khach', 'giac-mo', 'banh-dau', 'gia-banh', 'dang-banh', 'tet-ve'];
+export const CAKES = ['goi-banh', 'noi-banh', 'cat-banh', 'tet', 'chon-gao', 'lang-khach', 'giac-mo', 'banh-dau', 'gia-banh', 'dang-banh', 'gieo-thoc'];
 export const WAYS = ['press', 'touch', 'place', 'pull'];
 // A line that points at a thing or a place: "chỗ này", "khay này".
 export const POINTS = /(cái|bánh|khay|miếng|chỗ|lá|lúc|người|sợi|chiếu|bát|cái nút|hạt|hàng|bao|bao gạo) này/i;

@@ -150,9 +150,10 @@ function hullsMaterial() {
 
 // One figure as meshes in its rest pose, for a portrait (src/render/portrait.js): the parts with the
 // same flat tones as in the world, and their ink outline. look: a look of
-// data/figures.json; facing: the turn of the figure (radians). Return { group, head (the point of
+// data/figures.json; facing: the turn of the figure (radians); arms: { armL, armR }: how far an arm turns, [to the
+// front, to the right of the picture] (radians). Return { group, head (the point of
 // the head in the world, or null), height, dispose }.
-export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
+export function figureMeshes(look, { detail = 'fine', facing = 0, arms = null } = {}) {
   const figure = figureOf(look, detail);
   const grid = figure.grid ?? 0.5;
   const unit = figure.scale * grid;
@@ -166,6 +167,7 @@ export function figureMeshes(look, { detail = 'fine', facing = 0 } = {}) {
     const node = new THREE.Group();
     node.position.set(p.at[0], p.at[1], p.at[2]);
     if (p.turn) node.rotation.y = p.turn;
+    if (arms?.[p.name]) [node.rotation.x, node.rotation.z] = arms[p.name];
     (nodes[p.parent] ?? body).add(node);
     nodes[p.name] = node;
     if (p.color) list.push({ node, p, rgb: toneRgb(colorIndex(p.color), 1) });

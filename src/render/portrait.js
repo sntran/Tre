@@ -16,6 +16,7 @@ import { figureMeshes } from './figure3d.js';
 import { portraitKey, createLru, propMesh, faceFrame, FACE_FRAMES, CACHE_SIZE, printView, isAnimal } from '../world/portraits.js';
 import { figureOf } from '../world/figures.js';
 import { C } from './palette.js';
+import { VIEW } from '../world/view.js';
 
 const SUPER = 2; // render at twice the size, and draw it smaller: soft edges with no multisampling
 const ELEVATION = 0.18; // radians: the camera a little over a whole figure or a prop
@@ -133,47 +134,79 @@ export function createPortraits(canvas) {
     camera.position.set(center.x, center.y + Math.sin(elevation) * 50, center.z + Math.cos(elevation) * 50);
     camera.lookAt(center);
     camera.updateProjectionMatrix();
-    const target = new THREE.WebGLRenderTarget(big, big);
+    const pixels = shot(renderer, big, big, fig.ink);
+    scene.remove(fig.group);
+    fig.dispose();
+    const out = shrink(pixels, big, big, px, px);
+    stats.renders += 1;
+    stats.lastMs = performance.now() - t0;
+    return out;
+  }
+
+  // The pixels of the scene, drawn off the screen on a clear background. ink: the ink of a prop, drawn again with small shifts.
+  function shot(renderer, w, h, ink = null) {
+    const target = new THREE.WebGLRenderTarget(w, h);
     renderer.getClearColor(clear);
     const alpha = renderer.getClearAlpha();
     renderer.setRenderTarget(target);
     renderer.setClearColor(clear, 0);
     renderer.clear();
     renderer.render(scene, camera);
-    if (fig.ink) {
+    if (ink) {
       // The ink of a prop again, shifted by a pixel to each side.
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        fig.ink.uniforms.uOff.value.set((dx * 3) / big, (dy * 3) / big);
+        ink.uniforms.uOff.value.set((dx * 3) / w, (dy * 3) / h);
         renderer.render(scene, camera);
       }
       renderer.autoClear = auto;
     }
-    const pixels = new Uint8Array(big * big * 4);
-    renderer.readRenderTargetPixels(target, 0, 0, big, big, pixels);
+    const pixels = new Uint8Array(w * h * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, w, h, pixels);
     renderer.setRenderTarget(null);
     renderer.setClearColor(clear, alpha);
     target.dispose();
-    scene.remove(fig.group);
-    fig.dispose();
-    // The pixels come bottom row first: turn them over, then draw them at the size of the portrait.
+    return pixels;
+  }
+  // The pixels come bottom row first: turn them over, then draw them at the size of the picture.
+  function shrink(pixels, w, h, width, height) {
     const raw = document.createElement('canvas');
-    raw.width = big;
-    raw.height = big;
-    const image = new ImageData(big, big);
-    const row = big * 4;
-    for (let y = 0; y < big; y++) image.data.set(pixels.subarray((big - 1 - y) * row, (big - y) * row), y * row);
+    raw.width = w;
+    raw.height = h;
+    const image = new ImageData(w, h);
+    const row = w * 4;
+    for (let y = 0; y < h; y++) image.data.set(pixels.subarray((h - 1 - y) * row, (h - y) * row), y * row);
     raw.getContext('2d').putImageData(image, 0, 0);
     const out = document.createElement('canvas');
-    out.width = px;
-    out.height = px;
+    out.width = width;
+    out.height = height;
     const g = out.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(raw, 0, 0, px, px);
-    stats.renders += 1;
-    stats.lastMs = performance.now() - t0;
+    g.drawImage(raw, 0, 0, width, height);
     return out;
+  }
+
+  // A picture of many figures in one place (#235: the page of the end of a story), as the camera of the world sees them, on
+  // a clear background. list: [{ look, u, v, up, size, turn, arms }] (half blocks, as on a mat); half, top, low: the half
+  // blocks of the picture to each side of the middle, over it, and under it; width, height: pixels. Return a 2D canvas.
+  function sceneOf(list, { half, top, low, width, height }) {
+    const renderer = rendererFor(canvas);
+    const figures = list.filter((i) => i.look).map((i) => {
+      const fig = figureMeshes(i.look, { facing: i.turn ?? 0, arms: i.arms });
+      fig.group.position.set(i.u, i.up ?? 0, i.v);
+      fig.group.scale.setScalar((i.size ?? 1) * 2); // a figure is in blocks, and the places are in half blocks
+      scene.add(fig.group);
+      return fig;
+    });
+    scene.updateMatrixWorld(true);
+    Object.assign(camera, { left: -half, right: half, top, bottom: low });
+    camera.position.set(0, Math.sin(VIEW.elevation) * 90, Math.cos(VIEW.elevation) * 90);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    const pixels = shot(renderer, width * SUPER, height * SUPER);
+    for (const fig of figures) { scene.remove(fig.group); fig.dispose(); }
+    return shrink(pixels, width * SUPER, height * SUPER, width, height);
   }
 
   // One portrait in each animation frame, until the queue is empty.
@@ -217,6 +250,7 @@ export function createPortraits(canvas) {
 
   return {
     image,
+    scene: sceneOf,
     // Draw these portraits soon (the hero and the people of a map that opens).
     prerender(list) {
       for (const { look, ...opts } of list) if (look) image(look, opts);

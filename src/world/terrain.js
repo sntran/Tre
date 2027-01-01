@@ -164,6 +164,8 @@ export function createTerrain(map, tileTypes, tileMap, blocks = null) {
   const clear = map.clear ?? [];
   // Where no grass and no flower grows (map.bare: [{ x, y, r }] in cells): the place of a mat (#228).
   const bare = (x, z) => (map.bare ?? []).some((b) => Math.hypot(x - b.x, z - b.y) < b.r);
+  // A small bed of a paddy with no seedlings (bed: half of its side, in cells): the place of the seed rice (#235).
+  const bed = (x, z) => (map.bare ?? []).some((b) => b.bed && Math.abs(x + 0.5 - b.x) < b.bed && Math.abs(z + 0.5 - b.y) < b.bed);
   const inClear = (x, z, w, h) => clear.some((r) => x + w > r.x0 && x <= r.x1 && z + h > r.z0 && z <= r.z1);
   const lowNear = (kind, x, z, w, h) => (TALL_PLANTS.has(kind) && inClear(x, z, w, h) ? 'bush' : kind);
   // A bush there has no young culm (a thin green culm by the road was a post to a child).
@@ -274,7 +276,7 @@ export function createTerrain(map, tileTypes, tileMap, blocks = null) {
         }
         if (type === 'water' || type === 'shallow') water.push({ x, z, y: baseTop(x, z) + WATER.river, ...(type === 'shallow' ? { ford: true } : {}) });
         if (SEA.has(type)) water.push({ x, z, y: WATER.sea, sea: true });
-        if (type === 'field') paddies.push({ x, z, y: baseTop(x, z) + WATER.paddy });
+        if (type === 'field') paddies.push({ x, z, y: baseTop(x, z) + WATER.paddy, ...(bed(x, z) ? { ditch: true } : {}) });
         // A ditch has the still water of a paddy, with no seedlings.
         if (type === 'ditch') paddies.push({ x, z, y: baseTop(x, z) + WATER.paddy, ditch: true });
       }

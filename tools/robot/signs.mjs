@@ -24,7 +24,7 @@ const small = (id, at) => ({ at, clock: 540, steps: [{ do: { type: 'event', id }
 
 // Each work and each side work: where the child stands when it starts, and when it is done.
 // The things of the works at a mat.
-export const MAT = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao|lang-khach|giac-mo|banh-dau|gia-banh|dang-banh|tet-ve):/;
+export const MAT = /^(goi-banh|noi-banh|cat-banh|tet|chon-gao|lang-khach|giac-mo|banh-dau|gia-banh|dang-banh|gieo-thoc):/;
 
 export const WORKS = {
   'goi-banh': visit('goi-banh'),
@@ -55,9 +55,12 @@ export const WORKS = {
 };
 
 // The works of the second story (#225) start from their scene in tests/stories, and end with a flag.
-export const SCENES = { 'lang-dream': 'lang.dream', 'lang-first': 'lang.first', 'lang-pound': 'lang.round', 'lang-offer': 'lang.choice', 'lang-tet': 'lang.end' };
+export const SCENES = { 'lang-dream': 'lang.dream', 'lang-first': 'lang.first', 'lang-pound': 'lang.round', 'lang-offer': 'lang.choice', 'lang-seed': 'lang.seed', 'lang-tet': 'lang.end' };
+// The steps after those of the scene, to the start of the work.
+const START = { 'lang-seed': [{ press: { entity: 'lang:lua' } }, { wait: 1 }] };
 const sceneOf = (name) => {
   const story = JSON.parse(readFileSync(new URL(`../../tests/stories/${name}.json`, import.meta.url), 'utf8'));
+  story.steps = [...story.steps, ...(START[name] ?? [])];
   return { scene: story, steps: story.steps, done: (s) => Boolean(s.profile.flags[SCENES[name]]) };
 };
 export const workOf = (name) => WORKS[name] ?? sceneOf(name);

@@ -57,6 +57,36 @@ export function nightOf(grade, rng) {
     n: 11, from: 0, need: [(h + 0.5) * times], act: 'water', water: h + 0.5, ask: { key: 'tet.noi.ask.half', params: { n: hours(h + 0.5), k: num(times) } }, skill: 'math.decimal', level: 1 + i, fresh: i > 0,
   }));
 }
+// The night at home some days after the night with Lang Liêu (#235): the same kinds of needs, one level higher, and one
+// less of them, for it is the second night. grade: the grade of that night (one over the grade of the child, 1 to 5).
+export function nextNight(grade, rng) {
+  const g = Math.max(1, gradeOf(grade));
+  const rounds = nightOf(g, rng);
+  if (g === 1) {
+    // Longer ways on one torch: seven to nine hours in two needs.
+    const ways = rng.shuffle([rng.next() < 0.5 ? 3 : 4, 5]);
+    return [rounds[0], rounds.at(-1)].map((r, i) => {
+      const from = i ? ways[0] : 0;
+      return { ...r, from, need: [from + ways[i]], way: ways[i], water: ways[i], ask: { ...r.ask, params: { n: hours(ways[i]) } }, level: 2 };
+    });
+  }
+  if (g === 2) {
+    // Every four hours on the whole torch: the fours after the twos and the threes.
+    return [{ ...rounds[0], n: 12, need: [4, 8, 12], water: 4, ask: { ...rounds[0].ask, params: { n: hours(4) } }, level: 2, fresh: false }];
+  }
+  if (g === 3) {
+    // One need before the end, and it is over midnight.
+    const then = 7 + Math.floor(rng.next() * 3); // one, two, or three
+    return [{ ...rounds[0], need: [then], water: then, ask: { key: 'tet.noi.ask.hour', params: { h: { key: `tet.hour.${HOUR_NAMES[6 + then]}` } } }, level: 2 }, { ...rounds.at(-1), from: then, water: 10 - then }];
+  }
+  if (g === 4) {
+    // Two numbers with one common factor: the first time is not their product.
+    const [wood, water] = rng.shuffle([4, 6]);
+    return [{ ...rounds[0], need: [lcm(wood, water)], water, wood, ask: { key: 'tet.noi.ask.both', params: { a: hours(wood), b: hours(water) } }, level: 2 }];
+  }
+  const [h, times] = rng.next() < 0.5 ? [3, 2] : [1, 6];
+  return [{ ...rounds[0], need: [(h + 0.5) * times], water: h + 0.5, ask: { key: 'tet.noi.ask.half', params: { n: hours(h + 0.5), k: num(times) } }, level: 2 }];
+}
 export function lcm(a, b) {
   let n = a;
   while (n % b) n += a;

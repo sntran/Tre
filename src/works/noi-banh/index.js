@@ -4,7 +4,7 @@
 import { createTable } from '../table.js';
 import { PERSON, FISHER, NGHE, CENTRE, CAKES, PLACES, MAT, VIEW, HOURS_A_SECOND, START, DAWN, CARD_TIMES, LINES } from './data.js';
 import { potKey, torchKey, cakeKey, openKey, biteKey, pictureKey, steamKey, notchAt, lampAt, MARK, FRAME, BED, WOOD, SHELL } from './view.js';
-import { gradeOf, nightOf, fitOf, waterAt, smallOf, hours } from './rules.js';
+import { gradeOf, nightOf, nextNight, fitOf, waterAt, smallOf, hours } from './rules.js';
 
 const ID = 'noi-banh';
 
@@ -519,14 +519,16 @@ export function createNoi(ctx) {
     active: () => table.on(),
     sits: () => table.sits(),
     // o: { grade, host (another person at another place, see table.js), short (one need of the night, with the pot on its
-    // fire already: the child shows it to the king, #225) }
-    open({ grade = 1, host = null, short = false } = {}) {
+    // fire already: the child shows it to the king, #225), next (the child did the night with another person some days ago:
+    // the same work, and the next level of it, #235) }
+    open({ grade: own = 1, host = null, short = false, next = false } = {}) {
       if (table.on()) return table.again();
+      const grade = next ? Math.min(5, Number(own ?? 1) + 1) : own;
       const of = (id) => (host ? `${host.id}.${id}` : id);
       const kept = ctx.kept(of(ID));
       const sets = (kept?.sets ?? 0) + 1;
       const rng = ctx.rng(`${ID}:${sets}`);
-      const rounds = nightOf(grade, rng);
+      const rounds = next ? nextNight(grade, rng) : nightOf(grade, rng);
       run = { grade: gradeOf(grade), sets, rounds, i: 0, pos: 0, last: 0, round: rounds[0], cakes: 0, water: 4, fire: 0, gone: new Set(), own: ctx.kept(of('goi-banh'))?.cakes ?? [], small: smallOf(2, [...kept?.small ?? [], ...host ? ['fisher'] : []], rng), seen: [], minutes: START, keep: of(ID), host, short };
       table.host(host);
       table.open();

@@ -24,16 +24,16 @@ function ahead(s, id) {
   return s.targetAt(h.x / 2 + dx * k, h.z / 2 + dy * k);
 }
 
-// A child in the days of the village, on the morning of day n. gone: days of the device since the last play. The boat starts a new session, as the view does.
-export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, at = ['phu-dong', 11.5, 28], tet = null, gone = 0, learner = () => null } = {}) {
+// A child in the days of the village, on the morning of day n. now: the time of the device. gone: days of the device since the last play. The boat starts a new session, as the view does.
+export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, at = ['phu-dong', 11.5, 28], tet = null, gone = 0, learner = () => null, now = 0 } = {}) {
   const days = { day: Math.floor(clock / 1440), n, jobs: ['fisher', 'ferry'], done: [], last: {}, count: {}, gifts: {} };
   const profile = storyProfile(storyOnPlane({ name: 'lang', profile: { name: 'An', lang: 'vi', seed: 7, grade, calling: 'fisher', days, flags: { ...storyFlags(), 'calling.chosen': true, ...flags } }, at, clock, steps: [] }, data.world));
   if (tet) profile.tet = structuredClone(tet);
-  profile.updatedAt = -gone * 24 * 3600 * 1000; // the child was away for so many days of the device
+  profile.updatedAt = now - gone * 24 * 3600 * 1000; // the child was away for so many days of the device
   const g = {
     s: null, heard: [], box: null, profile, lands: 0,
     start(...where) {
-      g.s = createSession({ data, profile, terrainOf, save: () => g.s.syncSave(), now: () => 0, learner });
+      g.s = createSession({ data, profile, terrainOf, save: () => g.s.syncSave(), now: () => now, learner });
       g.box = null;
       g.s.start(...where);
       g.run(0.5);
@@ -94,6 +94,7 @@ export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, 
     // Works that open each other: the child plays each one that sits at the mat, until the flag.
     works(ids, flag) {
       for (let i = 0; i < 40 && !g.done(flag); i++) {
+        if (g.box) { g.read(); continue; } // bà asks: go on, or another day
         const id = ids.find((w) => g.s.workState(w)?.sits) ?? ids.at(-1);
         g.work(id, () => g.done(flag) || !g.s.workState(id)?.sits, { sec: 700 });
         g.run(1);
@@ -105,13 +106,13 @@ export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, 
 }
 
 // The flags of the story in their order: a child who came so far has them all.
-export const FLAGS = Object.freeze(['drum', 'king', 'guest', 'way', 'house', 'rice', 'dream', 'first', 'wrap', 'pot', 'round', 'monkeys', 'carry', 'hill', 'choice', 'back', 'given', 'seed', 'end']);
+export const FLAGS = Object.freeze(['drum', 'king', 'guest', 'way', 'house', 'rice', 'dream', 'first', 'wrap', 'pot', 'round', 'monkeys', 'carry', 'hill', 'choice', 'back', 'given', 'seed', 'eve', 'night', 'end']);
 export const flagsTo = (last) => Object.fromEntries(FLAGS.slice(0, FLAGS.indexOf(last) + 1).map((f) => [`lang.${f}`, true]));
 // A child who came so far, in the place of the next step.
-export function childAfter(last, { grade = 2, tet = null } = {}) {
+export function childAfter(last, { grade = 2, tet = null, now = 0 } = {}) {
   const i = FLAGS.indexOf(last);
   const at = i >= FLAGS.indexOf('back') ? ['phu-dong', 12, 29] : i >= FLAGS.indexOf('hill') ? ['nghia-linh', 29, 38] : ['du-lau', 18, 30];
-  return village({ grade, n: 4, clock: 4 * 1440 + (i >= FLAGS.indexOf('back') ? 800 : 480), flags: flagsTo(last), at, tet });
+  return village({ grade, n: 4, clock: 4 * 1440 + (i >= FLAGS.indexOf('back') ? 800 : 480), flags: flagsTo(last), at, tet, now });
 }
 const LIEU = 'npc:lang-lieu';
 const HILL = 'npc:lang-lieu-hill';
@@ -145,14 +146,22 @@ const NEXT = {
   seed(g) {
     for (let i = 0; i < 240 && !g.done('seed'); i++) {
       if (g.box) { g.read(); continue; }
-      const field = getEntity(g.s.state, 'lang:paddy')?.position;
+      const field = getEntity(g.s.state, 'lang:lua')?.position;
+      if (g.s.workState('gieo-thoc')) { g.work('gieo-thoc', () => g.done('seed')); continue; }
       if (g.s.action()?.act === 'sow') g.s.command({ type: 'hands' });
       else if (field && !getEntity(g.s.state, 'hero').route) g.s.command({ type: 'tap', target: g.s.targetAt(field.x / 2, field.z / 2) });
       g.run(0.5);
     }
   },
-  end(g) { g.meet('npc:grandma', () => g.s.workState('tet-ve'), { sec: 200 }); g.works(['goi-banh', 'tet-ve'], 'end'); },
+  eve: (g) => home(g, 'eve'),
+  night: (g) => home(g, 'night'),
+  end: (g) => home(g, 'end'),
 };
+// One part of Tết at home: the evening, the night, or the morning.
+function home(g, flag) {
+  if (!g.s.workState('tet')) g.meet('npc:grandma', () => g.s.workState('tet'), { sec: 200 });
+  g.works(['goi-banh', 'noi-banh', 'cat-banh', 'tet'], flag);
+}
 function sit(g, who, work, flag) {
   g.meet(who, () => g.s.workState(work), { sec: 200 });
   g.work(work, () => g.done(flag), { sec: 700 });

@@ -354,7 +354,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     flag: (key) => Boolean(profile.flags?.[key]),
     // What Tết in the yard uses more (#223): the real time, the day of the game, a print of the notebook, a talk, the way
     // back, and a card.
-    now, day: () => today(), note: (key) => noteKey(key), talk: (id) => talk(id), leave: () => practiceChoice(false),
+    now, day: () => today(), note: (key) => noteKey(key), visit: (id) => visitTo(id), talk: (id) => talk(id), leave: () => practiceChoice(false),
     show: (name, params = {}) => queue(() => openScreen({ screen: name }, { cmd: { open: name, ...params } })),
   };
   // The works of the stories are works as the others (#224).
@@ -479,8 +479,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     triggers = createTriggers(map.layers.triggers);
     // Near the road of a raid, plants that stand tall grow low (#121, raidClear).
     // No grass grows at the mat of the works of Tết (#228).
-    const mats = map.id === 'phu-dong' || map.plane ? [CENTRE, ...storyMats()].map((c) => data.world?.at?.(c.frame, ...c.at)).filter(Boolean) : [];
-    terrain = terrainOf({ ...map, clear: raidClear(data.raids, map.id), bare: mats.map(([x, y]) => ({ x, y, r: BARE })) }, tileMap) ?? { homes: {} };
+    const mats = map.id === 'phu-dong' || map.plane ? [CENTRE, ...storyMats().filter((m) => isPresent(m, profile))].flatMap((c) => { const p = data.world?.at?.(c.frame, ...c.at); return p ? [{ x: p[0], y: p[1], r: BARE, ...(c.bed ? { r: c.bed, bed: c.bed } : {}) }] : []; }) : [];
+    terrain = terrainOf({ ...map, clear: raidClear(data.raids, map.id), bare: mats }, tileMap) ?? { homes: {} };
     // The state of this map in the save, and the changes of the player to its land.
     profile.maps ??= {};
     if (atHome()) delete profile.away;
@@ -1881,11 +1881,20 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       save('home');
     });
   }
+  // The child goes to a practice from inside the game (#223: bà asks for Tết; #235: a friend calls to the lò cò).
+  function visitTo(id) {
+    syncSave();
+    save('tet');
+    emit({ type: 'visit', id });
+  }
   // Tết in the yard of bà (#223; src/core/tet.js, data/world/tet.json). In the days of Tết the invitation is the first
   // thing of the morning; on the other days bà says it when the child comes near her. One time in a day; a talk with
   // her says it again. A child who plays for the first time hears it on the next day, or at the next start.
   // The story of Lang Liêu ends with its own evening of Tết at bà: she asks for no second one before it (#225).
-  const tetOffer = () => (practice || stories.tet() ? null : offerOf(data.tet, profile, { date: dateOf(now()), day: today() }));
+  const tetOffer = () => {
+    const why = practice ? null : offerOf(data.tet, profile, { date: dateOf(now()), day: today() });
+    return why && stories.tet(why) ? null : why;
+  };
   function stepTet() {
     if (state.tick % 15 || !data.tet || practice || !tetFrom || today() < tetFrom || profile.tet?.tet?.call === today()) return;
     if (screen || busy || legend || pending.length || raidOn() || taskOn() || holding() || rowStays || darkNow() || !profile.flags['intro.seen']) return;
@@ -1921,7 +1930,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function stepDay() {
     if (away && !practice) return;
     if (state.tick % 15 || !data.daywork || practice || !atHome() || !daysOpen(profile.flags) || rowStays) return;
-    if (screen || busy || legend || pending.length || raidOn()) return;
+    if (screen || busy || legend || pending.length || raidOn() || stories.ending()) return; // the end of a story holds the day (#235)
     if (profile.days?.eve) return supper();
     if (!profile.days || (profile.days.day !== today() && !darkNow() && !taskOn() && !holding())) return startDay();
     // The land of a job of the day came back into the view: its person comes with it.
@@ -2148,7 +2157,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   function checkNotebook() {
     if (state.tick % 30 !== 15 || !data.notebook) return;
     // The rings under the animals of new pictures go after their time.
-    for (const e of query(state, 'noteRing')) if (state.tick >= e.noteRing.until) removeEntity(state, e.id);
+    for (const e of query(state, 'noteRing')) if (state.tick >= e.noteRing.until || works.sits()) removeEntity(state, e.id); // no flag stands through a mat (#235)
     const kinds = creatureKinds();
     const hp = hero()?.position;
     if (!hp) return;
@@ -3412,9 +3421,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     }
     // Tết in the yard (#223): the child goes to bà, or on to the next part, or the choice is for the open work.
     if (c.open === 'tet-visit') {
-      syncSave();
-      save('tet');
-      emit({ type: 'visit', id: 'tet' });
+      visitTo('tet');
       return;
     }
     if (c.open === 'tet-go' || c.open === 'tet-later' || c.open === 'tet-again') {
@@ -10282,7 +10289,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const inRow = callingOpen() && callingOf(getEntity(state, ev.id)?.person?.ref);
     // No greeting over the dinner, and none before the line of bà in the morning (#213).
     const dawn = legend || (inDays() && profile.days.day !== today());
-    if (!words || busy || dawn || practice || inRow || quietForWork(ev.id)) {
+    // At a mat the person of the work asks, and a greeting took the place of the question (#235).
+    if (!words || busy || dawn || practice || inRow || works.sits() || quietForWork(ev.id)) {
       ev.sound = null;
       return;
     }

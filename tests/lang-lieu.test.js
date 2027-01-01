@@ -218,7 +218,7 @@ test('while the boat of Lang Liêu waits, the jobs of the day keep their stars b
 test('the button sows the rice of the king from each side of the field', () => {
   const g = childAfter('given');
   g.run(1);
-  const [field, hero] = ['lang:paddy', 'hero'].map((id) => getEntity(g.s.state, id));
+  const [field, hero] = ['lang:lua', 'hero'].map((id) => getEntity(g.s.state, id));
   for (const [dx, dz] of [[-8, 0], [8, 0], [0, -8], [0, 8], [-6, 8]]) {
     Object.assign(hero.position, { x: field.position.x + dx, z: field.position.z + dz });
     g.run(0.3);
@@ -235,6 +235,7 @@ test('the button sows the rice of the king from each side of the field', () => {
     }
   }
   g.s.command({ type: 'hands', id: g.s.action().id });
-  g.run(1);
+  for (let t = 0; t < 12 && !g.s.workState('gieo-thoc'); t += 0.5) g.run(0.5);
+  g.work('gieo-thoc', () => g.done('seed'));
   assert.ok(g.done('seed'), 'the seed is in the field');
 });

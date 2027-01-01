@@ -6,6 +6,7 @@ import { t, tn } from './i18n.js';
 import { speak } from './speak.js';
 import { portraitCanvas } from './portraits.js';
 import { printFraming } from '../world/figures.js';
+import { endSection } from './storyend.js';
 import { notebookOf, notebookCount, printArt, sentSkills } from '../core/notebook.js';
 
 // The print of an entry: the figure of its look, the picture of a place, or of a subject.
@@ -21,7 +22,7 @@ export function printOf(ctx, entry, size = 64) {
 // The pages of the notebook of a profile, as one element. A print that the child did not meet is a
 // gap with its place on the page (the child sees what is still to find); a tap on a print says its
 // name, and a tap on a gap says that the child did not meet it (#208: a card that says nothing looks dead). curriculum: the parent area shows the name of the curriculum of a skill under the name that
-// the child knows (#77).
+// the child knows (#77). The pages of the stories that are over come first, and a parent can keep each one as an image (#235).
 export function notebookGrid(ctx, profile, { speakOnTap = true, curriculum = false } = {}) {
   const list = notebookOf(ctx.data.notebook, ctx.data.skills.skills, profile, sentSkills(ctx.data.trials ?? {}));
   const pages = [];
@@ -42,7 +43,7 @@ export function notebookGrid(ctx, profile, { speakOnTap = true, curriculum = fal
     if (cards.length) pages.push(h('section', { class: 'note-page' }, [h('h3', {}, [t(`note.${kind}`), h('span', { class: 'note-page-count', text: t('note.pageCount', n) })]), h('div', { class: 'note-grid' }, cards)]));
   }
   const c = notebookCount(list);
-  return h('div', { class: 'notebook' }, [h('p', { class: 'note-count', text: t('parent.notebook.count', c) }), riddlePage(profile, { speakOnTap, curriculum }), ...pages]);
+  return h('div', { class: 'notebook' }, [h('p', { class: 'note-count', text: t('parent.notebook.count', c) }), endSection(ctx, profile, { save: !speakOnTap }), riddlePage(profile, { speakOnTap, curriculum }), ...pages]);
 }
 
 // The page of the riddles of Bà (#103): the riddle that waits, with a button that says it again,

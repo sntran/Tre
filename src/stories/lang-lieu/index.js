@@ -6,14 +6,16 @@
 import { isPresent } from '../../core/game.js';
 import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
 import { STEP } from '../../core/world/step.js';
-import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS, PADDY } from './data.js';
+import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, LAND, WAIT_DAYS } from './data.js';
 import { createGuest, GUEST } from './guest.js';
 import { createChonGao } from './chon-gao/index.js';
 import { createDream, DREAM } from './dream.js';
 import { createFirst, FIRST } from './first.js';
 import { createPound, POUND } from './pound.js';
 import { createOffer, OFFER } from './offer.js';
-import { createHome, HOME } from './home.js';
+import { createSeed, growPlant, tallOf, SEED, PLANT, BED, GOLD } from './seed.js';
+import { THIRD } from './tet.js';
+import { dateOf, seasonOf } from '../../core/tet.js';
 import { createCarry } from './carry.js';
 import { CENTRE } from './chon-gao/data.js';
 import { HOUSE, COURT, LIEU, HILL_LIEU, harder } from './host.js';
@@ -40,9 +42,9 @@ export const langLieu = Object.freeze({
   places: PLACES,
   quests: QUESTS,
   dialogues: DIALOGUES,
-  mats: [CENTRE, COURT],
+  mats: [CENTRE, COURT, BED],
   things: THINGS,
-  works: { [GUEST]: createGuest, [RICE]: createChonGao, [DREAM]: createDream, [FIRST]: createFirst, [POUND]: createPound, [OFFER]: createOffer, [HOME]: createHome },
+  works: { [GUEST]: createGuest, [RICE]: createChonGao, [DREAM]: createDream, [FIRST]: createFirst, [POUND]: createPound, [OFFER]: createOffer, [SEED]: createSeed },
   create(ctx) {
     const is = (flag) => ctx.flag(flag);
     const set = (flag) => { ctx.profile.flags[flag] = true; ctx.save('story'); ctx.refresh(); ctx.hud(); };
@@ -109,28 +111,41 @@ export const langLieu = Object.freeze({
       night: () => ctx.queue(() => sun(DARK, 2, () => sun(DAWN, 3))),
       carry: () => { set('lang.carry'); carry.start(); },
       offer: () => play(OFFER, 'lang.choice'),
-      tet: () => play(HOME, 'lang.end'),
+      tet: () => ctx.queue(() => tetOpen()),
     };
+    // The evening, the night, and the morning of Tết at home (#235): the work of Tết in the yard, with Lang Liêu as one
+    // more guest. The save keeps each part. A child who had the morning with bà in the real Tết of this year has a short one.
+    const PARTS = ['lang.eve', 'lang.night'];
+    const today = () => dateOf(ctx.now());
+    const had = () => { const { done } = ctx.kept('tet') ?? {}; return Boolean(done && done.slice(0, 4) === today().slice(0, 4) && seasonOf(ctx.data.tet, done)); };
+    // The goal is the morning then, and not the evening.
+    const shorten = () => { if (is('lang.seed') && !is('lang.eve') && !is('lang.end') && !ctx.works.state('tet') && had()) ['lang.short', ...PARTS].forEach(set); };
+    const tetOpen = (done = null) => ctx.works.open('tet', { grade: grade(), story: {
+      part: PARTS.filter(is).length, short: is('lang.short'), guest: THIRD,
+      on: (part) => { set(PARTS[part - 1]); },
+      done: () => { set('lang.end'); ctx.show('storyEnd', { story: 'lang-lieu' }); done?.(); },
+    } });
     // The works of Tết at the house of Lang Liêu: what comes when one of them is done.
     const AFTER = { [WRAP]: ['lang.wrap', 'pot'], [POT]: ['lang.pot', 'pound'] };
     return {
       tick(dt) {
         shown -= dt;
-        if (shown <= 0 && !ctx.practice()) { shown = 1; things(); welcome(); }
+        if (shown <= 0 && !ctx.practice()) { shown = 1; things(); plant(); shorten(); welcome(); }
         moveSun(dt);
         if (!ctx.practice()) carry.tick(dt);
       },
       // Some days after the end of the first story, in the morning.
       drum: () => ((ctx.days()?.n ?? 0) >= WAIT_DAYS && !is('lang.drum') ? { flag: 'lang.drum', key: 'lang.drum', person: 'messenger' } : null),
-      // The rest of the day waits while the king decides.
-      ending: () => Boolean(ctx.works.state(OFFER)),
+      // The rest of the day waits while the king decides, and while the yard of Tết is open (#235).
+      ending: () => Boolean(ctx.works.state(OFFER) || ctx.works.state('tet')),
       waits: () => Boolean(sweep),
       // With the pole on the shoulder nobody rides (#234): Nghé walks beside the two.
       afoot: () => carry.on(),
-      tet: () => is('lang.back') && !is('lang.end'),
+      // In the middle of the story she does not speak of cakes at home (#235), but in the days of the real Tết she does.
+      tet: (why = 'season') => !is('lang.end') && (is('lang.back') || (why !== 'season' && is('lang.drum'))),
       supper(done) {
         // The evening of Tết with bà is the end of the story, also for a child who comes to her for the supper.
-        if (is('lang.seed') && !is('lang.end')) return ctx.works.open(HOME, { grade: grade(), done: () => { set('lang.end'); done(); } });
+        if (is('lang.seed') && !is('lang.end')) { delete ctx.profile.days?.eve; return tetOpen(); }
         if (!is('lang.king') || is('lang.guest')) return false;
         return ctx.works.open(GUEST, { done: () => { set('lang.guest'); done(); } });
       },
@@ -149,9 +164,10 @@ export const langLieu = Object.freeze({
         return true;
       },
       act(add) {
-        if (!is('lang.given') || is('lang.seed') || ctx.map()?.id !== ctx.data.world.regionOf('phu-dong')) return;
-        const e = getEntity(ctx.world(), 'lang:paddy');
-        if (e) add({ act: 'sow', icon: 'seedling', target: e.id, at: { ...e.position }, rank: SOW_RANK, run: () => sow(e) }, SOW_NEAR);
+        if (ctx.map()?.id !== ctx.data.world.regionOf('phu-dong') || ctx.works.sits()) return;
+        const cut = is('lang.gold') && !is('lang.cut');
+        const e = (cut || (is('lang.given') && !is('lang.seed'))) && getEntity(ctx.world(), PLANT);
+        if (e) add({ act: cut ? 'cut' : 'sow', icon: cut ? 'knife' : 'seedling', target: e.id, at: { ...e.position }, rank: SOW_RANK, run: () => field(cut) }, SOW_NEAR);
       },
       event(ev) {
         if (ev.type !== 'work') return;
@@ -170,15 +186,29 @@ export const langLieu = Object.freeze({
         }
       },
     };
-    // The seed rice goes into the paddy of bà.
-    function sow(e) {
-      const at = { x: e.position.x, y: e.position.y, z: e.position.z };
-      ctx.emit({ type: 'sound', sound: 'seed' });
-      set('lang.seed');
-      things();
-      ctx.cheer('hero', at, true);
-      ctx.sayAs('grandma', 'lang.seed.done');
+    // The work in the small bed of the paddy: the child sows the seed rice, and on the fifth morning the child cuts it.
+    function field(cut) {
+      ctx.queue(() => ctx.works.open(SEED, { cut, done: () => {
+        if (cut) {
+          ctx.keep('tet', { rice: ctx.day() }); // bà has rice for the next cake (src/core/tet.js)
+          set('lang.cut');
+        } else {
+          ctx.keep('lua', { day: ctx.day() });
+          set('lang.seed');
+        }
+        things();
+        plant();
+      } }));
+    }
+    // The rice of today stands in the bed (#235): one step taller on each morning.
+    function plant() {
+      if (ctx.map()?.id !== ctx.data.world.regionOf('phu-dong')) return;
+      // A save from before the rice grew begins to grow it today.
+      if (is('lang.seed') && !ctx.kept('lua')) ctx.keep('lua', { day: ctx.day() });
+      const day = is('lang.seed') ? ctx.kept('lua').day : null;
+      growPlant(getEntity(ctx.world(), PLANT), { day, now: ctx.day(), at: Boolean(ctx.works.state(SEED)) });
+      if (day !== null && !is('lang.gold') && tallOf(day, ctx.day()) >= GOLD && is('lang.end')) set('lang.gold');
     }
   },
 });
-export { LAND, LIEU, PADDY };
+export { LAND, LIEU, BED, PLANT };

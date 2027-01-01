@@ -73,6 +73,12 @@ export async function portraitImage(ctx, look, opts = {}) {
   return p && look ? p.image(look, opts) : null;
 }
 
+// A picture of many figures in one place (src/render/portrait.js, scene): a promise of a 2D canvas, or null.
+export async function sceneImage(ctx, list, o) {
+  const p = await portraits(ctx);
+  return p ? p.scene(list, o) : null;
+}
+
 // Draw these portraits soon: list of { look, framing, mood, size }.
 export function prerender(ctx, list) {
   portraits(ctx).then((p) => p?.prerender(list));

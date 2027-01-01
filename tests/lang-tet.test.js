@@ -16,9 +16,9 @@ import { load } from './helpers.js';
 const vi = load('i18n/vi.json');
 const keysOf = (g) => g.heard.filter((e) => e.type === 'open' && e.textKey).map((e) => e.textKey);
 
-test('one play of grade 2 from the rice to the evening of Tết, with each great moment in the world', () => {
+test('one play of grade 2 from the rice to the morning of Tết, with each great moment in the world', () => {
   const g = playTo(childAfter('rice'), 'end');
-  for (const k of ['lang.dream.riddle.ask', 'lang.dream.narrator', 'lang.first.found', 'raid.monkeys.note', 'lang.carry.2', 'lang.king.tell.dream', 'lang.choice.s2', 'lang.choice.end', 'lang.seed.done', 'lang.home.bamboo', 'lang.home.narrator']) assert.ok(g.said(k), k);
+  for (const k of ['lang.dream.riddle.ask', 'lang.dream.narrator', 'lang.first.found', 'raid.monkeys.note', 'lang.carry.2', 'lang.king.tell.dream', 'lang.choice.s2', 'lang.choice.end', 'lang.seed.done', 'tet.story.learn', 'tet.day.night', 'tet.day.morning', 'lang.guest.wish', 'tet.day.cut', 'tet.story.year']) assert.ok(g.said(k), k);
   assert.equal(g.lands, 1, 'one boat, home');
   assert.ok(g.heard.some((e) => e.screen === 'voyage' && e.cmd.way.leaves), 'the boat is full of leaves');
   // The words of Lang Liêu are for a younger friend: the works at his mats say no line of bà.
@@ -146,19 +146,19 @@ test('at the choice nobody stands before the king, and Lang Liêu wears the feat
   assert.equal(getEntity(g.s.state, 'npc:lang-lieu-hill').look, 'lang-lieu-king');
 });
 
-test('home for Tết: bà asks for no second evening, the seedlings stay, and the bamboo of the title grows', () => {
+test('home for Tết: bà asks for no second evening, the rice grows in its bed, and the bamboo of the title grows', () => {
   const g = childAfter('back');
   playTo(g, 'seed');
   assert.ok(!keysOf(g).some((k) => k.startsWith('grandma.tet.call')), 'one evening of Tết');
   g.run(2);
-  assert.ok(getEntity(g.s.state, 'lang:ma-non'));
+  assert.match(getEntity(g.s.state, 'lang:lua').look, /lua/);
   const before = bambooSections(g.profile);
   playTo(g, 'end');
   assert.equal(bambooSections(g.profile), before + 1);
-  assert.ok(g.said('lang.home.new') && !g.said('lang.home.teach'));
+  assert.ok(g.said('tet.story.learn') && !g.said('tet.story.teach'));
   // A child who made the cakes with bà before is the teacher now.
   const old = playTo(childAfter('seed', { tet: { tet: { done: '2027-02-05' } } }), 'end');
-  assert.ok(old.said('lang.home.teach') && !old.said('lang.home.new'));
+  assert.ok(old.said('tet.story.teach') && !old.said('tet.story.learn'));
 });
 
 test('a scene can choose its tune, and a raid and a quiet moment come first', () => {

@@ -7,7 +7,6 @@ export const cakeKey = (own) => tetKey('goi', own?.n ?? 4, 4, own?.crook ?? 0);
 export const rackKey = (cakes) => tetKey('day', cakes);
 export const LONG = 'tet:banh-tet';
 export const BROOM = 'tet:choi';
-export const COURT_LOOK = 'tet:o-lo-co';
 
 // The ducks and Nghé wear a small ribbon at Tết: the look with the ribbon, or the look without it.
 const RIBBON = /^(nghe|duck|duck-brown|duckling)$/;

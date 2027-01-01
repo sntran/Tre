@@ -181,7 +181,8 @@ export function createTable(ctx, o) {
     const go = s.go;
     Object.assign(e.position, p, { facing: face(p, at(...(go && !go.rise ? go.to : s.to))) });
     if (e.motion) Object.assign(e.motion, { speed: go ? go.speed : 0, vx: 0, vz: 0 });
-    delete e.route;
+    // A walk that began before the work has an end here. Its direction is no push of the stick (#235: the child stood up again).
+    if (e.route) { delete e.route; delete e.intent; }
     delete e.hidden;
     if (s.sit && !go && !s.eats) e.sits = { seat: SEAT };
     else delete e.sits;

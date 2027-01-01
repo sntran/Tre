@@ -1,6 +1,7 @@
 // The story of Lang Liêu (#224, #225; docs/BANHCHUNG.md, "Part 2"): the people, where they stand, the steps, and the
 // talks. The texts are in i18n/. No DOM.
 import { COURT, FEAST_PLACES, DISHES } from './host.js';
+import { PLANT, BED } from './seed.js';
 
 export const LAND = 'van-lang'; // the region of the story (data/world/regions.json)
 export const WAIT_DAYS = 3; // the drum comes in the morning of this plan of the days (src/core/daywork.js)
@@ -44,6 +45,9 @@ export const PEOPLE = Object.freeze({
   grandma: { talk: [
     { when: { flags: ['lang.back'], notFlags: ['lang.given'] }, dialogue: 'grandma.lang.back' },
     { when: { flags: ['lang.given'], notFlags: ['lang.seed'] }, dialogue: 'grandma.lang.sow' },
+    { when: { flags: ['lang.short'], notFlags: ['lang.end'] }, dialogue: 'grandma.lang.short' },
+    { when: { flags: ['lang.night'], notFlags: ['lang.end'] }, dialogue: 'grandma.lang.morning' },
+    { when: { flags: ['lang.eve'], notFlags: ['lang.end'] }, dialogue: 'grandma.lang.night' },
     { when: { flags: ['lang.seed'], notFlags: ['lang.end'] }, dialogue: 'grandma.lang.tet' },
   ] },
   // The guard at the gate of the king.
@@ -62,10 +66,8 @@ export const PLACES = Object.freeze([
 ]);
 
 // The things of the story on the land: { map, id, look, x, y, up (half blocks over the ground), facing, when }. The boat lies
-// on the water where the people of the boat stand, the dishes of the brothers stand before them, and the seedlings of
-// the seed rice stay in the paddy of bà.
+// on the water where the people of the boat stand, and the dishes of the brothers stand before them.
 const FLOAT = 1.2; // half blocks over the bed of the river, as each ferry
-export const PADDY = Object.freeze({ x: 13, y: 41.3 }); // in the paddy of bà, beside the dike
 export const THINGS = Object.freeze([
   { map: 'phu-dong', id: 'lang:boat', look: 'ferry', x: 74, y: 67.4, facing: Math.PI / 2, up: FLOAT, when: { flags: ['lang.guest'] } },
   { map: 'phu-dong', id: 'lang:bench', look: 'bamboo-bench', x: 73.4, y: 63.8, facing: 0, when: { flags: ['lang.guest'] } },
@@ -73,8 +75,8 @@ export const THINGS = Object.freeze([
   ...DISHES.map(([u, v, dish], i) => ({ map: 'nghia-linh', id: `lang:dish${i}`, look: `tet:tiec:${dish}`, ...yardAt(u, v), facing: Math.PI / 4, solid: 2.2, when: FEAST })),
   ...[-7.4, 7.4].map((u, i) => ({ map: 'nghia-linh', id: `lang:flag${i}`, look: 'tet:co-hoi', ...yardAt(u, -19.5), facing: Math.PI / 4, when: FEAST })),
   { map: 'nghia-linh', id: 'lang:drum', look: 'tet:trong-dong', ...yardAt(0, -20), facing: Math.PI / 4, when: FEAST },
-  { map: 'phu-dong', id: 'lang:paddy', look: 'tet:o-gieo', ...PADDY, facing: 0, when: { flags: ['lang.back'], notFlags: ['lang.seed'] } },
-  { map: 'phu-dong', id: 'lang:ma-non', look: 'tet:ma-non', ...PADDY, facing: 0, when: { flags: ['lang.seed'] } },
+  // The bed of the seed rice, until the child cuts it (src/stories/lang-lieu/seed.js).
+  { map: BED.frame, id: PLANT, look: 'tet:luong', x: BED.at[0], y: BED.at[1], facing: 0, up: 0.02, when: { flags: ['lang.back'], notFlags: ['lang.cut'] } },
 ]);
 
 export const QUESTS = Object.freeze([
@@ -92,8 +94,15 @@ export const QUESTS = Object.freeze([
   ] },
   { id: 'lang-tet', titleKey: 'quest.lang.title', when: { flags: ['lang.back'], away: false }, steps: [
     { id: 'seed', goalKey: 'quest.lang.seed', done: { flags: ['lang.given'] }, target: 'grandma', wait: 'lang.wait.seed' },
-    { id: 'sow', goalKey: 'quest.lang.sow', done: { flags: ['lang.seed'] }, targets: [{ entity: 'lang:paddy' }], wait: 'lang.wait.sow' },
-    { id: 'tet', goalKey: 'quest.lang.tet', done: { flags: ['lang.end'] }, target: 'grandma', wait: 'lang.wait.tet' },
+    { id: 'sow', goalKey: 'quest.lang.sow', done: { flags: ['lang.seed'] }, targets: [{ entity: PLANT }], wait: 'lang.wait.sow' },
+    // The three parts of Tết (#235): the evening, the night, and the morning.
+    { id: 'tet', goalKey: 'quest.lang.tet', done: { any: [{ flags: ['lang.eve'] }, { flags: ['lang.end'] }] }, target: 'grandma', wait: 'lang.wait.tet' },
+    { id: 'tet-night', goalKey: 'quest.lang.watch', done: { any: [{ flags: ['lang.night'] }, { flags: ['lang.end'] }] }, target: 'grandma', wait: 'lang.wait.watch' },
+    { id: 'tet-morning', goalKey: 'quest.lang.morning', done: { flags: ['lang.end'] }, target: 'grandma', wait: 'lang.wait.morning' },
+  ] },
+  // The seed rice is gold on the fifth morning.
+  { id: 'lang-rice-gold', titleKey: 'quest.lang.gold.title', beside: true, when: { flags: ['lang.gold'], notFlags: ['lang.cut'], away: false }, steps: [
+    { id: 'cut', goalKey: 'quest.lang.cut', done: { flags: ['lang.cut'] }, targets: [{ entity: PLANT }], wait: 'lang.wait.cut' },
   ] },
 ]);
 
@@ -133,6 +142,9 @@ export const DIALOGUES = Object.freeze([
   talk('grandma.lang.visit', line('grandma', 'dlg.lang.visit', { mood: 'happy' })),
   talk('grandma.lang.sow', line('grandma', 'dlg.lang.back.n2')),
   talk('grandma.lang.tet', line('grandma', 'dlg.lang.tet.n1', { mood: 'happy', effects: act('tet') })),
+  talk('grandma.lang.night', line('grandma', 'dlg.grandma.tet.call.1', { mood: 'happy', effects: act('tet') })),
+  talk('grandma.lang.morning', line('grandma', 'dlg.lang.tet.morning', { mood: 'happy', effects: act('tet') })),
+  talk('grandma.lang.short', line('grandma', 'dlg.lang.tet.short', { mood: 'happy', effects: act('tet') })),
   // The end of the practice link.
   talk('lang-lieu.practice.end', line('lang-lieu', 'dlg.lang-lieu.practice.end.n1', { choices: [{ textKey: 'dlg.lang-lieu.practice.stay', icon: 'star', effects: [{ open: 'practice-stay' }] }, { textKey: 'dlg.lang-lieu.practice.back', icon: 'back', effects: [{ open: 'practice-back' }] }] })),
   talk('guard.wait', line('king-guard', 'dlg.lang.guard')),

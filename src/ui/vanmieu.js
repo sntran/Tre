@@ -17,6 +17,7 @@ import { registerScene, registerModal } from './registry.js';
 import { h, img, button, wait } from './dom.js';
 import { t, tg } from './i18n.js';
 import { speak, whenQuiet } from './speak.js';
+import { openEnd } from './storyend.js';
 import { portrait } from './dialogue.js';
 import { portraitCanvas, heroLookOf } from './portraits.js';
 import { renderQuestion, feedbackLine, showAnswer } from './question.js';
@@ -251,7 +252,8 @@ function chapterEnd(ctx) {
     read();
   });
 }
-registerModal('chapter', (ctx) => chapterEnd(ctx));
+// The card, and then the page of the end of the first story, as each story has one (#235).
+registerModal('chapter', async (ctx) => { await chapterEnd(ctx); await openEnd(ctx, 'giong'); });
 
 function chooseCalling(ctx, change, ex, askKey = null) {
   const { profile, data } = ctx;

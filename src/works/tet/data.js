@@ -50,11 +50,17 @@ export const giftAt = (i) => GIFTS[i];
 export const RACK = Object.freeze([0, 2]); // the cakes hang in a row
 export const CAKE = Object.freeze([0, 0.6]);
 // The last picture: the child and the person stand in front of all the others.
-// Free play: the squares of the lò cò on the mat, and the two guests who play (places in MORNING).
-export const COURT = Object.freeze([-4, -2, 0, 2, 4].map((u) => Object.freeze([u, -0.6])));
+// Free play: the two guests who call to the lò cò (places in MORNING).
 export const PLAYERS = Object.freeze([6, 7]);
 export const PAIR = Object.freeze({ child: [-2.6, 6.4], other: [2.6, 6.4], cake: [0, 8.2], look: [0, 16] });
 export const BROOM = Object.freeze([-9, -4]); // the yard is clean before the guests of the evening come
+// The evening of a story (#235): the mat with the leaves and the rice, and where the three are.
+export const TEACH = Object.freeze({
+  mat: { at: [0, 4.6], size: [16, 11] }, child: [-4.8, 2.4], host: [4.8, 2.4], nghe: [-7, 8],
+  things: [['leaves', 'tet:la-pile:6', -2.6, 6.8], ['frame', 'tet:khung:4:0', 2.6, 6.4]],
+});
+export const COME = 2.6; // seconds of the way of one more guest to the mat
+export const DAWN_END = 12; // before this hour of the clock a part is in a morning
 export const LAMPS = Object.freeze([[-8.4, 8.6], [8.4, 8.6]]);
 // The lamps of the village on the nights of Tết: cells of the frame of the village, by the houses.
 export const NIGHT_LAMPS = Object.freeze([[8.5, 25.5], [13, 26], [7.5, 31], [14.5, 31.5]]);
@@ -67,6 +73,8 @@ export const LINES = Object.freeze({
   thing: Object.fromEntries(MORNING.map((g) => [g.id, `tet.gift.${g.id.replace('npc:', '')}`])),
   who: 'tet.last.ask', help: 'tet.last.help', tetLong: 'tet.day.long',
   free: 'tet.day.free', play: 'tet.day.play',
+  // The end of a story in the yard (#235).
+  teach: 'tet.story.teach', learn: 'tet.story.learn', both: 'tet.story.both', again: 'tet.story.again', eat: 'tet.story.eat', year: 'tet.story.year', day: 'tet.story.day',
   parents: 'tet.last.parents', // bà, while the card for the parents shows
   thanks: Object.fromEntries([PERSON, NGHE, ...MORNING.map((g) => g.id)].map((id) => [id, `tet.last.${id.replace(/^(npc|friend):/, '')}`])),
 });

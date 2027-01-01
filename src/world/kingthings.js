@@ -6,6 +6,24 @@ import { still, box, slab, bar } from './thingparts.js';
 const round = (r, n = 12) => Array.from({ length: n }, (_, i) => { const a = (Math.PI * 2 * i) / n; return [Math.cos(a) * r, Math.sin(a) * r]; });
 const plate = (color = 'wood') => [box('plate', -1.15, 1.15, 0, 0.16, -0.9, 0.9, color), box('plateB', -0.9, 0.9, 0, 0.16, -1.15, 1.15, color)];
 
+// The bed of the seed rice: mud that stands over the water of the paddy, so that the grains are seen, and three furrows along x.
+export const BED_TOP = 1.6; // half blocks over the ground of the paddy
+const BED = () => [box('mud', -2.95, 2.95, 0, BED_TOP, -2.95, 2.95, 'wood'), ...[-1.9, 0, 1.9].map((z, i) => box(`row${i}`, -2.8, 2.8, BED_TOP - 0.06, BED_TOP + 0.02, z - 0.5, z + 0.5, 'ochre'))];
+// A clump of rice after so many mornings: its height, its blades, and the ears of the last two.
+const TALL = [0, 0.55, 1.1, 1.7, 2.2, 2.3];
+function clump(n, x = 0, z = 0, name = 'k', y = 0) {
+  const h = TALL[n];
+  return [[-0.55, 0.16], [-0.18, -0.2], [0.2, 0.18], [0.56, -0.12]].flatMap(([dx, dz], i) => {
+    const t = h * (i % 2 ? 1 : 0.86);
+    const w = n < 3 ? 0.09 : 0.13;
+    const out = [box(`${name}b${i}`, x + dx - w, x + dx + w, y, y + t, z + dz - w, z + dz + w, n === GOLD ? 'yellowPale' : n === 1 ? 'greenPale' : i % 2 ? 'green' : 'greenPale')];
+    // The ears hang: still green on the fourth morning, and gold on the fifth.
+    if (n >= 4) out.push(box(`${name}e${i}`, x + dx - 0.1, x + dx + 0.5, y + t - 0.55, y + t - 0.05, z + dz - 0.17, z + dz + 0.17, n === GOLD ? 'gold' : 'greenPale'));
+    return out;
+  });
+}
+const GOLD = 5;
+
 export const KING_THINGS = {
   // ---------------------------------------------------------------- The dream
   // The mat of the dream: light straw with a wide red edge, and no lines.
@@ -114,10 +132,27 @@ export const KING_THINGS = {
   'trong-dong': () => still([box('leg0', -2.4, -1.8, 0, 6.4, -0.3, 0.3, 'wood'), box('leg1', 1.8, 2.4, 0, 6.4, -0.3, 0.3, 'wood'), box('bar', -2.8, 2.8, 6.4, 7, -0.35, 0.35, 'vermilion'),
     box('body', -1.7, 1.7, 2.6, 6, -0.9, 0.7, 'ochre'), box('side', -2, 2, 3.2, 5.4, -0.9, 0.6, 'ochre'), box('ring', -1.4, 1.4, 2.9, 5.7, 0.7, 0.76, 'yellow'), box('ringIn', -1.15, 1.15, 3.15, 5.45, 0.76, 0.82, 'ochre'), box('sun', -0.4, 0.4, 3.9, 4.7, 0.82, 0.92, 'yellow'),
     ...[[-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8], [-0.62, -0.62], [0.62, -0.62], [-0.62, 0.62], [0.62, 0.62]].map(([x, y], i) => box(`ray${i}`, x - 0.16, x + 0.16, 4.3 + y - 0.16, 4.3 + y + 0.16, 0.82, 0.9, 'yellow'))], 7),
-  // The wet place for the seed rice, with four small sticks around it.
-  'o-gieo': () => still([box('mud', -1.7, 1.7, 0, 0.16, -1.4, 1.4, 'wood'), box('wet', -1.4, 1.4, 0.16, 0.2, -1.1, 1.1, 'indigoPale'), ...[[-1.7, -1.4], [1.7, -1.4], [-1.7, 1.4], [1.7, 1.4]].map(([x, z], i) => box(`p${i}`, x - 0.12, x + 0.12, 0, 1.3, z - 0.12, z + 0.12, i % 2 ? 'vermilion' : 'yellow'))], 1.4),
-  // The seedlings of the seed rice.
-  'ma-non': () => still([-1.2, -0.4, 0.4, 1.2].flatMap((x, i) => [-0.9, 0, 0.9].map((z, k) => box(`s${i}${k}`, x - 0.09, x + 0.09, 0, 0.7 + ((i + k) % 3) * 0.12, z - 0.09, z + 0.09, (i + k) % 2 ? 'greenPale' : 'green'))), 1),
+  // The red paper of Tết with its luck money (lì xì), upright: a gold edge and a gold coin with a square hole.
+  'li-xi': () => still([box('paper', -0.62, 0.62, 0, 1.7, -0.07, 0.07, 'vermilion'), box('flap', -0.62, 0.62, 1.25, 1.7, 0.07, 0.11, 'vermilionPale'), box('edge', -0.62, 0.62, 1.18, 1.26, 0.07, 0.13, 'gold'),
+    ...[[0.34, 0.2], [0.2, 0.34]].map(([x, y], i) => box(`coin${i}`, -x, x, 0.68 - y, 0.68 + y, 0.07, 0.12, 'gold')), box('hole', -0.1, 0.1, 0.58, 0.78, 0.12, 0.14, 'vermilion')], 1.7),
+
+  // ---------------------------------------------------------------- The seed rice in the paddy of bà (#235)
+  // A bed of mud with three furrows in the wet field.
+  luong: () => still(BED()),
+  // Some grains of seed rice.
+  'hat-giong': () => still([[-0.5, 0.1], [-0.15, -0.16], [0.18, 0.14], [0.5, -0.06], [0, 0.02]].map(([x, z], i) => box(`g${i}`, x - 0.13, x + 0.13, 0, 0.16, z - 0.08, z + 0.08, i % 2 ? 'yellow' : 'yellowPale')), 0.2),
+  // The rice of one place of a furrow, so tall after so many mornings (1 to 5), and all of it in the bed.
+  khom: (n = 1) => still(clump(Number(n)), TALL[Number(n)] + 0.3),
+  lua: (n = 0) => {
+    const k = Number(n);
+    const places = [-1.9, 0, 1.9].flatMap((z) => [-2, 0, 2].map((x) => [x, z]));
+    return still([...BED(), ...places.flatMap(([x, z], i) => (k ? clump(k, x, z, `p${i}`, BED_TOP) : [-0.4, 0.05, 0.45].map((d, j) => box(`g${i}${j}`, x + d - 0.13, x + d + 0.13, BED_TOP, BED_TOP + 0.16, z - 0.08 + (j % 2) * 0.1, z + 0.08 + (j % 2) * 0.1, j % 2 ? 'yellow' : 'yellowPale'))))], BED_TOP + 0.2 + TALL[k]);
+  },
+  // Rice that is cut: n hands of it, tied with straw.
+  'bo-lua': (n = 1) => {
+    const r = 0.22 + Number(n) * 0.14;
+    return still([box('straw', -1.5, 0.7, 0, r * 1.6, -r, r, 'yellowPale'), box('tie', -0.55, -0.3, -0.02, r * 1.6 + 0.05, -r - 0.05, r + 0.05, 'wood'), box('ears', 0.6, 1.7, 0.02, r * 1.7, -r - 0.14, r + 0.14, 'gold'), box('top', 1.1, 1.95, 0, r, -r * 0.7, r * 0.7, 'yellow')], r * 2);
+  },
   // The bamboo of the title: n sections of the height h, and the shoot at its top.
   tre: (n = 1, h = 3) => {
     const [all, H] = [Number(n), Number(h)];

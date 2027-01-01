@@ -78,7 +78,6 @@ export const THINGS = {
   'lang.noi.small.nghe': one(like(/nghe/)),
   'lang.first.boil': ids('banh-dau:pot'),
   'dlg.lang.court.lieu': ids('npc:hung-king'),
-  'lang.home.bamboo': ids('tet-ve:bamboo'),
   'share.start': ids('zone:loot'),
   'share.start.again': ids('zone:loot'),
   'share.mats': ids('mat:share-hero', 'mat:share-nghe', 'mat:share-giong'),
