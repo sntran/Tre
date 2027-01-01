@@ -51,7 +51,9 @@ export function wholeEra(plays, { mistakes = false } = {}) {
       assert.deepEqual([...wrong], [], 'each thing that the child is asked to touch takes the finger');
       assert.deepEqual([...unshown], [], 'each thing that a line names is on the screen');
       assert.deepEqual([...touches].filter(([, why]) => why), [], 'one touch on what a line asks for goes on');
-      assert.ok(touches.size >= 4, `the lines that ask for a touch: ${[...touches.keys()].join(', ')}`);
+      // The boxes that ask for a touch in each play. The other lines of this kind are callouts beside the work now (#241: at most
+      // five boxes before the first act), so the box does not hold the child.
+      for (const key of ['dlg.grandma.intro.nghe', 'dlg.grandma.intro.go', 'calling.row']) assert.ok(touches.has(key), `${key}: the lines that ask for a touch: ${[...touches.keys()].join(', ')}`);
       assert.deepEqual([...nopes], [], 'no press gives the sound of a mistake');
       assert.deepEqual([...far], [], 'the view of a raid shows the raid');
       // The law of the hands (#206), for the child who makes no mistake.

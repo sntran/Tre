@@ -9639,7 +9639,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         emit({ type: 'actGlow' });
         return;
       }
-      if (thing?.item) tapThing(thing, target.along ?? null);
+      if (thing?.item) {
+        // A press that waits for the end of a walk stays when the child touches a thing of the same work (#241: the press
+        // during the example of the teacher was lost at the next touch on a stick).
+        const p = pendingPress;
+        const work = walking() && p?.key ? getEntity(state, String(p.key).split('|')[1])?.zone?.task : null;
+        tapThing(thing, target.along ?? null);
+        if (work && work === thing.item.task && walking()) pendingPress = p;
+      }
       return;
     }
     // The mat of a work (src/works): a touch chooses its things.
