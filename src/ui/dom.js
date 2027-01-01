@@ -1,5 +1,20 @@
 // Small helpers to build the DOM.
 import { FRAC_BAR } from '../core/i18n.js';
+import { createPresses } from '../core/presses.js';
+
+// The one guard of all buttons (#237, src/core/presses.js). It hears each touch and each click before all others. A click of
+// a key or of the code (detail 0) is no touch, and it goes on.
+const presses = createPresses();
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', (e) => presses.touch(e.target, e.timeStamp), true);
+  window.addEventListener('click', (e) => {
+    if (!e.detail || presses.counts(e.target.closest?.('button') ?? e.target)) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+}
+// The element shows a new question or a new line: a touch counts on it only when the child has seen it.
+export const showsNew = (el) => presses.shows(el, performance.now());
 
 // Put a text into an element. A fraction as figures ("1⁄3", FRAC_BAR) shows one number over the other
 // (#209); the text has no other mark.
@@ -26,6 +41,7 @@ export function putText(el, text) {
 // h('div', { class: 'x', onclick: fn }, [children...])
 export function h(tag, attrs = {}, children = []) {
   const el = document.createElement(tag);
+  if (tag === 'button') showsNew(el);
   for (const [k, v] of Object.entries(attrs ?? {})) {
     if (v === null || v === undefined || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);

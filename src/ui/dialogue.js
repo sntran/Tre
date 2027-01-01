@@ -2,7 +2,7 @@
 // of the speaker, the voice, and the choices.
 import { createDialogue } from '../core/dialogue.js';
 import { applyEffects, conditionState } from '../core/game.js';
-import { h, img, button, putText, shownText } from './dom.js';
+import { h, img, button, putText, shownText, showsNew } from './dom.js';
 import { t, tg, lang, regionalWords, tOther, otherLang, wordsNow } from './i18n.js';
 import { speak, speakText, stop, speakOther } from './speak.js';
 import { voiceOf, spokenOf } from '../core/voices.js';
@@ -192,21 +192,13 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
   const box = h('div', { class: 'dialogue', role: 'dialog', 'aria-live': 'polite' });
   layer.append(box);
   ctx.ui.append(layer);
-  // The tap that opened the box (or a line) can also send a click to the box, and that click can
-  // come late (a long press, a slow phone). A click goes on only when its finger went down on the
-  // box after the line showed, and not in the first moment (#42: the tap of the big button that
-  // opened a talk also closed it, before the child could read it). The box is made one time and
-  // shows many lines, so both go again with each line.
+  // The box is made one time and shows many lines, so each line is new for the guard of the touches (src/ui/dom.js, #237;
+  // #42: the tap of the big button that opened a talk also closed it, before the child could read it).
   let again = null; // the timer of the answers that the voice says one more time
-  let openedAt = performance.now();
-  let downOnLine = false;
   let faceEnd = null; // the end of the words about a face
-  const early = () => !downOnLine || performance.now() - openedAt < 400;
-  layer.addEventListener('pointerdown', () => { downOnLine = true; }, true);
 
   function show(line) {
-    openedAt = performance.now();
-    downOnLine = false;
+    showsNew(box);
     box.replaceChildren();
     layer.querySelector('.talk-calling')?.remove();
     layer.querySelector('.talk-faces')?.remove();
@@ -258,9 +250,9 @@ export function createDialogueBox(ctx, { next, choose, voice: say = null }) {
       choices.forEach((key, i) => list.append(button(tg(key, params), () => choose(i), { cls: 'btn choice', icon: line.choiceIcons?.[i] ? `ui/${line.choiceIcons[i]}` : null })));
       body.append(list);
     } else {
-      tools.append(button(null, () => { if (!early()) next(); }, { cls: 'icon-btn next', icon: 'ui/back', aria: t('ui.next') }));
+      tools.append(button(null, () => next(), { cls: 'icon-btn next', icon: 'ui/back', aria: t('ui.next') }));
       box.onclick = (e) => {
-        if (e.target.closest('button') || early() || selecting()) return;
+        if (e.target.closest('button') || selecting()) return;
         next();
       };
     }
@@ -346,10 +338,8 @@ export function say(ctx, textKey, params = {}, speaker = 'narrator') {
       speaker && speaker !== 'narrator' ? h('div', { class: 'speaker', text: speakerName(ctx, speaker) }) : null,
       h('p', { class: speaker === 'narrator' ? 'line narrator' : 'line', text: tg(textKey, all) }),
     ]));
-    const openedAt = performance.now();
+    showsNew(box);
     const close = () => {
-      // The tap that opened the box can also send a click to the box. Ignore that click.
-      if (performance.now() - openedAt < 400) return;
       stop();
       leave(layer);
       resolve();
