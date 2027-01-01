@@ -8,7 +8,9 @@
 // walks to each pot that waits to be made whole, and sets a new one.
 export const WRITES = ['schedule', 'steer', 'position', 'hidden', 'act', 'carry', 'broken', 'events'];
 
-import { query } from '../state.js';
+import { query, getEntity } from '../state.js';
+import { faceOf } from '../move.js';
+import { turnToward } from './react.js';
 import { DAY_MINUTES } from '../clock.js';
 
 // Half blocks from the wall of a raid that goes on: the area of the raid, where no sleeper snores.
@@ -41,6 +43,9 @@ export function giveBack(e, scene) {
 }
 
 export const CLIMB_SECONDS = 2.5;
+const TURN = 5; // radians a second
+const WAITS = 12; // ticks: the session says again and again that the star is there (starPeopleWait)
+const waitsFor = (e, world) => { const d = (world.tick ?? 0) - (e.schedule.waits ?? -Infinity); return d >= 0 && d <= WAITS; };
 
 // The step of a plan at an hour: the last step that started before the hour (the plan wraps
 // around midnight).
@@ -99,6 +104,13 @@ export function schedule(world, dt, rng, env) {
     // A sleeper snores now and then, but not near a raid that goes on (#121: a girl of grade 1
     // heard the snore as a clue of the raid).
     if (e.act === 'sleep' && rng.next() < dt / 4 && !nearRaid(world, e.position)) world.events.push({ type: 'snore', id: e.id, sound: 'snore' });
+    // The star is on this person and the child is near (#237): they stand still and turn to the child.
+    if (waitsFor(e, world) && at !== 'gone' && !e.hidden && !sc.hold && !(sc.climb > 0) && !(sc.down > 0)) {
+      goTo(e, null, env);
+      const h = getEntity(world, 'hero')?.position;
+      if (h && !((e.motion?.speed ?? 0) > 0.5)) e.position.facing = turnToward(e.position.facing ?? 0, faceOf(h.x - e.position.x, h.z - e.position.z), dt * TURN);
+      continue;
+    }
     // In and out of the house.
     if (at === 'home') {
       if (e.hidden) continue;

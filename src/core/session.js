@@ -9134,6 +9134,17 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   }
   // The things that a help made glow (#85): they glow until the child takes one, also during a walk.
   let glowing = [];
+  // A person with a star waits (#237: "Bà walks away! I press talk and she says nothing."): while the child is near, this
+  // person stands still and turns to the child (src/core/world/systems/schedule.js). Each star of a person, also one of the day.
+  const STAR_WAIT = 16; // half blocks: eight cells
+  function starPeopleWait() {
+    if (state.tick % 8 || raidOn() || practice || restNow()) return;
+    const step = goalOfNow(data, cond())?.step;
+    for (const tg of step ? [{ npc: step.target }, ...(step.targets ?? [])] : []) {
+      const e = !tg.unless || !profile.flags[tg.unless] ? getEntity(state, tg.npc ? `npc:${tg.npc}` : tg.entity ?? '') : null;
+      if (e?.schedule && !e.hidden && e.position && distHb(e.position, hero().position) < STAR_WAIT) e.schedule.waits = state.tick;
+    }
+  }
   function updateCue() {
     // The glow of a riddle ends with the riddle, or when the hero goes away from it.
     if (glowing.some((id) => String(id).startsWith('pz:')) && !puzzles.here()) glowing = [];
@@ -11046,6 +11057,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
     }
     beginStarWork();
+    starPeopleWait();
     mentoring.tick();
     stepEnough();
     stepFull();
