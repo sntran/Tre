@@ -257,8 +257,10 @@ export async function playFaces(grade, { seed = 7, log = null, from = [[8, 6], [
     s.command({ type: 'tap', target: { person: p.entity } });
     run(0.6);
     if (h.route && s.action()?.act?.startsWith('ride')) found.push(`${grade || 'K'}: ${p.entity}${ride ? ', on Nghé' : ''}: the button is ${s.action().act} during the walk`);
-    run(40, () => !h.route);
-    run(1);
+    // The child follows a person who walks on (meetPerson): the walk is over when no new leg starts (#236: the healer was on
+    // the way to the well).
+    let still = 0;
+    run(40, () => { still = h.route ? 0 : still + 1; return still * STEP >= 1; });
     const a = s.action();
     if (!a || a.target !== p.entity) found.push(`${grade || 'K'}: ${p.entity}${ride ? ', on Nghé' : ''}: the walk ends with ${a ? `${a.act} ${a.target}` : 'no act'}, ${Math.hypot(e.position.x - h.position.x, e.position.z - h.position.z).toFixed(1)} half blocks away`);
   }
