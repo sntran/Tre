@@ -8151,12 +8151,12 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // While the smith shows the quench on his own piece, the iron is his.
         // No dip of a bent bar, and none while it goes back into the fire (#188: each press bent the
         // cold bar again, three times in a row).
-        const iron = tz?.zone.heat !== null && tz?.zone.heat !== undefined && !tz.zone.bent && !tz.zone.demo && !tz.zone.reheat ? getEntity(state, tz.zone.iron ?? 'iron:smith') : null;
+        const iron = hotIron(tz);
         if (iron) add({ act: 'quench', icon: 'water', target: iron.id, at: tz.zone.anvil, rank: 0, work: true, run: () => work(id, 'quench') }, REACH + 3);
         // The fair test of grade 5 (#102): a press puts a piece into the water, and a tap on the
         // rack puts a piece in the air.
         const test = tz?.zone.test;
-        const piece = test && test.check == null ? ['iron:smith', 'iron:smith-b'].find((x) => !test.tries.some((q) => q.id === x)) : null;
+        const piece = testIron(tz);
         if (piece) {
           add({ act: 'quench', icon: 'water', target: piece, at: tz.zone.anvil, rank: 0, work: true, run: () => work(id, 'quench') }, REACH + 3);
           if (chosen?.id === 'rack:smith') add({ act: 'rack', icon: 'rack', target: 'rack:smith', at: tz.zone.rack, rank: -1, work: true, run: () => work(id, 'rack') }, REACH + 3);
@@ -9229,7 +9229,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     if (a && p.key) {
       const same = candidates().find((c) => matches(c, p.key));
       const task = keyTask(p.key);
-      const work = !same && task && !WORKLESS.has(a.act) && !a.go && taskOfCandidate(a) === task ? a : null;
+      const work = !same && !p.only && task && !WORKLESS.has(a.act) && !a.go && taskOfCandidate(a) === task ? a : null;
       const next = same ?? work;
       if (next) {
         p.n -= 1;
@@ -9473,9 +9473,68 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const at = target.ground ?? (() => { const p = getEntity(state, target.person ?? target.thing ?? target.pet ?? target.sleeper ?? target.animal ?? '')?.position; return p ? { x: p.x / 2, y: p.z / 2 } : null; })();
     if (at) emit({ type: 'tapfx', x: at.x, y: at.y, h: groundY(at.x, at.y) });
   }
+  // The iron that can go into the water now: the glowing bar, or the next bar of the fair test of grade 5 (#102).
+  const hotIron = (tz) => (tz?.zone.heat !== null && tz?.zone.heat !== undefined && !tz.zone.bent && !tz.zone.demo && !tz.zone.reheat ? getEntity(state, tz.zone.iron ?? 'iron:smith') : null);
+  const testIron = (tz) => (tz?.zone.test && tz.zone.test.check == null ? ['iron:smith', 'iron:smith-b'].find((x) => !tz.zone.test.tries.some((q) => q.id === x)) ?? null : null);
+  // A pull that is an act (#241) does what a touch on the thing and a press do: the child walks there, and the act comes.
+  function touchAndPress(target, key) {
+    tap(target);
+    // only: no other act of this work comes in its place (a pull of the chalk never cuts).
+    pendingPress = { key, only: true, task: null, t: null, n: 1, id: btn?.id ?? null, from: { x: hero().position.x, z: hero().position.z } };
+  }
+  const PULL_IS_TOUCH = new Set(['culm', 'bellows', 'stem']);
+  const PULL_NEAR = 2.5; // half blocks: a finger lets go this near the place of an act
+  const nearRect = (r, p, pad = PULL_NEAR) => p.x >= r.x0 - pad && p.x <= r.x1 + pad && p.z >= r.z0 - pad && p.z <= r.z1 + pad;
+  const inMiddle = (r) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
+  function pullAct(id) {
+    const e = getEntity(state, id);
+    if (!e || works.sits()) return null;
+    if (e.item?.kind === 'trap') {
+      const raid = raidOn() && e.item.zone === 'raid-traps' ? raidEnt()?.raid : null;
+      if (!raid || raid.result || !zoneOf('raid-traps')?.zone.items.includes(id)) return null;
+      return { near: (p) => Boolean(roadPoint(state, p)), at: null, run(p) {
+        acted();
+        deed();
+        worldCommand(state, { type: 'pick', id: 'hero', item: id, pull: true });
+        tapRaidRoad({ x: p.x / 2, y: p.z / 2 });
+        putTrapAt(roadPoint(state, p));
+      } };
+    }
+    if (raidOn()) return null;
+    if (e.item?.kind === 'iron') {
+      const who = ['smith', 'horse'].find((w) => { const tz = openTask(`trial-${w}`) ? trialZone(w) : null; return tz && (hotIron(tz)?.id === id || testIron(tz) === id); });
+      const trough = who ? getEntity(state, 'trough:smith') ?? getEntity(state, 'trough:horse') : null;
+      const r = trough?.solid?.rect;
+      return r ? { near: (p) => nearRect(r, p), at: inMiddle(r), run: () => touchAndPress({ thing: id }, `quench|${id}`) } : null;
+    }
+    if (e.item?.kind === 'boat' && boatReady()) {
+      const from = { ...e.position };
+      return { near: (p) => distHb(from, p) >= PULL_NEAR, at: null, run: () => touchAndPress({ thing: id }, `send|${id}`) };
+    }
+    if (id === CHALK && openTask('trial-woodcutter')) {
+      const stem = getEntity(state, 'stem:woodcutter');
+      const wood = trialZone('woodcutter')?.zone;
+      if (!stem || stem.hidden || !wood || wood.cut || wood.demo) return null;
+      const r = { x0: stem.position.x, x1: stem.position.x + stem.item.size, z0: stem.position.z, z1: stem.position.z };
+      return { near: (p) => nearRect(r, p), at: inMiddle(r), run(p) {
+        const along = Math.max(1, Math.min(stem.item.size - 1, Math.round(p.x - stem.position.x)));
+        // A pull to a mark that is there takes it off, as a touch does.
+        if (wood.marks.includes(along)) tap({ thing: stem.id, along });
+        else touchAndPress({ thing: stem.id, along }, `mark|${stem.id}`);
+      } };
+    }
+    if (id === ROPE && openTask('trial-scholar')) {
+      const mat = zoneOf('mat')?.zone;
+      if (!mat?.items.length || !mat.rect || trialZone('scholar')?.zone.spring || trialZone('scholar')?.zone.plan?.form === 'groups') return null;
+      return { near: (p) => nearRect(mat.rect, p, 1), at: inMiddle(mat.rect), run: () => touchAndPress({ person: 'npc:teacher' }, 'tie|npc:teacher') };
+    }
+    return null;
+  }
+  const CHALK = 'tool:woodcutter:chalk';
+  const ROPE = 'band:scholar';
   // A finger pulls a thing of the open world to its place (#241, src/core/handpull.js).
   const handPull = createHandPull({
-    state: () => state, hero, sign: touchSign,
+    state: () => state, hero, sign: touchSign, act: pullAct,
     open: (task) => !raidOn() && !works.sits() && Boolean(task) && workOpen(task),
     put(item, z, at) {
       acted();
@@ -11474,7 +11533,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The finger let go of a thing that it pulled, or it pulled what is not for the hands (#241).
     else if (type === 'pull') {
       tapTick = state.tick;
+      // A thing of an open work that stays at its place (the bellows, the standing bamboo): the pull is a touch on it.
+      const fixed = getEntity(state, cmd.target?.thing)?.item;
       if (cmd.thing) handPull.drop(cmd.thing, cmd.at ?? null);
+      else if (fixed && PULL_IS_TOUCH.has(fixed.kind) && !works.sits() && openTask(fixed.task)) tap(cmd.target);
       else touchSign(cmd.target ?? {});
     }
     else if (type === 'hands') press(cmd.id ?? null);
@@ -11556,6 +11618,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     matNumbers: () => matNumbers(state),
     canPull: (id) => !screen && !busy && handPull.can(id),
     pullTo: (id, p) => (p ? handPull.move(id, p) : handPull.back()),
+    // The tools that are no things of a heap, but that the hand can pull now (the chalk, the straw rope); and where the act of a pull is.
+    pullTools: () => (screen || busy ? [] : [CHALK, ROPE].filter((id) => handPull.can(id)).map((id) => getEntity(state, id))),
+    pullPlace: (id) => handPull.place(id),
     pullTakers: (id) => handPull.takers(id).map((z) => ({ id: z.id, at: { ...nearestPoint(z, hero().position) }, rect: z.zone.rect ?? null, x: z.position.x, y: z.position.y, z: z.position.z })),
     workTargets: () => (screen || holding() ? [] : works.targets().map(withBody)),
     // What can take the thing that the finger pulls, and the place of a work at a point (for the tests).

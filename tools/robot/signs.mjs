@@ -141,6 +141,13 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
       if (until?.()) return;
     }
   };
+  // The law of the touch goes on also when the work is over in the middle of it: with no step, no touch can answer.
+  const runOn = (sec, until = null) => {
+    for (let i = 0; i < sec / STEP; i++) {
+      step();
+      if (until?.()) return;
+    }
+  };
   const targetOf = (id) => {
     const e = getEntity(s.state, id);
     if (!e || e.hidden) return null;
@@ -182,7 +189,7 @@ export async function playSigns(work, grade, { seed = 7, minutes = 20, log = nul
     const pick = !touch && quiet >= 5 && fresh.every((x) => x.startsWith('pstake:')) ? fresh[seed % Math.max(1, fresh.length)] : undefined;
     const id = touch ? fresh[0] : pick;
     // The law of the touch (tools/robot/touch.mjs) touches the things of the work from strange places first.
-    if (probe?.({ s, circle: () => circle, heard, targetOf, run, isFor, say })) continue;
+    if (probe?.({ s, circle: () => circle, heard, targetOf, run: runOn, isFor, say })) continue;
     if (id) {
       touched = id;
       touchedAt = s.state.tick;

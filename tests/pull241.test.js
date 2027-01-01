@@ -75,3 +75,71 @@ test('a finger that lets go beside each place brings the thing back, with a smal
   session.step();
   assert.ok(events.some((e) => e.type === 'tapfx') && !E('hero').route);
 });
+
+// A thing that does an act where the finger lets go: the state changes only when the thing was at the true place of that act.
+const until = (session, seconds, done) => { for (let t = 0; t < seconds && !done(); t += STEP) session.step(); return done(); };
+
+test('the hot iron goes into the water by a pull to the trough, and not by a pull to the road', async () => {
+  const { E, wait, pull, events, session } = await open('trial-smith', 'smith.quench.show', 1);
+  until(session, 20, () => session.canPull('iron:smith'));
+  wait(4.5);
+  const r = E('trough:smith').solid.rect;
+  const was = { ...E('iron:smith').position };
+  events.length = 0;
+  pull('iron:smith', { x: was.x, z: was.z + 12 });
+  assert.deepEqual(E('iron:smith').position, was);
+  wait(0.4); // the bar stays bright for some seconds only
+  assert.ok(!events.some((e) => e.type === 'hiss'), 'no water, no hiss');
+  const at = session.pullPlace('iron:smith');
+  assert.ok(at.x > r.x0 && at.x < r.x1 && at.z > r.z0 && at.z < r.z1, 'the place of the act is the trough in the picture');
+  pull('iron:smith', at);
+  assert.ok(until(session, 10, () => events.some((e) => e.type === 'hiss')), 'the iron hisses');
+});
+
+test('the chalk makes its mark on the bamboo where the finger lets go', async () => {
+  const { E, pull, session } = await open('trial-woodcutter', 'mentor.woodcutter.first', 1);
+  const stem = E('stem:woodcutter');
+  const marks = () => E('zone:trial-woodcutter').zone.marks;
+  until(session, 20, () => session.canPull('tool:woodcutter:chalk'));
+  const was = { ...E('tool:woodcutter:chalk').position };
+  pull('tool:woodcutter:chalk', { x: was.x, z: was.z + 9 });
+  assert.deepEqual(marks(), []);
+  pull('tool:woodcutter:chalk', { x: stem.position.x + 3.1, z: stem.position.z + 0.5 });
+  assert.ok(until(session, 12, () => marks().length === 1), 'one mark');
+  assert.deepEqual(marks(), [3]);
+  assert.deepEqual(E('tool:woodcutter:chalk').position, was, 'the chalk lies at its place again');
+});
+
+test('the straw rope on the mat ties the sticks that lie there, and an empty mat has nothing to tie', async () => {
+  const { E, wait, pull, events, session } = await open('trial-scholar', 'mentor.first.you', 1);
+  const [heap, mat] = [E('zone:rods'), E('zone:mat')];
+  assert.ok(!session.canPull('band:scholar'));
+  while (mat.zone.items.length < 10) { pull(heap.zone.items.at(-1), middle(mat)); wait(0.3); }
+  pull('band:scholar', middle(mat));
+  assert.ok(until(session, 15, () => events.some((e) => e.type === 'snap' || e.type === 'bundle') || E('zone:trial-scholar').zone.tied > 0 || !mat.zone.items.length), 'the sticks are a bundle');
+});
+
+test('a trap follows the finger from the heap to the road, and a trap beside the road goes back', async () => {
+  let session = null;
+  const s0 = load('tests/stories/raid-soldiers-traps.json');
+  const k = s0.steps.findIndex((x) => /trap/.test(JSON.stringify(x.press ?? x.tap ?? x.pick ?? {})));
+  assert.ok(k > 0);
+  assert.deepEqual(await runHeadless({ ...s0, steps: s0.steps.slice(0, k) }, { onSession: (x) => { session = x; } }), []);
+  const E = (id) => getEntity(session.state, id);
+  until(session, 20, () => E('zone:raid-traps')?.zone.items.some((id) => session.canPull(id)));
+  const heap = E('zone:raid-traps').zone;
+  const road = E('zone:raid-road').zone;
+  const raid = session.state.entities.find((e) => e.raid).raid;
+  const post = raid.posts[1];
+  const at = { x: raid.wall.x + raid.dir.x * post.d, z: raid.wall.z + raid.dir.z * post.d };
+  const id = heap.items.at(-1);
+  const was = { ...E(id).position };
+  session.pullTo(id, { x: was.x + 1, y: was.y, z: was.z });
+  session.command({ type: 'pull', thing: id, at: { x: at.x + raid.dir.z * 30, z: at.z - raid.dir.x * 30 } });
+  session.step();
+  assert.deepEqual(E(id).position, was);
+  session.pullTo(id, { x: at.x, y: was.y, z: at.z });
+  session.command({ type: 'pull', thing: id, at });
+  assert.ok(until(session, 15, () => road.items.includes(id)), 'the trap is on the road');
+  assert.ok(Math.hypot(E(id).position.x - at.x, E(id).position.z - at.z) < 1.5, 'at the post of the finger');
+});

@@ -99,6 +99,17 @@ const inBox = (p, b, pad, padY = pad) => p.x >= b.x0 - pad && p.x <= b.x1 + pad 
 // and nor does a thing under another one (covered: the ring of straw under its pot).
 export const tappable = (e) => Boolean(e.item && e.position && !e.hidden && !e.item.inHands && !e.item.covered && !(e.item.set && !e.item.fixed));
 
+// A tool beside a work that the finger can pull (the chalk, the straw rope, #241): the id of the nearest one under the finger, or null.
+export function toolUnder(p, cam, tools) {
+  let best = null;
+  for (const e of tools) {
+    const a = cam.project(e.position.x / 2, e.position.y / 2, e.position.z / 2);
+    const d = Math.hypot(p.x - a.x, p.y - a.y);
+    if (d <= TAP_AREA / 2 + THING_PAD && (!best || d < best.d)) best = { d, id: e.id };
+  }
+  return best?.id ?? null;
+}
+
 // The thing under a screen point: the one whose middle line on the screen is nearest to the finger.
 // inside: the finger is on the body of the thing, not only on its margin and pad. along: the place along the
 // thing (half blocks), for a stem or a culm.

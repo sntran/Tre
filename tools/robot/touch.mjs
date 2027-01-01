@@ -164,12 +164,22 @@ export async function playTouches(work, grade, { seed = 7, minutes = 20, log = n
     // one, "later", because the law goes on with the next place.
     const talkOff = () => {
       for (let i = 0; i < 12 && ['say', 'dialogue'].includes(s.screen); i++) {
-        const n = heard.findLast((e) => e.type === 'open')?.choices?.length ?? 0;
-        s.command(n ? { type: 'choose', n: n - 1 } : { type: 'next' });
+        const open = heard.findLast((e) => e.type === 'open');
+        const n = open?.choices?.length ?? 0;
+        // At the end of a practice the last answer leaves the village, and the clock stands still: there the child stays.
+        s.command(n ? { type: 'choose', n: /\.practice\.end\./.test(open.textKey) ? 0 : n - 1 } : { type: 'next' });
         run(0.5);
       }
     };
-    for (const [name, at] of strangePlaces(s)) {
+    const spots = strangePlaces(s);
+    // A child of a folk game: in the game a touch is a jump, so the hero goes away first, and the game ends.
+    if (getEntity(s.state, id)?.folkChild) {
+      const away = [...spots.values()].sort((a, b) => Math.hypot(b.x - h.position.x, b.z - h.position.z) - Math.hypot(a.x - h.position.x, a.z - h.position.z))[0];
+      for (let i = 0; i < 6; i++) { run(0.5); talkOff(); }
+      Object.assign(h.position, away);
+      run(20, () => heard.slice(-20).some((e) => /\.leave$/.test(e.textKey ?? '')));
+    }
+    for (const [name, at] of spots) {
       if (only && !only.includes(name)) continue;
       for (const ride of nghe && !nghe.hidden && !h.hands?.holds && !h.riding ? [false, true] : [false]) {
         if (!wants().includes(id) || !canTouch(id)) return true; // the work went on

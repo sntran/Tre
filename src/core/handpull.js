@@ -9,13 +9,16 @@ import { canTakeWork, hasRoom } from './world/systems/work.js';
 export const DROP_PAD = 1.6; // half blocks: a finger lets go this near a place, and the place takes the thing
 const SELF = new Set(['heap', 'pile']); // the places where things come from
 
-// o: { state(), hero(), open(task) (is this work open now?), put(item, zone, at), walk(zone, at), sign(target) }
+// o: { state(), hero(), open(task) (is this work open now?), put(item, zone, at), sign(target), act(id) }
+// act(id): a thing that does an act where the finger lets go, and lies in no place: the hot iron at the trough, the chalk on the
+// bamboo, the rope on the mat, a trap on the road. Null, or { near(p) (is the finger at its place?), run(p), at }.
 export function createHandPull(o) {
   let held = null; // { id, from: its position before the pull }
   const zoneOf = (e) => (e.item.zone ? getEntity(o.state(), `zone:${e.item.zone}`) : null);
   const away = (z, p) => { const q = nearestPoint(z, p); return Math.hypot(q.x - p.x, q.z - p.z); };
   function can(id) {
     const e = getEntity(o.state(), id);
+    if (e?.position && !e.hidden && !e.item?.held && !o.hero().hands?.holds && !o.hero().fall && o.act(id)) return true;
     if (!e?.item || e.hidden || e.item.held || e.item.fixed || e.item.set || e.item.model || e.item.inHand || !e.position) return false;
     const h = o.hero();
     if (h.hands?.holds || h.fall || !o.open(e.item.task)) return false;
@@ -36,6 +39,7 @@ export function createHandPull(o) {
   return {
     can,
     takers,
+    place: (id) => o.act(id)?.at ?? null,
     back,
     get id() { return held?.id ?? null; },
     // The finger is over a point now ({ x, z }, half blocks; y: the top of the ground there).
@@ -46,7 +50,7 @@ export function createHandPull(o) {
         held = { id, from: { ...getEntity(o.state(), id).position } };
       }
       const e = getEntity(o.state(), id);
-      if (!e || e.item.held) { held = null; return false; }
+      if (!e || e.item?.held) { held = null; return false; }
       Object.assign(e.position, { x: p.x, z: p.z, y: (p.y ?? held.from.y) + 0.6 });
       return true;
     },
@@ -56,6 +60,12 @@ export function createHandPull(o) {
       back();
       const e = getEntity(o.state(), id);
       if (!p || !can(id)) return null;
+      const act = o.act(id);
+      if (act) {
+        if (act.near(p)) act.run(p);
+        else o.sign({ ground: { x: p.x / 2, y: p.z / 2 } });
+        return null;
+      }
       const own = zoneOf(e);
       const all = takers(id).map((z) => ({ z, d: away(z, p) })).filter((q) => q.d <= DROP_PAD);
       // In its own place the thing stays; where two places touch, the one under the finger wins, and a place to work before a heap.

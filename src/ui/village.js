@@ -34,7 +34,7 @@ import { createTapCount } from '../core/taps.js';
 import { extentOf, heightOf } from '../world/tetthings.js';
 import { veil } from '../world/dreamsky.js';
 import { heroLook, lookOfKey as lookFor, printFraming } from '../world/figures.js';
-import { tapTarget, matFinger, matPoint, fingerWay, dropOver, plotStakes, onBody, thingUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
+import { tapTarget, matFinger, matPoint, fingerWay, dropOver, plotStakes, onBody, thingUnder, toolUnder, askingChild, bodiesOf, raidUnder, animalOf } from '../world/hit.js';
 import { h, img, button, putText, shownText } from './dom.js';
 import { t, tn, setSpeech, lang, otherLang, setFractionTask } from './i18n.js';
 import { speechTable, speechWay } from '../core/speech.js';
@@ -858,7 +858,7 @@ export async function mountVillage(ctx, params = {}) {
     // A thing of the open world under the finger (#241): it follows the finger, also where the stick can start, but not on the round stick.
     const onStick = e.pointerType !== 'mouse' && Math.hypot(p.x - stickHome().x, p.y - stickHome().y) < STICK_R * 1.15;
     const under = onStick ? null : targetUnder(p);
-    const thing = under?.thing && session.canPull(under.thing) ? under.thing : null;
+    const thing = under?.thing && session.canPull(under.thing) ? under.thing : onStick ? null : toolUnder(p, view, session.pullTools());
     if (e.pointerType !== 'mouse' && inStickZone(p) && !thing) {
       Object.assign(stick, { active: true, id: e.pointerId, x: p.x, y: p.y, kx: 0, ky: 0, since: performance.now(), far: 0, az: view.angle, from: { ...hero().position }, way: 'n' });
       return;
