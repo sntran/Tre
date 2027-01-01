@@ -156,7 +156,8 @@ test('the action button knows the thing in the hands, and nothing when the hands
     },
   });
   assert.deepEqual(failures, []);
-  assert.ok(seen.some(([type, carry]) => type === 'pick' && carry === 'rod'), 'after a pick-up the button has the rod');
+  // The stick of the large mat of grade 1 (#241) is the large stick, in the hands too.
+  assert.ok(seen.some(([type, carry]) => type === 'pick' && carry === 'rod-big'), 'after a pick-up the button has the rod');
   assert.ok(seen.some(([type, carry]) => type === 'put' && carry === null), 'after a put-down the button has nothing');
   assert.equal(session.carried(), null);
 });

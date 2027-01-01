@@ -3645,7 +3645,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const sideOf = (p) => (p.x - mid.x) * cz - (p.z - mid.z) * cx;
     const along = (stand.x - mid.x) * cx + (stand.z - mid.z) * cz;
     if (along <= 0 || Math.abs(sideOf(stand)) >= half) return stand;
-    const h = hero()?.position;
+    // The large mat (#241): at the side of its heap, so that the arm comes to each stick from there, in each view.
+    const heap = zoneOf('rods');
+    const h = heap?.zone.over && r === zoneOf('mat')?.zone.rect ? nearestPoint(heap, mid) : hero()?.position;
     const k = Math.sign((h ? sideOf(h) : 0) || sideOf(stand)) || 1;
     // Never in a solid thing of the work (#241: after a turn of the view this place was in the heap of the rods, the hero
     // went to and fro before the heap without end, and no press came to the mat): then a little farther from the camera.
@@ -7704,6 +7706,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A standing culm: the hero stands at its side of the road (the clump is dense).
     else if (e?.item?.kind === 'culm') goTo(c.at, e.id, null, { x: c.at.x + 2, z: c.at.z });
     else if (e?.item?.kind === 'stem') goTo(c.at, e.id, Math.round(c.at.x - e.position.x), besideStem(e, c.at), { exact: true });
+    else if (zoneOf(e?.item?.zone)?.zone.over) goTo(c.at, e.id, null, standOf(zoneOf(e.item.zone)));
     else goTo(c.at, e?.id ?? c.target);
     // A press chose it, not a touch: the next step of the way may take its place (stepGuide).
     if (chosen) chosen.near = true;

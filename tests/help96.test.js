@@ -19,7 +19,9 @@ test('the teacher: with no rod, a wave says the heap; with a full mat, the count
   const put = (n) => ({ repeat: n, steps: [{ press: { item: 'rod' } }, { until: { event: 'put', timeout: 10 } }] });
   const { failures, lines } = await heard(s, [
     ...s.steps.slice(0, first), { wait: 1 },
-    { do: { type: 'wave' } }, { wait: 1 }, { do: { type: 'wave' } }, { until: { event: 'open', with: { textKey: 'mentor.show.scholar' }, timeout: 10 } },
+    // A wave in the first show waits for its end (#64), and two waves then get one answer: the second wave comes after it.
+    { do: { type: 'wave' } }, { until: { event: 'open', with: { textKey: 'mentor.tryFirst.con' }, timeout: 10 } }, { wait: 1 },
+    { do: { type: 'wave' } }, { until: { event: 'open', with: { textKey: 'mentor.show.scholar' }, timeout: 10 } },
     put(10), { wait: 1 },
     { do: { type: 'wave' } }, { until: { event: 'open', with: { textKey: 'mentor.scholar.tie' }, timeout: 10 } },
     { press: { entity: 'npc:teacher' } }, { until: { event: 'tie', timeout: 10 } },
