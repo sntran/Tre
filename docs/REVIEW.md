@@ -1652,3 +1652,52 @@ Lang Liêu speaks to the child as an older brother ("ta", "em"). The king says "
 | `lang.king.shout.2` | Hoan hô! | Hurrah! |
 
 For a check of history: the dishes of the brothers (a large fish with shells, a peacock, and a boar) are not from one source. The old book says only "sơn hào hải vị". The small drum on the mat has the form of a Đông Sơn drum; the real ones were mostly larger, and people beat them with a pole from above. "Hoan hô" is a newer word, as the other words of our stories.
+
+## Small things after the second story (#236)
+
+A touch on a face in a talk says who it is. Each person has a name or a work, and one thing that this person does.
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `raid.river.note` | Ngày xưa, người ta kể nhiều truyện về thuồng luồng ở dưới sông. | People told many old stories of the thuồng luồng in the rivers. |
+| `face.elder` | Cụ già làng. Cụ biết nhiều chuyện xưa. | The village elder. He knows many old stories. |
+| `face.grandma` | Bà của cháu. Bà nấu cơm, bà kể chuyện. | Your grandma. She cooks rice and tells stories. |
+| `face.mother` | Mẹ của Gióng. Mẹ thổi cơm cho Gióng ăn. | The mother of Gióng. She cooks rice for Gióng. |
+| `face.giong-boy` | Gióng. Bạn nằm trong nôi, chưa biết nói. | Gióng. He lies in the cradle and does not speak yet. |
+| `face.giong-hero` | Gióng. Bạn cưỡi ngựa sắt. | Gióng. He rides the iron horse. |
+| `face.messenger` | Sứ giả. Sứ giả mang lời của vua đi khắp nơi. | The messenger. He carries the words of the king to all places. |
+| `face.socson-elder` | Ông lão núi Sóc. Ông ở dưới chân núi. | The old man of Sóc Sơn. He lives at the foot of the mountain. |
+| `face.planter` | Cô đi cấy. Cô cấy mạ xuống ruộng. | The planter. She puts the rice seedlings into the field. |
+| `face.duck-girl` | Chị chăn vịt. Chị cho vịt ăn ở bờ ao. | The duck girl. She feeds the ducks at the pond. |
+| `face.fisher-uncle` | Chú đặt lờ. Chú bắt cá ở con suối. | The fisher uncle. He catches fish in the stream. |
+| `face.hamlet-head` | Bà trưởng xóm. Ai cần gì thì hỏi bà. | The head of the hamlet. People ask her when they need help. |
+| `face.loco-child` | Tí. Tí hay chơi lò cò. | Tí. Tí likes to play hopscotch. |
+| `face.rope-child` | Cò. Cò hay chơi nhảy dây. | Cò. Cò likes to jump rope. |
+| `face.dam-elder` | Ông giữ đập. Ông trông nước cho ruộng. | The elder of the dam. He keeps the water for the fields. |
+| `face.drummer` | Ông đánh trống. Trống đồng của ông ở sân đình. | The drummer. His bronze drum is in the yard of the village hall. |
+| `face.farmer` | Cô nông dân. Cô nuôi một đàn vịt. | The farmer. She keeps a flock of ducks. |
+| `face.carter` | Bác đánh xe. Xe của bác chở gạch. | The carter. His cart carries bricks. |
+| `face.traveler` | Chú qua sông. Chú chờ đò ở bến. | The traveler. He waits for the ferry at the river. |
+| `face.lang-lieu` | Liêu. Anh ở xa, trong một ngôi nhà nhỏ. | Liêu. He lives far away, in a small house. |
+| `face.boatman` | Bác lái đò. Bác chở cháu qua sông. | The boatman. He takes you over the river. |
+| `face.hung-king` | Vua Hùng. Vua trông coi cả nước. | The Hùng King. He takes care of the whole land. |
+| `face.brother-sea` | Hoàng tử miền biển. Nhà chàng ở gần biển. | The prince of the sea. His home is near the sea. |
+| `face.brother-hill` | Hoàng tử miền núi. Nhà chàng ở trên núi. | The prince of the mountains. His home is in the mountains. |
+| `face.brother-east` | Hoàng tử miền đông. Nhà chàng ở phía mặt trời mọc. | The prince of the east. His home is where the sun comes up. |
+| `face.court` | Khách của vua. Hôm nay vua mời cỗ. | A guest of the king. Today the king gives a feast. |
+| `face.king-guard` | Chú lính canh. Chú đứng ở cổng nhà vua. | The guard. He stands at the gate of the king. |
+| `lang.carry.call` | Dô ta! | Heave, ho! |
+| `raid.monkeys.rule.two` | Đếm cột từ chỗ em đứng: cột này là hai. | Count the posts from where you stand: this one is two. |
+| `raid.monkeys.rule.five` | Đếm cột từ chỗ em đứng: cột này là năm. | Count the posts from where you stand: this one is five. |
+| `raid.monkeys.posts.two` | Em đếm cột từ chỗ em đứng: hai, bốn, sáu, tám. | Count the posts from where you stand: two, four, six, eight. |
+| `raid.monkeys.posts.five` | Em đếm cột từ chỗ em đứng: năm, mười, mười lăm, hai mươi. | Count the posts from where you stand: five, ten, fifteen, twenty. |
+| `raid.monkeys.sling.steps` | Mỗi cái cọc nhỏ cũng là một. Em đếm tới chỗ khỉ rồi bấm nút lớn bấy nhiêu lần. | Each small peg is one too. Count up to the monkey, and press the big button as many times. |
+| `raid.monkeys.short.steps` | Em đếm tới {n}: {ball} rơi trước {who}. Con khỉ ở chỗ {m}. | You counted to {n}: {ball} fell before {who}. The monkey is at {m}. |
+| `raid.monkeys.long.steps` | Em đếm tới {n}: {ball} bay qua {who}. Con khỉ ở chỗ {m}. | You counted to {n}: {ball} flew past {who}. The monkey is at {m}. |
+| `raid.monkeys.at` | Con khỉ ở cột {post}. | The monkey stands at post {post}. |
+| `raid.monkeys.at.steps` | Con khỉ ở chỗ {post}. | The monkey is at {post}. |
+| `tet.cat.touch` | Cháu chạm vào mép bánh, chỗ muốn đặt lạt nhé. | Touch the edge of the cake where you want the string, dear. |
+| `tet.day.late` | Khuya rồi, đi ngủ thôi cháu. | It is late. Time for bed, my dear. |
+| `note.today` | Tranh mới hôm nay | New pictures today |
+
+For a check of history: "Dô ta!" is the call of people who pull or carry together. I use it for two people with one pole. "Hoàng tử miền đông" stands for the brothers of the lowland; the old book names no lands of the brothers.
