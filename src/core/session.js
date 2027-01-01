@@ -8598,7 +8598,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
         // A tap on the next thing of the heap, while the hero still carries this one to its place, is not a way
         // back: the carry goes on (#209).
         if (!noPlace && !lessRow && ((carryOn(held) && chosen?.id !== z.id) || !chosen || ![z.id, ...zone.items].includes(chosen.id))) continue;
-        add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at: z.position, rank: 4, work: noPlace || lessRow, run: () => {
+        // The heap of the large mat is wide (#241): a touch on its near end was out of reach by a hand.
+        const ends = zone.over ? zone.items.map((id) => getEntity(state, id)).filter(Boolean).map(middleOf) : [];
+        const at = [z.position, ...ends].reduce((a, b) => (distHb(hp, b) < distHb(hp, a) ? b : a));
+        add({ act: 'put', icon: 'hand-put', target: z.id, keys: [z.id, ...zone.items], at, rank: 4, work: noPlace || lessRow, run: () => {
           put(null);
           if (oreBack) horseSay('horse.back');
         } }, REACH + 2 + (zone.over ?? 0));

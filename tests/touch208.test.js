@@ -144,6 +144,13 @@ test('a second tap on a person beside the hero answers: the talk opens, or the b
     const talks = h.events.find((x) => x.type === 'open' && x.screen === 'dialogue') ?? null;
     h.run(0.1);
     if (talks) { assert.equal(`npc:${talks.speaker ?? talks.id.split('.')[0]}`.replace(/^npc:npc:/, 'npc:'), id, `${id}: this person talks`); h.run(2); continue; }
+    // A person who waits beside another place asks the child to come, and the talk opens there.
+    if (h.events.some((x) => x.type === 'open' && x.id === id && /\.trial\.come$/.test(x.textKey))) {
+      for (let i = 0; i < 20 && !h.events.some((x) => x.type === 'open' && x.screen === 'dialogue'); i++) h.run(0.1);
+      assert.equal(`npc:${h.events.find((x) => x.type === 'open' && x.screen === 'dialogue')?.id?.split('.')[0]}`, id, `${id}: the talk opens after the walk`);
+      h.run(2);
+      continue;
+    }
     const act = h.session.action();
     if (act?.target !== id || !h.events.some((x) => x.type === 'actGlow')) bad.push(`${id}: ${act?.act} ${act?.target}, glow ${h.events.some((x) => x.type === 'actGlow')}`);
   }

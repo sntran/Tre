@@ -124,14 +124,14 @@ test('a tap beside the stem walks the hero to that ring, behind the stem so that
   }
 });
 
-test('the first lines bring one new word each, with its thing', () => {
+test('the first line brings its new words with their things', () => {
   const vi = load('i18n/vi.json');
   const talk = load('data/dialogue/village.json').dialogues.find((d) => d.id === 'woodcutter.trial');
-  // Two boxes and no more before the first act (#216).
-  const nodes = ['n1', 'n2'].map((k) => talk.nodes[k]);
-  assert.deepEqual(Object.keys(talk.nodes), ['n1', 'n2']);
-  assert.deepEqual(nodes.map((n) => vi[n.textKey]), ['Cây tre này đổ rồi. Anh cần {parts} khúc dài bằng nhau.', 'Đây là phấn. Em vạch phấn ở chỗ cần chặt.']);
-  assert.deepEqual(nodes[1].names, ['tool:woodcutter:chalk']);
+  // One box and no more before the first act (#241; it was two, #216): what he needs, and what the child does.
+  assert.deepEqual(Object.keys(talk.nodes), ['n1']);
+  const nodes = [talk.nodes.n1];
+  assert.equal(vi[nodes[0].textKey], 'Anh cần {parts} khúc tre dài bằng nhau. Em vạch phấn ở chỗ cần chặt nhé.');
+  assert.ok(nodes[0].names.includes('tool:woodcutter:chalk'));
   // The sample and the stem together: the frame shows both (#91).
   assert.ok(nodes[0].names.some((n) => n.startsWith('sample:woodcutter:')) && nodes[0].names.includes('stem:woodcutter'));
 });
