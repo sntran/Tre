@@ -66,6 +66,7 @@ import { setupTrial, clearTrial, bundleToOpen, freeSlot, canTakeWork, toHeap, ha
 import { taskPools, POOL } from '../world/light.js';
 import { viewSize, inView, VIEW } from '../world/view.js';
 import { workBoxes, workCovers } from '../world/fade.js';
+import { costOf } from '../world/stand.js';
 import { createEventGround } from './eventground.js';
 import { ANIMAL_SOUNDS, animalOf } from '../world/hit.js';
 import { FIGURES, THING_HEIGHTS, HERO_HEIGHTS, clearOf, clearSpot, ringSpots, gridOf, seeThrough, sizeOf } from './world/sight.js';
@@ -6560,7 +6561,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A walk that hits something on the way plans again from there (#201: the hero stood still at the
     // corner of a house until the next tap).
     const again = tries > 0 ? () => meetPerson(person, tries - 1, star, done) : null;
-    const go = (cb) => (way ? walkPath(way, null, cb, { x: p.x, y: p.y, d: 2.2 }, again) : walkToThing(p, cb));
+    const go = (cb) => (way ? walkPath(way, null, cb, null, again) : walkToThing(p, cb));
     go(() => {
       const now = personNow(person);
       if (tries > 0 && Math.hypot(now.x - heroCell().x, now.y - heroCell().y) > PERSON_NEAR) return meetPerson(person, tries - 1, star, done);
@@ -10075,18 +10076,25 @@ export function createSession({ data, profile, learner = () => null, log = () =>
 
   // The shortest path to a free cell beside a person (map cells), or null: the hero never walks
   // around a mat or a wall to the far side of the person when a near side is free (#72: a tap on
-  // the teacher walked the hero away from him). An empty path when the hero stands there.
+  // the teacher walked the hero away from him), and never to a place where one body covers the other one in
+  // the picture when a place beside the person is near (#234, src/world/stand.js). An empty path when the hero stands
+  // there.
   const BESIDE = 2;
+  const ROUND = 14; // half blocks: the bodies that can cover the hero there
   function pathBeside(paths, from, p) {
     const cx = Math.floor(p.x);
     const cy = Math.floor(p.y);
+    const person = { x: p.x * 2, z: p.y * 2 };
+    const others = query(state, 'solid', 'position').filter((e) => e.id !== 'hero' && e.id !== p.entity && !e.hidden && !e.solid.rect && distHb(e.position, person) < ROUND).map((e) => e.position);
+    const cost = (x, y, steps) => costOf({ x: (x + 0.5) * 2, z: (y + 0.5) * 2 }, { person, others, steps, az: viewAz });
     let best = null;
+    let least = Infinity;
     for (let y = cy - BESIDE; y <= cy + BESIDE; y++) {
       for (let x = cx - BESIDE; x <= cx + BESIDE; x++) {
         if ((x === cx && y === cy) || !paths.walkable(x, y) || Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) > BESIDE + 0.5) continue;
-        if (x === from.x && y === from.y) return [];
-        const path = findPath(paths, from, { x, y }, { maxNodes: 4000 });
-        if (path && (!best || path.length < best.length)) best = path;
+        const path = x === from.x && y === from.y ? [] : findPath(paths, from, { x, y }, { maxNodes: 4000 });
+        const c = path ? cost(x, y, path.length) : Infinity;
+        if (c < least) { best = path; least = c; }
       }
     }
     return best;
