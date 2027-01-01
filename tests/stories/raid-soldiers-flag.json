@@ -50,9 +50,11 @@
     {
       "expect": [
         {
-          "text": {
-            "shown": "raid.soldier.intro"
-          }
+          "event": "open",
+          "with": {
+            "textKey": "raid.soldier.intro"
+          },
+          "not": true
         },
         {
           "text": {
