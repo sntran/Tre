@@ -8796,6 +8796,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The act of a press that names the act id of the button (no id: the act of the button now), or
   // null (the button pulses). A press during a walk waits: { wait: true }.
   const TALK_FAR = 16; // half blocks: a talk of the button reaches a person this far who moved away
+  const TALK_BACK = 40; // half blocks: for a press in passing, the child walks back so far at the end of the walk
   function talkFar(a) {
     const q = persons().find((p) => p.entity === a.target);
     const e = q ? getEntity(state, q.entity) : null;
@@ -9037,6 +9038,14 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (talk) {
         lastChild = state.tick;
         runAct(talk, p.id);
+        return;
+      }
+      // The child pressed the picture of a person in passing, and the walk went far on: the child goes back to them
+      // (#236: the press on bà lang on the way to a star was lost).
+      const far = act === 'talk' && !busy && !screen ? persons().find((x) => x.entity === target && x.kind === 'npc') : null;
+      if (far && distHb(hero().position, { x: far.x * 2, z: far.y * 2 }) <= TALK_BACK) {
+        lastChild = state.tick;
+        walkToPerson(far.ref);
         return;
       }
       nope(p.id, 'walk');
