@@ -5016,7 +5016,9 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       // One line, and then the raid starts on this map. The first raid of the slingshot has its
       // own line (firstKey): it has no gate, and so no torch (#67).
-      say(def.firstKey && !profile.flags['raid.tool.sling'] ? def.firstKey : def.introKey);
+      // The line of these enemies is for the first time only: at the second one the child knows them, and begins at once (#242).
+      const known = Object.values(data.raids.raids).some((r) => r !== def && r.introKey === def.introKey && [].concat(r.win?.set ?? []).some((f) => profile.flags[f]));
+      if (!known) say(def.firstKey && !profile.flags['raid.tool.sling'] ? def.firstKey : def.introKey);
       // No page more before the first throw (#236: "He talks and talks. Where are the monkeys??"). The talk box explains a
       // new word of this line in a small text under it (src/core/words.js).
       queue(() => startRaid(enc.raid, enc.id));
@@ -9741,7 +9743,13 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       if (works.touch(target.work, { at: target.at ?? null, drop: target.drop ?? null })) emit({ type: 'chose', id: target.work });
       return;
     }
-    if (target.person && stories.waits()) return;
+    // While the story shows something, a person whom the child touches hops, and does not speak (#242: the touch had no answer).
+    if (target.person && stories.waits()) {
+      const e = getEntity(state, target.person);
+      if (e?.position) e.cheer = { t: 0, hops: 1, wave: true, hop: 0.2 };
+      emit({ type: 'sound', sound: 'tap' });
+      return;
+    }
     // A sleeping animal flicks an ear, and sleeps on. Nothing more.
     if (target.sleeper) {
       const e = getEntity(state, target.sleeper);
