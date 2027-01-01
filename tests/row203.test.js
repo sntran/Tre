@@ -16,7 +16,8 @@ const steps = [
   { until: { event: 'call', with: { key: 'mentor.first.you' }, timeout: 15 } },
 ];
 // At K the row is 16 long, and the gap of the fisher is 4. A row can end at the float, or one half
-// block before it.
+// block before it. Since #233 a stake that the child puts beside the float goes to the float, so a row that ends one
+// half block before it comes only from an older save.
 for (const [name, end, gap] of [['at the float', 0, 4], ['at the float, with small gaps', 0, 3], ['one half block before the float', 1, 4]]) {
   for (const pause of [1.5, 3]) {
     test(`a full row ${name}: a child who taps it and presses each ${pause} seconds gets the water and the fish`, async () => {
@@ -38,8 +39,8 @@ for (const [name, end, gap] of [['at the float', 0, 4], ['at the float, with sma
       const touch = (target) => session.command({ type: 'tap', target });
       const press = () => session.command({ type: 'hands', id: session.action()?.id ?? null });
       const last = line.length - end;
-      for (let at = Math.max(...row()) + gap; !row().includes(last); at = Math.min(last, at + gap)) {
-        assert.ok(at <= last);
+      for (let at = Math.max(...row()) + gap, n = 0; !row().includes(line.length); at = Math.min(last, at + gap), n++) {
+        assert.ok(at <= last && n < 8, `the stake at ${at}: ${row().join(',')}`);
         touch({ thing: getEntity(session.state, 'zone:stakes').zone.items.find((id) => !getEntity(session.state, id).item.held) });
         run(4, () => !hero.route);
         press();
@@ -48,6 +49,11 @@ for (const [name, end, gap] of [['at the float', 0, 4], ['at the float, with sma
         run(6, () => !hero.route);
         press();
         run(4, () => !hero.hands?.holds);
+      }
+      if (end) {
+        const old = query(session.state, 'item').find((e) => e.item.zone === 'line' && e.item.slot === line.length);
+        old.item.slot = last;
+        old.position = { ...old.position, x: line.x + last };
       }
       const full = events.length;
       for (let n = 0; n < 30 / pause && !events.includes('catch'); n++) {
