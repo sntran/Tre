@@ -2231,6 +2231,7 @@ export async function mountVillage(ctx, params = {}) {
   }
   // What the world did in a step: sounds, hearts, splashes, and dust.
   function worldEvent(ev) {
+    if (ev.type === 'deed') { voiceQueue.deed(ev.n); return; }
     // A hint goes when the child does what it says (#77): its bubble, and its line if it still waits.
     if (ev.id === 'hero' && ev.type === 'put') {
       voiceQueue.forget((l) => doneBy(l.key, ev.type));

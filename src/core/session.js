@@ -153,6 +153,10 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // The person who talks now (#158): the speaker of the last line, for a few seconds.
   let talker = null;
   let handTick = -1; // the tick of the last thing that the child put down
+  // The acts of the child at a work or in a raid, one number for each. Each line of a bubble has the number of the act
+  // before it, so that the voice never judges an old act (#237, src/core/bubblevoice.js).
+  let deeds = 0;
+  const deed = () => { deeds += 1; emit({ type: 'deed', n: deeds }); };
   const emit = (event) => {
     // A raid with its own coach has its own words for some lines (#225: Lang Liêu says "em").
     const fight = state && event.type === 'open' && event.textKey ? raidEnt()?.raid : null;
@@ -161,6 +165,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     const ev = own ? { ...event, textKey: own } : event;
     // A count of what the hand just put down goes with the thing (#236, src/core/bubblevoice.js).
     if (ev.screen === 'callout' && state?.tick === handTick && (/^num\./.test(ev.textKey ?? '') || /^num\./.test(ev.params?.n?.key ?? ''))) ev.hand = true;
+    if (ev.screen === 'callout') ev.act = deeds;
     if (ev.type === 'workView') lastWork = ev;
     if (ev.type === 'workView' && ev.key?.startsWith('trial-')) taskViews.set(ev.key, ev);
     if (ev.type === 'open' && (ev.speaker || ev.id)) {
@@ -3985,6 +3990,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       else emit({ type: 'press', id: hid, act: null, done: false, hold: true, why: busy ? 'busy' : 'none' });
       return;
     }
+    deed();
     holdAct = a;
     // Only the count of the child plays while the knife is down (#176: the count of the show of the
     // woodcutter and the count of the rings of the child came at the same time).
@@ -8980,6 +8986,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The hero turns to the target of the act (a place behind the hero, #44).
     if (a.at && !['ride', 'ride-off', 'gallop'].includes(a.act)) worldCommand(state, { type: 'face', id: 'hero', x: a.at.x, z: a.at.z });
     if (!a.go) {
+      if (!WORKLESS.has(a.act)) deed();
       a.run();
       actTick = state.tick;
     }
@@ -9401,6 +9408,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // The mat of a work (src/works): a touch chooses its things.
     if (target.work && !holding()) {
       // The play diary hears that the touch chose a thing (the string goes to it): it is no dead touch.
+      deed();
       if (works.touch(target.work, { at: target.at ?? null, drop: target.drop ?? null })) emit({ type: 'chose', id: target.work });
       return;
     }
@@ -11176,6 +11184,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       return;
     }
     if (raidOn() && (type === 'shoot' || type === 'pour' || charges)) {
+      deed();
       if (type === 'shoot') {
         slingPull = null;
         dragPull = 0;
@@ -11201,7 +11210,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       else if (riceWave()) return;
       else mentoring.wave();
     }
-    else if (type === 'jump') { if (!folk.jump()) jump(); }
+    else if (type === 'jump') { if (folk.jump()) deed(); else jump(); }
     // The end of a press of the jump: a hop on the court of nhảy lò cò (a long press hops two squares).
     else if (type === 'jumpUp') folk.jumpUp(Number(cmd.held) || 0);
     else if (type === 'talkTo') walkToPerson(cmd.id);

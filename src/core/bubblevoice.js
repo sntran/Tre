@@ -9,7 +9,8 @@
 // is left of it, #106), or 'line' (a hint, a wait, and every other line of a person). asked: the
 // line answers a wave of the child (#105). now: the line answers a touch or a press at a mat (#229): it is said at once, and
 // the lines before it end. hand: a count that goes with a thing that the hand of the child moved now (#236: the boat said
-// "four" when six posts were in it): the newest one is said, and the older ones go.
+// "four" when six posts were in it): the newest one is said, and the older ones go. happened: the line says what the child
+// just did ("Vừa đẹp!"). act: the number of the last act of the child when the line came (session.js, deed).
 
 const COUNT = /^num\./;
 const GREET = /^world\.greet\./;
@@ -52,7 +53,7 @@ export function speakerOf(id) {
 export function bubbleLine(ev, voice = () => 'narrator') {
   if (!ev || ev.screen !== 'callout' || !ev.textKey) return null;
   const kind = kindOf(ev.textKey);
-  return { id: ev.id ?? null, key: ev.textKey, params: ev.params ?? {}, voice: voice(speakerOf(ev.id)), kind: kind === 'line' && ev.happened ? 'world' : kind, ...(ev.asked ? { asked: true } : {}), ...(ev.now ? { now: true } : {}), ...(ev.hand ? { hand: true } : {}) };
+  return { id: ev.id ?? null, key: ev.textKey, params: ev.params ?? {}, voice: voice(speakerOf(ev.id)), kind: kind === 'line' && ev.happened ? 'world' : kind, ...(ev.asked ? { asked: true } : {}), ...(ev.now ? { now: true } : {}), ...(ev.hand ? { hand: true } : {}), ...(ev.happened ? { happened: true } : {}), ...(ev.act === undefined ? {} : { act: ev.act }) };
 }
 
 // A hint goes when the child does what it says (#77: "Cắm cái cọc này lên hàng nhé." stayed over the
@@ -83,7 +84,22 @@ export const yieldsToTalk = (l) => !l.talk && !ofCard(l) && !asks(l) && (l.kind 
 // older line of the same person (the boatman said the sentence before). It never ends a talk, a goal, or a question.
 export const handCuts = (line, current) => Boolean(current) && !current.talk && !ofCard(current) && !asks(current)
   && (line.hand ? Boolean(current.hand) || current.kind === 'line' || current.kind === 'greet' : /^pz:/.test(String(line.id ?? '')) && current.id === line.id && current.kind === 'line');
-const HAND_OLD = 3; // seconds: a count of the hand that waits longer than this goes with no thing any more
+
+// A judgment is never late (#237: "Vừa đẹp!" came one turn late, for a bent bar, and a child who cannot read hears only
+// this). This is one rule for all works and raids, by the number of the act of the child (act):
+//   a new act drops each judgment, count, and hint that still waits (deed);
+//   the judgment of a new act ends the judgment, the count, the hint, or the greeting of an act before;
+//   a judgment that cannot start in LATE seconds stays silent (a goal or a question is said to its end), but a second line
+//   of the same act waits for the first one, and the last number is always heard: it is still true.
+export const LATE = 0.5;
+const NUM = /^num\./;
+// What a stone, a trap, or the gate did in a raid: these lines have no mark happened.
+const RAID = /^raid\.(monkeys\.)?(hit|miss|short|long|take|last|stopped|gate\.(stopped|burn)|trap\.(wrong|right|snap))(\.|$)/;
+export const judges = (l) => Boolean(l?.key) && !l.talk && !ofCard(l) && !asks(l) && (l.kind === 'count' || l.kind === 'world' || Boolean(l.happened) || RAID.test(l.key));
+const numbers = (l) => NUM.test(l.key) || Object.values(l.params ?? {}).some((p) => NUM.test(p?.key ?? ''));
+const older = (a, b) => a.act !== undefined && b.act !== undefined && a.act < b.act;
+const passes = (l) => judges(l) || (!l.talk && !ofCard(l) && !asks(l) && (l.kind === 'line' || l.kind === 'greet'));
+const judgeCuts = (line, current) => Boolean(current) && judges(line) && older(current, line) && passes(current);
 
 // The queue of the lines of the bubbles. offer(line, speaking, now, current): speaking is true while the voice
 // says something (a line of the talk box or of a bubble); current: that line, or null. Returns:
@@ -103,7 +119,13 @@ const HAND_OLD = 3; // seconds: a count of the hand that waits longer than this 
 export function createVoiceQueue() {
   const queue = [];
   const said = []; // { line, at }: the lines that the voice said
+  let last = null; // the last line that the voice said
+  const late = (q, now) => judges(q) && !numbers(q) && q.act !== undefined && q.at != null && now - q.at > LATE && last?.act !== q.act;
   return {
+    // The child did something at a work: this is the act n.
+    deed(n) {
+      for (let i = queue.length - 1; i >= 0; i--) if (older(queue[i], { act: n }) && passes(queue[i])) queue.splice(i, 1);
+    },
     offer(line, speaking = false, now = null, current = null) {
       if (!line) return 'drop';
       // The answer to a touch (#229): the voice still named the ducks when the flowers came. The lines of a card stay.
@@ -118,7 +140,7 @@ export function createVoiceQueue() {
         // Before the hints that wait; after a goal and after what happened.
         const k = queue.findIndex((q) => !q.talk && (q.kind === 'line' || q.kind === 'greet'));
         queue.splice(k < 0 ? queue.length : k, 0, first);
-        return !speaking && queue[0] === first ? 'now' : handCuts(line, current) && queue[0] === first ? 'cut' : 'wait';
+        return !speaking && queue[0] === first ? 'now' : (handCuts(line, current) || judgeCuts(line, current)) && queue[0] === first ? 'cut' : 'wait';
       }
       if (line.kind === 'greet' && (speaking || queue.length)) return 'drop';
       const keep = line.kind === 'count' || line.kind === 'world' || line.kind === 'goal';
@@ -133,12 +155,13 @@ export function createVoiceQueue() {
       if (line.kind === 'line') {
         for (let i = queue.length - 1; i >= 0; i--) if (queue[i].id === line.id && queue[i].kind === 'line' && !asks(queue[i])) queue.splice(i, 1);
       }
-      queue.push(line);
-      return !speaking && queue.length === 1 ? 'now' : queue.length === 1 && handCuts(line, current) ? 'cut' : 'wait';
+      queue.push({ ...line, at: now });
+      return !speaking && queue.length === 1 ? 'now' : queue.length === 1 && (handCuts(line, current) || judgeCuts(line, current)) ? 'cut' : 'wait';
     },
     next(speaking = false, now = null) {
-      if (!speaking && now !== null) while (queue[0]?.hand && queue[0].at != null && now - queue[0].at > HAND_OLD) queue.shift();
+      if (!speaking && now !== null) while (queue.length && late(queue[0], now)) queue.shift();
       const line = speaking ? null : queue.shift() ?? null;
+      if (line) last = line;
       if (line && now !== null) {
         said.push({ line, at: now });
         while (said.length && now - said[0].at >= SAID_AGAIN) said.shift();
