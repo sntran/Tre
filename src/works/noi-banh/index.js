@@ -191,7 +191,7 @@ export function createNoi(ctx) {
       key: 'mark', act: 'mark', ask, told: [LINES.help[round.all ? 'all' : run.cards ? 'card' : 'notch']],
       icon: () => (round.all && !table.step()?.helped ? 'check' : 'rope'), now: () => (round.all && marks.size ? 'pot' : null), choices: () => places.map(placeSpot),
       spots: () => [...(round.all ? [{ id: 'pot', u: PLACES.pot[0], v: PLACES.pot[1], r: 2.4, fixed: true }] : []), ...places.map(placeSpot),
-        { id: 'flame', thing: run.cards ? 'now' : 'none', u: flame()[0], v: flame()[1], up: 1, r: run.cards ? 1 : 0.7, fixed: true },
+        { id: 'flame', thing: run.cards ? 'now' : 'none', u: flame()[0], v: flame()[1], up: run.cards ? 0 : 1, r: run.cards ? 1 : 0.7, fixed: true },
         ...(run.i > 0 ? [{ id: 'bed', u: PLACES.bed[0], v: PLACES.bed[1], look: BED, r: 1.8, fixed: true }] : [])],
       // The help of a round with more than one mark goes from place to place, and then to the pot.
       show() {

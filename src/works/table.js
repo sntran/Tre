@@ -84,6 +84,14 @@ export function createTable(ctx, o) {
     return [(px - pz) * HALF, (px + pz) * HALF];
   }
 
+  // The place of the mat where the finger is on a thing of the height up (#237). The point of a finger is on the ground, and
+  // a thing over the ground looks higher in the picture: the grains fell 50 pixels beside the finger. down: the other way,
+  // from a place on the thing to the point of the finger.
+  let grip = {}; // the last thing under the finger and its height: its spot can go while the finger still pulls
+  const highOf = (id) => { const s = spotOf(id); if (s) grip = { id, up: s.up ?? 0 }; return grip.id === id ? grip.up : 0; };
+  const onThing = (id, p) => { const [u, v] = place(p); return [u, v + highOf(id) * LOW]; };
+  const down = (id, [u, v]) => [u, v - highOf(id) * LOW];
+
   // ---------------------------------------------------------------- The things
   // A thing that is put again is a new thing: nothing of the old one stays (at the second cake of K, the square frame
   // was in sight and the long one was still hidden, #227).
@@ -302,8 +310,9 @@ export function createTable(ctx, o) {
   //            takes, so it is never the right one when the child must find it
   //   goal(id) the place where the things go: { id, u, v, r }. A touch there, or a pull to it, does the act of the
   //            thing that the child chose. any: a pull in any direction does the act
-  //   pull(id, from, to, over)  the work takes the pull itself (places [u, v]); true when it did. over: the taker under
-  //            the finger, or null
+  //   pull(id, from, to, over)  the work takes the pull itself; true when it did. over: the taker under the finger, or null
+  //   drag(id, at)  the finger pulls along a way and is here now, or null at the end. The places [u, v] of pull, drag, and
+  //            pick are where the finger is on the thing, at the height up of its spot
   //   takers(id) what can take the thing (spots), when it is not only the goal. high: so many half blocks over its body
   //            take it too (the steam of a pot)
   //   keep     the thing stays chosen after its act: the next touch does the act again
@@ -372,7 +381,7 @@ export function createTable(ctx, o) {
     chosen = id;
     // The only thing to do, and the thing of the help: the first touch does it (#232).
     const first = only() || (step.helped && step.show?.() === id);
-    if (step.pick?.(id, again, p ? place(p) : null)) chosen = null;
+    if (step.pick?.(id, again, p ? onThing(id, p) : null)) chosen = null;
     else if (again || first) { press(); return true; } else choose(s);
     ctx.emit({ type: 'hud' });
     return true;
@@ -437,7 +446,7 @@ export function createTable(ctx, o) {
   function drag(id, p) {
     if (!sits || !step) return false;
     if (!p) { step.drag?.(id, null); letGo(); return true; }
-    if (step.drag) return step.drag(id, place(p));
+    if (step.drag) return step.drag(id, onThing(id, p));
     const s = spotOf(id);
     const e = s && !s.fixed ? things.get(s.thing ?? s.id) : null;
     if (!e) return false;
@@ -457,7 +466,7 @@ export function createTable(ctx, o) {
     const e = things.get(spotOf(id)?.thing ?? id);
     const start = held ? [held.u, held.v] : from ? place(from) : e ? [e.u, e.v] : null;
     const end = place(to);
-    if (step.pull?.(id, start ?? end, end, to.over ?? null)) { letGo(); return true; }
+    if (step.pull?.(id, held || !from ? start ?? onThing(id, to) : onThing(id, from), onThing(id, to), to.over ?? null)) { letGo(); return true; }
     const s = spotOf(id);
     if (!s) return true;
     const g = goalOf(id);
@@ -480,14 +489,15 @@ export function createTable(ctx, o) {
   function hand() {
     if (!sits || !step) return null;
     const world2 = (q) => (q ? { x: at(...q).x, z: at(...q).z } : null);
+    const on = (id, q) => (q ? world2(down(id, q)) : null); // the finger on the thing
     const n = step.next?.();
-    if (n) return n.press ? n : { id: n.id, at: world2(n.at), drop: world2(n.drop), ...(n.from ? { from: world2(n.from) } : {}) };
+    if (n) return n.press ? n : { id: n.id, at: on(n.id, n.at), drop: on(n.id, n.drop), ...(n.from ? { from: on(n.id, n.from) } : {}) };
     const s = spotOf(step.show?.()) ?? spotsNow()[0];
     if (!s || !step.show) return { press: true };
     const g = goalOf(s.id);
     const drop = g && g.id !== s.id ? [g.u, g.v] : step.any ? [s.u + 3, s.v + 2] : null;
     const p = step.pulls?.();
-    return { id: s.id, at: world2([s.u, s.v]), drop: world2(drop), chosen: chosen === s.id, ...(p ? { pull: { id: p.id, from: world2(p.from), drop: world2(p.drop) } } : {}) };
+    return { id: s.id, at: world2([s.u, s.v]), drop: world2(drop), chosen: chosen === s.id, ...(p ? { pull: { id: p.id, from: on(p.id, p.from), drop: on(p.id, p.drop) } } : {}) };
   }
   function press() {
     if (!step) return;

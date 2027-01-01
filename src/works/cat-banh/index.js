@@ -2,7 +2,7 @@
 // the cake lays the string that starts there and goes straight over, a touch at a corner the one to the corner across, and
 // a touch on the end of a string takes it up again (#236). The pull cuts the cake along each string. A string that is not in the middle gives a big and a
 // small piece, and everybody sees it. After a fair cut each person eats (#229). The next cake is there at once.
-import { createTable, LOW } from '../table.js';
+import { createTable } from '../table.js';
 import { pieceKey } from '../../world/tetthings.js';
 import { PERSON, NGHE, CENTRE, PEOPLE, SEATS, MANY, EIGHT, ONE, THREE, HIGH, LAY, LEFT, NGHE_AT, BOWL, VIEW, viewOf, FACE, LINES } from './data.js';
 import { gradeOf, pegsOf, piecesOf, areaOf, middleOf, pointOf, shapeOf, shareOut, waysOf, roundsOf, blockOf, hullOf, SIDE, sameLine, touchAt, pullLine, pulledOff, farFrom } from './rules.js';
@@ -131,7 +131,7 @@ export function createCat(ctx) {
   }
   // The cake whose top has the place q of the mat, or is nearest to it. The circle of the next cake reaches over a corner
   // (#226: each pull from the corner of the first of three cakes laid the string on the third one, without end).
-  const topAt = ([u, v]) => cakesOf().map((c) => ({ c, far: Math.max(...onCake(run.set.at[c], run.set.unit, [u, v + TOP * LOW]).map(Math.abs)) }))
+  const topAt = (at) => cakesOf().map((c) => ({ c, far: Math.max(...onCake(run.set.at[c], run.set.unit, at).map(Math.abs)) }))
     .sort((x, y) => x.far - y.far)[0].c;
   // The touch on the cake does one thing, and nothing turns (#236, touchAt in rules.js). Where the help shows a string, a
   // touch on it or in the middle lays it (#226).
@@ -162,7 +162,7 @@ export function createCat(ctx) {
   // What a pull between two places of the mat means: the cake under its middle, the string there that it takes away (off,
   // or -1), the string whose end it moves (end), and where the string will lie (line, or null).
   function stringFor(round, from, to) {
-    const on = (c, [u, v]) => onCake(run.set.at[c], run.set.unit, [u, v + TOP * LOW]);
+    const on = (c, q) => onCake(run.set.at[c], run.set.unit, q);
     const endAt = (c) => { const a = on(c, from); return run.strings[c].map((s, i) => ({ s, i, d: s.map((p) => Math.hypot(...pointOf(p).map((k, j) => k - a[j]))) })).filter((x) => Math.min(...x.d) < 3).sort((x, y) => Math.min(...x.d) - Math.min(...y.d))[0] ?? null; };
     // The cake whose string the finger has by its end, or the cake under the middle of the pull.
     const c = cakesOf().find((k) => endAt(k)) ?? topAt([0, 1].map((i) => (from[i] + to[i]) / 2));
@@ -193,8 +193,7 @@ export function createCat(ctx) {
         // The help is there and each string is right: the circle says "cut", and the touch cuts.
         if (table.step().helped && !run.pale && !helpString()) { pull(round); return true; }
         const c = at ? topAt(at) : Number(id.slice(4));
-        // The finger is on the top of the cake: the same point of the screen is nearer on the ground.
-        touchCake(c, at ? onCake(run.set.at[c], run.set.unit, [at[0], at[1] + TOP * LOW]) : [0, 0]);
+        touchCake(c, at ? onCake(run.set.at[c], run.set.unit, at) : [0, 0]);
         return true;
       },
       press: () => pressStrings(round),
@@ -214,7 +213,7 @@ export function createCat(ctx) {
       drag(id, at) {
         if (!at || !id.startsWith('cake')) { clearPull(); return Boolean(at); }
         run.from ??= at;
-        const [p, q] = [run.from, at].map(([u, v]) => [u, v + TOP * LOW]);
+        const [p, q] = [run.from, at];
         if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.3) return true;
         const s = stringOf(p, q);
         put('loose', s.look, s.u, s.v, { up: LIE + 0.08, turn: s.turn });
@@ -244,7 +243,7 @@ export function createCat(ctx) {
     if (run.pale && !bad.length && run.pale.c === c && sameLine(run.pale.line, next)) return { press: true };
     const [a, b] = next.map(pointOf);
     const mix = (k) => [0, 1].map((i) => a[i] + (b[i] - a[i]) * k);
-    const ground = (q) => { const [u, v] = onMat(run.set.at[c], run.set.unit, q); return [u, v - TOP * LOW]; };
+    const ground = (q) => onMat(run.set.at[c], run.set.unit, q);
     return { id: `cake${c}`, at: ground(mix(bad.length ? 0.01 : 0.1)), drop: bad.length ? null : ground(b), from: ground(a) };
   }
   // The pull: the cake is cut along each string, one after another.

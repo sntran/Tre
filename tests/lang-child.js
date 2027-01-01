@@ -5,7 +5,8 @@ import { createTerrain } from '../src/world/terrain.js';
 import { langLieu } from '../src/stories/lang-lieu/index.js';
 import { storyProfile, storyOnPlane, STEP } from '../src/core/story.js';
 import { getEntity } from '../src/core/world/state.js';
-import { fingerPull } from '../tools/robot/taps.mjs';
+import { fingerPull, SCREENS } from '../tools/robot/taps.mjs';
+import { matFinger, matPoint, sessionCamera } from '../src/world/hit.js';
 import { storyFlags } from './days.js';
 import { load, loadGameData } from './helpers.js';
 
@@ -31,7 +32,7 @@ export function village({ grade = 2, n = 3, clock = 3 * 1440 + 420, flags = {}, 
   if (tet) profile.tet = structuredClone(tet);
   profile.updatedAt = now - gone * 24 * 3600 * 1000; // the child was away for so many days of the device
   const g = {
-    s: null, heard: [], box: null, profile, lands: 0,
+    s: null, heard: [], box: null, profile, lands: 0, data,
     start(...where) {
       g.s = createSession({ data, profile, terrainOf, save: () => g.s.syncSave(), now: () => now, learner });
       g.box = null;
@@ -174,4 +175,16 @@ export function playTo(g, last) {
     assert.ok(g.done(f), `the step ${f}: ${g.box?.textKey ?? ''} ${JSON.stringify(g.s.action())}`);
   }
   return g;
+}
+
+// A finger goes along furrow r of the seed bed, on the furrow that one sees in the picture. off: so many pixels beside it.
+export function alongFurrow(g, r, { size = SCREENS[0], off = [0, 0] } = {}) {
+  const cam = sessionCamera(g.s, { az: g.s.viewAngle(), ...size });
+  const spots = g.s.workTargets();
+  const px = (id) => { const { at } = spots.find((t) => t.id === id); const p = cam.project(at.x / 2, at.y / 2, at.z / 2); return { x: p.x + off[0], y: p.y + off[1] }; };
+  const [a, b] = [px(`p${r}0`), px(`p${r}2`)];
+  const { pull } = matFinger(a, cam, spots, null);
+  assert.ok(pull, 'the finger takes the furrow');
+  for (let k = 0; k <= 12; k++) { g.s.workPull(pull, matPoint({ x: a.x + ((b.x - a.x) * k) / 12, y: a.y + ((b.y - a.y) * k) / 12 }, cam, spots[0].floor)); g.run(0.05); }
+  g.s.workPull(pull, null);
 }

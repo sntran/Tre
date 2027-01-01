@@ -12,7 +12,7 @@ import { BED, GOLD, PLANT, tallOf } from '../src/stories/lang-lieu/seed.js';
 import { BED_TOP } from '../src/world/kingthings.js';
 import { END_PAGES, FRAME, pagesOf } from '../src/world/endpages.js';
 import { tetLook, tetThing } from '../src/world/tetthings.js';
-import { childAfter, playTo } from './lang-child.js';
+import { childAfter, playTo, alongFurrow } from './lang-child.js';
 import { load, loadGameData } from './helpers.js';
 
 const data = await loadGameData();
@@ -43,9 +43,9 @@ test('the seed rice: the grains fall into the furrows of the real paddy, and the
     assert.notEqual(g.s.tileMap.type(...cell), 'field', `${id} stands in no water`);
     assert.ok(Math.abs(p.y - (g.s.tileMap.heightAt(...cell) + 1) * 2) < 0.3, `${id} stands on the ground and not in it: ${p.y}`);
   }
-  // The finger goes along the first furrow: three places, and no other one.
-  const [a, , b] = ['p00', 'p01', 'p02'].map((id) => g.s.workTargets().find((t) => t.id === id).at);
-  for (let k = 0; k <= 12; k++) { g.s.workPull('p00', { x: a.x + ((b.x - a.x) * k) / 12, z: a.z + ((b.z - a.z) * k) / 12 }); g.run(0.05); }
+  // The finger goes along the first furrow as it is drawn: three places, and no other one (#237: it needed a finger 50 pixels
+  // under the furrow).
+  alongFurrow(g, 0);
   g.run(1);
   assert.deepEqual(g.s.workState('gieo-thoc').left, ['p10', 'p11', 'p12', 'p20', 'p21', 'p22']);
   const ground = (g.s.tileMap.heightAt(Math.floor(x), Math.floor(y)) + 1) * 2;
