@@ -117,12 +117,31 @@ test('the teacher: a talk box in the middle of the count never cuts it (9, 11, a
 
 test('the healer: after a wrong give, she counts each row before any other help', async () => {
   const session = await afterTalk('trial-healer');
-  for (let k = 0; k < 2; k++) {
-    // Three bunches of one bed, and a give.
-    session.command({ type: 'tap', target: { thing: getEntity(session.state, 'zone:bed-ngai').zone.items.find((id) => !getEntity(session.state, id).item.held) } });
+  const ent = (id) => getEntity(session.state, id);
+  // So many presses for bunches of one bed.
+  const pick = (bed, n) => {
+    session.command({ type: 'tap', target: { thing: ent(bed).zone.items.find((id) => !ent(id).item.held) } });
     session.events();
-    run(session, 8, () => !getEntity(session.state, 'hero').route);
-    press(session, 3);
+    run(session, 8, () => !ent('hero').route);
+    press(session, n);
+  };
+  const beds = session.state.entities.filter((e) => /^zone:bed-/.test(e.id)).map((e) => e.id);
+  assert.ok(beds.length >= 2, beds.join(' '));
+  // Three bunches of one bed: an herb is not there at all. Since #237 she names it at once; no try is counted, no row is
+  // counted, and the bunches stay with the child.
+  pick('zone:bed-ngai', 3);
+  const held = () => session.state.entities.filter((e) => /^herb-ngai:/.test(e.id) && e.item?.zone !== 'bed-ngai').length;
+  const had = held();
+  assert.equal(had, 3);
+  tapAndPress(session, { person: 'npc:healer' });
+  const none = linesOf(session, 'npc:healer', 15);
+  assert.ok(none.includes('healer.empty') && !none.some((l) => /^num\./.test(l)), `an herb that is not there: ${none.join(' ')}`);
+  assert.equal(held(), had, 'the bunches stay');
+  for (let k = 0; k < 2; k++) {
+    // Each herb is there, and the number of one is wrong: the count of the rows.
+    if (!k) for (const bed of beds.filter((b) => b !== 'zone:bed-ngai')) pick(bed, 1);
+    else for (const bed of beds) pick(bed, bed === 'zone:bed-ngai' ? 3 : 1);
+    run(session, 4); // "touch me when it is done" comes with the last herb, before the give
     tapAndPress(session, { person: 'npc:healer' });
     const lines = linesOf(session, 'npc:healer', 30);
     assert.ok(lines.includes('num.1'), `try ${k + 1}: the count: ${lines.join(' ')}`);
