@@ -445,8 +445,11 @@ const FILES = [
   'vendor/three/three.module.min.js',
   'src/stories/mai-an-tiem/each.js',
   'src/stories/mai-an-tiem/grip.js',
+  'src/stories/mai-an-tiem/meal.js',
   'src/stories/mai-an-tiem/people.js',
   'src/stories/mai-an-tiem/places.js',
+  'src/stories/mai-an-tiem/sea.js',
+  'src/stories/mai-an-tiem/tube.js',
 ];
 
 self.addEventListener('install', (event) => {
