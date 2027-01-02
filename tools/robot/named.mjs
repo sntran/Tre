@@ -87,6 +87,7 @@ export const THINGS = {
   'mai.sail.ours': ids('buom:big'),
   'mai.trade.price': ids('doi-dua:left0'),
   'mai.trade.price.hen': ids('doi-dua:left0'),
+  'mai.king.beard': ids('hai-nguoi-ke:npc:vua-lieu'),
   'dlg.lang.court.lieu': ids('npc:hung-king'),
   'share.start': ids('zone:loot'),
   'share.start.again': ids('zone:loot'),
