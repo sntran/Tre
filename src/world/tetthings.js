@@ -2,6 +2,7 @@
 // open frame with its layers, the wrapped cakes, the big pot, the torch with notches, and the cut cake. Pure data, no
 // WebGL. Units: half blocks. Each thing has a key with its numbers (tetLook), so that a work can ask for any size. data/figures.json has one of each, for the prints and the board of the figures.
 import { P } from './parts.js';
+export { tetKey } from './tetkey.js';
 import { still, box, bar, slab, rim, LINE } from './thingparts.js';
 import { LIEU_THINGS } from './lieuthings.js';
 import { KING_THINGS } from './kingthings.js';
@@ -30,7 +31,6 @@ export function tetLook(key) {
   const [name, ...args] = k.slice(4).split(':');
   return THINGS[name] ? { kind: 'tet-thing', name, args } : null;
 }
-export const tetKey = (name, ...args) => `tet:${[name, ...args].join(':')}`;
 export const pieceKey = (points) => `mieng_${points.flat().map((v) => Math.round(v * 8)).join('_')}`;
 
 // The corners of a body with eight sides; r: from the middle to a side.
@@ -69,6 +69,8 @@ export const heightOf = (key) => (key && tetLook(key) ? tetThing(tetLook(key)).h
 const THINGS = {
   ...LIEU_THINGS,
   ...KING_THINGS,
+ 
+ 
   // The pale ring around a thing that the child chose: x and z are half of its size in eighths of a half block.
   vanh: (x = 8, z = 8) => {
     const [X, Z] = [num(x), num(z)];

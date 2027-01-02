@@ -43,7 +43,7 @@
   const name = NAMES.find((n) => location.search === `?${n}`) ?? NAMES[0];
   const main = document.querySelector('main');
   document.documentElement.lang = name === 'PARENTS' ? 'en' : 'vi';
-  main.innerHTML = markdownToHtml(await fetch(`${name}.md`).then((r) => r.text()));
+  main.innerHTML = markdownToHtml(await fetch(`${name}.md`).then((r) => r.text())).replaceAll('☐ ', '☐\u00a0'); // a box stays with its word
   for (const t of main.querySelectorAll('table')) t.className = t.rows[0].cells.length === 4 ? 'asks' : t.rows[0].cells.length === 2 ? 'notes' : 'steps';
   document.querySelector('nav button').addEventListener('click', () => print());
 </script>
