@@ -1930,7 +1930,7 @@ The first box of each work is shorter now, and the child does the first act afte
 
 ## The sheets for three people (#242)
 
-The sheets are `docs/play/PARENTS.vi.md`, `docs/play/TEACHER.vi.md`, and `docs/play/HISTORY.vi.md`. The page for the parents in the game says the words of the first sheet. Please read the two other sheets one time before you give them away: each question is a sentence of mine in Vietnamese.
+The sheets are `docs/play/PARENTS.vi.md`, `docs/play/TEACHER.vi.md`, and `docs/play/HISTORY.vi.md`. The page for the parents in the game says the words of the first sheet. Please read the two other sheets one time before you give them away: each question is a sentence of mine in Vietnamese. The third story has a second sheet for the two reviewers: `docs/play/TEACHER3.vi.md` and `docs/play/HISTORY3.vi.md`.
 
 | Key | Vietnamese | English |
 | --- | --- | --- |
@@ -1951,3 +1951,473 @@ The sheets are `docs/play/PARENTS.vi.md`, `docs/play/TEACHER.vi.md`, and `docs/p
 | `help.send.1` | Mở lại “Nhật ký chơi”, chạm “Lưu nhật ký”. Gửi tệp ấy và lời ghi cho người đã mời bố mẹ. | Open “Play diary” again and touch “Save the diary”. Send the file and your notes to the person who invited you. |
 | `help.send.2` | Trong tệp chỉ có các lần chạm và thời gian. Không có tên, không có tiếng, không có hình. | The file holds only the touches and the times. No name, no voice, no picture. |
 | `help.send.3` | Con hoặc bố mẹ không muốn thì không gửi. Như thế cũng tốt. | If the child or you do not want to send it, do not send it. That is fine too. |
+
+## The third story: Mai An Tiêm
+
+The story is in `docs/MAIANTIEM.md`. What the old book says and what we change is there too. These points are for the person who knows the old stories:
+
+- **The island.** Our land `nga-son` lies at the coast of Nga Sơn in Thanh Hóa, where people show the place of the story today: a temple at the foot of núi Mai An Tiêm ([VinWonders](https://vinwonders.com/vi/wonderpedia/news/den-tho-mai-an-tiem-thanh-hoa/)), oyster shells in the ground from the time when this was the sea, and a cave of stone ([Sài Gòn Giải Phóng](https://www.sggp.org.vn/dau-tich-hoang-dao-587726.html)). No page gives the coordinates of the island, and no page names a spring. The place on the map, the beach, the cave with its door of bamboo, and the small stream are our picture.
+- **The feast.** The pages do not agree: the 12th to the 14th day of the third month of the moon (VinWonders), or the 12th to the 15th ([Wikipedia](https://vi.wikipedia.org/wiki/Mai_An_Ti%C3%AAm)). The game names no day.
+- **The tube.** In the old book, nobody finds a tube of bamboo with scratches. We made it, so that the child finds the family, and it is the wife of An Tiêm who made the scratches.
+- **The words of An Tiêm.** "Chú nói: tay mình làm ra thì mình mới quý." In the old book he says that what one is given is a debt, and what one makes is one's own. We kept the thought, and he is not angry with the king.
+- **He came from the south.** The old book says that he came as a child on a ship from a land in the sea. Our line: "Quê chú ở xa lắm, tận biển phía nam. Hồi nhỏ chú theo thuyền tới đây." No line of the game says that a person was bought or sold.
+- **The wife has no name.** Some pages call her Ba. The game calls her "Cô". The boy has the name Sò in our game only.
+- **The birds and the fruit.** In the old book, birds from the west drop the seeds. Our birds are white and eat a red fruit on the sand. The color of the birds and the open fruit are ours.
+- **The seeds.** The child soaks nothing. It makes two beds that differ in one thing (water, light), and the picture follows the science: a wet bed in the shade comes up too, with long and pale plants. The story of the old book has no such test.
+- **The days go faster.** A real fruit needs 35 to 45 days after the flower, and the narrator says that the days of a story run.
+- **Ripe or not.** The sound, the yellow belly, and the dry curl at the stem are what growers say today. No old text says how An Tiêm knew it.
+- **The sign on the fruit.** In many tellings An Tiêm scratches his name on fruits and lets the sea take them. In our game the child makes the sign, and a storm takes the fruits. Nobody writes letters there, because the child of our story does not know which writing the people had.
+- **The storm.** It is ours. Nobody is hurt, and the same number of fruits goes away in each play.
+- **The ships.** The old book says that ships came with food, clothes, and hens. Our house on posts, clay pot, boat, and second field are ours. No coin is in the game, and the prices (two tubes of rice, three fruits for a hen) are made for the math.
+- **The sail.** The sail of the sailors is made of woven strips, as in old boats of the coast. Please look at the form of the boats.
+- **The king.** The old book names no king. Our king is Lang Liêu from the second story, and the narrator says: "Sách xưa không nói đó là vua nào." In the old book the king sends a person to look. Here he comes himself and says "Ta sai rồi." Is this right for a king of this time? It is there because a child must see a good person say sorry.
+- **The man of the court.** He tells only what he heard, he says nothing bad with intent, and he eats with all the others at the end.
+- **The true part.** "Cây dưa hấu quê ở châu Phi, đi vòng qua nhiều nước mới tới nước ta." So the fruit came long after the Hùng kings. This line has the seal "Lịch sử" on the page of the end.
+
+### The new lines
+
+| Key | Vietnamese | English |
+| --- | --- | --- |
+| `region.nga-son` | Nga Sơn | Nga Sơn |
+| `map.cave` | Hang đá nhà Sò. Trong hang mát rượi! | The cave where Sò lives. It is cool inside! |
+| `face.boatman-mai` | Ông lái đò. Ông chở cháu ra đảo, rồi chở cháu về. | The boatman. He takes you to the island and home again. |
+| `face.an-tiem` | Chú An Tiêm. Chú trồng dưa trên đảo. | An Tiêm. He grows melons on the island. |
+| `face.mai-co` | Cô là vợ chú An Tiêm, mẹ của Sò. | She is the wife of An Tiêm and the mother of Sò. |
+| `face.so` | Sò. Sò sống trên đảo với cha mẹ. | Sò. He lives on the island with his father and mother. |
+| `face.chu-lai` | Chú lái thuyền. Chú chở gạo đi đổi. | The boatman of the coast. He carries rice to trade. |
+| `face.ong-lai` | Ông bạn thuyền. Ông đi biển cả đời rồi. | The old sailor. He has been at sea all his life. |
+| `parent.story.mai-an-tiem` | Mai An Tiêm. | Mai An Tiêm. |
+| `parent.story.mai-an-tiem.done` | {name} đã chia gạo, trồng dưa trên đảo, đổi dưa, và kể lại chuyện thật cho vua nghe. | {name} shared the rice, grew melons on the island, traded them, and told the king what really happened. |
+| `parent.story.mai-an-tiem.home` | Ở nhà: cắt một quả dưa. Mấy miếng thì đủ cho cả nhà? | At home: cut a melon. How many pieces are enough for the family? |
+| `parent.story.mai-an-tiem.note` | Sách xưa kể An Tiêm là đứa trẻ bị bán cho nhà vua. Trò chơi chỉ nói chú theo thuyền tới. Khi con đủ lớn, bố mẹ kể thêm nhé. | The old book says that An Tiêm was a child who was sold to the king. The game says only that he came on a ship. When your child is old enough, you can tell the rest. |
+| `place.ngason` | Đảo Nga Sơn | The island of Nga Sơn |
+| `story.end.mai.top` | Hết truyện thứ ba | The end of the third story |
+| `story.end.mai-an-tiem` | Quả dưa đỏ | The red melon |
+| `story.end.mai-an-tiem.line` | Dấu của cháu ở trên cánh buồm. | Your sign is on the sail. |
+| `story.end.mai-an-tiem.true` | Cây dưa hấu quê ở châu Phi, đi vòng qua nhiều nước mới tới nước ta. Ở Nga Sơn, người ta vẫn nhớ ơn An Tiêm. | The watermelon comes from Africa, and it went through many lands before it came here. In Nga Sơn, people still thank An Tiêm. |
+| `title.hi.an-tiem` | Dưa chín rồi, cháu ơi! | The melons are ripe, my friend! |
+| `title.hi.so` | Ra đảo chơi với Sò đi! | Come and play on the island! |
+| `about.story.mai-an-tiem` | Mai An Tiêm | Mai An Tiêm |
+| `about.learn.mai-an-tiem` | chia đều, hàng và cột, chu vi và diện tích, đổi dưa lấy gạo, và cây cần gì để lớn. | equal shares, rows and columns, fences and fields, trade, and what a plant needs to grow. |
+| `npc.boatman-mai.name` | Ông lái đò | The boatman |
+| `npc.an-tiem.name` | Chú An Tiêm | An Tiêm |
+| `npc.mai-co.name` | Cô | His wife |
+| `npc.chu-lai.name` | Chú lái thuyền | The boatman of the coast |
+| `npc.ong-lai.name` | Ông bạn thuyền | The old sailor |
+| `npc.so.name` | Sò | Sò |
+| `quest.mai.vine` | Đo dây dưa với chú An Tiêm | Measure the vine with An Tiêm |
+| `quest.mai.knock` | Chọn quả dưa chín đầu tiên | Choose the first ripe melon |
+| `quest.mai.sign` | Khắc dấu của cháu lên quả dưa | Scratch your sign on a melon |
+| `quest.mai.storm` | Giữ dưa và thuyền trước cơn bão | Keep the melons and the boat safe from the storm |
+| `quest.mai.morning` | Ra ruộng dưa với Sò | Go to the melon field with Sò |
+| `quest.mai.sail` | Ra bãi cát với Sò | Go to the sand with Sò |
+| `quest.mai.king` | Ra bãi cát xem thuyền nào đến | Go to the sand and see which boat comes |
+| `quest.mai.gift` | Nghe mẹ Sò dặn một câu | Listen to Sò's mother |
+| `quest.mai.home` | Lên thuyền về với bà | Take the boat home to Grandma |
+| `quest.mai.sow` | Đưa hạt dưa cho bà | Give the melon seeds to Grandma |
+| `quest.mai.trade` | Đổi dưa lấy gạo với chú lái thuyền | Trade melons for rice with the boatman |
+| `quest.mai.trade2` | Đổi dưa với thuyền thứ hai | Trade melons with the second boat |
+| `quest.mai.trade3` | Đổi dưa với thuyền thứ ba | Trade melons with the third boat |
+| `quest.mai.bees` | Ra ruộng xem hoa dưa với Sò | Go to the field with Sò and see the flowers |
+| `quest.mai.field` | Làm ruộng với chú An Tiêm | Make the field with An Tiêm |
+| `quest.mai.title` | Chú Mai An Tiêm | Mai An Tiêm |
+| `quest.mai.tube` | Ra bờ sông xem chú đánh cá thấy gì | Go to the river: see what the fisher found |
+| `quest.mai.boat` | Ra bến, lên thuyền ra biển | Go to the landing, and take the boat to the sea |
+| `quest.mai.sea` | Lái thuyền ra đảo | Steer the boat to the island |
+| `quest.mai.meal` | Gặp nhà chú An Tiêm trên bãi cát | Meet the family of An Tiêm on the sand |
+| `mai.wait.tube` | Chú đánh cá gọi cháu ở bờ sông đấy. | The fisher calls you at the river. |
+| `mai.wait.boat` | Ông lái đò sẵn thuyền ra biển rồi đấy. | The boat to the sea is ready. |
+| `mai.call` | Cháu ơi! Có cái gì mắc vào cọc kìa! | Come, look! Something is caught on the stakes! |
+| `dlg.mai.vine` | Dây dưa bò khắp ruộng rồi. Mình đo xem nó dài tới đâu nhé! | The vine creeps over the field. Let us see how long it is! |
+| `dlg.mai.knock` | Dưa to rồi! Mình ra gõ thử xem quả nào chín nhé! | The melons are big now! Let us knock and hear which one is ripe! |
+| `dlg.mai.sign` | Còn một quả thật to. Chú để dành cho cháu đấy. | There is one more, a really big one. I kept it for you. |
+| `dlg.mai.storm` | Mây đen kéo tới rồi. Tối nay có bão. Cháu giúp chú nhé! | Dark clouds are coming. There is a storm tonight. Please help me! |
+| `dlg.mai.morning` | Bạn ơi… ra xem ruộng dưa của mình này… | My friend… come and see our melon field… |
+| `dlg.mai.sail` | Ra bãi cát chơi đi! Hôm nay sóng nhỏ lắm. | Let us play on the sand! The waves are small today. |
+| `dlg.mai.day.lai` | Dưa ngọt quá! Chú kể cho cả làng chú nghe rồi. | Such a sweet melon! I told my whole village about it. |
+| `dlg.mai.day.ong-lai` | Ông đi biển cả đời, chưa thấy quả nào như thế. | I was at sea all my life, and I never saw a fruit like this. |
+| `dlg.mai.king` | Có thuyền lạ! Trên thuyền có một chú đội mũ lông chim! | A new boat! There is a man with a crown of feathers on it! |
+| `dlg.mai.gift.n1` | Nhà cô ở lại đảo này, cháu ạ. Nhà cô ở đây mà. | We stay on this island. It is our home now. |
+| `dlg.mai.gift.n2` | Cháu mang gói hạt này về biếu bà nhé. | Take these seeds home, for your grandma. |
+| `dlg.mai.home.n1` | Cháu về rồi! Hạt ở đâu mà đen nhánh thế này! | You are home! Such shiny black seeds! |
+| `dlg.mai.home.n2` | À, hạt dưa đỏ! Bà cháu mình gieo ngay cạnh nhà nhé! | Ah, seeds of the red melon! Let us sow them beside the house! |
+| `dlg.mai.ripe.n1` | Bộp bộp! Cháu nghe này. Chín rồi! | Bop bop! Listen. It is ripe! |
+| `dlg.mai.ripe.n2` | Để bà bổ. Cháu gọi cả xóm sang ăn nhé! | I cut it. Call all the neighbors, and we eat! |
+| `dlg.mai.boatman.both` | Cháu muốn đi thăm ai thì nói với ông nhé. | Tell me whom you want to visit. |
+| `dlg.mai.boat.island` | Nhà chú An Tiêm | An Tiêm and his family |
+| `dlg.mai.boat.lieu` | Nhà anh Liêu | Lang Liêu |
+| `dlg.mai.trade1` | Thuyền chú đầy gạo đây! Mình đổi dưa lấy gạo nhé! | My boat is full of rice! Let us trade melons for rice! |
+| `dlg.mai.trade2` | Lại thêm một thuyền nữa đến! Ai cũng muốn ăn dưa. | One more boat came! Everybody wants to eat melon. |
+| `dlg.mai.trade3` | Hôm nay có ba thuyền! Dưa của đảo này ai cũng biết rồi. | Three boats today! Everybody knows the melons of this island now. |
+| `dlg.mai.bees` | Hoa nở vàng cả ruộng! Có cả ong nữa. Ra với Sò đi! | Yellow flowers all over the field! And a bee! Come with Sò! |
+| `dlg.mai.field` | Cây non chật chỗ rồi. Mình làm ruộng nhé! | The young plants need more room. Let us make a field! |
+| `dlg.mai.fisher` | Một ống tre to lắm! Nước biển đẩy nó vào đây. | A very big tube of bamboo! The sea pushed it here. |
+| `dlg.mai.boatman.n1` | Ngoài cửa sông là biển. Giữa biển có một hòn đảo nhỏ. | Behind the mouth of the river is the sea. There is a small island in it. |
+| `dlg.mai.boatman.n2` | Ông chở cháu ra đó. Muốn về lúc nào thì mình về. | I take you there. We come home when you want to. |
+| `dlg.mai.boatman.again` | Cháu ra đảo thăm chú An Tiêm nhé. Thuyền sẵn đây! | Come and visit An Tiêm on the island. The boat is ready! |
+| `dlg.mai.boatman.home` | Cháu nhớ bà thì ông chở về. Mai mình lại ra. | If you miss grandma, I take you home. We can come back tomorrow. |
+| `dlg.mai.boat.there` | Lên thuyền! | Into the boat! |
+| `dlg.mai.boat.home` | Cháu về với bà ạ | I go home to grandma |
+| `dlg.mai.later` | Để lúc khác ạ | Later, please |
+| `dlg.mai.stay` | Cháu ở lại chơi ạ | I stay here |
+| `dlg.mai.meet.n1` | Bố ơi, mẹ ơi! Có người thật này! | Father, mother! It is a real person! |
+| `dlg.mai.meet.n2` | Cháu ra tận đây cơ đấy! Ngồi xuống ăn với nhà chú nào. | You came all the way to us! Sit down and eat with my family. |
+| `dlg.mai.day.tiem` | Ở đây cái gì cũng tự tay mình làm. Vui lắm cháu ạ. | Here we make everything with our own hands. I like it. |
+| `dlg.mai.day.co` | Cháu cứ chơi với Sò nhé. Cô ở ngay đây thôi. | Play with Sò. I am always near. |
+| `dlg.mai.day.so` | Sò biết chỗ nhiều ốc lắm. Đi với Sò nhé! | Sò knows a place with many snails. Come with Sò! |
+| `mai.way.start` | Thuyền đi xuôi dòng. Sông này chảy ra biển. | The boat goes down the river. This river flows to the sea. |
+| `mai.way.river` | Sông rộng dần ra rồi. Sắp tới biển đấy. | The river gets wide now. The sea is near. |
+| `mai.way.mouth` | Cửa sông đây rồi! Cháu chuẩn bị cầm lái nhé. | Here is the mouth of the river! Get ready to steer. |
+| `mai.way.again` | Ra đảo nào. Sò đang ngóng cháu đấy. | To the island! Sò looks out for you. |
+| `mai.way.home` | Mình về với bà nhé. Sò đang vẫy tay kìa! | Home to grandma. Look, Sò waves his hand! |
+| `mai.sea.start` | Biển đây rồi! Cháu lái đi, đi đâu cũng được. | Here is the sea! You steer. Go where you like. |
+| `mai.sea.flying` | Cá chuồn kìa! Nó bay qua cả thuyền. | Flying fish! They jump over the boat. |
+| `mai.sea.dolphins` | Cá heo đấy! Nó thích bơi cạnh thuyền. | Dolphins! They like to swim beside a boat. |
+| `mai.sea.sun` | Mặt trời sắp lặn rồi. Biển đổi màu kìa! | The sun goes down. Look, the sea changes its color! |
+| `mai.sea.light` | Có ánh lửa trên bãi cát! Mình ghé vào xem. | A light on the sand! Let us go and see. |
+| `mai.meet.run` | Có người! Có người! | A person! A person! |
+| `mai.meal.give` | Mỗi người một bát. Cháu chia giúp chú nhé. | One bowl for each of us. Please give them out. |
+| `mai.meal.eat` | Lâu lắm rồi nhà cô mới có khách. | We had no guest for a very long time. |
+| `mai.meal.tell.0` | Quê chú ở xa lắm, tận biển phía nam. Hồi nhỏ chú theo thuyền tới đây. | My home is far away, in the southern sea. I came here on a ship when I was small. |
+| `mai.meal.tell.1` | Chú nói: tay mình làm ra thì mình mới quý. | I said: we love the things that our own hands make. |
+| `mai.meal.tell.2` | Có người nghe, rồi kể với vua là chú chê quà của vua. | A man heard it. He told the king that I do not like the gifts of the king. |
+| `mai.meal.tell.3` | Vua tin, rồi đưa nhà chú ra đảo. Chú không giận vua đâu. | The king believed him, and sent us to the island. I am not angry with the king. |
+| `mai.meal.so` | Ở đây sóng hát cả đêm đấy! | Here the waves sing all night! |
+| `mai.meal.co` | Cô khắc ống tre, rồi thả ra biển. Thế mà có người thấy! | I scratched the tube and gave it to the sea. And somebody found it! |
+| `mai.meal.bed` | Khuya rồi. Cháu nằm xuống đây, nghe sóng mà ngủ. | It is late. Lie down here, and listen to the waves. |
+| `mai.meal.wake` | Sáng rồi! Dậy chơi với Sò đi! | Good morning! Get up and play with Sò! |
+| `quest.mai.rice` | Giúp cô xem gạo còn mấy ngày | Help the mother of Sò see how long the rice lasts |
+| `quest.mai.shell` | Ra bãi cát với Sò | Go to the beach with Sò |
+| `quest.mai.stream` | Đi tìm suối với Sò | Find the stream with Sò |
+| `quest.mai.birds` | Ra xem đàn chim trắng | Look at the white birds |
+| `quest.mai.seeds` | Gieo thử hạt đen | Try the black seeds |
+| `quest.mai.salt` | Xem vỏ sò ngoài bãi cát | Look at the shell on the beach |
+| `dlg.mai.rice` | Gạo đựng trong ống tre đây cháu. Lại giúp cô một tay nhé. | The rice is in these tubes of bamboo. Come and give me a hand. |
+| `dlg.mai.shell` | Sò có cái vỏ to lắm! Mình đổ nước biển vào nhé. | I have a very big shell! Let us pour sea water into it. |
+| `dlg.mai.stream` | Khát nước quá! Sò biết chỗ có nước ngọt. Đi với Sò! | I am thirsty! I know a place with sweet water. Come with me! |
+| `dlg.mai.birds` | Chim! Nhiều chim trắng lắm! Ra xem với Sò đi! | Birds! Many white birds! Come and see them with Sò! |
+| `dlg.mai.seeds` | Hạt đây rồi. Mình gieo thử nhé! | Here are the seeds. Let us try to sow them! |
+| `dlg.mai.salt` | Ơ! Cái vỏ sò của mình lạ lắm. Ra xem đi! | Oh! Our shell looks strange. Come and see! |
+| `mai.rice.need` | Nhà cô {n} người. Mỗi ngày, mỗi người ăn một ống. | We are {n} people. Each day, each one eats one tube. |
+| `mai.rice.need.part` | Nhà cô {n} người. Mỗi bữa, mỗi người ăn {f:1/4} ống. | We are {n} people. At each meal, each one eats {f:1/4} of a tube. |
+| `mai.rice.ask.each` | Tối nay mỗi người một ống gạo. Có đủ không nhỉ? | One tube of rice for each one tonight. Is it enough? |
+| `mai.rice.enough` | Ai cũng có một ống. Tối nay đủ rồi! | Each one has a tube. It is enough for tonight! |
+| `mai.rice.ask.days` | Gạo còn chừng này, ăn được mấy ngày nữa? Cháu cắm cờ vào ngày cháu đoán. | This is all our rice. How many days does it last? Put the flag at the day that you guess. |
+| `mai.rice.ask.four` | Bốn người thì ăn được mấy ngày? Cháu cắm cờ xanh nhé. | How many days for four people? Put the blue flag. |
+| `mai.rice.ask.meals` | Gạo còn chừng này, ăn được mấy bữa? Cháu cắm cờ vào bữa cháu đoán. | This is all our rice. How many meals is it? Put the flag at the meal that you guess. |
+| `mai.rice.guess.how` | Mỗi dải chiếu là một ngày. Cháu kéo cờ tới một dải nhé. | Each strip of the mat is one day. Pull the flag to a strip. |
+| `mai.rice.guess.so` | Để Sò đoán thử! Sò chọn ngày thứ ba. | Let Sò guess! Sò takes the third day. |
+| `mai.rice.lay` | Mình xếp thử xem nhé. Cháu kéo gạo lên từng ngày. | Let us lay it and see. Pull the rice onto the days. |
+| `mai.rice.lay.part` | Cháu kéo ống gạo lại đây, cô chia ra bốn phần. | Pull a tube here, and I open it into four parts. |
+| `mai.rice.lay.how` | Ngày nào cũng cần {n} ống, mỗi người một ống. | Each day needs {n} tubes, one for each person. |
+| `mai.rice.opens` | Một ống ra bốn phần. Cháu đặt lên từng bữa nhé. | One tube gives four parts. Put them on the meals. |
+| `mai.rice.day.full` | Ngày này đủ {n} ống rồi. | This day has its {n} tubes. |
+| `mai.rice.day.short` | Ngày này còn thiếu. Có người chưa có gạo. | This day is not full. Somebody has no rice yet. |
+| `mai.rice.day.next` | Mình xếp ngày này trước đã. | Let us lay this day first. |
+| `mai.rice.right` | Cháu đoán {g}, xếp ra cũng đúng {n}. Giỏi quá! | You guessed {g}, and it is {n}. Well done! |
+| `mai.rice.other` | Cháu đoán {g} ngày. Mình xếp được {n} ngày đấy! | You guessed {g} days. We laid {n} days! |
+| `mai.rice.other.part` | Cháu đoán {g} bữa. Mình xếp được {n} bữa đấy! | You guessed {g} meals. We laid {n} meals! |
+| `mai.rice.stay` | Cháu ở lại với nhà cô nhé! Thế là bốn người. | Please stay with us! Then we are four people. |
+| `mai.rice.sooner` | Cháu ở lại thì vui, mà gạo hết sớm hơn {n} ngày! | It is fun that you stay, but the rice ends {n} days earlier! |
+| `mai.rice.ask.rest` | Còn {n} ống, chưa đủ một ngày. Để làm gì bây giờ? | {n} tubes are left, and that is no whole day. What are they for? |
+| `mai.rice.rest.how` | Cháu đưa cho Sò, hay cất vào chum để dành cho khách? | Do you give it to Sò, or keep it in the jar for guests? |
+| `mai.rice.rest.so` | Của Sò à? Sò thích lắm! | For me? I like it! |
+| `mai.rice.rest.jar` | Để dành cho khách. Khách tới là có cơm ngay. | We keep it for guests. A guest gets rice at once. |
+| `mai.rice.knows` | Biết còn mấy ngày là biết phải làm gì rồi. | When we know how many days we have, we know what to do. |
+| `mai.water.scoop` | Múc nước biển đi! Kéo cái bát ra biển ấy. | Get some sea water! Pull the bowl to the sea. |
+| `mai.water.pour` | Đổ vào vỏ sò nào! | Pour it into the shell! |
+| `mai.water.taste` | Nước biển trong veo này. Nếm một tí xem! | The sea water is so clear. Taste a little! |
+| `mai.water.salty` | Mặn quá! | So salty! |
+| `mai.water.sun` | Hi hi! Để vỏ sò phơi nắng, chiều mình ra xem. | Hee hee! Leave the shell in the sun. We look at it in the evening. |
+| `mai.water.hush` | Suýt! Chỗ này chỉ Sò biết thôi. | Shh! Only I know this place. |
+| `mai.water.jump` | Nhảy lên đá theo Sò nào! | Jump onto the stones after me! |
+| `mai.water.fill` | Kéo ống tre vào chỗ nước chảy ấy! | Pull the tube to the falling water! |
+| `mai.water.drink` | Đầy rồi! Uống đi! | It is full! Drink! |
+| `mai.water.sweet` | Nước suối ngọt, nước biển thì mặn! | The water of the stream is sweet, and the sea is salty! |
+| `mai.water.gone` | Nước đâu hết rồi? Chạm vào xem! | Where did the water go? Touch it! |
+| `mai.water.white` | Trắng xoá! Nếm vào mặn lắm! | All white! And it tastes very salty! |
+| `mai.water.salt` | Nắng làm nước bay đi, muối ở lại. Nhà mình có muối rồi! | The sun takes the water away, and the salt stays. Now we have salt! |
+| `mai.birds.soft` | Suỵt! Đi khẽ thôi, kẻo chim bay mất. | Shh! Walk softly, or the birds fly away. |
+| `mai.birds.quick` | Ối, bay hết rồi! Mình đứng yên, chim lại xuống. | Oh, they flew up! Stand still, and they come down again. |
+| `mai.birds.want` | Quả gì đỏ thế! Sò muốn ăn! | Such a red fruit! Sò wants to eat it! |
+| `mai.birds.stop` | Khoan! Quả lạ thì chưa được ăn. | Wait! We do not eat a fruit that we do not know. |
+| `mai.birds.small` | Để chú thử một miếng thật nhỏ thôi. | Let me try a very small piece first. |
+| `mai.birds.rule` | Gặp quả lạ, cháu phải hỏi người lớn trước nhé. | When you find an unknown fruit, ask a grown-up first. |
+| `mai.birds.seeds` | Hạt đen nhánh! Nhặt vào bát với Sò nào. | Shiny black seeds! Put them in the bowl with Sò. |
+| `mai.birds.wait` | Mình chờ tới tối. Chú vẫn khoẻ thì quả này lành. | We wait until the evening. If I am still well, the fruit is good. |
+| `mai.birds.well` | Chú vẫn khoẻ! Quả này ngọt và mát lắm. Mai mình gieo hạt. | I am still well! The fruit is sweet and fresh. Tomorrow we sow the seeds. |
+| `mai.seeds.ask` | Hạt này cần gì thì mới mọc? Mình làm thử xem. | What does this seed need to come up? Let us try it. |
+| `mai.seeds.water` | Chú có một ống nước. Cháu tưới cho một luống nhé. | I have one tube of water. Give it to one of the beds. |
+| `mai.seeds.drops` | Luống kia Sò vẩy một tí nước thôi! | Sò gives the other bed only some drops! |
+| `mai.seeds.sow` | Mỗi luống {n} hạt. Bằng nhau thì mình mới so được. | {n} seeds in each bed. They must be the same, so that we can compare. |
+| `mai.seeds.sow.few` | Hạt còn ít quá. Luống này {a} hạt, luống kia {b} hạt. | There are few seeds left. {a} seeds in this bed, and {b} in that one. |
+| `mai.seeds.sow.again` | Gieo lại như lần trước nhé. | Sow them as before. |
+| `mai.seeds.full` | Luống này đủ hạt rồi. | This bed has all its seeds. |
+| `mai.seeds.ask.guess` | Cháu đoán luống nào mọc tốt hơn? Cắm cờ vào đó nhé. | Which bed will grow better, do you think? Put the flag there. |
+| `mai.seeds.guess.so` | Để Sò đoán thử! Sò chọn luống này. | Let Sò guess! Sò takes this bed. |
+| `mai.seeds.days` | Ngày trong truyện trôi nhanh lắm. Hạt thật phải chờ lâu hơn. | The days of a story go fast. Real seeds take longer. |
+| `mai.seeds.wet` | Luống có nước mọc rồi! Luống khô thì chưa. | The bed with water has plants! The dry one has none yet. |
+| `mai.seeds.more` | Luống nhiều nước mọc nhiều hơn rồi! | More plants came up in the bed with much water! |
+| `mai.seeds.pairs` | Cây nào không có bạn ở luống kia, cháu đặt một vỏ sò. | Put a shell at each plant that has no friend in the other bed. |
+| `mai.seeds.pairs.has` | Cây này có bạn rồi. | This plant has a friend. |
+| `mai.seeds.pairs.n` | Luống này nhiều hơn {n} cây! | This bed has {n} plants more! |
+| `mai.seeds.ask.better` | Hạt ở luống nào mọc tốt hơn? Nhìn cả hạt chưa mọc nữa. | In which bed do the seeds grow better? Look at the sleeping seeds too. |
+| `mai.seeds.better.how` | Chú chia luống to ra làm hai. Giờ cháu so lại nhé. | I part the large bed in two. Now compare again. |
+| `mai.seeds.better.g4` | Tám hạt phải lên sáu cây thì mới bằng bên này. | Eight seeds would need six plants to be as good as this bed. |
+| `mai.seeds.better.g5` | Năm hạt lên ba, thì mười hạt lên sáu. Bảy vẫn hơn. | Three of five is six of ten. Seven is still more. |
+| `mai.seeds.again` | Làm lại lần nữa đi! | Let us do it one more time! |
+| `mai.seeds.again.n` | Lần này mọc {a} cây, lần trước {b} cây! | {a} plants this time, and {b} the last time! |
+| `mai.seeds.again.why` | Thử một lần chưa chắc đâu. Thử nhiều lần mới biết. | One try is not sure. Try many times, and then you know. |
+| `mai.seeds.mend.dry` | Hạt ở luống khô vẫn chờ đấy. Cháu tưới cho nó đi. | The seeds in the dry bed still wait. Give them water. |
+| `mai.seeds.mend.drops` | Hạt ở luống kia vẫn chờ đấy. Cháu tưới thêm đi. | The seeds in the other bed still wait. Give them more water. |
+| `mai.seeds.mended` | Có nước là hạt thức dậy ngay! | With water, the seeds wake up! |
+| `mai.seeds.field` | Cây non ra ruộng rồi. Giờ luống nào cũng đủ nước. | The small plants go to the field. Now both beds have water. |
+| `mai.seeds.shade` | Cháu che mái lá cho một luống nhé. | Put the roof of leaves over one of the beds. |
+| `mai.seeds.pale` | Trong bóng râm cũng mọc! Mà cây gầy, trắng bệch. | They come up in the shade too! But they are thin and pale. |
+| `mai.seeds.mend.shade` | Cháu kéo mái ra cho cây thấy nắng đi. | Pull the roof away, so that the plants see the sun. |
+| `mai.seeds.green` | Cây xanh lại rồi! Lớn lên thì cây cần nắng. | They are green again! To grow, a plant needs the sun. |
+| `mai.seeds.free` | Cháu tự bày hai luống nhé. Chỉ đổi một thứ thôi. | You make the two beds. Change only one thing. |
+| `mai.seeds.free.water` | Biết về nắng rồi. Giờ mình thử với nước nhé. | We know about the sun. Now let us test the water. |
+| `mai.seeds.free.light` | Biết về nước rồi. Giờ mình thử với nắng nhé. | We know about the water. Now let us test the sun. |
+| `mai.seeds.free.how` | Hai luống khác nhau một thứ, còn lại phải giống nhau. | The two beds differ in one thing. All the rest is the same. |
+| `mai.seeds.free.has` | Luống này có rồi. | This bed has it already. |
+| `mai.seeds.ask.both` | Thế là nhờ nước, hay nhờ nắng? | Was it the water, or was it the sun? |
+| `mai.seeds.why.both` | Đổi hai thứ một lúc thì chú cũng chịu. Làm lại nhé. | We changed two things, so nobody can say. Let us do it again. |
+| `mai.seeds.ask.same` | Ơ, hai luống giống hệt nhau! Thế thì so cái gì? | Oh, both beds are the same! What do we compare? |
+| `mai.seeds.why.same` | Phải đổi một thứ thì mới biết được. Làm lại nhé. | Change one thing, and then we know. Let us do it again. |
+| `mai.seeds.ask.dry` | Chẳng luống nào mọc cả! Còn thiếu cái gì? | Nothing came up! What is missing? |
+| `mai.seeds.why.dry` | Hạt vẫn ngủ trong đất khô. Mình làm lại nhé. | The seeds still sleep in the dry earth. Let us do it again. |
+| `mai.seeds.knows` | Hạt cần nước để mọc. Cây cần cả nước cả nắng để lớn. | A seed needs water to come up. A plant needs water and sun to grow. |
+| `mai.tube.roll` | Ống to quá! Cháu kéo cho nó lăn đi. | It is so big! Pull it, and make it roll. |
+| `mai.tube.more` | Có vết gì kìa. Lăn nữa nào! | There are scratches. Roll it again! |
+| `mai.tube.see` | Ai khắc hình lên ống thế này! Cháu chạm vào xem. | Somebody scratched pictures on it! Touch them. |
+| `mai.tube.see.help` | Còn hình cháu chưa xem đấy. Cháu chạm vào nhé. | There is a picture that you did not look at. Touch it. |
+| `mai.tube.seen.0` | Ừ, chú cũng thấy rồi. | Yes, I see it too. |
+| `mai.tube.seen.1` | Chú chưa gặp ống tre nào như thế này. | I never saw a tube like this one. |
+| `mai.tube.ask.people` | Nhà này có mấy người? | How many people are in this family? |
+| `mai.tube.people.how` | Mỗi người một viên sỏi. Cháu đặt dưới hình nhé. | One pebble for each person. Put it under the picture. |
+| `mai.tube.three` | Hai người lớn, một em bé. Nhà này có ba người. | Two big ones and a small one. This family has three people. |
+| `mai.tube.ask.guess.0` | Mỗi vạch là một ngày. Xếp mười ngày một hàng thì được mấy hàng? | Each line is one day. With ten days in a row, how many rows are there? |
+| `mai.tube.ask.guess.1` | Hai mươi ba ngày là mấy tuần? Cháu đặt vỏ sò vào hàng cháu đoán. | How many weeks are twenty-three days? Put the shell at the row of your guess. |
+| `mai.tube.guess.how` | Cháu kéo vỏ sò tới một hàng nhé. | Pull the shell to a row. |
+| `mai.tube.lay` | Cháu kéo từng nhóm vạch xuống. Mỗi ngày nằm một ô. | Pull each group of lines down. Each day lies in one box. |
+| `mai.tube.rows` | Đủ {n} hàng, mỗi hàng {k} ngày. | {n} full rows, with {k} days in each. |
+| `mai.tube.rest` | Còn {m} ngày nằm hàng cuối. | {m} days lie in the last row. |
+| `mai.tube.right` | Cháu đoán đúng rồi! | Your guess was right! |
+| `mai.tube.other` | Xếp ra thì mình biết chắc rồi. | Now we laid them, and we know it. |
+| `mai.tube.week` | Hàng nào đủ một tuần thì cháu đặt một vỏ sò. | Put a shell at each row that is a full week. |
+| `mai.tube.week.how` | Đủ bảy ngày là một tuần cháu nhé. | A week has seven days. |
+| `mai.tube.week.short` | Hàng này chưa đủ bảy ngày. | This row does not have seven days yet. |
+| `mai.tube.weeks` | {n} tuần và {m} ngày. Lâu quá nhỉ! | {n} weeks and {m} days. That is a long time! |
+| `mai.tube.home` | Có nhà nào ở ngoài đảo, đang chờ người đấy. | There is a family on an island, and it waits for somebody. |
+| `mai.field.ask.longer` | Luống nào dài hơn? Cháu cắm cờ vào luống đó nhé. | Which bed is longer? Put the flag at that bed. |
+| `mai.field.guess.how` | Cháu kéo lá cờ vào luống cháu chọn. | Pull the flag to the bed that you choose. |
+| `mai.field.guess.so` | Để Sò đoán thử! | Let me make a guess! |
+| `mai.field.longer.right` | Đúng rồi, luống trên dài hơn. | Yes, the upper bed is longer. |
+| `mai.field.longer.other` | Cháu nhìn đầu luống nhé. Luống trên dài hơn. | Look at the ends. The upper bed is longer. |
+| `mai.field.ask.even` | Cháu kéo cọc đỏ cho hai luống dài bằng nhau. | Pull the red post until the two beds are the same length. |
+| `mai.field.even.how` | Kéo cọc đỏ tới khi hai đầu luống ngang nhau. | Pull the red post until the two ends are level. |
+| `mai.field.even.not` | Chưa bằng nhau. Cháu kéo nữa nhé. | Not the same yet. Pull again. |
+| `mai.field.even.yes` | Bằng nhau rồi! Giờ mình trồng cây. | Now they are the same! Let us plant. |
+| `mai.field.plant` | Cháu kéo cây non vào luống nhé. | Pull the young plants into the bed. |
+| `mai.field.holes.next` | Còn luống dưới nữa. | Now the lower bed. |
+| `mai.field.holes.full` | Lỗ nào cũng có cây rồi! | Each hole has a plant now! |
+| `mai.field.tiem.pulls` | Để chú kéo cho. | Let me pull it. |
+| `mai.field.ask.tens` | Mỗi hàng mười cây. Cháu kéo luống cho đủ chỗ. | Ten plants in each row. Pull the bed until all have a place. |
+| `mai.field.tens.how` | Kéo cọc đỏ xuống là có thêm hàng. | Pull the red post down, and there are more rows. |
+| `mai.field.no.room` | Hết chỗ rồi mà còn cây. | The bed is full, and some plants are left. |
+| `mai.field.ask.more` | Cháu kéo luống rộng thêm nhé. | Pull the bed wider. |
+| `mai.field.tens.end` | Hai hàng mười, thêm bốn cây. Được {n} cây! | Two rows of ten, and four more. That makes {n} plants! |
+| `mai.field.ask.rows` | Chú cần bốn hàng. Cháu kéo luống nhé. | I need four rows. Pull the bed. |
+| `mai.field.rows.how` | Kéo cho đủ bốn hàng, rồi đặt cây vào luống. | Pull until there are four rows. Then put the plant into the bed. |
+| `mai.field.rows.wrong` | Chú đếm chưa phải bốn hàng. | I count, and there are not four rows yet. |
+| `mai.field.ask.take` | Cháu lấy đủ cây cho bốn hàng nhé. | Take as many plants as the four rows need. |
+| `mai.field.take.how` | Kéo sang tấm lá. Đủ rồi thì kéo vào luống. | Pull them to the leaf mat. When it is enough, pull them into the bed. |
+| `mai.field.co.takes` | Để cô lấy thử một ít. | Let me take some. |
+| `mai.field.rows.short` | Còn hàng trống. Cháu lấy thêm nhé. | Some rows are empty. Take more. |
+| `mai.field.rows.end` | Bốn hàng, mỗi hàng năm cây. Được {n} cây! | Four rows, five plants in each row. That makes {n} plants! |
+| `mai.field.rows.over` | {n} cây là đủ. Còn thừa thì để dành. | {n} plants are enough. We keep the others. |
+| `mai.field.ask.half` | Luống dài bốn ô, rộng hai ô rưỡi. Cháu kéo nhé. | The bed is four cells long and two and a half wide. Pull it. |
+| `mai.field.half.how` | Kéo hai cọc đỏ, rồi đặt cây vào luống. | Pull the two red posts. Then put the plant into the bed. |
+| `mai.field.half.wrong` | Chưa đúng. Dài bốn ô, rộng hai ô rưỡi cơ. | Not yet. Four cells long, two and a half wide. |
+| `mai.field.ask.cover` | Một giỏ lá phủ một ô. Cháu lấy đủ giỏ nhé. | One basket of leaves covers one cell. Take as many as the bed needs. |
+| `mai.field.cover.short` | Còn ô trống. Cháu lấy thêm nhé. | Some cells are bare. Take more. |
+| `mai.field.cover.end` | Bốn nửa ô là hai ô. Được {n} giỏ! | Four half cells make two cells. That makes {n} baskets! |
+| `mai.field.cover.over` | {n} giỏ là đủ. Còn thừa thì để dành. | {n} baskets are enough. We keep the others. |
+| `mai.field.ask.long` | Mình có hai mươi đoạn rào. Cháu kéo luống dài hết cỡ nhé. | We have twenty pieces of fence. Pull the bed as long as you can. |
+| `mai.field.long.how` | Kéo cọc đỏ ra xa hết cỡ. | Pull the red post as far as it goes. |
+| `mai.field.ask.other` | Vẫn hai mươi đoạn rào. Cháu làm luống kiểu khác nhé. | Again twenty pieces of fence. Make a bed of another shape. |
+| `mai.field.other.how` | Kéo cọc đỏ, rồi đặt cây vào luống. | Pull the red post. Then put the plants into the bed. |
+| `mai.field.other.same` | Giống luống trên rồi. Cháu thử kiểu khác. | That is the same as the upper bed. Try another shape. |
+| `mai.field.ask.most` | Luống nào được nhiều cây hơn? Bằng nhau thì cắm cờ vào giữa. | Which bed holds more plants? If they are the same, put the flag between them. |
+| `mai.field.same.fence` | Luống trên {a} cây, luống dưới {b} cây. Cùng một hàng rào mà! | {a} plants in the upper bed, {b} in the lower one. But it is the same fence! |
+| `mai.field.same.end` | Cùng một hàng rào, luống vuông được nhiều cây nhất. | With the same fence, the square bed holds the most plants. |
+| `mai.field.ask.still` | Còn kiểu nào được nhiều cây hơn không? Cháu kéo thử nhé. | Is there a shape that holds more plants? Pull and try. |
+| `mai.field.ask.fit` | Mình có bốn mươi tám cây, ba mươi đoạn rào. Cháu kéo luống nhé. | We have forty-eight plants and thirty pieces of fence. Pull the bed. |
+| `mai.field.fit.how` | Cây phải vừa hết lỗ, mà rào phải kín. | Each hole has a plant, no plant is left, and the fence is closed. |
+| `mai.field.fit.left` | Còn thừa cây. Luống hơi nhỏ. | Some plants are left. The bed is a little small. |
+| `mai.field.fit.empty` | Còn lỗ trống. Luống hơi rộng. | Some holes are empty. The bed is a little large. |
+| `mai.field.fit.gap` | Vừa cây rồi, mà rào thiếu mất một khúc. | The plants fit, but the fence is too short. |
+| `mai.field.ask.again` | Cháu thử kiểu khác nhé. | Try another shape. |
+| `mai.field.fit.end` | {h} hàng, mỗi hàng {w} cây. Vừa cây, vừa rào! | {h} rows with {w} plants in each row. The plants fit, and so does the fence! |
+| `mai.field.night` | Đêm đến, rào còn hở một chỗ. | Night comes, and the fence is still open at one place. |
+| `mai.field.crab` | Cua kẹp lá của mình kìa! Ha ha! | Look, the crab pinches our leaf! Ha ha! |
+| `mai.field.ask.gate` | Cháu kéo cổng tre vào chỗ hở nhé. | Pull the bamboo gate into the open place. |
+| `mai.field.end` | Xong ruộng rồi. Cảm ơn cháu! | The field is ready. Thank you! |
+| `mai.vine.night` | Một đêm trôi qua. Dây dài ra rồi! | A night goes by. The vine is longer! |
+| `mai.vine.ask.longer` | Dây nào dài hơn? Cháu cắm cờ vào dây đó nhé. | Which vine is longer? Put the flag at that vine. |
+| `mai.vine.ask.soon` | Sáng mai dây nào dài hơn? Cháu đoán thử nhé. | Which vine is longer tomorrow morning? Make a guess. |
+| `mai.vine.soon.0` | Dây trên dài hơn này! | The upper vine is longer! |
+| `mai.vine.soon.1` | Dây dưới dài hơn rồi. Nó lớn nhanh quá! | The lower vine is longer now. It grows so fast! |
+| `mai.vine.longer.right` | Đúng rồi! | Yes! |
+| `mai.vine.longer.other` | Cháu nhìn hai đầu dây nhé. | Look at the two ends. |
+| `mai.vine.flag.how` | Cháu kéo lá cờ vào chỗ cháu chọn. | Pull the flag to the place that you choose. |
+| `mai.vine.so.guess` | Để Sò cắm thử! | Let me put it! |
+| `mai.vine.ask.spans` | Cháu xếp gang tay nối nhau theo dây nhé. | Lay the hand spans along the vine, end to end. |
+| `mai.vine.ask.more` | Từ hôm qua dây dài thêm mấy gang? Cháu đo nhé. | How many spans did it grow since yesterday? Measure it. |
+| `mai.vine.ask.parts` | Có gang, nửa gang, và một phần tư. Cháu đo cho vừa nhé. | Here are spans, halves, and quarters. Measure the vine so that it fits. |
+| `mai.vine.lay.how` | Cháu kéo lên cạnh dây, xếp sát nhau. | Pull them up beside the vine, close together. |
+| `mai.vine.gap` | Còn hở một khúc. Mình xếp sát nhau nhé. | There is a gap. Let us put them close together. |
+| `mai.vine.too.long` | Dài quá rồi. Cháu thử khúc ngắn hơn. | That is too long. Try a shorter piece. |
+| `mai.vine.more.end` | Dài thêm {n} gang rồi đấy! | It grew by {n} spans! |
+| `mai.vine.ask.triple` | Hôm nào dây dài gấp ba hôm đầu? Cháu cắm cờ nhé. | On which morning was it three times as long as on the first one? Put the flag there. |
+| `mai.vine.ask.rods` | Cháu lấy que hôm đầu đo lại nhé. | Measure it again with the stick of the first morning. |
+| `mai.vine.triple.right` | Ba que là vừa. Đúng hôm cháu chọn! | Three sticks fit. It is the morning that you chose! |
+| `mai.vine.triple.other` | Ba que là vừa hôm nay. Hôm nay mới gấp ba. | Three sticks fit today. Today it is three times as long. |
+| `mai.vine.ask.point` | Dây dài tới vạch nào? Cháu kéo hạt đỏ lên vạch đó. | Which line does the vine reach? Pull the red bead up to that line. |
+| `mai.vine.point.how` | Cháu đếm vạch trên thước, rồi kéo hạt đỏ. | Count the lines on the stick. Then pull the red bead. |
+| `mai.vine.point.not` | Chưa đúng. Cháu xem lại thước nhé. | Not yet. Look at the stick again. |
+| `mai.vine.point.right` | Đúng rồi, bằng dây dưa! | Yes, as long as the vine! |
+| `mai.vine.tiem.pulls` | Để chú kéo cho. | Let me pull it. |
+| `mai.vine.ask.next` | Mai dây dài tới đâu? Cháu kéo tre lên, rồi chạm mặt trời. | How long is it tomorrow? Pull up the bamboo, then touch the sun. |
+| `mai.vine.ask.bead` | Mai dây dài tới đâu? Cháu kéo hạt lên, rồi chạm mặt trời. | How long is it tomorrow? Pull up the bead, then touch the sun. |
+| `mai.vine.next.how` | Cháu nhìn các hôm trước, mỗi hôm dài thêm đều nhau. | Look at the other mornings. It grows the same each day. |
+| `mai.vine.so.pulls` | Để Sò kéo thử! | Let me pull it! |
+| `mai.vine.next.right` | Đúng như cháu đoán luôn! | Just as you thought! |
+| `mai.vine.next.other` | Dây dài tới đây. Mỗi hôm nó dài thêm đều nhau. | It is as long as this. It grows the same each day. |
+| `mai.vine.days` | Ngày trong truyện trôi nhanh. Dưa thật phải chờ gần ba tháng. | The days of the story go fast. A real watermelon needs almost three months. |
+| `mai.vine.end` | Dây khỏe lắm! Sắp có hoa rồi. | A strong vine! Soon there are flowers. |
+| `mai.knock.nobody` | Chưa ai bổ quả này bao giờ. Mình gõ thử xem! | Nobody ever opened this fruit. Let us knock on it! |
+| `mai.knock.deep` | Bộp bộp! | Bup, bup! |
+| `mai.knock.light` | Coong coong! | Coong, coong! |
+| `mai.knock.ask.0` | Quả xanh kêu coong coong. Quả chín kêu bộp bộp. Quả nào chín? | A green one says coong coong. A ripe one says bup bup. Which one is ripe? |
+| `mai.knock.ask.1` | Quả chín kêu bộp bộp, và bụng nó vàng. Quả nào chín? | A ripe one says bup bup, and its belly is yellow. Which one is ripe? |
+| `mai.knock.ask.2` | Quả chín kêu bộp bộp, bụng vàng, và râu khô. Quả nào chín? | A ripe one says bup bup, its belly is yellow, and its curl is dry. Which one is ripe? |
+| `mai.knock.told` | Chú thấy quả này đủ dấu rồi. Cháu kéo nó vào lá nhé. | This one has all the signs. Pull it to the leaves. |
+| `mai.knock.not.yet` | Chưa chín. Mình chờ quả khác nhé. | Not ripe yet. We wait for another one. |
+| `mai.knock.this` | Quả này đây! Cả nhà lại xem nào! | This is the one! Come and look, everybody! |
+| `mai.knock.cut` | Cháu kéo dao thật chậm nhé. | Pull the knife, very slowly. |
+| `mai.knock.red` | Đỏ! | Red! |
+| `mai.knock.sun` | Đỏ như mặt trời lúc sáng sớm! | As red as the sun in the early morning! |
+| `mai.knock.give` | Cháu đưa cho mỗi người một miếng nhé. | Give each one a piece. |
+| `mai.knock.drips` | Nước chảy xuống tay Sò rồi! | The juice runs down my hand! |
+| `mai.knock.sweet` | Ngọt quá! Mát quá! | So sweet! So fresh! |
+| `mai.knock.end` | Ngoài là vỏ xanh, trong là ruột đỏ. Chưa ai trên đảo thấy quả nào như vậy. | Green outside, and red inside. Nobody on the island ever saw a fruit like this. |
+| `mai.sign.carve` | Khắc một dấu đi, để nhớ quả này của cháu. | Scratch a sign on it, so that we know this one is yours. |
+| `mai.sign.offer` | Cháu chưa khắc gì. Để chú khắc một ngôi sao nhỏ nhé. | You did not scratch anything yet. I can scratch a small star for you. |
+| `mai.sign.star` | Ngôi sao này là dấu của cháu. | This star is your sign. |
+| `mai.sign.yours` | Chú nhớ dấu này rồi. Quả này của cháu! | I will know this sign. This one is yours! |
+| `mai.sign.other` | Đây, quả khác cho cháu. | Here is another one for you. |
+| `mai.sign.end` | Quả dưa nằm lại trên dây, mang dấu của cháu. | The melon lies on its vine again, with your sign on it. |
+| `mai.storm.comes` | Gió to dần rồi. Mình che cho dưa trước đã. | The wind gets strong. First we cover the melons. |
+| `mai.storm.baskets` | Cháu úp giỏ lên từng quả dưa nhé. | Put a basket over each melon. |
+| `mai.storm.covered` | Kín cả rồi. Giỏi lắm! Giờ ra kéo thuyền nào. | All are covered. Well done! Now we pull the boat. |
+| `mai.storm.boat` | Cháu kéo dây với cả nhà nhé. Kéo lên! | Pull the rope with all of us. Up, up! |
+| `mai.storm.heave` | Dô ta! | Heave ho! |
+| `mai.storm.boat.safe` | Thuyền nằm trên cao rồi. Mình vào hang thôi. | The boat is high on the sand. Let us go into the cave. |
+| `mai.storm.together` | Cả nhà ở đây rồi. Có chú, có cô, có Sò. | We are all here: An Tiêm, Sò, and me. |
+| `mai.storm.door` | Gió đẩy cửa đấy. Cháu đẩy lại với chú nào! | The wind pushes the door. Push it back with me! |
+| `mai.storm.hold.1` | Tốt lắm! Mình giữ được rồi. | Very good! We can hold it. |
+| `mai.storm.hold.2` | Gió yếu dần rồi đấy. | The wind is getting weaker. |
+| `mai.storm.sleeps` | Gió mệt rồi. Cả nhà mình ngủ thôi. | The wind is tired. Let us all sleep. |
+| `mai.storm.night` | Mưa nhỏ dần. Cả nhà nằm sát bên nhau, ấm lắm. | The rain gets soft. All lie close together, and it is warm. |
+| `mai.after.gone` | Dưa đi đâu hết rồi… Quả có dấu cũng mất rồi… | Where did the melons go… The one with the sign is gone too… |
+| `mai.after.nobody` | Không phải tại ai cả, con ạ. Biển mang dưa đi đấy. | It is nobody's fault, my son. The sea took them. |
+| `mai.after.roots` | Còn rễ thì còn mọc. Mình tưới cho rễ nhé! | Where there is a root, it grows again. Let us give the roots water! |
+| `mai.after.pour` | Mỗi gốc trống một vỏ nước nhé. | One shell of water for each empty root. |
+| `mai.after.ask.take` | Mỗi gốc trống một vỏ nước. Cháu lấy bao nhiêu vỏ? | One shell of water for each empty root. How many shells do you take? |
+| `mai.after.how` | Cháu đếm chỗ trống, rồi lấy từng ấy vỏ. | Count the empty places, and take as many shells. |
+| `mai.after.short` | Còn gốc chưa có nước. Cháu lấy thêm nhé. | Some roots have no water yet. Take some more. |
+| `mai.after.over` | {n} gốc đủ nước rồi. Vỏ còn lại để cho Nghé uống! | {n} roots have water. Nghé drinks the shells that are left! |
+| `mai.after.enough` | {n} gốc, {n} vỏ nước. Vừa đủ! | {n} roots, {n} shells. Just enough! |
+| `mai.after.leaf` | A! Lá mới kìa! | Oh! New leaves! |
+| `mai.after.end` | Dưa lại mọc. Còn những quả kia thì theo sóng đi xa. | The melons grow again. And the other ones go far away with the waves. |
+| `mai.sail.look` | Có buồm! Có buồm! | A sail! A sail! |
+| `mai.sail.sea` | Chào cả nhà! Bọn ta vớt được quả này ngoài biển. | Hello, all of you! We found this one in the sea. |
+| `mai.sail.ask.who` | Ai khắc dấu này? | Who scratched this sign? |
+| `mai.sail.touch` | Bạn chạm vào dấu đi! | Touch the sign! |
+| `mai.sail.yours` | Dấu của bạn! Dấu của bạn kìa! | Your sign! It is your sign! |
+| `mai.sail.ours` | Ngôi sao của bạn! Kìa, ngôi sao của bạn! | Your star! Look, it is your star! |
+| `mai.sail.sweet` | Bọn ta ăn một quả rồi. Ngọt quá! Cho chú đổi gạo lấy dưa nhé! | We ate one. So sweet! Let us trade rice for melons! |
+| `mai.sail.brought` | Cơn bão mang dưa đi. Và dưa mang người đến đảo. | The storm took the melons. And the melons brought people to the island. |
+| `mai.wait.sow` | Bà đang chờ nghe cháu kể chuyện đảo đấy. | Grandma waits to hear about the island. |
+| `mai.king.boat` | Thuyền to quá! Ai thế nhỉ? | Such a big boat! Who is it? |
+| `mai.king.sad` | Người ta kể với ta là An Tiêm chê quà của ta. Ta buồn lắm. | People told me that An Tiêm did not like my gift. I am very sad. |
+| `mai.king.page` | Trong sổ của cháu có hai trang. Cháu mở trang kia cho vua xem nhé. | There are two pages in your notebook. Open the other one for the king. |
+| `mai.king.other` | Chú ấy vẫn nói: tay mình làm ra thì mình mới quý. | He always says: what my own hands make is dear to me. |
+| `mai.king.silent` | Cha không nói gì cả. Cha chờ. | Father says nothing. He waits. |
+| `mai.king.ask.seen` | Em ở đây từ đầu. Em kể cho ta nghe với. Chuyện gì đến trước? | You were here from the start. Tell me. What came first? |
+| `mai.king.how` | Đặt tranh lên chiếu đi! Cái nào trước thì để bên này. | Put the pictures on the mat! What came first goes on this side. |
+| `mai.king.pic.tube` | Em thấy một ống tre đầy vạch khắc trôi vào làng. | I saw a tube of bamboo with many marks. It came to our village. |
+| `mai.king.pic.seeds` | Chim thả hạt lạ xuống. Chúng em ươm, và hạt nảy mầm! | Birds let strange seeds fall. We gave them water, and they came up! |
+| `mai.king.pic.field` | Cả nhà trồng một ruộng dưa xanh, có cả em nữa. | We all made a green field of melons, and I helped. |
+| `mai.king.pic.sign` | Quả dưa có dấu của em trôi ra biển. | The melon with my sign went out on the sea. |
+| `mai.king.pic.gift` | Một hộp quà rơi xuống biển. | A box with a gift fell into the sea. |
+| `mai.king.never` | Ơ, không có chuyện đó đâu! Cha có ném quà nào đâu! | Oh, that never happened! Father never threw a gift away! |
+| `mai.king.mixed` | Ta chưa hiểu. Cái nào trước, cái nào sau nhỉ? | I do not see it yet. What came first, and what came after? |
+| `mai.king.sees` | Suỵt! Vua đang xem từng bức tranh, lâu thật lâu. | Hush! The king looks at each picture, for a long, long time. |
+| `mai.king.sorry.1` | Ta nghe người ta kể, mà chưa hỏi chàng. | I heard what people told me, and I did not ask you. |
+| `mai.king.sorry.2` | Ta sai rồi. | I was wrong. |
+| `mai.king.eat` | Mời vua ăn dưa! | Please, my king, have some melon! |
+| `mai.king.largest` | Miếng to nhất cho vua này! | The largest piece is for the king! |
+| `mai.king.give` | Ai cũng có phần. Cháu mời giúp cô nhé. | There is a piece for everybody. Please help me give them. |
+| `mai.king.thanks` | Cả tôi nữa sao? Cảm ơn cháu nhé. | For me too? Thank you. |
+| `mai.king.beard` | Ha ha! Vua mọc hai sợi râu đỏ kìa! | Ha ha! The king has a beard of two red hairs! |
+| `mai.king.legend` | Sách xưa không nói đó là vua nào. Mình kể là chàng Liêu. | The old book does not say which king it was. We say that it is Liêu. |
+| `mai.home.sow` | Mỗi lỗ một hạt, cháu nhé. | One seed in each hole. |
+| `mai.home.water` | Giờ bà cho hạt uống nước. | Now I give the seeds some water. |
+| `mai.home.sleep` | Mỗi sáng bà cháu mình ra xem nhé. | Let us look at them each morning. |
+| `mai.trade.price` | Cháu xem này: một quả dưa, chú đổi {n} ống gạo. | Look: for one melon I give {n} tubes of rice. |
+| `mai.trade.price.hen` | Cháu xem này: {n} quả dưa, chú đổi một con gà. | Look: for {n} melons I give one hen. |
+| `mai.trade.price.cloth` | Còn một tấm vải thì bằng hai con gà. | And one cloth is worth two hens. |
+| `mai.trade.lay` | Cháu đặt gạo bên mỗi quả dưa, như hàng trên cùng nhé. | Put rice beside each melon, as in the first row. |
+| `mai.trade.ask.take` | Cả thảy {n} quả dưa. Cháu lấy thêm bao nhiêu ống gạo? | That makes {n} melons. How many more tubes do you take? |
+| `mai.trade.ask.table` | {n} quả dưa thì cháu lấy bao nhiêu ống gạo? | For {n} melons, how many tubes of rice do you take? |
+| `mai.trade.ask.fruits` | Thuyền chú còn {n} ống gạo. Cháu đưa chú mấy quả dưa? | My boat has {n} tubes of rice left. How many melons do you give me? |
+| `mai.trade.ask.hens` | Chú có hai con gà đây. Cháu đưa chú mấy quả dưa? | Here are two hens. How many melons do you give me? |
+| `mai.trade.ask.cloth` | Còn tấm vải này thì mấy quả dưa nhỉ? | And this cloth: for how many melons? |
+| `mai.trade.ask.both` | Một tấm vải và hai con gà thì mấy quả dưa? | One cloth and two hens: for how many melons? |
+| `mai.trade.how` | Cháu nhìn hàng trên cùng, rồi lấy cho từng hàng. | Look at the first row, and then take for each row. |
+| `mai.trade.how.fruits` | Cháu nhìn hàng trên cùng, rồi lấy dưa cho từng thứ. | Look at the first row, and then take melons for each thing. |
+| `mai.trade.short` | Ít quá, lấy thêm đi cháu! | That is too little. Take some more! |
+| `mai.trade.short.fruits` | Chưa đủ đâu. Cháu thêm dưa nữa nhé! | That is not enough yet. Some more melons, please! |
+| `mai.trade.over` | Ối, thuyền chú hết gạo mất! Chú cất lại chỗ dư nhé. | Oh, then my boat has no rice left! I take the rest back. |
+| `mai.trade.over.fruits` | Nhiều quá! Chú chỉ lấy vừa đủ thôi. | That is too much! I only take what is fair. |
+| `mai.trade.enough.n` | {n} ống gạo. Vừa đủ! | {n} tubes of rice. Just right! |
+| `mai.trade.enough.fruits` | {n} quả dưa. Vừa đủ! | {n} melons. Just right! |
+| `mai.trade.enough` | Đổi xong rồi! Cả hai bên đều vui. | The trade is done! And both sides are happy. |
+| `mai.trade.ask.want` | Nhà mình có gạo rồi. Cháu chọn thêm hai thứ, thứ nào trước? | We have rice now. Choose two more things: which ones first? |
+| `mai.trade.again` | Mai chú lại đến. Chú sẽ kể cho các thuyền khác nữa! | I come back tomorrow. And I will tell the other boats! |
+| `mai.trade.court` | Trong triều, người ta kể An Tiêm chê quà của vua. | At the court, people say that An Tiêm did not like the gift of the king. |
+| `mai.trade.silent` | Chú An Tiêm nghe, và không nói gì. | An Tiêm heard it, and said nothing. |
+| `mai.want.nha` | Nhà sàn! Sò ngủ trên cao nhé! | A house on posts! I sleep up there! |
+| `mai.want.ga` | Gà con sẽ chạy khắp bãi cho vui! | The hens will run all over the sand! |
+| `mai.want.noi` | Nồi to thế này, nấu cho cả nhà! | Such a big pot, for all of us! |
+| `mai.want.vai` | Mẹ may áo mới cho Sò nhé! | Mother, please make me a new shirt! |
+| `mai.want.ruong` | Lại có thêm một ruộng dưa! | One more field of melons! |
+| `mai.want.thuyen` | Thuyền của Sò! Sò chỉ ngồi trên cát thôi. | My boat! I only sit in it on the sand. |
+| `mai.bees.two` | Dưa có hai loại hoa: hoa có phấn, và hoa có quả nhỏ. | A watermelon has two kinds of flowers. One has dust, one has a small ball. |
+| `mai.bees.lead` | Cháu dắt ong từ hoa có phấn sang hoa có quả nhỏ. | Lead the bee from a flower with dust to a flower with a small ball. |
+| `mai.bees.dust` | Phấn dính vào chân ong rồi! | The dust is on the legs of the bee! |
+| `mai.bees.no.dust` | Ong chưa có phấn. Cháu dắt qua hoa vàng phấn nhé. | The bee has no dust yet. Lead it to a flower with dust. |
+| `mai.bees.first` | Nhìn kìa, quả tròn lên rồi! | Look, the ball becomes round! |
+| `mai.bees.why` | Phải có ong ghé qua, hoa mới thành quả. | Only when a bee was there, a flower becomes a fruit. |
+| `note.mai` | Mai An Tiêm | Mai An Tiêm |
+| `note.mai.water` | Hạt cần nước mới mọc | A seed needs water to come up |
+| `note.mai.dark` | Trong bóng râm, hạt cũng mọc | A seed comes up in the shade too |
+| `note.mai.red` | Quả dưa: vỏ xanh, ruột đỏ, hạt đen | The melon: a green skin, red inside, black seeds |
+| `note.mai.sign` | Dấu của cháu trên quả dưa | Your sign on the melon |
+| `note.mai.bee` | Hoa dưa và con ong | The flowers and the bee |
+| `note.mai.sun` | Cây cần nắng mới xanh | A plant needs sun to be green |
+| `note.mai.tiem` | Chú An Tiêm kể | What An Tiêm tells |
+| `note.mai.court` | Người trong triều kể | What the people of the king tell |

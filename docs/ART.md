@@ -405,3 +405,13 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - `src/main.js` loads only the first page (fewer than 40 small files). Then it loads the game behind the page (`src/start.js`). A touch on the large button before the game is ready waits for it.
 - A phone that stands has the picture over the buttons. A tablet or a computer that lies has the picture at the left and the buttons at the right. The large button is never under the picture.
 - `art/card.jpg` (1200 × 630) is the card of a link to the game: the same scene with all friends, and the word "Tre". `art/story/*.jpg` are frames of the game with no buttons, for the README and for the page for the parents. Make them again when the look of these scenes changes.
+
+## The third story (#243 to #249)
+
+- **The island** (`data/maps/nga-son.json`, `tools/maps/antiem.py`): the yellow sand of the river banks, the mountain of rock with its cave at the back, a stream at one side, and the sea with waves of lines. Shells, drift wood, and palms of the coast stand where no work is.
+- **The fruit** (`src/world/melonthings.js`) is the hero of the pictures. Green with dark stripes outside, and one large area of `red` inside with a white rim and black seeds. No other thing on the island is red and large, so that the eye goes to the first cut.
+- **The plants** (`src/world/gardenthings.js`, `src/world/fieldthings.js`): a small plant with light is short, green, and has wide leaves. In the shade it is long, thin, and pale. A flower with a small green ball behind it is the one that becomes a fruit.
+- **The sign of the child** is a picture of 48 by 21 points (`src/core/sign.js`). It is drawn in white on the fruit, in the hands of the sailor, on the sail, and on the page of the end, from the same numbers.
+- **The ships** have a hull of wood and a sail of woven strips.
+- **The king** is Liêu with the crown of feathers and a brown robe (`lang-lieu-sad`, `lang-lieu-king`, and `lang-lieu-juice` with two red hairs of juice at the chin). When he says sorry, the view goes near, and no thing moves for three seconds.
+- **The view of a mat** counts from its lowest point (`matFrame` in `src/world/view.js`). A work can give a point over the ground as the top of its picture, and the bars never cover a face.

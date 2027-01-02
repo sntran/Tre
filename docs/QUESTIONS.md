@@ -562,3 +562,21 @@ I made these choices alone, because the release did not wait. Each one says what
 278. **The sheets are in Vietnamese.** Only the sheet of the parents has an English one too, because the two other people read Vietnamese. Do you need an English sheet for a teacher?
 279. **The line before the soldiers** ("Lính Ân đi từ cánh đồng tới...") comes at the first fight only. At the second fight the child begins at once. The long part of the first story is still this fight: about three minutes of 15. Must the second fight go away for a child of K?
 280. **A robot is not a child.** Six robots played the two stories to the end, one for each grade, with no error. The robots do not get tired and do not laugh. So the longest places are only a first list. Which place do you want me to look at first after a real family played?
+
+## The third story (#243 to #249)
+
+281. **The tube comes two mornings after the second story**, between six and eleven o'clock of the village, and not in the days of Tết. An old save counts from its first day with the new version. Is two days right, or must a child have more rest?
+282. **The boat has two islands now.** After the third story ông lái đò asks: "Cháu muốn đi thăm ai thì nói với ông nhé." The child can visit An Tiêm or Liêu. Is there something to do there that you miss?
+283. **The large button and a guess.** The button never guesses for a child. After some presses a person helps, and then the work goes on. Is this good for a child who uses only the button?
+284. **A touch on a heap brings one thing at once** (the shells, the fruits, the bundles). Before, the first touch only chose the heap. A touch on the tray chooses the tray, and the next touch says where it goes. Is this clear for a small child?
+285. **K has no numbers in the sharing**, only one tube for each person. Is this too easy?
+286. **The bed in the shade** comes up with pale and long plants. This is true, but a child can say: "It is longer, so it is better." Sò says that they look ill. Is one line enough?
+287. **The secret of the fence** (grade 3): the child builds both beds with 20 pieces and counts the plants. An Tiêm says the rule only at the end: "Cùng một hàng rào, luống vuông được nhiều cây nhất." Is it better when nobody says it, and the child finds the words?
+288. **The sign is free.** A child can draw what it wants, also a bad word. It stays only in this save, and no other person sees it. Is that enough?
+289. **A child who draws no sign** gets a small star from An Tiêm, and he says so before. Is it right that we give one?
+290. **The storm** has a dark sky, a door that the wind pushes, and no danger. In the morning many fruits are gone, and Sò is sad. Is it too sad for a child of five years?
+291. **The king waits three seconds** before he says sorry, and nobody speaks. On a tablet this can look like a fault. Is three seconds right?
+292. **The picture that never happened** (from grade 2 on) shows a present of the king. Sò says: "Ơ, không có chuyện đó đâu!" It goes back, and nobody says "wrong". Do you want it for grade 1 too?
+293. **Three ships come, and the child chooses two things for the mother at each of them.** So at the end all six stand on the island, and only the order is the one of the child. Is this enough of a choice, or must one thing stay away?
+294. **The seeds at bà** grow in five days of the village, and then she knocks on the fruit: "Bộp bộp!" Is five days too short?
+295. **The page of the end** says two true things: the fruit came from Africa, and Nga Sơn remembers An Tiêm. Is the word "châu Phi" right for a child of K?
