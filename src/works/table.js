@@ -30,7 +30,7 @@ const mix = (a, b, k) => a + (b - a) * k;
 export const flat = (u, v) => ({ x: (v + u) * HALF, z: (v - u) * HALF });
 
 // ctx: what a work can use of the game (src/works/index.js). o: { id, person (the entity of the person who sits
-// with the child), child, host (places [u, v]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
+// with the child), child, host (places [u, v, up]), centre: { frame, at } (a cell of a frame of the map), room (the space that stays clear),
 // extras (a function: things beside the work that answer a touch at each time: { id, u, v, r, touch(), still (a finger
 // never pulls it: the gifts stood under the cake and went with it, #231) }),
 // lamps (at night: [u, v]), light (the lights of the mat: [u, v, r, clear, flat], or a function that gives them), mat (the
@@ -313,17 +313,21 @@ export function createTable(ctx, o) {
   //   pull(id, from, to, over)  the work takes the pull itself; true when it did. over: the taker under the finger, or null
   //   drag(id, at)  the finger pulls along a way and is here now, or null at the end. The places [u, v] of pull, drag, and
   //            pick are where the finger is on the thing, at the height up of its spot
+  //   draws(id) only these things go along a way (drag); the finger lifts the others
   //   takers(id) what can take the thing (spots), when it is not only the goal. high: so many half blocks over its body
   //            take it too (the steam of a pot)
   //   keep     the thing stays chosen after its act: the next touch does the act again
   //   next()   what the hand of a child who knows does now, when it is not a touch on show() (see hand)
   //   pulls()  the pull of that hand, when another thing goes to the place of show() (the flame to a notch)
   //   press(id) the press at the chosen place
-  //   pick(id) the touch itself did something (true): a touch that says "enough"
+  //   pick(id) the touch itself did something (true): a touch that says "enough". 'keep': it did, and the thing is chosen too,
+  //            and no second touch does the act (a knock on a fruit, #247)
   //   ask      the line that says what to do (also after a wave)
   //   askAt    the thing that this line points at ("cái này")
   //   show()   the place that the help shows
   //   told     the line of the help (or a function that gives it)
+  //   gives()  in place of the help, for a guess: another person makes a guess of their own after so many presses with no
+  //            choice, and the play goes on (a child with the big button only, #245)
   //   how()    the first help of the hand button (#237): { at: the places [u, v, up] that a pale hand touches, one after
   //            another, count: with a number at each one, line: [key, params] after them }. With none, the hand goes
   //            over the things that the child can choose, and the person asks again
@@ -378,6 +382,10 @@ export function createTable(ctx, o) {
   const goalOf = (id) => { const g = step?.goal?.(id); return g ? { id: 'goal', r: REACH, ...g } : null; };
   // What can take the thing id: the finger that lets it go over the drawn body of one of them gives it there (#231).
   const takersOf = (id) => (step?.takers?.(id) ?? [goalOf(id)]).filter((g) => g && g.id !== id);
+  // For a child who touches and does not pull: the places that take the chosen thing are for the second touch too (issue 243).
+  // A step with its own pick says itself what a touch on one of its things is, and a place with touch: false only takes a pull.
+  const secondTouch = () => (chosen && step?.takers ? takersOf(chosen).filter((g) => g.touch !== false && !(step.pick && spotOf(g.id))) : []);
+  const whereIs = (id) => { const s = spotOf(id); const e = things.get(s?.thing ?? id); return e ? [e.u, e.v] : s ? [s.u, s.v] : [0, 0]; };
   // The thing that a finger chose makes a small hop.
   const HOP = 0.12; // seconds up, and down
   function hop(id) {
@@ -396,7 +404,8 @@ export function createTable(ctx, o) {
     if (more) { sound('tap'); more.touch(); return true; }
     const s = spotOf(id);
     const goal = goalOf(chosen);
-    if (!s && goal?.id !== id) return false;
+    const taker = chosen !== id ? secondTouch().find((g) => g.id === id) : null;
+    if (!s && goal?.id !== id && !taker) return false;
     // The child stands somewhere else: the touch brings the child back to the mat, and then the thing is chosen.
     if (!sits) {
       back = { id, d: Infinity, still: 0 };
@@ -406,12 +415,15 @@ export function createTable(ctx, o) {
     if (to) return pull(id, p, to);
     // The place of the chosen thing: the thing goes there.
     if (goal?.id === id && chosen && chosen !== id) { press(); return true; }
+    if (taker && step.pull?.(chosen, whereIs(chosen), [taker.u, taker.v], id)) { ctx.emit({ type: 'hud' }); return true; }
     if (!s) return true;
     const again = chosen === id;
     chosen = id;
     // The only thing to do, and the thing of the help: the first touch does it (#232).
     const first = only() || (step.helped && step.show?.() === id);
-    if (step.pick?.(id, again, p ? onThing(id, p) : null)) chosen = null;
+    const took = step.pick?.(id, again, p ? onThing(id, p) : null);
+    if (took === 'keep') hop(id);
+    else if (took) chosen = null;
     else if (again || first) { press(); return true; } else choose(s);
     ctx.emit({ type: 'hud' });
     return true;
@@ -433,7 +445,8 @@ export function createTable(ctx, o) {
   // So many presses or touches that did nothing bring the help.
   function lost() {
     const was = step;
-    if (!step.show || step.blind < (ctx.profile?.grade ? ASKS : ASKS - 1)) return false;
+    if (!(step.show || step.gives) || step.blind < (ctx.profile?.grade ? ASKS : ASKS - 1)) return false;
+    if (step.gives) { step.blind = 0; after(0.3, () => { if (step === was) step.gives(); }); return true; }
     after(0.3, () => { if (step === was) help(); });
     return true;
   }
@@ -476,8 +489,8 @@ export function createTable(ctx, o) {
   function drag(id, p) {
     if (!sits || !step) return false;
     if (p) endHow();
-    if (!p) { step.drag?.(id, null); letGo(); return true; }
-    if (step.drag) return step.drag(id, onThing(id, p));
+    if (!p) { if (step.draws?.(id) ?? true) step.drag?.(id, null); letGo(); return true; }
+    if (step.drag && (step.draws?.(id) ?? true)) return step.drag(id, onThing(id, p));
     const s = spotOf(id);
     const e = s && !s.fixed ? things.get(s.thing ?? s.id) : null;
     if (!e) return false;
@@ -510,7 +523,9 @@ export function createTable(ctx, o) {
     }
     letGo();
     chosen = id;
-    if (step.pick?.(id, false, end)) chosen = null;
+    const took = step.pick?.(id, false, end);
+    if (took === 'keep') hop(id);
+    else if (took) chosen = null;
     else choose({ ...s, thing: 'none' });
     ctx.emit({ type: 'hud' });
     return true;
@@ -709,8 +724,7 @@ export function createTable(ctx, o) {
     back = null;
     pushed = 0;
     framed = null;
-    seat(h.id, ...o.child, { to: o.look ?? [0, 0] });
-    if (ent(o.person)) seat(o.person, ...o.host, { to: o.look ?? [0, 0] });
+    for (const [id, [u, v, up = 0]] of [[h.id, o.child], [o.person, o.host]]) if (ent(id)) seat(id, u, v, { to: o.look ?? [0, 0], up });
     for (const [id, s] of left) if (ent(id) && !seated.has(id) && (HOLDS.get(ent(id)) ?? o.id) === o.id) { seated.set(id, s); seatNow(id); }
     left.clear();
     ctx.emit({ type: 'workStart', key: o.id });
@@ -833,7 +847,8 @@ export function createTable(ctx, o) {
       if (!on) return [];
       const spots = spotsNow();
       const g = goalOf(chosen);
-      return (g && chosen && !spots.some((s) => s.id === g.id) ? [...spots, g] : spots).concat(extrasNow()).map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, floor: mid.y, ...(s.who ? { body: s.who } : {}), ...(s.still ? { still: true } : {}) }));
+      const more = [...(g && chosen ? [g] : []), ...secondTouch()].filter((q, i, all) => !spots.some((s) => s.id === q.id) && all.findIndex((x) => x.id === q.id) === i);
+      return [...spots, ...more].concat(extrasNow()).map((s) => ({ id: s.id, at: at(s.u, s.v, s.up ?? 0.5), r: s.r ?? REACH, floor: mid.y, ...(s.who ? { body: s.who } : {}), ...(s.still ? { still: true } : {}) }));
     },
     // What can take the thing that the finger pulls: [{ id, at, r, body (an entity), high }].
     takers: (id) => (sits ? takersOf(id) : []).map((g) => ({ id: g.id, at: at(g.u, g.v, g.up ?? 0.5), r: g.r ?? REACH, floor: mid.y, high: g.high ?? 0, body: g.who ?? (ent(name(g.id)) ? name(g.id) : null) })),
