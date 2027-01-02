@@ -18,13 +18,17 @@ export function questState(quest, state) {
   return { id: quest.id, open: true, done: false, step, index, progress };
 }
 
-// The first open quest that is not done: the current goal of the player.
+// The current goal of the player: the first open quest that is not done. A quest that waits beside (a boat, the ripe rice) is
+// the goal only when no other one is open: it hid the seeds of the third story (#249).
 export function currentGoal(quests, state) {
+  let beside = null;
   for (const q of quests) {
     const s = questState(q, state);
-    if (s.open && !s.done) return { quest: q, ...s };
+    if (!s.open || s.done) continue;
+    if (!q.beside) return { quest: q, ...s };
+    beside ??= { quest: q, ...s };
   }
-  return null;
+  return beside;
 }
 
 // The targets of a step that have a star now (#50). A target with its flag `unless` is done, and a
