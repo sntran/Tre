@@ -448,8 +448,10 @@ const FILES = [
   'src/stories/mai-an-tiem/meal.js',
   'src/stories/mai-an-tiem/people.js',
   'src/stories/mai-an-tiem/places.js',
+  'src/stories/mai-an-tiem/rice.js',
   'src/stories/mai-an-tiem/sea.js',
   'src/stories/mai-an-tiem/tube.js',
+  'src/stories/mai-an-tiem/water.js',
 ];
 
 self.addEventListener('install', (event) => {
