@@ -378,6 +378,7 @@ const FILES = [
   'src/world/dreamsky.js',
   'src/world/endpages.js',
   'src/world/fade.js',
+  'src/world/fieldthings.js',
   'src/world/gardenthings.js',
   'src/world/hit.js',
   'src/world/islandthings.js',
@@ -445,8 +446,10 @@ const FILES = [
   'art/story/village.jpg',
   'vendor/three/LICENSE',
   'vendor/three/three.module.min.js',
+  'src/stories/mai-an-tiem/bees.js',
   'src/stories/mai-an-tiem/birds.js',
   'src/stories/mai-an-tiem/each.js',
+  'src/stories/mai-an-tiem/field.js',
   'src/stories/mai-an-tiem/grip.js',
   'src/stories/mai-an-tiem/meal.js',
   'src/stories/mai-an-tiem/people.js',
@@ -455,6 +458,7 @@ const FILES = [
   'src/stories/mai-an-tiem/sea.js',
   'src/stories/mai-an-tiem/seeds.js',
   'src/stories/mai-an-tiem/tube.js',
+  'src/stories/mai-an-tiem/vine.js',
   'src/stories/mai-an-tiem/water.js',
 ];
 

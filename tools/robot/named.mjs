@@ -80,6 +80,8 @@ export const THINGS = {
   // The story of Mai An Tiêm (#243).
   'mai.sea.flying': one(like(/^mai:fish/)),
   'mai.tube.more': ids('ong-tre:tube'),
+  'mai.field.crab': ids('lam-ruong:crab'),
+  'mai.bees.first': one(like(/^dan-ong:flower/)),
   'dlg.lang.court.lieu': ids('npc:hung-king'),
   'share.start': ids('zone:loot'),
   'share.start.again': ids('zone:loot'),

@@ -8,6 +8,7 @@ import { LIEU_THINGS } from './lieuthings.js';
 import { KING_THINGS } from './kingthings.js';
 import { ISLAND_THINGS } from './islandthings.js';
 import { GARDEN_THINGS } from './gardenthings.js';
+import { FIELD_THINGS, VINE_THINGS } from './fieldthings.js';
 
 // One small square of the bottom of a frame: the unit of all lengths of the wrap.
 export const UNIT = 0.8;
@@ -72,7 +73,7 @@ const THINGS = {
   ...LIEU_THINGS,
   ...KING_THINGS,
   ...ISLAND_THINGS,
-  ...GARDEN_THINGS,
+  ...GARDEN_THINGS, ...FIELD_THINGS, ...VINE_THINGS,
   // The pale ring around a thing that the child chose: x and z are half of its size in eighths of a half block.
   vanh: (x = 8, z = 8) => {
     const [X, Z] = [num(x), num(z)];
