@@ -137,6 +137,15 @@ await page.waitForFunction(() => window.tre, null, { timeout: 60000 });
 await page.waitForTimeout(3000);
 if (site) {
   await waitForCopy(page);
+  // The hands of the tool are not a part of the game: they come now. A file of the game that only they bring is a problem.
+  const extra = await page.evaluate(async () => {
+    const files = async () => { const all = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) all.push(new URL(r.url).pathname); return all; };
+    const before = new Set(await files());
+    await import('/tools/era/hands.js');
+    await new Promise((go) => setTimeout(go, 1500));
+    return (await files()).filter((f) => !before.has(f) && !/^\/(tools|tests)\//.test(f));
+  });
+  if (extra.length) problems.push(`the copy of the game has no ${extra.join(', ')}`);
   await site.close();
   log(`no network from here: ${site.seen.length} requests and ${(site.seen.reduce((n, x) => n + x.bytes, 0) / 1e6).toFixed(2)} MB in the visit`);
   await page.reload();
@@ -165,6 +174,12 @@ const heardAfter = async (loc, what) => {
   if (await tap(loc)) told.push([what, (await page.evaluate(() => window.__spoken.slice())).join(' | ')]);
 };
 for (let k = 0; k < 20 && !(await inWorld()); k++) {
+  // The question to the parents about the voice (#239): a browser in a test has none, so the play goes on without it.
+  if (await page.locator('.voice-check:visible').count()) {
+    await shot('voice');
+    await tap(page.locator('.voice-check .voice-answers button:visible').last());
+    continue;
+  }
   if (await page.locator('.name-input:visible').count()) {
     await heardAfter(page.locator('.option-grid button:visible').nth(1), 'girl');
     if (!args.includes('--girl')) await heardAfter(page.locator('.option-grid button:visible').nth(0), 'boy');
