@@ -5,9 +5,6 @@ import { ISLAND, BOAT_AT, SHORE, HOME, FIRE, SHELL_AT, GARDEN_AT, GOT, GOT_AT, S
 import { BA_BED, bedLook } from './home.js';
 import { SURFACE } from './sea.js';
 
-// The tube of bamboo does not come for the players before the last issue of this story is done (#249). Until then only a scene
-// of tests/stories/ sets the first flag.
-export const OPEN = false;
 export const WAIT_DAYS = 2; // days of the village after the end of the second story
 export const TUBE_HOURS = Object.freeze([6, 11]); // the hours in which the fisher finds the tube
 

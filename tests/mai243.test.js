@@ -5,18 +5,31 @@ import { maiAfter, onMat, GRADES } from './mai-child.js';
 import { SAND, TUBE_WORK, tubeRound } from '../src/stories/mai-an-tiem/tube.js';
 import { MEAL } from '../src/stories/mai-an-tiem/meal.js';
 import { steer, SURFACE } from '../src/stories/mai-an-tiem/sea.js';
-import { OPEN, PEOPLE } from '../src/stories/mai-an-tiem/data.js';
+import { PEOPLE, WAIT_DAYS } from '../src/stories/mai-an-tiem/data.js';
 import { ISLAND } from '../src/stories/mai-an-tiem/places.js';
 import { DAY_CELL } from '../src/world/islandthings.js';
 import { STEP } from '../src/core/world/step.js';
 
 const near = (a, b, d, why) => assert.ok(Math.abs(a - b) < d, `${why}: ${a.toFixed(2)}, and not ${b.toFixed(2)}`);
 
-test('the tube does not come for a player before the last issue of this story is done', () => {
-  assert.equal(OPEN, false);
-  const g = maiAfter(null);
-  g.run(20);
-  assert.equal(g.is('call'), false);
+// Until issue 249 this test said that no player gets the tube. Now the story is there to its end, and the tube has its day.
+test('the tube comes some mornings after the second story, not before, not at noon, and not in the days of Tết', () => {
+  const on = (days, hour, date = '2026-07-01') => {
+    const g = maiAfter(null, { hour, at: ['phu-dong', 11.5, 28], now: new Date(`${date}T10:00:00`).getTime() });
+    g.run(3);
+    const first = g.profile.tet?.tube?.day;
+    assert.equal(first, 9, 'the count starts on the day of now, also in an old save');
+    g.profile.tet.tube.day = 9 - days;
+    g.run(20);
+    return g.is('call');
+  };
+  for (let d = 0; d < WAIT_DAYS; d++) assert.equal(on(d, 8), false, `${d} days after the end`);
+  assert.equal(on(WAIT_DAYS, 8), true);
+  assert.equal(on(WAIT_DAYS, 13), false, 'at noon nobody calls');
+  assert.equal(on(WAIT_DAYS, 8, '2027-02-06'), false, 'Tết has its own work');
+  const young = maiAfter(null, { flags: { 'lang.end': false } });
+  young.run(20);
+  assert.ok(!young.is('call') && !young.profile.tet?.tube, 'the second story comes first');
 });
 
 test('the days of the tube: twenty for grade 1, twenty-three for the others, and rows of seven from grade 3', () => {

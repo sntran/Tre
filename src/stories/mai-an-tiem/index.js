@@ -4,7 +4,7 @@
 import { isPresent } from '../../core/game.js';
 import { addEntity, getEntity, removeEntity } from '../../core/world/state.js';
 import { STEP } from '../../core/world/step.js';
-import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, OPEN, WAIT_DAYS, TUBE_HOURS, FIRE_ID, SHELL_ID, FIELD_ID } from './data.js';
+import { PEOPLE, PLACES, THINGS, QUESTS, DIALOGUES, WAY, LANDING, WAIT_DAYS, TUBE_HOURS, FIRE_ID, SHELL_ID, FIELD_ID } from './data.js';
 import { ISLAND, FIRE, RICE_AT, STREAM_AT, SHELL_AT, BIRDS_AT, GARDEN_AT, BEACH_AT, CAVE_AT, SEED_BED } from './places.js';
 import { createTube, TUBE_WORK, SAND } from './tube.js';
 import { createSea } from './sea.js';
@@ -161,7 +161,7 @@ export const maiAnTiem = Object.freeze({
     const morning = () => { const h = (ctx.world().clock.minutes % 1440) / 60; return h >= TUBE_HOURS[0] && h < TUBE_HOURS[1]; };
     return {
       // In the morning of a day some time after the page of the end, and never in the days of Tết.
-      drum: () => (OPEN && !is('mai.call') && morning() && !inTet() && ctx.kept('tube') && ctx.day() - ctx.kept('tube').day >= WAIT_DAYS ? { flag: 'mai.call', key: 'mai.call', person: 'fisher' } : null),
+      drum: () => (!is('mai.call') && morning() && !inTet() && ctx.kept('tube') && ctx.day() - ctx.kept('tube').day >= WAIT_DAYS ? { flag: 'mai.call', key: 'mai.call', person: 'fisher' } : null),
       ending: () => sea.on() || atWork(),
       waits: () => sea.on(),
       afoot: () => sea.on(),

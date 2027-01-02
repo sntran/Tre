@@ -1,7 +1,6 @@
 // Hai người kể, the way home, and the page of the end (issue 249).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OPEN } from '../src/stories/mai-an-tiem/data.js';
 import { maiAfter, GRADES } from './mai-child.js';
 import { KINGS, picturesOf, rightOrder } from '../src/stories/mai-an-tiem/king.js';
 import { SEEDS_BA, BA_BED, RIPE, bedLook } from '../src/stories/mai-an-tiem/home.js';
@@ -148,7 +147,7 @@ test('the end: a page with the sign of the child, two friends on the first page,
   assert.ok(['an-tiem', 'so'].every((id) => friendsOf({ 'mai.end': true }).some((f) => f.id === id) && !friendsOf({}).some((f) => f.id === id)));
   assert.equal(bambooSections({ flags: { 'lang.end': true, 'mai.end': true } }), 2);
   assert.ok(STORIES.at(-1).over({ 'mai.end': true }));
-  assert.equal(ABOUT_STORIES.includes('mai-an-tiem'), OPEN, 'the page for the parents names the story when a player can open it');
+  assert.ok(ABOUT_STORIES.includes('mai-an-tiem'), 'the page for the parents names the story');
 });
 
 test('in the days of Tết the red fruits stand in the yard of bà, and on no other day', () => {

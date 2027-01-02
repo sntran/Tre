@@ -8,7 +8,7 @@ import { openFile } from './keep.js';
 
 export const WRITE_TO = 'https://github.com/sntran/Tre/issues';
 // One line for each story that a player can open now.
-export const ABOUT_STORIES = Object.freeze(['giong', 'lang-lieu']);
+export const ABOUT_STORIES = Object.freeze(['giong', 'lang-lieu', 'mai-an-tiem']);
 
 const part = (key, ...rest) => h('section', { class: 'about-part' }, [h('h3', { text: t(`about.${key}.title`) }), h('p', { text: t(`about.${key}`) }), ...rest]);
 const picture = (name) => h('img', { class: 'about-picture', src: `art/${name}.jpg`, alt: t(`about.picture.${name.split('/')[1]}`), loading: 'lazy', width: 300, height: 400 });
