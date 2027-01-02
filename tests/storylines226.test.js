@@ -29,6 +29,13 @@ test('the three stories come in their order, and an old story says what the chil
   assert.equal(lines({ ...done, 'lang.end': true })[1].did, 'parent.story.lang-lieu.done');
 });
 
+test('at the end of the third story the parents read one thing for the table at home, and what the game does not tell (#249)', () => {
+  const before = { ...storyFlags(), 'calling.chosen': true, 'lang.end': true, 'mai.call': true };
+  const mai = (flags) => lines(flags).find((x) => x.id === 'mai-an-tiem');
+  assert.deepEqual(mai(before).moreKeys, [], 'not before the end: it tells the end of the story');
+  assert.deepEqual(mai({ ...before, 'mai.end': true }).moreKeys, ['parent.story.mai-an-tiem.home', 'parent.story.mai-an-tiem.note']);
+});
+
 test('strong is what the child did well, and next is what the child tried and does not hold yet', () => {
   const l = lines({ ...storyFlags(), 'calling.chosen': true, 'lang.drum': true, 'lang.end': true }, { more: {
     'math.graph.picture': { answers: 4, correct: 4, p: 0.8 }, 'math.rows.columns': { answers: 3, correct: 1, p: 0.3 }, 'math.time.hour': { answers: 1, correct: 1, p: 0.6 },
@@ -39,7 +46,7 @@ test('strong is what the child did well, and next is what the child tried and do
 
 test('each text of the lines is there in two languages, and each work and each group of math too', () => {
   for (const s of parentStories(STORIES)) {
-    for (const k of [`parent.story.${s.id}`, `parent.story.${s.id}.done`]) assert.ok(vi[k] && en[k], k);
+    for (const k of [`parent.story.${s.id}`, `parent.story.${s.id}.done`, ...(s.parent.more ?? [])]) assert.ok(vi[k] && en[k], k);
     for (const id of s.parent.practice) {
       const a = data.practice.activities.find((x) => x.id === id);
       assert.ok(a, id);

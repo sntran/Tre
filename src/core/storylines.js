@@ -18,7 +18,8 @@ export function parentStories(stories) {
 }
 
 // state: the state of the conditions (flags, …). summary: rows of learner.summary(). activities: data.practice.activities.
-// Return [{ id, titleKey, did: key, goalKey (the step of now, or null), strong: [skill ids], next: { skill, practice } | null }].
+// A story with no practice names its skills itself (parent.skills), and can have more lines for the end: a thing for the table at home, and what the game does not tell (parent.more).
+// Return [{ id, titleKey, did: key, goalKey (the step of now, or null), strong: [skill ids], next: { skill, practice } | null, moreKeys }].
 export function storyLines({ stories, quests, state, profile, summary, activities }) {
   const rows = new Map(summary.map((r) => [r.id, r]));
   const share = (r) => (r.answers ? r.correct / r.answers : 0);
@@ -30,7 +31,7 @@ export function storyLines({ stories, quests, state, profile, summary, activitie
     const goal = over ? null : steps.map((q) => questState(q, state)).find((q) => q.open && !q.done)?.step ?? null;
     if (!over && !goal) continue;
     const works = activities.filter((a) => s.parent.practice.includes(a.id));
-    const skills = [...new Set(works.flatMap((a) => a.skills))].map((id) => rows.get(id)).filter(Boolean);
+    const skills = [...new Set(s.parent.skills ?? works.flatMap((a) => a.skills))].map((id) => rows.get(id)).filter(Boolean);
     const strong = skills.filter(isStrong).sort((a, b) => b.p - a.p || b.answers - a.answers).slice(0, MOST).map((r) => r.id);
     // Next: the skill that the child tried and does not hold yet, the weakest first; then a new one near the grade.
     const grade = Number(profile.grade ?? 0);
@@ -40,7 +41,7 @@ export function storyLines({ stories, quests, state, profile, summary, activitie
     const next = tried[0] ?? fresh[0] ?? null;
     lines.push({
       id: s.id, titleKey: `parent.story.${s.id}`, did: over ? `parent.story.${s.id}.done` : 'parent.story.now', goalKey: goal?.goalKey ?? null,
-      strong, next: next ? { skill: next.id, practice: works.find((a) => a.skills.includes(next.id)).id } : null,
+      strong, moreKeys: over ? s.parent.more ?? [] : [], next: next && works.length ? { skill: next.id, practice: works.find((a) => a.skills.includes(next.id)).id } : null,
     });
   }
   return lines;

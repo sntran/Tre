@@ -1,0 +1,83 @@
+{
+  "name": "mai-tube",
+  "about": {
+    "vi": "Ống tre khắc hình nằm trên bãi cát ven sông, và chú đánh cá gọi An tới xem.",
+    "en": "The tube of bamboo with the scratched pictures lies on the sand of the river, and the fisher calls An."
+  },
+  "profile": {
+    "name": "An",
+    "gender": "boy",
+    "grade": 2,
+    "lang": "vi",
+    "seed": 7,
+    "calling": "fisher",
+    "days": {
+      "day": 9,
+      "n": 9,
+      "jobs": [
+        "fisher",
+        "ferry"
+      ],
+      "done": [],
+      "last": {},
+      "count": {},
+      "gifts": {}
+    },
+    "flags": {
+      "chapter1.end": true,
+      "intro.seen": true,
+      "prologue.started": true,
+      "trial.scholar.done": true,
+      "trial.smith.done": true,
+      "trial.fisher.done": true,
+      "trial.healer.done": true,
+      "trial.woodcutter.done": true,
+      "prologue.done": true,
+      "giong.messenger": true,
+      "giong.spoke": true,
+      "horse.forged": true,
+      "giong.grown": true,
+      "soldier1.won": true,
+      "soldier2.won": true,
+      "boss.staffs": true,
+      "era1.boss.won": true,
+      "giong.farewell": true,
+      "exam.era1.passed": true,
+      "calling.chosen": true,
+      "lang.drum": true,
+      "lang.king": true,
+      "lang.guest": true,
+      "lang.way": true,
+      "lang.house": true,
+      "lang.rice": true,
+      "lang.dream": true,
+      "lang.choice": true,
+      "lang.back": true,
+      "lang.end": true,
+      "lang.first": true,
+      "lang.wrap": true,
+      "lang.pot": true,
+      "lang.round": true,
+      "lang.monkeys": true,
+      "lang.slept": true,
+      "lang.carry": true,
+      "lang.hill": true,
+      "lang.given": true,
+      "lang.seed": true,
+      "lang.eve": true,
+      "lang.night": true,
+      "mai.call": true
+    }
+  },
+  "clock": 13440,
+  "at": [
+    "phu-dong",
+    52,
+    61
+  ],
+  "steps": [
+    {
+      "wait": 600
+    }
+  ]
+}

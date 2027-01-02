@@ -4,7 +4,7 @@
 // u to the right, v down the picture, up over the ground, in half blocks.
 import { C, SHADES } from '../render/palette.js';
 import { VIEW } from './view.js';
-import { tetKey } from './tetthings.js';
+import { tetKey } from './tetkey.js';
 
 const SIN = Math.sin(VIEW.elevation);
 const COS = Math.cos(VIEW.elevation);
@@ -95,6 +95,8 @@ export const TITLE_FRIENDS = Object.freeze([
   { id: 'chicken', look: 'chicken', u: -7.2, v: 9.6, turn: 0.9, box: [1.4, 2.2, -0.9], say: 'title.hi.chicken', voice: 'creature', move: PICK, every: [1, 3] },
   { id: 'duckling', look: 'duckling', u: -5.2, v: 10, turn: 0.5, box: [1.2, 1.9, -0.8], say: 'title.hi.duckling', voice: 'creature' },
   { id: 'lang-lieu', look: 'lang-lieu-king', u: 8.6, v: -0.4, turn: -0.35, box: [2.8, 7.2, -1], say: 'title.hi.lang-lieu', voice: 'man', when: 'lang.end' },
+  { id: 'an-tiem', look: 'an-tiem', u: 12.8, v: -4.8, turn: -0.3, box: PERSON, say: 'title.hi.an-tiem', voice: 'man', when: 'mai.end' },
+  { id: 'so', look: 'so', u: 1.6, v: 10.2, turn: 0.1, box: PERSON, say: 'title.hi.so', voice: 'boy', when: 'mai.end' },
   { id: 'song', look: 'song', u: 9.6, v: 5.4, turn: -0.6, box: [3, 3.8, -1.6], say: 'title.hi.song', voice: 'creature', when: 'river.calmed' },
   { id: 'pot', thing: tetKey('noi', 4, 3, 2), u: 4.6, v: -5.6, turn: 0, size: 0.62, box: [3, 4.6, -1.6], tet: true },
   { id: 'peach', thing: 'tet:dao', u: -4, v: -6, turn: 0, size: 1, box: [2.4, 5.6, -1], tet: true, say: 'title.hi.peach' },

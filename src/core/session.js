@@ -380,7 +380,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   const stories = createStories({
     ...forWorks, works,
     // What a story can use more than a work: the map, the way to another land, a scene, and the farewell of the first story.
-    map: () => map, farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
+    map: () => map, ground: (x, y) => tileMap.groundAt(Math.floor(x), Math.floor(y)), farewell: () => startFarewell(), scene: (scene, end) => startScene(scene, end), sayAs: (who, key, params) => say(key, params, null, who),
     raid: (id) => startStoryRaid(id), sail, stand, days: () => profile.days ?? null, gone: (days) => longAway(lastPlay, now(), days), practice: () => practice, refresh: () => refreshPeople(), come: (id, sec) => come(id, sec), hud: () => emit({ type: 'hud' }), save: (why) => save(why),
   });
   let voiceNow = false;
@@ -1982,12 +1982,18 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     save('tet');
     emit({ type: 'visit', id });
   }
+  // Does the step of a story wait for this person now?
+  const storyWaitsFor = (id) => {
+    const goal = goalOfNow(data, cond());
+    return Boolean(goal && !goal.quest.beside && goal.step.target === id);
+  };
   // Tết in the yard of bà (#223; src/core/tet.js, data/world/tet.json). In the days of Tết the invitation is the first
   // thing of the morning; on the other days bà says it when the child comes near her. One time in a day; a talk with
   // her says it again. A child who plays for the first time hears it on the next day, or at the next start.
   // The story of Lang Liêu ends with its own evening of Tết at bà: she asks for no second one before it (#225).
+  // And a step of a story that waits for her comes first: she does not ask for Tết while the child brings her the seeds (#249).
   const tetOffer = () => {
-    const why = practice ? null : offerOf(data.tet, profile, { date: dateOf(now()), day: today() });
+    const why = practice || storyWaitsFor('grandma') ? null : offerOf(data.tet, profile, { date: dateOf(now()), day: today() });
     return why && stories.tet(why) ? null : why;
   };
   function stepTet() {
@@ -3893,6 +3899,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
   // pendingPress).
   // exact: the walk ends at the stand point itself (a free point beside a stem), not near it.
   function goTo(p, id, along = null, stand = p, { exact = false } = {}) {
+    if (stories.goes(p)) return; // a boat of the story takes the child there
     chosen = { id, along };
     // A tap on a thing or a place of a task is an act of the child for its mentor (#105).
     if (id) mentoring.touched(id);
@@ -4969,7 +4976,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
       }
       if (works.back(at.entity ?? `npc:${who.id}`)) return;
       // The person of a job of today, and bà at the end of the day (#205).
-      const job = dayJobOf(who.id);
+      // A story that waits for this person comes before the work of the day (#243: chú đánh cá calls the child to the river).
+      const job = storyWaitsFor(who.id) ? null : dayJobOf(who.id);
       if (job) {
         const id = `${who.id}.trial`;
         if (!eventFirst(id, who.id) && !comeFirst(id, who.id, () => openDayJob(job))) openDayJob(job);
@@ -9878,6 +9886,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     // A star can stand on land that is not made yet (far away): its walk goes there all the same.
     if (!hit.goal && !tileMap.inside(tile.x, tile.y)) return;
     emit({ type: 'tapfx', x: hit.x, y: hit.y, h: hit.thing ? groundY(hit.x, hit.y) : hit.h });
+    if (stories.goes({ x: hit.x * 2, z: hit.y * 2 })) return; // the child steers a boat
     // The broken bridge: put the plank there, or walk out on the planks.
     const span = spanAt(tile.x, tile.y);
     if (span) {
@@ -11687,7 +11696,8 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     workHand: () => (screen ? null : works.hand()),
     workState: (id) => works.state(id),
     voiceIs: (on) => { voiceNow = Boolean(on); },
-    workLights: () => works.lights(),
+    sunset: () => stories.sunset(),
+    workLights: () => [...works.lights(), ...stories.lights()],
     workSky: () => works.sky(),
     // What sounds at the open work (#222), and is this a great moment with no music: a scene of the legend, the growth
     // of Gióng, and his first words.
@@ -11761,7 +11771,7 @@ export function createSession({ data, profile, learner = () => null, log = () =>
     viewAngle: () => viewAz, // the turn of the view around the hero, as the view said last
     workOpen: () => works.active(), // the id of the work at a mat, also when the child stands beside it
     // The points that the camera shows of the mat where the child sits (half blocks), and the things on it (#228).
-    matView: () => (works.frames() ? works.view() : null),
+    matView: () => (works.frames() ? works.view() : stories.view()),
     matHas: (id) => works.owns(id),
     // The ground of a small event, for the test of all spots (#230).
     eventGround: () => eventGround,

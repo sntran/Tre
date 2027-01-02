@@ -45,7 +45,13 @@ function backdrop(g, page) {
   g.arc(WIDE * 0.5, HIGH * 0.34, WIDE * 0.34, 0, Math.PI * 2);
   g.fill();
   if (page.red) return;
-  const edge = y(page.hill ? -8 : -12);
+  const edge = y(page.hill ? -8 : page.sea ? -13 : -12);
+  if (page.sea) {
+    // The sea lies behind the sand.
+    shape([[-0.1, edge - 150], [1.1, edge - 150], [1.1, edge + 20], [-0.1, edge + 20]], C.indigoPale);
+    shape([[-0.1, edge], [1.1, edge], [1.1, HIGH + 20], [-0.1, HIGH + 20]], C.yellowPale);
+    return;
+  }
   if (page.hill) {
     shape([[-0.1, edge + 40], [0.1, edge - 190], [0.24, edge - 250], [0.42, edge - 60], [0.5, edge + 40]], C.greenDeep);
     shape([[0.44, edge + 40], [0.64, edge - 150], [0.8, edge - 200], [1.1, edge + 40]], C.green);
@@ -133,8 +139,9 @@ export function openEnd(ctx, id, { bamboo = false } = {}) {
       layer.remove();
       resolve();
     };
-    const lines = [page.top, page.title, page.line, ...(bamboo ? ['story.end.bamboo'] : [])];
+    const lines = [page.top, page.title, page.line, ...(page.truth ? [page.truth] : []), ...(bamboo ? ['story.end.bamboo'] : [])];
     const rows = [h('h2', { class: 'end-top', text: t(page.top) }), h('h3', { class: 'end-title', text: t(page.title) }), h('p', { class: 'end-line', text: t(page.line) }),
+      ...(page.truth ? [h('p', { class: 'end-line end-true' }, [h('span', { class: 'mark mark-history', text: t('mark.history') }), h('span', { text: ` ${t(page.truth)}` })])] : []),
       ...(bamboo ? [h('p', { class: 'end-bamboo' }, [img('title/bamboo-section', '', ''), h('span', { text: t('story.end.bamboo') })])] : [])];
     const ok = button(t('ui.ok'), close, { cls: 'btn big red end-ok' });
     const sheet = h('div', { class: 'panel end-page', role: 'dialog', 'aria-label': t(page.title) }, [rows[0], endCanvas(ctx, id), ...rows.slice(1)]);

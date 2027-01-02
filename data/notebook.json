@@ -6,7 +6,8 @@
   "creature",
   "place",
   "tet",
-  "lang"
+  "lang",
+  "mai"
  ],
  "skillEra": 1,
  "_skills": "The print of each skill (#77; from: the print of the skill when the child earned it first at that task, #81): the name that a child knows (titleKey, no digit and no name of an operation) and the picture of the task where the child used the skill (look: a look of data/figures.json). Each skill has its own picture. The names of the curriculum (skill.<id>) show only in the parent area.",
@@ -302,6 +303,62 @@
    "titleKey": "note.lang.offer",
    "look": "offering-tray",
    "met": "lang:offer"
+  },
+  {
+   "id": "mai:an-tiem",
+   "kind": "mai",
+   "titleKey": "note.mai.tiem",
+   "look": "an-tiem",
+   "met": "mai:an-tiem"
+  },
+  {
+   "id": "mai:court",
+   "kind": "mai",
+   "titleKey": "note.mai.court",
+   "look": "court-man",
+   "met": "mai:court"
+  },
+  {
+   "id": "mai:hat-nuoc",
+   "kind": "mai",
+   "titleKey": "note.mai.water",
+   "look": "seed-wet",
+   "met": "mai:hat-nuoc"
+  },
+  {
+   "id": "mai:hat-toi",
+   "kind": "mai",
+   "titleKey": "note.mai.dark",
+   "look": "seed-shade",
+   "met": "mai:hat-toi"
+  },
+  {
+   "id": "mai:cay-nang",
+   "kind": "mai",
+   "titleKey": "note.mai.sun",
+   "look": "seed-sun",
+   "met": "mai:cay-nang"
+  },
+  {
+   "id": "mai:hoa-dua",
+   "kind": "mai",
+   "titleKey": "note.mai.bee",
+   "look": "melon-flower",
+   "met": "mai:hoa-dua"
+  },
+  {
+   "id": "mai:dua-do",
+   "kind": "mai",
+   "titleKey": "note.mai.red",
+   "look": "melon-red",
+   "met": "mai:dua-do"
+  },
+  {
+   "id": "mai:dau",
+   "kind": "mai",
+   "titleKey": "note.mai.sign",
+   "look": "melon-sign",
+   "met": "mai:dau"
   },
   {
    "id": "tet:banh-chung",

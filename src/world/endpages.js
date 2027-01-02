@@ -2,6 +2,7 @@
 // src/ui/storyend.js draws it. The places are as on a mat (src/works/table.js): u to the right, v down the picture, up over the
 // ground, in half blocks.
 import { tetKey } from './tetthings.js';
+import { signOf } from '../core/sign.js';
 
 // The first cake of this child, with the look that the child gave it.
 const cakeOf = (profile) => { const own = profile.tet?.['goi-banh']?.cakes?.[0]; return tetKey('goi', own?.n ?? 4, 4, own?.crook ?? 0); };
@@ -35,6 +36,16 @@ export const END_PAGES = Object.freeze({
       { thing: 'tet:li-xi', u: 0.9, v: 3.6, up: 2.6, size: 1 },
       { thing: cakeOf(profile), u: 0, v: 11, size: 1.9, turn: 0.35 },
       { look: 'nghe-tet', u: -7.4, v: 14.6, turn: 0.8 }, { thing: 'tet:hoa', u: 7.6, v: 14, size: 1.5 },
+    ],
+  }),
+  'mai-an-tiem': Object.freeze({
+    flag: 'mai.end', top: 'story.end.mai.top', title: 'story.end.mai-an-tiem', line: 'story.end.mai-an-tiem.line', truth: 'story.end.mai-an-tiem.true', who: 'an-tiem',
+    sea: true,
+    items: (profile) => [
+      { thing: 'tet:nha-san', u: -6.4, v: -16, size: 0.9 }, { thing: tetKey('thuyen-dau', signOf(profile)), u: 6.6, v: -17, size: 1.15 },
+      { look: 'lang-lieu-king', u: 7.8, v: -7, arms: UP }, { look: 'chu-lai', u: 3.9, v: -8.4 }, { look: 'mai-co', u: 0, v: -8, arms: UP }, { look: 'an-tiem', u: -4, v: -7.6, arms: UP }, { look: 'ong-lai', u: -8, v: -6.4 },
+      { look: 'so', u: 3.3, v: 2.6, arms: BOTH }, { hero: true, u: -3.1, v: 2.4, arms: BOTH },
+      { thing: 'tet:dua-do', u: 0, v: 7.4, size: 1.1 }, { look: 'nghe', u: -7.2, v: 11, turn: 0.8 }, { look: 'chicken', u: 6.4, v: 9.4, turn: -0.6 }, { look: 'chicken-brown', u: 8.2, v: 11, turn: -0.9 },
     ],
   }),
 });

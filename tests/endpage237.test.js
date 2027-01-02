@@ -34,7 +34,7 @@ for (const id of Object.keys(END_PAGES)) {
     await wait(SLOW * 2);
     assert.equal(buttons().length, 0, 'no button while the voice speaks');
     for (let i = 0; i < 60 && !buttons().length; i++) await wait(100);
-    assert.equal(said.length, 4);
+    assert.equal(said.length, END_PAGES[id].truth ? 5 : 4); // the third story has a true line too (#249)
     assert.ok(said.every((l) => !l.cut), 'no line was cut');
     isEnd(buttons());
     page.replaceChildren();

@@ -303,6 +303,8 @@ export function personFine(look) {
     const c = look.beard === true ? 'ashLight' : look.beard;
     parts.push(P('beard', [3.6, 3.6, 1.6], c, [0, -3.7, 2.9], onHead), P('beardSides', [8.2, 3, 3], c, [0, -1.9, 1.3], onHead));
   }
+  // The red juice of a watermelon on the chin (issue 249): a beard of two hairs.
+  if (look.juice) for (const s of [-1, 1]) parts.push(P(`juice${s > 0 ? 'R' : 'L'}`, [0.4, 1.7, 0.08], 'vermilion', [s * 0.55, -3.3, 3.56], onHead));
   // The top of the head: the cap of the hair (with a knot or a tuft over it), or the bald skull.
   const hairTop = hair === 'bald' ? 3.6 : CAP_TOP;
   const capped = look.hat === 'non' || look.hat === 'helmet' || look.hat === 'plume' || look.hat === 'khan';

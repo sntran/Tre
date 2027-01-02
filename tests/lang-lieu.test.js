@@ -186,7 +186,7 @@ test('the boat on the map: it stops at each event until the voice ends, a tap go
 });
 
 test('each story has its parts, and a save of the first story goes on in the days', () => {
-  assert.deepEqual(STORIES.map((s) => s.id), ['giong', 'lang-lieu']);
+  assert.deepEqual(STORIES.map((s) => s.id), ['giong', 'lang-lieu', 'mai-an-tiem']);
   const talks = new Set([...data.dialogues.keys()]);
   for (const s of STORIES) {
     for (const [id, p] of Object.entries(s.people ?? {})) for (const r of p.talk ?? []) assert.ok(talks.has(r.dialogue), `${id}: ${r.dialogue}`);

@@ -55,7 +55,8 @@ registerModal('voyage', (ctx, { way } = {}) => new Promise((resolve) => {
   const places = Object.fromEntries(geo.places.map((p) => [p.id, p]));
   const proj = createProjection(geo.bbox);
   const route = data.routes.routes.find((r) => r.mode === 'river' && [r.from, r.to].sort().join() === [way.from, way.to].sort().join());
-  const points = [places[route.from].at, ...route.via, places[route.to].at].map(proj.toMap);
+  // way.mouth: the boat stops at the mouth of the river, and the game goes on upon the sea (#243).
+  const points = [places[route.from].at, ...(way.mouth ? route.via.slice(0, route.sea) : [...route.via, places[route.to].at])].map(proj.toMap);
   if (route.from !== way.from) points.reverse();
   const svg = el('svg', { class: 'loading-svg', xmlns: SVG_NS, preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': t('ui.worldmap') });
   const top = el('svg', { class: 'loading-svg loading-top', xmlns: SVG_NS, preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' });

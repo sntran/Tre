@@ -397,6 +397,7 @@ async function parentArea(ctx, opts = {}) {
           ` ${[
             t(s.did, { name: p.hero.name, ...(s.goalKey ? { goal: { key: s.goalKey } } : {}) }),
             ...(s.strong.length ? [t('parent.story.strong', { list: names(s.strong) })] : []),
+            ...s.moreKeys.map((k) => t(k)),
             ...(s.next ? [t('parent.story.next', { skill: { key: `skill.${s.next.skill}` }, work: { key: `practiceLink.${s.next.practice}.title` } })] : []),
           ].join(' ')}`,
         ])));

@@ -16,7 +16,8 @@
 //   hand()          what the hand of a child who knows does now, for the robots: { press } or { id, at, drop, chosen }
 //   lights()        the light of the mat at night: [{ x, y, z, r (half blocks), clear (0 to 1), flat (0 to 1) }]
 //   sky()           the sky of the work: { on (the stars, 0 to 1), turn, fall (a
-//                   star that falls, 0 to 1, or null) }, or null
+//                   star that falls, 0 to 1, or null), rain (what one hears), drops (what one sees), flash (the slow
+//                   light of a storm): 0 to 1 }, or null
 //   sounds()        what sounds at the work (#222): { pot, fire (points, half blocks), tet (the music of Tết), tune (the
 //                   name of a tune, src/core/music.js), hush (no music now, #225) }, or null
 //   dream()         the world goes away, and the picture is a dream (#234): { k (how far, 0 to 1), cast(id) (is this figure in

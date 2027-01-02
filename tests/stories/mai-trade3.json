@@ -1,0 +1,113 @@
+{
+  "name": "mai-trade3",
+  "about": {
+    "vi": "Đổi dưa với thuyền thứ ba (issue 248).",
+    "en": "Trade melons with the third boat (#248)."
+  },
+  "profile": {
+    "name": "An",
+    "gender": "boy",
+    "grade": 2,
+    "lang": "vi",
+    "seed": 7,
+    "calling": "fisher",
+    "days": {
+      "day": 9,
+      "n": 9,
+      "jobs": [
+        "fisher",
+        "ferry"
+      ],
+      "done": [],
+      "last": {},
+      "count": {},
+      "gifts": {}
+    },
+    "flags": {
+      "chapter1.end": true,
+      "intro.seen": true,
+      "prologue.started": true,
+      "trial.scholar.done": true,
+      "trial.smith.done": true,
+      "trial.fisher.done": true,
+      "trial.healer.done": true,
+      "trial.woodcutter.done": true,
+      "prologue.done": true,
+      "giong.messenger": true,
+      "giong.spoke": true,
+      "horse.forged": true,
+      "giong.grown": true,
+      "soldier1.won": true,
+      "soldier2.won": true,
+      "boss.staffs": true,
+      "era1.boss.won": true,
+      "giong.farewell": true,
+      "exam.era1.passed": true,
+      "calling.chosen": true,
+      "lang.drum": true,
+      "lang.king": true,
+      "lang.guest": true,
+      "lang.way": true,
+      "lang.house": true,
+      "lang.rice": true,
+      "lang.dream": true,
+      "lang.choice": true,
+      "lang.back": true,
+      "lang.end": true,
+      "lang.first": true,
+      "lang.wrap": true,
+      "lang.pot": true,
+      "lang.round": true,
+      "lang.monkeys": true,
+      "lang.slept": true,
+      "lang.carry": true,
+      "lang.hill": true,
+      "lang.given": true,
+      "lang.seed": true,
+      "lang.eve": true,
+      "lang.night": true,
+      "mai.call": true,
+      "mai.tube": true,
+      "mai.way": true,
+      "mai.sea": true,
+      "mai.meal": true,
+      "mai.rice": true,
+      "mai.shell": true,
+      "mai.stream": true,
+      "mai.salt": true,
+      "mai.night": true,
+      "mai.birds": true,
+      "mai.dawn": true,
+      "mai.seeds": true,
+      "mai.field": true,
+      "mai.vine": true,
+      "mai.bees": true,
+      "mai.knock": true,
+      "mai.sign": true,
+      "mai.storm": true,
+      "mai.morning": true,
+      "mai.sail": true,
+      "mai.ship2": true,
+      "mai.ship3": true,
+      "mai.got.ga": true,
+      "mai.got.nha": true,
+      "mai.got.noi": true,
+      "mai.got.vai": true
+    },
+    "mai": {
+      "sign": "0000000000000000000000000000000300000000000300000018007ff8000038007ff800007c000300c0006c000300e000ee0003007000c60003003801c70003001c03838003001c0301800300380701c00300700600c00300e00e00e00300c00ffff00300000ffff0030000000000030000000000000000000000000000",
+      "star": false
+    }
+  },
+  "clock": 13500,
+  "at": [
+    "nga-son",
+    64,
+    66
+  ],
+  "steps": [
+    {
+      "wait": 600
+    }
+  ]
+}

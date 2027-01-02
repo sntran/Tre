@@ -28,7 +28,7 @@ import { createTerrain, columnTop, CHUNK } from '../world/terrain.js';
 import { WATER_KINDS } from '../world/chunks.js';
 import { workBoxes, workTurn, stillTurn, BUILDINGS, heroCovered, coveredPart, heroWindow, WINDOW_WAIT } from '../world/fade.js';
 import { createTurns, createStill, stickAngle } from '../world/turns.js';
-import { taskPools } from '../world/light.js';
+import { taskPools, duskRgb, eveningWash } from '../world/light.js';
 import { VIEW, SAFE, TALK_SAFE, viewSize, inView, frameWork, matFrame, leadHolds, mmOf } from '../world/view.js';
 import { createTapCount } from '../core/taps.js';
 import { extentOf, heightOf } from '../world/tetthings.js';
@@ -1287,7 +1287,7 @@ export async function mountVillage(ctx, params = {}) {
     while (acc >= STEP && alive) {
       acc -= STEP;
       session.step();
-      figures.sync(state, { lamp: Boolean(session.legend()?.light), cast: dreamNow()?.cast ?? null });
+      figures.sync(state, { lamp: Boolean(session.legend()?.light) || session.sunset() > 0.3, cast: dreamNow()?.cast ?? null });
       figures.see(session.seeThrough?.() ?? [], session.showThrough?.() ?? []);
       flush();
     }
@@ -1297,11 +1297,13 @@ export async function mountVillage(ctx, params = {}) {
     frames += 1;
     if (frames % 15 === 0) {
       if (!waveBtn.hidden) handSeen = { t: performance.now(), r: waveBtn.getBoundingClientRect() };
-      waveBtn.hidden = busy || !session.canWave;
+      // On a boat of a story there is nobody to wave to, and nowhere to jump.
+      const aboard = Boolean(hero().aboard);
+      waveBtn.hidden = busy || aboard || !session.canWave;
       // At a mat there is nothing to jump over and one good view (#230: a child took the round arrow for "back", and
       // then the stove covered bà).
       turnPair.hidden = Boolean(session.matView());
-      jumpBtn.hidden = session.workSits();
+      jumpBtn.hidden = session.workSits() || aboard;
     }
     // A new near view that waits for the end of a task, a raid, or a talk (#84).
     if (frames % 30 === 0 && ctx.viewPending && !working()) ctx.applyView();
@@ -2290,7 +2292,7 @@ export async function mountVillage(ctx, params = {}) {
     if (mealAt(hour, data.day?.ambient)) for (const k of nearby().kitchens) fires.push({ x: k.x * 2, z: k.z * 2 });
     return {
       raid: session.raiding(), hush: session.hush() || Boolean(work?.hush), tune: work?.tune ?? null, pot: Boolean(work?.pot), tet: Boolean(work?.tet) || session.festive() || isTet(dayIndex(state.clock.minutes), data.day?.ambient), hour,
-      place: { hero, near: nearGround((x, z) => tileMap.groundAt(Math.floor(x / 2), Math.floor(z / 2)), hero), fires, pots, children, roosters, hour, night: sk.night, rain: sk.rain, wind: Math.max(g.paddy, g.hedge), az: view.angle },
+      place: { hero, near: nearGround((x, z) => tileMap.groundAt(Math.floor(x / 2), Math.floor(z / 2)), hero), fires, pots, children, roosters, hour, night: sk.night, rain: Math.max(sk.rain, session.workSky()?.rain ?? 0), wind: Math.max(g.paddy, g.hedge), az: view.angle },
     };
   }
   // What the world did in a step: sounds, hearts, splashes, and dust.
@@ -3065,7 +3067,8 @@ export async function mountVillage(ctx, params = {}) {
   // The wash of the dusk (multiply), holes of warm light at the lanterns, and the lines of the rain.
   function drawSky() {
     const night = state.sky?.night ?? 0;
-    const rain = state.sky?.rain ?? 0;
+    const sky = session.workSky();
+    const rain = Math.max(state.sky?.rain ?? 0, sky?.drops ?? 0);
     const w = size.width;
     const hh = size.height;
     const cover = veil(session.workDream()?.k ?? 0).paper;
@@ -3081,16 +3084,23 @@ export async function mountVillage(ctx, params = {}) {
     }
     dusk.clearRect(0, 0, w, hh);
     glow.clearRect(0, 0, w, hh);
-    duskLayer.hidden = dream || (night < 0.01 && rain < 0.01);
-    glowLayer.hidden = dream || night < 0.05;
+    const sun = session.sunset();
+    duskLayer.hidden = dream || (night < 0.01 && rain < 0.01 && sun < 0.01);
+    glowLayer.hidden = dream || (night < 0.05 && sun < 0.01);
     paper.classList.toggle('light', dream); // the dream has light paper to its edges
-    duskTint.style.opacity = dream ? '0' : String(Math.min(0.5, Math.sqrt(night) * 0.5 + rain * 0.15));
+    duskTint.style.opacity = dream ? '0' : String(Math.min(0.5, Math.sqrt(night) * 0.5 + rain * 0.15) * (1 - sun));
     if (duskLayer.hidden) return;
     // The multiply layer in the indigo of the palette makes the frame darker as the light goes.
     const k = Math.min(1, night * 0.9 + rain * 0.25);
     dusk.globalCompositeOperation = 'source-over';
     dusk.fillStyle = `hsl(${DUSK.hue}, ${DUSK.saturation}%, ${100 - (100 - DUSK.lightness) * k}%)`;
     dusk.fillRect(0, 0, w, hh);
+    if (sun > 0) {
+      const wash = dusk.createLinearGradient(0, 0, 0, hh);
+      for (const [at, color] of eveningWash(duskRgb(DUSK, k), sun)) wash.addColorStop(at, color);
+      dusk.fillStyle = wash;
+      dusk.fillRect(0, 0, w, hh);
+    }
     // The work of each open task is in the light (#65): its pool clears the wash and the blue tint,
     // so that the things of the task, its person, and the hero show in their day colors. The hero
     // has a small soft light of its own, so that the child finds the hero in the dark.
@@ -3111,6 +3121,15 @@ export async function mountVillage(ctx, params = {}) {
       duskTint.style.webkitMaskImage = mask || 'none';
       duskTint.style.maskComposite = pools.length > 1 ? 'intersect' : '';
       duskTint.style.webkitMaskComposite = pools.length > 1 ? 'source-in' : '';
+    }
+    if (sun > 0) {
+      // The gold of the low sun comes from the top of the picture.
+      const gold = glow.createRadialGradient(w * 0.3, -hh * 0.1, 0, w * 0.3, -hh * 0.1, hh * 0.85);
+      gold.addColorStop(0, `rgba(255, 178, 72, ${0.62 * sun})`);
+      gold.addColorStop(0.5, `rgba(240, 120, 70, ${0.24 * sun})`);
+      gold.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      glow.fillStyle = gold;
+      glow.fillRect(0, 0, w, hh);
     }
     if (night > 0.05) {
       // Each lit lantern: a light place in the wash, and a warm pool on the glow layer. Only where the wash is: in the clear
@@ -3163,7 +3182,6 @@ export async function mountVillage(ctx, params = {}) {
       }
     }
     if (legendNow?.stars?.on > 0) drawStars(legendNow.stars, w, hh);
-    const sky = session.workSky();
     if (sky?.on > 0) drawNightSky(sky, w, hh);
     // A shooting star on one night in five: a streak over the top of the frame, in steps.
     const starHour = night > 0.6 ? starOn(state.seed, dayIndex(state.clock.minutes - (state.clock.minutes % 1440 < 360 ? 1440 : 0)), data.day?.ambient) : null;
@@ -3183,6 +3201,12 @@ export async function mountVillage(ctx, params = {}) {
         glow.lineTo(x, y);
         glow.stroke();
       }
+    }
+    // The lightning of a story: a slow light over the picture, in and out, and no flash.
+    if (sky?.flash > 0) {
+      glow.globalCompositeOperation = 'source-over';
+      glow.fillStyle = `rgba(247, 240, 223, ${0.3 * Math.sin(Math.PI * sky.flash)})`;
+      glow.fillRect(0, 0, w, hh);
     }
     if (rain > 0.01) {
       // Rain: short slanted lines, in the ink of the print.

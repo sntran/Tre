@@ -417,6 +417,7 @@ button.count { font: inherit; font-weight: 700; color: var(--ink); cursor: point
   color: var(--ink);
   text-align: center;
 }
+.end-true .mark { position: static; }
 .legend-caption .mark { position: static; display: inline-block; margin-bottom: 4px; }
 .dialogue-layer {
   position: absolute;
