@@ -10,6 +10,7 @@ We write it for parents and for anyone who wants to know why the game is the way
 
 | Date | Entry |
 | --- | --- |
+| 2 Jan 2027 | [The fruit that came back](2027-01-02-the-fruit-that-came-back.md) |
 | 1 Jan 2027 | [The drum girl, and the question that nobody saw](2027-01-01-the-question-that-nobody-saw.md) |
 | 31 Dec 2026 | [The story that forgot Tết](2026-12-31-the-story-that-forgot-tet.md) |
 | 30 Dec 2026 | [The cake that looked like a garden](2026-12-30-the-cake-that-looked-like-a-garden.md) |

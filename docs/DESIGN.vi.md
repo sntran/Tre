@@ -93,6 +93,18 @@ Tre là một thế giới isometric sống động duy nhất. Trẻ đi lại,
 
 **Một chuyến đi là một bước khi lưu.** Trẻ tắt trò chơi lúc đang ngồi thuyền, thì mở lại là ở bến mà thuyền đang tới, có việc để làm và có ngôi sao dẫn đường. Máy tính bảng tự khóa lúc nào nó muốn (#237).
 
+**Vật đi đúng chỗ mà hình cho thấy.** Trẻ kéo một vật tới thứ mình nhìn thấy, chứ không tới một điểm trên mặt đất. Vì vậy thế giới của trò chơi xem hình nào đang nằm dưới ngón tay, một lần cho mọi việc, và một chỗ rộng đúng bằng chỗ trẻ thấy. Lỗi này đã gặp ba lần ở ba việc khác nhau: sợi lạt cắt bánh, hạt thóc của bà, và cái giỏ che dưa trong đêm bão (#251).
+
+**Không ai bỏ đi mà không dặn một câu.** Xong một việc, người ấy ở lại và nói việc tiếp theo là gì, còn đồ đạc thì nằm đó cho tới khi trẻ đi. Nút lớn thuộc về ngôi sao. Trong một lần chơi thử, các bạn nhỏ cứ xong việc là đứng một mình trên bãi cát, và hai bạn tưởng cái giường là bước kế tiếp nên ngủ mất buổi chiều mà câu chuyện đã hẹn (#252).
+
+**"Con làm xong rồi" phải có người trả lời.** Trẻ làm xong rồi bấm nút lớn, tức là muốn nói "xong rồi". Người ấy nhìn, rồi đi tiếp, hoặc nói còn thiếu gì. Nếu chỉ hỏi lại câu cũ, trẻ làm đúng cũng tưởng mình sai (#252).
+
+**Hai đáp án đúng thì cả hai đều đúng.** Luống bốn nhân hai rưỡi cũng là luống hai rưỡi nhân bốn. Việc nào có hàng, có cạnh thì nhận cả hai cách (#254).
+
+**Người ta hứa gì thì thế giới phải có nấy.** "Đi bắt ốc với Sò" thì phải có ốc, "trong hang mát rượi" thì phải vào được hang (#253).
+
+**Giọng đọc không bao giờ tự tắt.** Câu "nghe rõ" của cha mẹ mạnh hơn một tín hiệu mà trình duyệt quên gửi. Với trẻ năm tuổi, trò chơi im lặng là trò chơi đã đóng cửa (#250).
+
 **Phong cách tranh in voxel** (các quy tắc làm cho khối trông như tranh khắc gỗ, không giống Minecraft):
 
 - **Khối ở nơi trẻ đếm, đường cong ở nơi thế giới chảy.** Bốn tầng. Khối đủ cỡ: mặt đất, bờ đê, tường, tấm ván, cọc, mọi thứ được đặt hay được đếm; lưới chính là toán. Nửa khối: nhà cửa, hàng rào, đồ đạc, đồ vật của làng. Một phần tư khối: nhân vật và đồ nhỏ trẻ cầm trong tay. Mặt cong mượt với các tông màu phẳng và nét mực ở đường bao, như mái nhà hiện nay: mọi thứ sống và tròn (tán cây, tre, lá chuối, đống rơm, sen, khói, mây, mặt nước). Đá vẫn vuông. Người cao xấp xỉ cột nhà sàn.
@@ -708,7 +720,7 @@ Bản phát hành đầu tiên không phải là một câu chuyện. Đó là m
 | --- | --- | --- | --- |
 | Thánh Gióng | một ngôi làng trước giặc giã | đếm, nhóm, bốn phép tính, phân số đầu tiên | đã xong |
 | Lang Liêu và bánh chưng ([kế hoạch](BANHCHUNG.md)) | một hoàng tử không có ai giúp | hình khối, đo lường, thời gian, dữ liệu, phân số | đã xong, kết thúc vào sáng mùng Một Tết; phần Tết ra mắt ngày 30 tháng 1 năm 2027 |
-| Mai An Tiêm và quả dưa hấu | một gia đình đơn độc trên đảo | hàng và cột, độ dài và diện tích, cây cần gì để sống, biểu đồ của một mùa | đã có [kế hoạch](MAIANTIEM.md) (#243 đến #249) |
+| Mai An Tiêm và quả dưa hấu ([kế hoạch](MAIANTIEM.md)) | một gia đình đơn độc trên đảo | hàng và cột, độ dài và diện tích, cây cần gì để sống, biểu đồ của một mùa | đã xong, từ ống tre trôi vào làng tới lúc vua nhận lỗi |
 
 **Ngoài các câu chuyện, những gì làm nên một trò chơi trọn vẹn**
 
@@ -721,7 +733,7 @@ Bản phát hành đầu tiên không phải là một câu chuyện. Đó là m
 
 **Ngoài các câu chuyện, bản phát hành còn cần gì** (#238 đến #242): trang đầu và tấm thẻ liên kết cho thấy thế giới của trò chơi; giọng đọc đúng trên mọi máy, vì trẻ năm tuổi chưa biết đọc; bản lưu mà trình duyệt không xóa mất; không lấy tệp nào từ trang khác; truyện thứ nhất có cùng cách dùng tay như truyện thứ hai; và ba tờ giấy cho ba người: cha mẹ, giáo viên, và người am hiểu lịch sử.
 
-**Ngày ra mắt.** Phần Tết ở sân nhà bà bắt đầu ngày 30 tháng 1 năm 2027, còn mùng Một là ngày 6 tháng 2. Bản phát hành có thể ra trước ngày ấy với hai truyện đã xong, khi #237 đến #242 đã đóng và trẻ em thật đã chơi. Truyện thứ ba ra khi nào đủ hay, trước Tết hay sau Tết đều được.
+**Ngày ra mắt.** Phần Tết ở sân nhà bà bắt đầu ngày 30 tháng 1 năm 2027, còn mùng Một là ngày 6 tháng 2. Cả ba truyện đã xong. Bản phát hành ra trước ngày ấy, khi #250 đến #254 đã đóng và danh sách ở #255 đã đánh dấu hết: máy thật, trẻ em thật, một giáo viên, và một người hiểu chuyện xưa.
 
 ## Câu hỏi còn mở
 

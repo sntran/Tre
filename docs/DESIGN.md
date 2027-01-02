@@ -93,6 +93,18 @@ Tre is one living isometric world. The child walks, builds, and defends in the s
 
 **A way is one step for the save.** When a child closes the game in a boat, it opens at the landing where the boat goes, with a goal and a star. A tablet locks itself when it wants (#237).
 
+**A thing goes where the picture says.** A child pulls a thing to what it sees, and not to a point on the ground. So the world looks which picture is under the finger, one time for all works, and a place is as large as it looks. This mistake came three times in three works: the strings of a cake, the seeds of bà, and the baskets of a storm (#251).
+
+**Nobody leaves without a word.** When a work ends, the person stays and says what comes next, and the things stay until the child goes. The big button belongs to the star. In a play test, children stood alone on the sand after one work after the other, and two of them took the bed for the next step and slept through the evening that the story had promised (#252).
+
+**"I am done" has an answer.** A press of the big button after an act means "I am done". The person looks, and says that it goes on, or what is not there yet. When the person only asks the question again, a child who did it right thinks that it was wrong (#252).
+
+**Two right answers are both right.** A bed of four by two and a half is also a bed of two and a half by four. Each work with rows and sides takes both (#254).
+
+**What a person promises, the world has.** "Come with me to the snails" needs snails, and "it is cool inside" needs an inside (#253).
+
+**The voice never turns itself off.** The yes of a parent is stronger than a missing sign of the browser. A silent game is a closed game for a child of five (#250).
+
 **The voxel print style** (the rules that make blocks look like a woodblock print, not like Minecraft):
 
 - **Blocks where the child counts, curves where the world flows.** Four tiers. Full blocks: the ground, dikes, walls, planks, stakes, anything placed or counted; the grid is the math. Half blocks: houses, fences, furniture, the things of the village. Quarter blocks: the figures and the small props the child handles. Smooth meshes in the flat tones with ink at the silhouette, as the roofs are: everything living and round (tree crowns, bamboo, banana leaves, haystacks, lotus, smoke, clouds, water). Rocks stay blocky. People are about as tall as the posts under a house.
@@ -710,7 +722,7 @@ The first public release is not one story. It is one time: the sixth Hùng King 
 | --- | --- | --- | --- |
 | Thánh Gióng | a village before a war | counting, groups, the four operations, first fractions | built |
 | Lang Liêu and the bánh chưng ([plan](BANHCHUNG.md)) | a prince whom nobody helps | shapes, measures, time, data, fractions | built, with its end on the morning of Tết; the Tết part is live on 30 January 2027 |
-| Mai An Tiêm and the watermelon ([plan](MAIANTIEM.md)) | a family alone on an island | rows and columns, length and area, plants and what they need, graphs of a season | planned (#243 to #249) |
+| Mai An Tiêm and the watermelon ([plan](MAIANTIEM.md)) | a family alone on an island | rows and columns, length and area, plants and what they need, graphs of a season | built, from the tube of bamboo to the king who says sorry |
 
 **What makes it whole, besides the stories**
 
@@ -723,7 +735,7 @@ The first public release is not one story. It is one time: the sixth Hùng King 
 
 **What the release needs besides the stories** (#238 to #242): a first page and a link card that show the world; a voice that is right on each device, for a child of five cannot read; a save that the browser does not delete; no file from another site; a first story with the same rules for the hands as the second one; and three sheets of paper for three people, a parent, a teacher, and a person who knows the history.
 
-**The date.** The Tết of bà begins on 30 January 2027, and Tết is on 6 February. The release can go out before it with the two stories that are ready, when #237 to #242 are closed and real children have played. The third story comes when it is good, before or after Tết.
+**The date.** The Tết of bà begins on 30 January 2027, and Tết is on 6 February. All three stories are built. The release goes out before it, when #250 to #254 are closed and the list of #255 is marked: real devices, a real child, a teacher, and a person who knows the old stories.
 
 ## Open questions
 

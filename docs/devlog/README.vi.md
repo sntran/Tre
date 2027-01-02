@@ -10,6 +10,7 @@ Chúng tôi viết cho các bậc cha mẹ và cho bất kỳ ai muốn biết v
 
 | Ngày | Bài viết |
 | --- | --- |
+| 02/01/2027 | [Quả dưa quay về](2027-01-02-the-fruit-that-came-back.vi.md) |
 | 01/01/2027 | [Cô bé đánh trống, và câu hỏi không ai thấy](2027-01-01-the-question-that-nobody-saw.vi.md) |
 | 31/12/2026 | [Câu chuyện quên mất Tết](2026-12-31-the-story-that-forgot-tet.vi.md) |
 | 30/12/2026 | [Cái bánh trông như mảnh vườn](2026-12-30-the-cake-that-looked-like-a-garden.vi.md) |

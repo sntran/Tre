@@ -50,13 +50,13 @@ Each part is saved and takes 15 to 20 minutes. Each moment that is not a work ha
 
 **Part 2. The red fruit**
 
-6. **Chim từ phương tây.** In the morning white birds sit on the sand and eat something red. They drop black seeds. Sò wants to eat, and his mother says no. An Tiêm tries a small piece first. The narrator: "Gặp quả lạ, cháu phải hỏi người lớn trước nhé."
+6. **Chim từ phương tây.** In the morning white birds sit around an empty shell, green outside and white inside, and black seeds lie in the sand. Nobody sees the red here: it is the secret of the first cut (#254). Sò wants to taste, and his mother says no. An Tiêm tries a small piece of the white first. The narrator: "Gặp quả lạ, cháu phải hỏi người lớn trước nhé."
 7. **Ươm hạt.** What do the seeds need? (work 2)
 8. **Làm ruộng.** Rows, columns, and a fence of bamboo. (work 3)
 9. **Dây dưa dài ra.** Each morning the vine is longer. (work 4) Then the yellow flowers open, and the child leads a bee with the finger from the flowers with yellow dust to the flowers with a small green ball behind them. Only these become fruits. No math.
 10. **Gõ dưa.** Which one is ripe? Knock on it ("coong coong" or "bộp bộp"), turn it (a yellow belly), look at the small curl at the stem (dry). Then the great moment: the first cut, and it is red. All taste it, and the juice drips.
 11. **Dấu của cháu.** The child scratches a sign of its own on a fruit, free, with the finger. The sign stays in the story.
-12. **Bão.** In the night a storm comes. The child and An Tiêm put baskets over the vines, pull the boat up, and hold the door of the cave with the whole family. In the morning many fruits are gone. Sò cries. "Không phải tại ai cả. Còn rễ thì còn mọc." They were in the sea all night.
+12. **Bão.** In the night a storm comes. The child and An Tiêm put baskets over the vines, pull the boat up, and hold the door of the cave with the whole family. In the morning many fruits are gone. Sò cries. "Không phải tại ai cả. Còn rễ thì còn mọc." No basket was large enough for the fruit with the sign. They had tied it with a rope, and in the morning a track in the sand goes to the water (#254).
 
 **Part 3. The ships**
 
