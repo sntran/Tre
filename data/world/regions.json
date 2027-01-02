@@ -7,6 +7,8 @@
     "entry": { "at": ["phu-dong", 5.5, 13.3] } },
   { "id": "van-lang", "place": "nghia-linh", "chapter": 3, "seeds": [[105.1,21.6],[105.3,22.0]], "nameKey": "region.van-lang", "naming": "north", "speech": "north", "year": -258, "eraKey": "era.hung-vuong", "when": { "flags": ["lang.way"] }, "land": "land-van-lang", "maps": ["du-lau", "nghia-linh"], "places": ["du-lau", "nghia-linh"],
     "entry": { "at": ["du-lau", 34, 43] } },
+  { "id": "nga-son", "place": "nga-son", "chapter": 3, "nameKey": "region.nga-son", "naming": "north", "speech": "north", "year": -258, "eraKey": "era.hung-vuong", "when": { "flags": ["mai.way"] }, "land": "land-nga-son", "maps": ["nga-son"], "places": ["nga-son"],
+    "entry": { "at": ["nga-son", 70, 71] } },
   { "id": "co-loa", "place": "co-loa", "chapter": 4, "nameKey": "region.co-loa", "naming": "north", "speech": "north", "year": -208, "maps": [] },
   { "id": "me-linh", "place": "me-linh", "chapter": 5, "nameKey": "region.me-linh", "naming": "north", "speech": "north", "year": 248, "maps": [] },
   { "id": "bach-dang", "place": "bach-dang", "chapter": 6, "seeds": [[107.1,21.0],[107.4,21.3],[106.6,20.8]], "nameKey": "region.bach-dang", "naming": "north", "speech": "north", "year": 968, "maps": [] },

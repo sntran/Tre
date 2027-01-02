@@ -13,7 +13,7 @@ export const REACH = Object.freeze({
 });
 export const PLACES = Object.freeze(['cicadas', 'crickets', 'frogs', 'river', 'bamboo', 'wind', 'rain', 'fire', 'pot', 'children', 'rooster']);
 // The ground that sounds.
-const GROUND = Object.freeze({ river: new Set(['water', 'shallow', 'surf']), frogs: new Set(['field', 'shallow', 'ditch']), bamboo: new Set(['hedge', 'hedge-low']) });
+const GROUND = Object.freeze({ river: new Set(['water', 'shallow', 'surf', 'sea']), frogs: new Set(['field', 'shallow', 'ditch']), bamboo: new Set(['hedge', 'hedge-low']) });
 
 // The points of a look around the hero, the near ones first: rings, so that a look costs 96 cells and not a whole map.
 const RINGS = [2, 5, 9, 14, 20, 27, 35, 42].flatMap((r) => Array.from({ length: 12 }, (_, i) => [r * Math.cos((i + (r % 2) / 2) * (Math.PI / 6)), r * Math.sin((i + (r % 2) / 2) * (Math.PI / 6)), r]));

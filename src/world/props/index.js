@@ -2,14 +2,14 @@
 // buildProp() runs one of them with a seed, and returns its box and its roofs.
 import { propContext } from './context.js';
 import { house, giongHouse, dinh, hut, school, forge } from './houses.js';
-import { tree, banyan, bamboo, banana, herbs, bush, shrub, areca } from './plants.js';
-import { well, haystack, coop, jar, drum, log, rock, ore, boat, signpost, gate, fence, riceStack, vanmieuGate, stele, gateBoard } from './things.js';
+import { tree, banyan, bamboo, banana, herbs, bush, shrub, areca, fanPalm } from './plants.js';
+import { well, haystack, coop, jar, drum, log, rock, ore, boat, signpost, gate, fence, riceStack, vanmieuGate, stele, gateBoard, cave } from './things.js';
 
 export const PROPS = Object.freeze({
   house, 'giong-house': giongHouse, dinh, hut, school, forge,
-  tree, banyan, bamboo, banana, herbs, bush, shrub, areca,
+  tree, banyan, bamboo, banana, herbs, bush, shrub, areca, 'fan-palm': fanPalm,
   well, haystack, coop, jar, drum, log, rock, ore, boat, signpost, gate, fence, 'rice-stack': riceStack,
-  'vanmieu-gate': vanmieuGate, stele, 'gate-board': gateBoard,
+  'vanmieu-gate': vanmieuGate, stele, 'gate-board': gateBoard, cave,
 });
 
 // Build one prop into the fine grid.

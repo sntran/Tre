@@ -412,6 +412,13 @@
    "check": true
   },
   {
+   "id": "nga-son",
+   "name": "Nga Sơn",
+   "at": [105.985, 20.014],
+   "note": "Nga Sơn in Thanh Hóa, where the temple of Mai An Tiêm stands at the foot of a mountain: old oyster shells show that the sea was there",
+   "check": true
+  },
+  {
    "id": "tay-bac",
    "name": "Tây Bắc",
    "at": [103.9,21.33],

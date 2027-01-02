@@ -1,0 +1,50 @@
+{
+ "_about": "The land of Mai An Tiêm on the plane (src/core/gen/tiles.js; the fields are in land-giong.json). sea: all land this low (meters) is sea, as it was when the sea came to the foot of the mountain. edge: the land is a circle around a real place (at), r cells wide on each side; past it lies the mist. Made by tools/maps/antiem.py; do not change it by hand.",
+ "id": "nga-son",
+ "plane": {
+  "origin": [102.0, 23.5],
+  "trueLat": 16,
+  "scale": 45
+ },
+ "tiles": [
+  "N20E105"
+ ],
+ "startTiles": [
+  "N20E105"
+ ],
+ "edge": {
+  "at": [105.985, 20.014],
+  "r": 190
+ },
+ "sea": {
+  "low": 12
+ },
+ "frames": [
+  {"id": "nga-son", "cell": [54, 54], "at": [105.985, 20.014], "quiet": 0, "note": "the middle of the island"}
+ ],
+ "pins": [],
+ "base": 2,
+ "relief": {
+  "low": 16,
+  "k": 0.8
+ },
+ "rivers": [],
+ "roads": [],
+ "road": {
+  "steep": 0.7,
+  "climb": 40,
+  "keep": 0.06
+ },
+ "wet": {
+  "scale": 22,
+  "near": 0,
+  "over": 0,
+  "terrace": 99
+ },
+ "blend": 6,
+ "dike": 5,
+ "mist": {
+  "fade": 12,
+  "walk": 4
+ }
+}

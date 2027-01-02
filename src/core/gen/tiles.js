@@ -22,7 +22,7 @@ import { hashSeed } from '../rng.js';
 // (src/world/tilestore.js). Make it one more for each change of the land that the code or its data
 // (the geography, the height tiles) makes; a test (tests/tilestore.test.js) checks the fingerprint
 // of these files, and tells when to change it.
-export const LAND_VERSION = 5;
+export const LAND_VERSION = 6;
 export const TILE = 64;
 const PAD = 56;
 const CAP = 16; // distances are capped (cells): no rule reads farther
@@ -45,7 +45,7 @@ const NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const smooth = (d, edge) => Math.min(1, Math.max(0, d / edge)) ** 2;
 
 // def: the land file (data/world/land-<region>.json): { plane, frames, base, relief, blend, road,
-// wet, dike, rivers, pins, roads }. places: the map files of the region (stamps and story data in
+// wet, dike, rivers, pins, roads, sea ({ low }: all land this low, in meters, is sea, as it was long ago) }. places: the map files of the region (stamps and story data in
 // the cells of their frames). geo: { rivers (data/geo/vietnam.json), heights (heights.js) }. rules:
 // data/world/scatter.json. parts: the parts of the villagers (data/figures.json), or null.
 export function createLandPlane(def, places, geo, seed, rules = {}, parts = null) {
@@ -488,7 +488,7 @@ export function createLandPlane(def, places, geo, seed, rules = {}, parts = null
         const xx = x + 0.5 + 5 * fbm(wob, x, y, { scale: 24, octaves: 2 });
         const vn = insideRow(r.vn, xx);
         const other = !vn && insideRow(r.other, xx);
-        if (!vn && !other && meters(x, y) <= SEA_LOW) kindOf[i] = SEA;
+        if (def.sea ? meters(x, y) <= def.sea.low : !vn && !other && meters(x, y) <= SEA_LOW) kindOf[i] = SEA;
         else if (other) kindOf[i] = FOREIGN;
       }
     }

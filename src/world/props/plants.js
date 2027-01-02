@@ -48,6 +48,30 @@ export function areca(ctx, o) {
   ctx.shadowDisc(x, z, 2, Math.round(h * 0.4));
 }
 
+// A fan palm (cây cọ) of the beach and the hills: a rough trunk of blocks that leans a little, and round leaves like open
+// hands on long stems, in two rings.
+export function fanPalm(ctx, o) {
+  const r = ctx.rng;
+  const { x, z } = center(o);
+  const g = ctx.ground(x, z);
+  const h = 9 + r.int(0, 4);
+  const lean = r.pick([[1, 0], [0, 1], [-1, 0], [0, -1]]);
+  const at = (y) => { const k = Math.round(((y - g) / h) ** 2 * 1.6); return [x + lean[0] * k, z + lean[1] * k]; };
+  for (let y = g; y < g + h; y++) { const [a, b] = at(y); ctx.set(a, y, b, (y - g) % 3 === 2 ? 'wood' : 'ochre'); }
+  const [cx, cz] = at(g + h);
+  const top = g + h;
+  ctx.set(cx, top, cz, 'greenDeep');
+  // A leaf: a stem of one or two blocks, and a fan of blocks at its end.
+  const fan = (dx, dz, out, y, color) => {
+    for (let k = 1; k < out; k++) ctx.add(cx + dx * k, y + (k > 1 ? 1 : 0), cz + dz * k, 'greenDeep');
+    const [sx, sz] = [dz, dx];
+    for (const [a, b] of [[0, -1], [0, 0], [0, 1], [1, -2], [1, -1], [1, 0], [1, 1], [1, 2], [2, -1], [2, 0], [2, 1]]) ctx.add(cx + dx * (out + a) + sx * b, y + 1 - (a === 2 ? 1 : 0), cz + dz * (out + a) + sz * b, a === 2 || Math.abs(b) === 2 ? 'greenPale' : color);
+  };
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { fan(dx, dz, 2, top + 1, 'green'); }
+  for (const [dx, dz] of r.chance(0.5) ? [[1, 0], [0, -1], [-1, 0]] : [[0, 1], [-1, 0], [0, -1]]) fan(dx, dz, 3, top - 2, 'greenDeep');
+  ctx.shadowDisc(x, z, 4, Math.round(h * 0.4));
+}
+
 // The old banyan: a thick trunk, a wide crown, aerial roots that hang to the ground as curves, and
 // a small shrine stone.
 export function banyan(ctx, o) {

@@ -8,16 +8,17 @@ const maps = new Map(world.regions.flatMap((r) => r.maps).map((id) => [id, load(
 const vi = load('i18n/vi.json');
 const en = load('i18n/en.json');
 
-test('the world has 13 regions, one for each story chapter, in history order', () => {
-  assert.equal(world.regions.length, 13);
-  assert.deepEqual(world.regions.map((r) => r.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-  assert.equal(new Set(world.regions.map((r) => r.id)).size, 13);
+test('the world has a region for each of the 13 story chapters, in history order, and the island of Mai An Tiêm in the third (#243)', () => {
+  assert.equal(world.regions.length, 14);
+  assert.deepEqual(world.regions.map((r) => r.chapter), [1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.equal(new Set(world.regions.map((r) => r.id)).size, 14);
   for (const r of world.regions) assert.ok(r.nameKey in vi && r.nameKey in en, `${r.id}: name`);
   // The land of Thánh Gióng has 3 to 6 maps. The land of Lang Liêu is small: his house, and the hill of the king (#224).
   const built = world.regions.filter((r) => r.maps.length);
-  assert.deepEqual(built.map((r) => r.id), ['giong', 'van-lang']);
+  assert.deepEqual(built.map((r) => r.id), ['giong', 'van-lang', 'nga-son']);
   assert.ok(built[0].maps.length >= 3 && built[0].maps.length <= 6);
   assert.deepEqual(built[1].maps, ['du-lau', 'nghia-linh']);
+  assert.deepEqual(built[2].maps, ['nga-son']);
 });
 
 test('the name of the era comes from the region of the map', () => {

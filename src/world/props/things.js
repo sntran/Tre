@@ -272,3 +272,28 @@ export function gateBoard(ctx, o) {
   for (const ex of [x - 4, x + 4]) ctx.set(ex, g + 11, z, 'vermilion');
   ctx.shadowDisc(x, z, 3, 1);
 }
+
+// The mouth of a cave in a wall of rock that stands behind it (the home of Mai An Tiêm): a dark hole with a frame of rough
+// stones, and a door of bamboo that stands open beside it. The wall is at the back (-z), and the mouth looks to the front.
+export function cave(ctx, o) {
+  const { fx, fz, fw, fd } = o;
+  const r = ctx.rng;
+  const back = fz;
+  const g = ctx.ground(fx + Math.floor(fw / 2), fz + fd - 1);
+  const mid = fx + Math.floor(fw / 2);
+  const [x0, x1] = [mid - 4, mid + 2]; // the hole
+  const high = 9;
+  for (let x = x0; x <= x1; x++) for (let y = g; y < g + high - (x === x0 || x === x1 ? 1 : 0); y++) ctx.set(x, y, back, 'ink');
+  // The stones around the hole stand out, each one a little different.
+  for (let y = g; y < g + high; y++) {
+    for (const x of [x0 - 1, x1 + 1]) ctx.box(x, y, back, x, y, back + (y < g + 4 || r.chance(0.5) ? 1 : 0), (y + x) % 3 ? 'ash' : 'ashLight');
+    if (y < g + 5) for (const x of [x0 - 2, x1 + 2]) ctx.set(x, y, back, y % 3 ? 'ashLight' : 'ash');
+  }
+  for (let x = x0 - 1; x <= x1 + 1; x++) ctx.box(x, g + high - (x < x0 + 1 || x > x1 - 1 ? 1 : 0), back, x, g + high, back + 1, x % 3 ? 'ash' : 'ashLight');
+  ctx.set(mid - 2, g + high + 1, back, 'green');
+  ctx.set(mid, g + high + 1, back, 'greenDeep');
+  // The door: seven culms and two bars, open to the right.
+  for (let k = 0; k < 5; k++) ctx.box(x1 + 3 + k, g, back + 1, x1 + 3 + k, g + 7 - (k % 2), back + 1, k % 2 ? 'yellow' : 'ochre');
+  for (const y of [g + 2, g + 5]) ctx.box(x1 + 3, y, back + 2, x1 + 7, y, back + 2, 'wood');
+  ctx.shadow(mid, back + 2);
+}

@@ -25,14 +25,14 @@ export const chunkOfFine = (fx, fz) => chunkOf(Math.floor(fx / 2), Math.floor(fz
 
 // Cells: how far the blocks of a prop reach out of the cells of its object (its eaves, its crown).
 // The props of the objects this near a chunk are built into its page. A test checks the reach.
-export const REACH = Object.freeze({ school: 10, tree: 7, banyan: 5, banana: 3, areca: 3, default: 2 });
+export const REACH = Object.freeze({ school: 10, tree: 7, banyan: 5, banana: 3, areca: 3, 'fan-palm': 3, default: 2 });
 const MARGIN = Math.max(...Object.values(REACH));
 const FINE_Y = 136; // fine blocks: the highest place of a prop
 const FINE_UP = 80; // fine blocks over the highest ground of a page
 const SEA = new Set(['sea', 'surf']);
 const DECKS = new Set(['bridge', 'bamboo']); // the ground types with a deck of planks over the water
 // The plants that stand tall like a post (#121).
-const TALL_PLANTS = new Set(['bamboo', 'tree', 'areca', 'banana']);
+const TALL_PLANTS = new Set(['bamboo', 'tree', 'areca', 'banana', 'fan-palm']);
 // The kinds of the surface of the ground for the printed texture (src/render/voxel.js), and the
 // kind of each ground type. A grass cell of the hills is forest floor; a path of a stamp is paved.
 export const SURFACE = Object.freeze({ none: 0, grass: 1, packed: 2, paved: 3, sand: 4, dike: 5, forest: 6, rock: 7 });

@@ -1,5 +1,5 @@
 {
- "_about": "The roads and river ways between the story places (data/geo/vietnam.json), for travel on the country map. mode: road (on foot) or river (by boat). via: points of the way between the two places, [longitude, latitude]. The ways follow the old roads and the rivers in a simple line; they need a check. speeds: km for each hour. walkHours: the hours of travel in one day; the rest of the day is for sleep and food.",
+ "_about": "The roads and river ways between the story places (data/geo/vietnam.json), for travel on the country map. mode: road (on foot) or river (by boat). sea: so many points of via are on the river, and the others are on the open sea. via: points of the way between the two places, [longitude, latitude]. The ways follow the old roads and the rivers in a simple line; they need a check. speeds: km for each hour. walkHours: the hours of travel in one day; the rest of the day is for sleep and food.",
  "speeds": { "road": 4, "river": 6 },
  "walkHours": 8,
  "routes": [
@@ -12,6 +12,7 @@
   { "from": "me-linh", "to": "nghia-linh", "mode": "river", "via": [[105.60, 21.22], [105.45, 21.30]] },
   { "from": "du-lau", "to": "nghia-linh", "mode": "road", "via": [[105.370, 21.330], [105.345, 21.350]] },
   { "from": "phu-dong", "to": "du-lau", "mode": "river", "via": [[105.920, 21.070], [105.880, 21.083], [105.834, 21.079], [105.670, 21.158], [105.494, 21.174], [105.456, 21.209], [105.420, 21.300]] },
+  { "from": "phu-dong", "to": "nga-son", "mode": "river", "sea": 20, "via": [[105.92, 21.07], [105.88, 21.083], [105.901, 21.0], [105.885, 20.95], [105.925, 20.887], [105.915, 20.81], [105.956, 20.787], [105.981, 20.717], [106.03, 20.708], [106.027, 20.663], [106.059, 20.617], [106.125, 20.625], [106.184, 20.491], [106.217, 20.469], [106.219, 20.414], [106.279, 20.393], [106.267, 20.331], [106.349, 20.365], [106.455, 20.284], [106.501, 20.3], [106.58, 20.22], [106.5, 20.05], [106.28, 19.92], [106.1, 19.93]] },
   { "from": "nghia-linh", "to": "tay-bac", "mode": "river", "via": [[105.10, 21.10], [104.60, 21.05], [104.20, 21.20]] },
   { "from": "phu-dong", "to": "bach-dang", "mode": "river", "via": [[106.04, 21.07], [106.30, 21.115], [106.48, 20.93], [106.69, 21.00], [106.79, 20.95]] },
   { "from": "thang-long", "to": "thien-truong", "mode": "river", "via": [[105.95, 20.85], [106.05, 20.65]] },
