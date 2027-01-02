@@ -72,7 +72,7 @@ const WORLD_MATH = /[0-9+−×÷=]/;
 const FOLK_TEXT = /^(riddle|trick)\.|^(tet\.last\.ask|dlg\.grandma\.tet\.end)$/;
 // A real question of bà at the mat (#230): the act of the child is the answer ("Cái nào vuông?"), and never a word or a
 // choice of a list. It has no digit and no operator.
-export const REAL_ASK = /^(tet\.(goi|noi|cat)|lang\.[a-z]+)\.(.+\.)?(ask(\.|$)|taste$)/;
+export const REAL_ASK = /^(tet\.(goi|noi|cat)|(lang|mai)\.[a-z]+)\.(.+\.)?(ask(\.|$)|taste$)/;
 
 // A story with its cells on the plane. world: the world of the regions (src/world/regions.js).
 export function storyOnPlane(story, world) {
@@ -107,6 +107,7 @@ export function storyProfile(story, { now = STORY_EPOCH } = {}) {
   if (p.days) profile.days = structuredClone(p.days);
   // What the child made for Tết (src/works/tet, #223), such as the cakes of an earlier day.
   if (p.tet) profile.tet = structuredClone(p.tet);
+  if (p.mai) profile.mai = structuredClone(p.mai);
   for (const [item, n] of Object.entries(p.items ?? {})) profile.inventory[item] = n;
   // P(L) of some skills at the start (a child who did not master them yet).
   for (const [id, pl] of Object.entries(p.skills ?? {})) profile.learning.skills[id] = { p: pl, r: 1000, n: 0, c: 0, streak: 0, box: 0, due: 0, last: 0, top: 0, recent: '', mastered: false };

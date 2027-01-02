@@ -146,6 +146,14 @@ const SOUNDS = {
   whoosh: (t) => noise(t, 0.4, { volume: 0.2, filter: 600, sweep: 3200, q: 0.8 }),
   // The roots of the bamboo come out of the earth (#195): two dry pulls and the soil that falls.
   dig: (t) => { noise(t, 0.16, { volume: 0.3, filter: 500, q: 0.7 }); noise(t + 0.22, 0.2, { volume: 0.35, filter: 380, q: 0.7 }); tone(70, t + 0.22, 0.24, { volume: 0.35, glide: 45 }); },
+  // A knock on a fruit (#247): one that is not ripe rings light, and a ripe one is deep. A fingernail on the skin, and the
+  // first fruit that falls open.
+  'melon-light': (t) => [0, 0.17].forEach((k) => { tone(620, t + k, 0.16, { type: 'triangle', volume: 0.26, glide: 560 }); tone(1240, t + k, 0.07, { volume: 0.08 }); }),
+  'melon-deep': (t) => [0, 0.17].forEach((k) => { tone(150, t + k, 0.13, { volume: 0.45, glide: 105 }); noise(t + k, 0.05, { volume: 0.16, filter: 380, q: 0.8 }); }),
+  scratch: (t) => noise(t, 0.07, { volume: 0.12, filter: 2600, sweep: 1700, q: 1.2 }),
+  crack: (t) => { noise(t, 0.06, { volume: 0.4, filter: 2200, q: 1 }); noise(t + 0.1, 0.35, { volume: 0.28, filter: 900, sweep: 350, q: 0.7 }); tone(120, t + 0.42, 0.2, { volume: 0.35, glide: 70 }); },
+  // A tube of bamboo rolls over the sand.
+  roll: (t) => { noise(t, 0.35, { volume: 0.2, filter: 700, sweep: 300, q: 0.8 }); tone(190, t + 0.3, 0.14, { type: 'triangle', volume: 0.2, glide: 130 }); },
   thud: (t) => { tone(90, t, 0.22, { volume: 0.5, glide: 50 }); noise(t, 0.1, { volume: 0.3, filter: 400, q: 0.8 }); },
   snap: (t) => { noise(t, 0.05, { volume: 0.4, filter: 3500, q: 1 }); tone(1400, t, 0.04, { type: 'square', volume: 0.06, glide: 700 }); },
   thunder: (t) => { noise(t, 1.8, { volume: 0.5, filter: 220, sweep: 80, q: 0.5 }); noise(t + 0.05, 0.3, { volume: 0.3, filter: 900, sweep: 300, q: 0.6 }); },

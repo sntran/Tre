@@ -3,6 +3,7 @@
 // The export code is compressed text with a checksum. A bad code does not load.
 import { VIEW_CHOICES } from './viewband.js';
 import { isGrade } from './grades.js';
+import { isSign } from './sign.js';
 import { newWorldSave } from './world/save.js';
 import { compress, decompress, crc32, toBase64Url, fromBase64Url, utf8Encode, utf8Decode } from './codec.js';
 
@@ -540,6 +541,12 @@ export function validate(profile, { grades = null } = {}) {
     for (const k of ['sets', 'set', 'index']) int(pl[k] ?? 0, `planting.${k}`, 0, 1e9);
     for (const k of ['used', 'done']) list(pl[k] ?? [], `planting.${k}`, 100);
     for (const [, n] of entries(pl.counts ?? {}, 'planting.counts')) int(n, 'planting.counts', 0, 1e9);
+  }
+  // The sign of the child on the fruit of the third story (#247). star: An Tiêm scratched it.
+  if (profile.mai !== undefined) {
+    if (!isObj(profile.mai)) fail('mai');
+    if (profile.mai.sign !== undefined && !isSign(profile.mai.sign)) fail('mai.sign');
+    if (profile.mai.star !== undefined && typeof profile.mai.star !== 'boolean') fail('mai.star');
   }
   // The ducks, the fish traps, and the drum dance of Xóm Ruộng (src/core/hamlet-session.js): the
   // sets of each activity, the beat of the drummer, and the plays of each activity.

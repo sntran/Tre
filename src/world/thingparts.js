@@ -22,3 +22,7 @@ export function slab(name, points, y0, y1, color, extra = {}) {
 // The ink lines along the sides of such a body at a height.
 export const LINE = 0.09;
 export const rim = (name, points, y, color = 'ink', w = LINE) => points.map((p, i) => bar(`${name}${i}`, p, points[(i + 1) % points.length], y - w / 2, y + w / 2, w, color, { mark: true }));
+// The same parts at another place, with n before their names.
+export const move = (parts, x, y, z, n = 'm') => parts.map((p) => ({ ...p, name: `${n}${p.name}`, at: [p.at[0] + x, p.at[1] + y, p.at[2] + z] }));
+// The same parts k times as large, from the middle on the ground.
+export const sized = (parts, k) => parts.map((p) => ({ ...p, at: p.at.map((v) => v * k), size: p.size.map((d) => d * k) }));

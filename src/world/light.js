@@ -15,6 +15,14 @@ export function edgeOf(id, night = 0, lamp = false) {
   return { tone: 'yellowPale', k: 2.2 };
 }
 
+// The evening over the sea (#243): the color of the wash at a part of the height of the screen (0 is the top). night: the wash
+// of the dusk there ([r, g, b]); sun: how much of the gold lies over it (0 to 1). The sun goes down behind the top of the
+// picture: a pale rose there (gold on blue water gives brown), then red, and the blue of the evening at the bottom.
+const GOLD = Object.freeze([[0, [255, 206, 176]], [0.4, [246, 172, 178]], [1, [150, 146, 208]]]);
+const rgbOf = (hue, sat, light) => [0, 8, 4].map((n) => { const k = (n + hue / 30) % 12; return 255 * (light - sat * Math.min(light, 1 - light) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
+export const duskRgb = ({ hue, saturation, lightness }, k) => rgbOf(hue, saturation / 100, 1 - (1 - lightness / 100) * k);
+export const eveningWash = (night, sun) => GOLD.map(([at, c]) => [at, `rgb(${c.map((v, i) => Math.round(night[i] + (v - night[i]) * sun)).join(', ')})`]);
+
 // The pools of light of the open tasks near the hero (#65): at dusk and at night, the place of an
 // open task has a light of its own, which shows the things of the task, the person, and the hero
 // in their day colors. entities: the entities of the world (half blocks); hero: the place of the

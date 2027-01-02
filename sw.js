@@ -176,6 +176,7 @@ const FILES = [
   'src/core/codec.js',
   'src/core/conditions.js',
   'src/core/daywork.js',
+  'src/core/sign.js',
   'src/core/table.js',
   'src/core/tet.js',
   'src/core/dialogue.js',
@@ -377,6 +378,8 @@ const FILES = [
   'src/world/endpages.js',
   'src/world/fade.js',
   'src/world/hit.js',
+  'src/world/islandthings.js',
+  'src/world/tetkey.js',
   'src/world/light.js',
   'src/world/marks.js',
   'src/world/minimap.js',
@@ -440,6 +443,10 @@ const FILES = [
   'art/story/village.jpg',
   'vendor/three/LICENSE',
   'vendor/three/three.module.min.js',
+  'src/stories/mai-an-tiem/each.js',
+  'src/stories/mai-an-tiem/grip.js',
+  'src/stories/mai-an-tiem/people.js',
+  'src/stories/mai-an-tiem/places.js',
 ];
 
 self.addEventListener('install', (event) => {
