@@ -1484,7 +1484,7 @@ export async function mountVillage(ctx, params = {}) {
     if (mat) {
       const m = matFrame(mat.map(wu), { az: view.angle, width: size.width, height: size.height });
       view.setScale(m.h / viewSize(size.width, size.height, 0).h);
-      return { ...heroAt, x: m.focus.x, z: m.focus.z };
+      return { ...heroAt, ...m.focus }; // at the height of the mat: a child in the surf stands lower than the sand
     }
     let pts = null;
     let safe = SAFE;

@@ -163,4 +163,7 @@ export function frameWork(points, { az = Math.PI / 4, width, height, safe = SAFE
 // beside the mat.
 const BAR = 72; // points: the bars at the top of a wide screen
 export const matSafe = (width, height) => (height > width ? { top: 0.25, bottom: SAFE.bottom, side: 0.01 } : { top: Math.min(0.2, BAR / height), bottom: 0.04, side: 0.02 });
-export const matFrame = (points, { az, width, height }) => frameWork(points, { az, width, height, safe: matSafe(width, height), min: 0, max: Infinity, lift: 1.5, room: 1, box: (p) => ({ x0: p.x, x1: p.x, y0: p.y, y1: p.y, z0: p.z, z1: p.z }) });
+// The view stands at the height of the hero, so the frame counts from the lowest point (issue 249: a view whose first point was
+// over the ground showed the people too high, and the bars covered their faces).
+const lowestFirst = (points) => { const low = points.reduce((a, p) => (p.y < a.y ? p : a), points[0]); return [low, ...points.filter((p) => p !== low)]; };
+export const matFrame = (points, { az, width, height }) => frameWork(lowestFirst(points), { az, width, height, safe: matSafe(width, height), min: 0, max: Infinity, lift: 1.5, room: 1, box: (p) => ({ x0: p.x, x1: p.x, y0: p.y, y1: p.y, z0: p.z, z1: p.z }) });
