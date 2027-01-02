@@ -85,6 +85,8 @@ export const THINGS = {
   'mai.after.leaf': one(like(/^sang-sau:at/)),
   'mai.sail.yours': ids('buom:big'),
   'mai.sail.ours': ids('buom:big'),
+  'mai.trade.price': ids('doi-dua:left0'),
+  'mai.trade.price.hen': ids('doi-dua:left0'),
   'dlg.lang.court.lieu': ids('npc:hung-king'),
   'share.start': ids('zone:loot'),
   'share.start.again': ids('zone:loot'),
