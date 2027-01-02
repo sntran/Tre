@@ -20,7 +20,7 @@ test('the sheet of a teacher and of a person who knows history: at most 15 quest
     const at = parts.map((p) => plain(text).indexOf(p));
     return at.every((x) => x >= 0) && parts.join('').length > 5;
   }) || lines.some((parts) => parts.length === 1 && parts[0].includes(plain(text)));
-  for (const name of ['TEACHER.vi.md', 'HISTORY.vi.md']) {
+  for (const name of ['TEACHER.vi.md', 'TEACHER3.vi.md', 'HISTORY.vi.md', 'HISTORY3.vi.md']) {
     const md = read(DIR + name);
     const rows = md.split('\n').filter((l) => /^\| \d+ \|/.test(l));
     assert.ok(rows.length >= 10 && rows.length <= 15, `${name}: ${rows.length}`);
@@ -51,7 +51,7 @@ test('the paper of the parents and the page behind the button say the same words
 });
 
 test('each picture of a sheet is used, and small', () => {
-  const all = ['TEACHER.vi.md', 'HISTORY.vi.md', 'PARENTS.vi.md', 'PARENTS.md'].map((f) => read(DIR + f)).join('\n');
+  const all = ['TEACHER.vi.md', 'TEACHER3.vi.md', 'HISTORY.vi.md', 'HISTORY3.vi.md', 'PARENTS.vi.md', 'PARENTS.md'].map((f) => read(DIR + f)).join('\n');
   for (const p of pictures) {
     assert.ok(all.includes(`pictures/${p}`), `${p} is on a sheet`);
     assert.ok(statSync(new URL(`../${DIR}pictures/${p}`, import.meta.url)).size < 80 * 1024, p);

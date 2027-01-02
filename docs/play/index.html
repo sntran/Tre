@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Tre: the sheets of paper</title>
-<!-- The sheets for the people who look at Tre before strangers do (#242). Each one prints on one sheet of A4 (two sides). -->
+<!-- The sheets for the people who look at Tre before strangers do (#242, and a second one for the third story, #249). Each one prints on one sheet of A4 (two sides). -->
 <style>
   @page { size: A4; margin: 10mm 11mm; }
   :root { --ink: #1f1b17; --diep: #f7f0df; --vermilion: #b3412a; }
@@ -35,11 +35,11 @@
 </style>
 </head>
 <body>
-<nav><a href="?PARENTS.vi">Bố mẹ</a><a href="?PARENTS">Parents</a><a href="?TEACHER.vi">Thầy cô</a><a href="?HISTORY.vi">Người hiểu chuyện xưa</a><button type="button">In / Print</button></nav>
+<nav><a href="?PARENTS.vi">Bố mẹ</a><a href="?PARENTS">Parents</a><a href="?TEACHER.vi">Thầy cô</a><a href="?TEACHER3.vi">Thầy cô: Mai An Tiêm</a><a href="?HISTORY.vi">Người hiểu chuyện xưa</a><a href="?HISTORY3.vi">Người hiểu chuyện xưa: Mai An Tiêm</a><button type="button">In / Print</button></nav>
 <main></main>
 <script type="module">
   import { markdownToHtml } from '../../src/core/markdown.js';
-  const NAMES = ['PARENTS.vi', 'PARENTS', 'TEACHER.vi', 'HISTORY.vi'];
+  const NAMES = ['PARENTS.vi', 'PARENTS', 'TEACHER.vi', 'TEACHER3.vi', 'HISTORY.vi', 'HISTORY3.vi'];
   const name = NAMES.find((n) => location.search === `?${n}`) ?? NAMES[0];
   const main = document.querySelector('main');
   document.documentElement.lang = name === 'PARENTS' ? 'en' : 'vi';

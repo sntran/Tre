@@ -72,7 +72,7 @@ npm test
 - [Art and UI style guide](docs/ART.md)
 - [Open questions](docs/QUESTIONS.md)
 - [Text and history review](docs/REVIEW.md)
-- Three sheets of paper for three people: [a parent who plays with a child](docs/play/PARENTS.vi.md) ([English](docs/play/PARENTS.md)), [a teacher of the first grades](docs/play/TEACHER.vi.md), and [a person who knows the old stories](docs/play/HISTORY.vi.md)
+- Three sheets of paper for three people: [a parent who plays with a child](docs/play/PARENTS.vi.md) ([English](docs/play/PARENTS.md)), [a teacher of the first grades](docs/play/TEACHER.vi.md), and [a person who knows the old stories](docs/play/HISTORY.vi.md). The third story has a second sheet for [the teacher](docs/play/TEACHER3.vi.md) and for [the person who knows the old stories](docs/play/HISTORY3.vi.md)
 - [How to contribute](CONTRIBUTING.md)
 
 ## Licenses
