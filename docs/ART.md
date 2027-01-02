@@ -406,6 +406,18 @@ The mat is a reed mat with red edges. On it are a round tray, two bowls with a b
 - A phone that stands has the picture over the buttons. A tablet or a computer that lies has the picture at the left and the buttons at the right. The large button is never under the picture.
 - `art/card.jpg` (1200 × 630) is the card of a link to the game: the same scene with all friends, and the word "Tre". `art/story/*.jpg` are frames of the game with no buttons, for the README and for the page for the parents. Make them again when the look of these scenes changes.
 
+## The simple picture (#240)
+
+The game measures the time of its own pictures (`src/core/pace.js`). When fewer than 25 pictures come in a second for four seconds, the picture gets one step simpler. When it is fast again for one minute, one step comes back, one time in a visit.
+
+| Step | Points of the screen | Small plants | Shadows | Fireflies |
+| --- | --- | --- | --- | --- |
+| Full | up to 2 for each point of the page | all | of everybody | yes |
+| 1 | up to 1.25 | half | of everybody | no |
+| 2 | 1 | a quarter | of the child and the work | no |
+
+A thing that a child counts, pulls, or reads never goes away, and no person goes away.
+
 ## The third story (#243 to #249)
 
 - **The island** (`data/maps/nga-son.json`, `tools/maps/antiem.py`): the yellow sand of the river banks, the mountain of rock with its cave at the back, a stream at one side, and the sea with waves of lines. Shells, drift wood, and palms of the coast stand where no work is.

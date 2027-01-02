@@ -70,6 +70,7 @@ npm test
 - [Research: learning by doing in games](docs/research/learning-by-doing.md) ([tiếng Việt](docs/research/learning-by-doing.vi.md))
 - [The making of Tre: what we found and why](docs/devlog/README.md) ([tiếng Việt](docs/devlog/README.vi.md))
 - [Art and UI style guide](docs/ART.md)
+- [How Tre keeps an adventure](docs/SAVES.md)
 - [Open questions](docs/QUESTIONS.md)
 - [Text and history review](docs/REVIEW.md)
 - Three sheets of paper for three people: [a parent who plays with a child](docs/play/PARENTS.vi.md) ([English](docs/play/PARENTS.md)), [a teacher of the first grades](docs/play/TEACHER.vi.md), and [a person who knows the old stories](docs/play/HISTORY.vi.md). The third story has a second sheet for [the teacher](docs/play/TEACHER3.vi.md) and for [the person who knows the old stories](docs/play/HISTORY3.vi.md)
